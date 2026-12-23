@@ -211,7 +211,7 @@ for first, draw in (("hill_big.jpg", draw_hill), ("knit_c.jpg", draw_knit), ("wo
         draw()
 
 leafy = flora.foliage(r, sway=0.05)
-strings = r.mat("strings", "#ffffff", tex="strings_cut", cutout=.45, gloss=.12, wrap=.9, sway=.06, twosided=True, relief=False)
+strings = r.mat("strings", (1.7, 1.7, 1.7), tex="strings_cut", cutout=.45, gloss=.12, wrap=.9, sway=.06, twosided=True, relief=False)
 blade = r.mat("blade", "#ffffff", gloss=.12, wrap=.9, sway=.05, twosided=True)
 r.mat("sky_teal", shader="Sky", props={
     "_Top": "#2f8494*0.85", "_Middle": "#6fb7b8*0.95", "_Low": "#f3cfae*1.15", "_Curve": 1.25, "_BakeBoost": 0.62,

@@ -214,6 +214,8 @@ namespace Udurgh.Editor
                     string material = social ? Furnishing(filter.name, c[i0], area, a.y, face, ref tint) : Fabric(filter.name, wears, face, centre.y, area);
                     string key = Storey(centre.y) + (Mathf.Abs(centre.x) < 1 && Mathf.Abs(centre.z) < 1 ? "middle" : (centre.z < 0 ? "south" : "north") + (centre.x < 0 ? "west" : "east"));
                     if (social) key += " furnishings";
+                    // One floor, not four: each would have light of its own, and a line where they meet.
+                    if (material == "terrazzo" && face.y > 0.9f && Mathf.Max(a.y, b.y, d.y) < 0.6f) key = "ground floor";
                     if (material == "glass_gallery") key += " glass";
                     if (!zones.TryGetValue(key, out Zone zone)) zones[key] = zone = new Zone();
                     if (!zone.Parts.TryGetValue(material, out var list)) zone.Parts[material] = list = new List<CombineVertex>();
@@ -340,11 +342,7 @@ namespace Udurgh.Editor
             mesh.RecalculateTangents();
             mesh.RecalculateBounds();
             MeshUtility.Optimize(mesh);
-            string path = Folder + "/" + name + ".asset";
-            var old = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (old != null) { EditorUtility.CopySerialized(mesh, old); mesh = old; EditorUtility.SetDirty(mesh); }
-            else AssetDatabase.CreateAsset(mesh, path);
-            AssetDatabase.SaveAssetIfDirty(mesh);
+            mesh = Pieces.Save(mesh, Folder + "/" + name + ".asset");
 
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(parent, false);

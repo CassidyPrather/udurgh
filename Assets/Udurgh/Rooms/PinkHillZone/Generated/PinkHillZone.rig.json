@@ -93,7 +93,7 @@
    "sway": 0.06,
    "twosided": true,
    "relief": false,
-   "colour": "#ffffff"
+   "colour": [1.7, 1.7, 1.7]
   },
   "thread": {
    "gloss": 0.15,

@@ -263,11 +263,7 @@ namespace Udurgh.Editor
             MeshUtility.Optimize(mesh);
             // More than this smears the small print: everything shares three large pictures.
             MeshUtility.SetMeshCompression(mesh, ModelImporterMeshCompression.Low);
-            string path = $"{Folder}/{name}.asset";
-            var old = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (old != null) { EditorUtility.CopySerialized(mesh, old); mesh = old; EditorUtility.SetDirty(mesh); }
-            else AssetDatabase.CreateAsset(mesh, path);
-            AssetDatabase.SaveAssetIfDirty(mesh);
+            mesh = Pieces.Save(mesh, $"{Folder}/{name}.asset");
 
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(parent, false);

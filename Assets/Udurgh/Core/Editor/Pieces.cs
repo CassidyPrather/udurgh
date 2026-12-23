@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Newtonsoft.Json.Linq;
+using UnityEditor;
 using UnityEngine;
 
 namespace Udurgh.Editor
@@ -47,6 +48,26 @@ namespace Udurgh.Editor
             for (int i = 0; i < gone.Length; i++) gone[i] = inside.Contains(Find(Key(i * 3)));
             Debug.Log($"[Udurgh] {name}: {inside.Count} of {sizes.Count} pieces replaced with our own");
             return gone;
+        }
+
+        /// <summary>
+        /// Writes a mesh over the last one of that name. It has to be loaded again: copied over in place, what
+        /// is on the graphics card stays the old one, and so does what the lightmapper sees.
+        /// </summary>
+        public static Mesh Save(Mesh mesh, string path)
+        {
+            var old = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (old == null)
+            {
+                AssetDatabase.CreateAsset(mesh, path);
+                return mesh;
+            }
+            EditorUtility.CopySerialized(mesh, old);
+            EditorUtility.SetDirty(old);
+            AssetDatabase.SaveAssetIfDirty(old);
+            Resources.UnloadAsset(old);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            return AssetDatabase.LoadAssetAtPath<Mesh>(path);
         }
 
         private static bool Within(Vector3 min, Vector3 max, float[] b) =>

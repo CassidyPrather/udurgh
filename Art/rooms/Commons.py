@@ -463,7 +463,7 @@ for i in range(4):
 
 
 # -- tables and stools, where Pixel put them -----------------------------------------------------------------
-def stool(p, seat="soft", colour="#dd8651", seg=17):
+def stool(p, seat="soft", colour="#dd8651", seg=24):
     """0.555 high, on one leg."""
     p.lathe([(.190, 0), (.180, .020), (.055, .050), (.036, .12), (.036, .37), (.12, .425)], (0, 0, 0), "ink", 10, caps=False)
     p.lathe([(.11, .422), (.274, .430), (.274, .474)], (0, 0, 0), "brass", 15, caps=False)
@@ -496,7 +496,7 @@ def posy(p, y, k):
         into(p, place((x, y + h, z), (30 * math.cos(a), 0, -30 * math.sin(a))), flower)
 
 
-def seats(name, q, spots, seat="soft", colour="#dd8651", seg=17):
+def seats(name, q, spots, seat="soft", colour="#dd8651", seg=24):
     p = r.part(name, (0, RUG, 0), smooth_angle=50)
     for x, z in spots:
         into(p, corner(q, (x, 0, z)), lambda p: stool(p, seat, colour, seg))

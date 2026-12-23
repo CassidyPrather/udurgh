@@ -851,7 +851,7 @@
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "brass", "soft"],
-   "tris": 3420
+   "tris": 4008
   },
   {
    "name": "cafe_tables",
@@ -1451,7 +1451,7 @@
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "brass", "oak"],
-   "tris": 1116
+   "tris": 1312
   },
   {
    "name": "coffee_tables",
@@ -1584,7 +1584,7 @@
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "brass", "soft"],
-   "tris": 3705
+   "tris": 4342
   },
   {
    "name": "claw_machine",
@@ -1693,7 +1693,7 @@
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "brass", "soft"],
-   "tris": 1140
+   "tris": 1336
   },
   {
    "name": "game_tables",
@@ -3547,5 +3547,5 @@
   ]
  },
  "dressing": true,
- "triangles": 174775
+ "triangles": 176392
 }

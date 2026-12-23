@@ -62,7 +62,7 @@ def hill(x, z):
         k = min(1, max(0, (math.hypot(x - cx, z - cz) - flat) / (wild - flat)))
         h = y + (h - y) * k * k * (3 - 2 * k)
     d = math.hypot((x - LAKE[0]) / 1.25, z - LAKE[1])
-    return h - 1.15 * max(0, 1 - (d / 7.2) ** 2) ** 0.8 + max(0, math.hypot(x, z - 9) - 15) * 0.16
+    return h - 1.15 * max(0, 1 - (d / 7.2) ** 2) ** 0.8 + max(0, math.hypot(x, z - 9) - 15) * 0.28
 
 
 # The ground is a net of triangles, close where people walk. level() is the height of the net itself, so that what is
@@ -227,7 +227,6 @@ for x, z in ((-6.9, 4.6), (6.4, 4.6), (-1.9, 15.6), (-4.4, 2.6), (-2.75, .7)):
     put(under, "plants/fern_" + rng.choice("bcd"), (x, level(x, z) - .01, z), (0, rng.uniform(0, 360), 0), rng.uniform(1.6, 2.2), **leafy)
 scatter(("grass_e", "grass_d", "grass_c"), 16, 1.3, 2.1, **leafy)
 scatter(("oxalis_c",), 9, 1.0, 1.6, .1, reach=8, weld=False)
-scatter(("moss_a", "moss_b", "moss_c"), 7, 1.0, 1.9, .2, sink=.02, reach=9)
 for i in range(12):
     a = rng.uniform(150, 330)
     x, z = LAKE[0] + sin(a) * 8.1, LAKE[1] + cos(a) * 6.4

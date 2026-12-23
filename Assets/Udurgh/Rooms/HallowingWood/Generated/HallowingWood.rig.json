@@ -494,7 +494,7 @@
   },
   {
    "name": "fir_13",
-   "at": [1.2, 0.5484, -9.4],
+   "at": [1.2, 0.962, -9.4],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["hw_fir_bark", "hw_needles"],
    "tris": 949,
@@ -520,8 +520,8 @@
    "name": "undergrowth",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["hw_fern", "hw_grass", "hw_oxalis", "hw_moss"],
-   "tris": 17266,
+   "mats": ["hw_fern", "hw_grass", "hw_oxalis"],
+   "tris": 15992,
    "lm": 0
   },
   {
@@ -1671,5 +1671,5 @@
    [32, 14, 32]
   ]
  },
- "triangles": 119732
+ "triangles": 118458
 }
