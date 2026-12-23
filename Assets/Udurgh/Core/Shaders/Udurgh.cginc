@@ -10,7 +10,7 @@
 
 // The baked light has a sample every half metre, and those inside a floor or a wall are dark. Asking this far
 // in front of a surface keeps a rug from being lit by what is under the floor.
-#define NEAR 0.28
+#define NEAR 0.45
 
 // Unity takes fog from the clip-space depth, which a camera whose near plane lies in a doorway does not
 // have. This says how far away the point really is, in the form the fog macros expect.
