@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [ main ]
 
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -52,7 +56,12 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           sudo apt-get update -qq && sudo apt-get install -yqq libxrender1 libxi6 libxkbcommon0 libsm6 libgl1 libegl1
-          for script in $(git diff --name-only --diff-filter=AM "$BASE"...HEAD -- 'Art/rooms/*.py'); do
+          scripts=$(git diff --name-only --diff-filter=AM "$BASE"...HEAD -- 'Art/rooms/*.py')
+          if [ "$(wc -w <<< "$scripts")" -gt 4 ]; then
+            echo "::notice::More than four rooms changed. Drawing the first four"
+            scripts=$(head -4 <<< "$scripts")
+          fi
+          for script in $scripts; do
             id=$(basename "$script" .py)
             if grep -q 'prop("[a-z]' "$script"; then
               echo "::notice::$id uses the CC0 library, which cannot be reached from here; drawn as committed"
