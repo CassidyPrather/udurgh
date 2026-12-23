@@ -64,7 +64,7 @@ are open: look through one and you see the room, walk through and you are in it.
 | --- | --- | --- |
 | L1-01 | The apartment: [the apartment world](https://github.com/CassidyPrather/apartment) in one room. The computer has [wirenook.net](https://wirenook.net) open | Cassidy |
 | L1-02 | The picture house: put on a YouTube link and every screen in the building shows it | everyone |
-| L1-03 | The Hallowing Wood | Cassidy |
+| L1-03 | The Hallowing Wood: a corner of [Cor's own world](https://github.com/CorVous/Hallowing-Wood) | Cor |
 | L1-04 | Pink Hill Zone | Cassidy |
 | L1-05 | The Keelhouse | Cassidy |
 | L1-06 | Dinner for a 2014 Honda Accord. Feed it | everyone |
