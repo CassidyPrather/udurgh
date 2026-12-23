@@ -12,7 +12,7 @@ the code and made the rooms.
 
 | What | From | By | Licence |
 | --- | --- | --- | --- |
-| `Assets/ARC/`, `Assets/ArcLift/`, `Assets/ARC_Carre_*.fbx`, `Assets/Scenes/Carre_Commons.unity` | ARC / Carré Commons, given for this world and altered here | Pixel | Pixel's, used and changed with permission; ask before taking it elsewhere |
+| `Assets/ARC/`, `Assets/ArcLift/`, `Assets/ARC_Carre_*.fbx`, `Assets/Scenes/Carre_Commons.unity` | ARC / Carré Commons, given for this world and altered here | Pixel | AGPL-3.0, like the rest |
 | `Assets/ARC/Cloister/Mochie/` | [Mochie's Unity Shaders](https://github.com/MochiesCode/Mochies-Unity-Shaders) 2.0.3, adapted in Pixel's building | Mochie | [MIT](Assets/ARC/Cloister/Mochie/LICENSE.txt) |
 | `Assets/Mochie/` | Mochie's Unity Shaders 1.76, subset, by way of the apartment world. For rooms made in Unity to use | Mochie | [MIT](Assets/Mochie/LICENSE.txt) |
 | `Assets/USharpVideo/` | [USharpVideo](https://github.com/MerlinVR/USharpVideo) 1.0.1, unmodified | Merlin | [MIT](Assets/USharpVideo/LICENSE.txt) |
@@ -22,7 +22,7 @@ the code and made the rooms.
 | `Shared/Meshes/stanford-bunny.asset` | [The Stanford 3D Scanning Repository](https://graphics.stanford.edu/data/3Dscanrep/), reduced to 1,500 triangles | Stanford Computer Graphics Laboratory | **Not AGPL and not CC0.** Free to pass on with credit; no commercial use without permission |
 | `Shared/Meshes/manifold-*.asset`, `Shared/Audio/dial_tone.ogg`, the quantum bunny and winter cabbage | wirenook-world and wirenook-assets | Cassidy Prather | AGPL-3.0 |
 | `Shared/Textures/wirenook_*` | Pictures of [wirenook.net](https://wirenook.net) | Cassidy Prather | Cassidy's |
-| `Shared/Textures/group_art_c.jpg` | The group's picture, supplied by Cassidy. Who drew it is not recorded here: **please fill this in** | ? | Permission stated by Cassidy; not for reuse |
+| `Shared/Textures/group_art_c.jpg` | The picture of the group in the hall, a commission the group paid for | [Luxar92](https://x.com/Luxar92) | For this world; not for reuse |
 | `Packages/com.vrchat.core.bootstrap/` | [VRChat's package bootstrapper](https://github.com/vrchat-community/template-package), unmodified | VRChat | [VRChat distribution licence](Packages/com.vrchat.core.bootstrap/License.md) |
 
 ### CC0
