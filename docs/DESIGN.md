@@ -22,7 +22,7 @@ What makes something belong here. Read before making a room; break any of it on 
 ## Budgets
 
 The world has to cost less than **5 ms a frame** in the editor on a middling PC, and never melt Ceri's GPU.
-Only the room you are in is drawn, so each room has the whole budget to itself.
+Only the room you are in is drawn, and as much of one other as shows through the nearest door.
 
 | One room | Aim | Stops a merge |
 | --- | --- | --- |
