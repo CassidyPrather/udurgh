@@ -104,7 +104,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["skirt", "ribbon", "plush"],
-   "tris": 2112
+   "tris": 4140
   },
   {
    "name": "tree_lights",
@@ -839,5 +839,5 @@
   ]
  },
  "dressing": true,
- "triangles": 118532
+ "triangles": 120560
 }

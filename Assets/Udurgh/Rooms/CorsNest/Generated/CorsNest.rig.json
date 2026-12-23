@@ -236,7 +236,8 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["twig", "twig_pale", "trunk", "teddy", "cloth_"],
    "tris": 11114,
-   "solid": true
+   "solid": true,
+   "lm": 0
   },
   {
    "name": "shed_feathers",

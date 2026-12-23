@@ -851,14 +851,14 @@
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "brass", "soft"],
-   "tris": 4008
+   "tris": 7032
   },
   {
    "name": "cafe_tables",
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "brass", "oak", "enamel", "leaf_dark", "lacquer"],
-   "tris": 4812
+   "tris": 14652
   },
   {
    "name": "kitchen",
@@ -1407,21 +1407,24 @@
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "soft", "linen"],
-   "tris": 2236
+   "tris": 2236,
+   "lm": 0
   },
   {
    "name": "sofa_2",
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "soft", "linen"],
-   "tris": 2236
+   "tris": 2236,
+   "lm": 0
   },
   {
    "name": "sofa_3",
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "soft", "linen"],
-   "tris": 2236
+   "tris": 2236,
+   "lm": 0
   },
   {
    "name": "armchair",
@@ -1429,7 +1432,8 @@
    "rot": [0.0, -46.0, 0.0],
    "mats": ["brass", "soft"],
    "tris": 1244,
-   "solid": true
+   "solid": true,
+   "lm": 0
   },
   {
    "name": "armchair_2",
@@ -1437,7 +1441,8 @@
    "rot": [0.0, -118.0, 0.0],
    "mats": ["brass", "soft"],
    "tris": 1244,
-   "solid": true
+   "solid": true,
+   "lm": 0
   },
   {
    "name": "hearth_rug",
@@ -1451,14 +1456,14 @@
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "brass", "oak"],
-   "tris": 1312
+   "tris": 2200
   },
   {
    "name": "coffee_tables",
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "brass", "oak", "bread", "lacquer", "cream"],
-   "tris": 2744
+   "tris": 3536
   },
   {
    "name": "bookcase",
@@ -1584,7 +1589,7 @@
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "brass", "soft"],
-   "tris": 4342
+   "tris": 7618
   },
   {
    "name": "claw_machine",
@@ -1693,14 +1698,14 @@
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "brass", "soft"],
-   "tris": 1336
+   "tris": 2344
   },
   {
    "name": "game_tables",
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "brass", "oak", "walnut", "lacquer"],
-   "tris": 6624
+   "tris": 12560
   },
   {
    "name": "pool_table",
@@ -3547,5 +3552,5 @@
   ]
  },
  "dressing": true,
- "triangles": 176392
+ "triangles": 201156
 }

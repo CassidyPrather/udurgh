@@ -11,10 +11,10 @@
   },
   "cloud": {
    "gloss": 0.04,
-   "wrap": 1,
+   "wrap": 0.8,
    "glow": "#ffcfe2",
-   "power": 0.16,
-   "colour": "#fffafd"
+   "power": 0.06,
+   "colour": "#e9dfe8"
   },
   "cloud_floor": {
    "tex": "fur",
@@ -194,8 +194,9 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cloud"],
-   "tris": 8601,
-   "solid": true
+   "tris": 12683,
+   "solid": true,
+   "lm": 0
   },
   {
    "name": "paper_clouds",
@@ -252,7 +253,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cloud_soft"],
    "tris": 3040,
-   "lm": 0.1,
+   "lm": 0,
    "floats": true
   },
   {
@@ -261,7 +262,8 @@
    "rot": [0.0, 128.0, 0.0],
    "mats": ["cloud", "cotton"],
    "tris": 8970,
-   "solid": true
+   "solid": true,
+   "lm": 0
   },
   {
    "name": "plush",
@@ -612,7 +614,8 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["gold", "cotton"],
    "tris": 2164,
-   "solid": true
+   "solid": true,
+   "lm": 0
   },
   {
    "name": "dream_pool",
@@ -620,7 +623,8 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cloud", "pearl", "crystal"],
    "tris": 2881,
-   "solid": true
+   "solid": true,
+   "lm": 0
   },
   {
    "name": "dream_water",
@@ -906,6 +910,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cloud", "moonstone", "gold", "plush", "ink", "ceri_pink"],
    "tris": 4240,
+   "lm": 0,
    "touch": {
     "sounds": ["squeak"],
     "volume": 0.25,
@@ -919,6 +924,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cloud", "moonstone", "gold", "plush", "ink", "ceri_pink"],
    "tris": 4240,
+   "lm": 0,
    "touch": {
     "sounds": ["squeak"],
     "volume": 0.25,
@@ -932,6 +938,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cloud", "moonstone", "gold", "plush", "ink", "ceri_pink"],
    "tris": 4112,
+   "lm": 0,
    "touch": {
     "sounds": ["squeak"],
     "volume": 0.25,
@@ -1172,5 +1179,5 @@
    [10.4, 7.6, 10.4]
   ]
  },
- "triangles": 122579
+ "triangles": 126661
 }

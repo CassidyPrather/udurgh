@@ -1464,7 +1464,7 @@ for sx in (-1, 1):
     r.light((sx * .62, .68, ZC - 2.6), "#fff0d0", 5, 11, kind="spot", rot=(6, 180 + sx * 4, 0), angle=70)
 
 # The table: linen to the floor, and it hangs like linen.
-tb = r.part("table", (0, 0, TZ), solid=True)
+tb = r.part("table", (0, 0, TZ), solid=True, lm=0)
 tw, td, th = 3.5, 1.15, .80
 
 

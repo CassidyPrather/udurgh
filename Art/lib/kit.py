@@ -272,6 +272,8 @@ class Part:
         # Edges that are round however few sides there are, and faces that are flat with a rounded edge between them.
         self.soft = self.bm.edges.layers.int.new("soft")
         self.flat = self.bm.faces.layers.int.new("flat")
+        # Which way to say a point faces, where the shape itself is too coarse to tell.
+        self.given = self.bm.verts.layers.float_vector.new("given")
         self.col = None
         self.parent = rig.pop("parent", None)
         self.smooth_angle = rig.pop("smooth_angle", 38)
@@ -284,8 +286,13 @@ class Part:
             self.slots.append(mat)
         return self.slots.index(mat)
 
-    def _take(self, source, mat, xf, uv="box", smooth=True, colour=None, sway=None, spin_uv=0, uv_all=None):
-        """Moves the faces of a bmesh into this part."""
+    def _take(self, source, mat, xf, uv="box", smooth=True, colour=None, sway=None, spin_uv=0, uv_all=None, soft_to=0, normal=None):
+        """Moves the faces of a bmesh into this part. soft_to: it is a soft thing, and a fold of fewer degrees than this
+        is no edge. normal(point): which way the shape faces there, from something finer than the faces it is made of."""
+        faces_to = None
+        if normal:
+            turn = xf.to_3x3().inverted().transposed()
+            faces_to = {v: (turn @ Vector(normal(v.co))).normalized() for v in source.verts}
         source.transform(xf)
         if xf.to_3x3().determinant() < 0:
             bmesh.ops.reverse_faces(source, faces=source.faces[:])
@@ -301,6 +308,8 @@ class Part:
         old_uv = source.loops.layers.uv.active
         tint = rgb(colour) if colour is not None and not callable(colour) else (1, 1, 1)
         verts = {v: self.bm.verts.new(v.co) for v in source.verts}
+        for v, n in (faces_to or {}).items():
+            verts[v][self.given] = n
         for f in source.faces:
             try:
                 g = self.bm.faces.new([verts[v] for v in f.verts])
@@ -335,9 +344,9 @@ class Part:
                     c3 = rgb(colour(l.vert.co)) if callable(colour) else tint
                     s = sway(l.vert.co) if callable(sway) else (sway or 0)
                     m[self.col] = (*c3, s)
-        if soft and smooth:
+        if (soft or soft_to) and smooth:
             for e in source.edges:
-                if e[soft]:
+                if soft and e[soft] or soft_to and len(e.link_faces) == 2 and e.calc_face_angle(0) < math.radians(soft_to):
                     g = self.bm.edges.get([verts[v] for v in e.verts])
                     if g:
                         g[self.soft] = 1
@@ -744,6 +753,7 @@ class Part:
         elif both:
             dup = bmesh.ops.duplicate(b, geom=b.verts[:] + b.edges[:] + b.faces[:])
             bmesh.ops.reverse_faces(b, faces=[g for g in dup["geom"] if isinstance(g, bmesh.types.BMFace)])
+        kw.setdefault("soft_to", 70)
         return self._take(b, mat, Matrix(), uv="keep" if uv_scale else "box", **kw)
 
     def text(self, string, size, at=(0, 0, 0), mat="ivory", rot=(0, 0, 0), depth=0.01, font=None, align="CENTER", **kw):
@@ -808,8 +818,11 @@ class Part:
     def _light_round(self, bm):
         """Normals for shapes with rounded edges: a flat face stays flat to the light right up to its edge, and the
         narrow one between two of them turns from the one to the other, as if there were many more."""
-        flat = self.flat
-        if not any(f[flat] for f in bm.faces):
+        flat, given = self.flat, self.given
+        turn = (AXES if self.turned else AXES @ rotation(self.rot)).to_3x3()
+        bm.verts.index_update()
+        told = {v.index: tuple(turn @ v[given]) for v in bm.verts if v[given].length > .5}
+        if not told and not any(f[flat] for f in bm.faces):
             return None
         areas = {}
         area = lambda f: areas.get(f.index) or areas.setdefault(f.index, f.calc_area())
@@ -819,7 +832,7 @@ class Part:
             kind = f[flat]
             for l in f.loops:
                 if not kind:
-                    out.append(none)
+                    out.append(told.get(l.vert.index, none))
                     continue
                 n = Vector()
                 for g in l.vert.link_faces:
@@ -837,6 +850,9 @@ class Part:
         bm = self.bm
         bm.normal_update()  # an outline with a bay in it is cut up wrongly by a face that does not know which way it looks
         bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+        # Cut the rest here too. A bent one can be cut two ways, and an engine that picks the other makes another shape.
+        for e in bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) == 4], quad_method="SHORT_EDGE")["edges"]:
+            e[self.soft] = 1
         bm.transform(AXES if self.turned else AXES @ rotation(self.rot))
         bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
         bm.normal_update()
@@ -854,7 +870,7 @@ class Part:
             for a, c in zip(soft.data, sharp.data):
                 if a.value:
                     c.value = False
-        for name in ("soft", "flat"):
+        for name in ("soft", "flat", "given"):
             if me.attributes.get(name):
                 me.attributes.remove(me.attributes[name])
         if normals:

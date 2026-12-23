@@ -463,40 +463,49 @@ for i in range(4):
 
 
 # -- tables and stools, where Pixel put them -----------------------------------------------------------------
-def stool(p, seat="soft", colour="#dd8651", seg=24):
+def stool(p, seat="soft", colour="#dd8651", seg=34):
     """0.555 high, on one leg."""
-    p.lathe([(.190, 0), (.180, .020), (.055, .050), (.036, .12), (.036, .37), (.12, .425)], (0, 0, 0), "ink", 10, caps=False)
-    p.lathe([(.11, .422), (.274, .430), (.274, .474)], (0, 0, 0), "brass", 15, caps=False)
+    p.lathe([(.190, 0), (.180, .020), (.055, .050), (.036, .12), (.036, .37), (.12, .425)], (0, 0, 0), "ink", 20, caps=False)
+    p.lathe([(.11, .422), (.274, .430), (.274, .474)], (0, 0, 0), "brass", 28, caps=False)
     if seat == "oak":
         p.lathe([(.25, .47), (.306, .480), (.310, .538), (.298, .5545), (0, .5545)], (0, 0, 0), "oak", seg, caps=False, uv="box")
         return
     p.lathe([(.262, .472), (.306, .486), (.306, .524), (.26, .547), (0, .554)], (0, 0, 0), seat, seg, caps=False, colour=colour)
-    p.lathe([(.022, .5535), (0, .559)], (0, 0, 0), "brass", 6, caps=False)
+    p.lathe([(.022, .5535), (.012, .558), (0, .559)], (0, 0, 0), "brass", 12, caps=False)
 
 
-def pedestal(p, rad, h, top="oak", foot=.32, seg=36):
+def pedestal(p, rad, h, top="oak", foot=.32, seg=60):
     """A round table: a weighted foot, a brass column, a spider to screw the top to, and the top."""
-    p.lathe([(foot, 0), (foot * .97, .022), (foot * .62, .040), (.070, .070)], (0, 0, 0), "ink", 22, caps=False)
-    p.lathe([(.078, .06), (.050, .13), (.050, h - .16), (.09, h - .085)], (0, 0, 0), "brass", 14, caps=False)
+    p.lathe([(foot, 0), (foot * .97, .022), (foot * .62, .040), (.070, .070)], (0, 0, 0), "ink", 34, caps=False)
+    p.lathe([(.078, .06), (.050, .13), (.050, h - .16), (.09, h - .085)], (0, 0, 0), "brass", 22, caps=False)
     p.lathe([(.085, h - .088), (rad * .5, h - .046), (rad * .5, h - .031)], (0, 0, 0), "ink", 16, caps=False)
     p.lathe([(0, h - .032), (rad * .97, h - .032), (rad, h - .018), (rad * .985, h), (0, h)], (0, 0, 0), top, seg, caps=False, uv="box")
 
 
 def posy(p, y, k):
     """Three stalks in a jug, for a cafe table."""
-    p.lathe([(.034, 0), (.054, .025), (.054, .055), (.031, .105), (.040, .135), (.030, .125), (0, .10)], (0, y, 0), "enamel", 12, caps=False, colour=CREAM)
+    p.lathe([(.034, 0), (.050, .014), (.056, .036), (.052, .062), (.037, .092), (.031, .108), (.034, .124), (.041, .136), (.036, .135), (.028, .112), (0, .10)], (0, y, 0), "enamel", 20, caps=False, colour=CREAM)
     for i in range(3):
         a = k * 1.7 + i * 2.2
         x, z, h = math.sin(a) * .045, math.cos(a) * .045, .235 + .03 * ((i + k) % 3)
-        p.tube([(x * .2, y + .10, z * .2), (x * .5, y + .18, z * .5), (x, y + h, z)], .0022, "leaf_dark", seg=3, caps=False)
+        p.tube([(x * .2, y + .10, z * .2), (x * .5, y + .18, z * .5), (x, y + h, z)], .0022, "leaf_dark", seg=5, caps=False)
         c = (CORAL, GOLD, "#f3e6d6", PINK)[(i + k) % 4]
         def flower(p):
-            p.lathe([(0, -.006), (.026, .005), (.012, .002), (0, .002)], (0, 0, 0), "lacquer", 10, caps=False, smooth=False, colour=c)
-            p.lathe([(.010, .001), (0, .010)], (0, 0, 0), "lacquer", 6, caps=False, colour="#8a5a1c")
+            n = 7 + (i + k) % 3
+            for j in range(2 * n):
+                # Two rounds of petals, the inner one shorter and standing up more.
+                b, inner = math.pi * (j + .3 * math.sin(j * 5)) / n, j % 2
+                long, up = (.023, .014) if inner else (.032, .006)
+                def petal(u, v):
+                    s, q = (2 * u - 1) * .0078 * math.sin(math.pi * (.10 + .84 * v)) ** .7, .005 + long * v
+                    y = up * math.sin(1.9 * v) + .003 * (2 * u - 1) ** 2 * v
+                    return math.cos(b) * q - math.sin(b) * s, y, math.sin(b) * q + math.cos(b) * s
+                p.sheet(petal, 2, 3, "lacquer", both=True, colour=mix(c, "#ffffff", .12) if inner else c)
+            p.lathe([(.0095, .001), (.008, .008), (0, .011)], (0, 0, 0), "lacquer", 10, caps=False, colour="#8a5a1c")
         into(p, place((x, y + h, z), (30 * math.cos(a), 0, -30 * math.sin(a))), flower)
 
 
-def seats(name, q, spots, seat="soft", colour="#dd8651", seg=24):
+def seats(name, q, spots, seat="soft", colour="#dd8651", seg=34):
     p = r.part(name, (0, RUG, 0), smooth_angle=50)
     for x, z in spots:
         into(p, corner(q, (x, 0, z)), lambda p: stool(p, seat, colour, seg))
@@ -1032,11 +1041,11 @@ def sofa(p, w, depth, n, colour, mat="soft", back=.54, pillows=()):
 
 TEAL, RUST = SEA, CLAY
 SW_ = lambda x, z, yaw=0: corner(SW, (x, 0, z), yaw)
-into(r.part("sofa", (0, RUG, 0), smooth_angle=62), SW_(15.5, 8.955, facing(SW, "x")), lambda p: sofa(p, 3.55, 1.09, 3, TEAL, pillows=((-1.24, 14), (1.20, -18))))
-into(r.part("sofa", (0, RUG, 0), smooth_angle=62), SW_(8.955, 15.5, facing(SW, "z")), lambda p: sofa(p, 3.55, 1.09, 3, RUST, pillows=((-1.26, 20), (1.22, -10))))
-into(r.part("sofa", (0, RUG, 0), smooth_angle=62), SW_(10.80, 10.80, facing(SW, "both")), lambda p: sofa(p, 3.55, 1.08, 3, TEAL, pillows=((-1.18, 12), (1.27, -16))))
+into(r.part("sofa", (0, RUG, 0), smooth_angle=62, lm=0), SW_(15.5, 8.955, facing(SW, "x")), lambda p: sofa(p, 3.55, 1.09, 3, TEAL, pillows=((-1.24, 14), (1.20, -18))))
+into(r.part("sofa", (0, RUG, 0), smooth_angle=62, lm=0), SW_(8.955, 15.5, facing(SW, "z")), lambda p: sofa(p, 3.55, 1.09, 3, RUST, pillows=((-1.26, 20), (1.22, -10))))
+into(r.part("sofa", (0, RUG, 0), smooth_angle=62, lm=0), SW_(10.80, 10.80, facing(SW, "both")), lambda p: sofa(p, 3.55, 1.08, 3, TEAL, pillows=((-1.18, 12), (1.27, -16))))
 for (x, z), yw in (((-17.98, -8.72), -46), ((-17.98, -6.63), -118)):
-    p = r.part("armchair", (x, RUG, z), (0, yw, 0), solid=True, smooth_angle=62)
+    p = r.part("armchair", (x, RUG, z), (0, yw, 0), solid=True, lm=0, smooth_angle=62)
     sofa(p, .95, .88, 1, "#a83a44", back=.46)
 rg = r.part("hearth_rug", (-17.72, RUG - .004, -7.66), (0, 6, 0), smooth_angle=60)
 oval = lambda u, v, k, y: (math.cos(2 * math.pi * u) * .88 * k * (1 + .02 * math.sin(14 * math.pi * u)), y, math.sin(2 * math.pi * u) * .50 * k * (1 + .02 * math.cos(10 * math.pi * u)))
@@ -1516,19 +1525,20 @@ def chessman(p, x, y, z, kind, c, face):
     h_ = dict(P=.066, R=.078, N=.05, B=.098, Q=.118, K=.122)[kind]
     base = [(.029, 0), (.029, .008), (.021, .016)]
     if kind == "P":
-        p.lathe(base + [(.009, .040), (.017, .048), (.014, .063), (0, .070)], (x, y, z), "lacquer", 8, **k)
+        p.lathe(base + [(.009, .040), (.017, .048), (.0185, .055), (.014, .064), (.007, .069), (0, .070)], (x, y, z), "lacquer", 16, **k)
     elif kind == "R":
-        p.lathe(base + [(.015, .055), (.022, .062), (.022, .080), (.013, .080), (.013, .073), (0, .073)], (x, y, z), "lacquer", 10, **k)
+        p.lathe(base + [(.015, .055), (.022, .062), (.022, .080), (.013, .080), (.013, .073), (0, .073)], (x, y, z), "lacquer", 18, **k)
     elif kind == "N":
-        p.lathe(base + [(.018, .030), (0, .031)], (x, y, z), "lacquer", 10, **k)
-        o = [(-.017, .026), (.015, .026), (.010, .045), (.030, .058), (.028, .070), (.006, .088), (.002, .098), (-.006, .086), (-.018, .070)]
+        p.lathe(base + [(.018, .030), (0, .031)], (x, y, z), "lacquer", 18, **k)
+        o = [(-.017, .026), (.016, .026), (.013, .036), (.008, .046), (.013, .053), (.026, .056), (.031, .062), (.029, .070), (.018, .079),
+             (.010, .087), (.005, .099), (-.001, .091), (-.009, .087), (-.016, .077), (-.020, .062), (-.020, .044)]
         slab(p, [(x + face * a, y + b_, z - .009) for a, b_ in o], (0, 0, .018), "lacquer", colour=c)
     elif kind == "B":
-        p.lathe(base + [(.010, .052), (.019, .058), (.018, .080), (.005, .097), (.006, .104), (0, .107)], (x, y, z), "lacquer", 10, **k)
+        p.lathe(base + [(.010, .052), (.019, .058), (.018, .080), (.005, .097), (.006, .104), (0, .107)], (x, y, z), "lacquer", 18, **k)
     else:
-        p.lathe(base + [(.011, .070), (.021, .078), (.013, .084), (.021, .108), (.008, .113), (.0, .118)], (x, y, z), "lacquer", 10, **k)
+        p.lathe(base + [(.011, .070), (.021, .078), (.013, .084), (.021, .108), (.008, .113), (.0, .118)], (x, y, z), "lacquer", 18, **k)
         if kind == "Q":
-            p.ball(.007, (x, y + .121, z), "brass", seg=6)
+            p.ball(.007, (x, y + .121, z), "brass", seg=10)
         else:
             p.box((.006, .026, .006), (x, y + .128, z), "brass", bevel=0)
             p.box((.018, .006, .006), (x, y + .131, z), "brass", bevel=0)
@@ -1554,7 +1564,7 @@ def draughts(p):
     men = [(i, j, 0 if i < 3 else 1) for i in (0, 1, 2, 5, 6, 7) for j in range(8) if (i + j) % 2 and (i, j) not in skip] + more
     for i, j, side in men:
         x, z = at(i, j)
-        p.lathe([(.034, 0), (.034, .012), (.025, .012), (0, .008)], (x, y, z), "lacquer", 12, caps=False, colour=CREAM if side == 0 else CORAL)
+        p.lathe([(.034, 0), (.034, .012), (.025, .012), (0, .008)], (x, y, z), "lacquer", 22, caps=False, colour=CREAM if side == 0 else CORAL)
 
 
 p = r.part("game_tables", (0, RUG, 0), smooth_angle=48)
@@ -1689,12 +1699,12 @@ for i, no in enumerate((20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11,
     for k, ch in enumerate(s_):
         for e in STROKES[ch]:
             (x1, y1), (x2, y2) = SEGS[e]
-            ox = (k - (len(s_) - 1) / 2) * .0165
-            u1, v1, u2, v2 = ox + (x1 - .5) * .011, (y1 - 1) * .0115, ox + (x2 - .5) * .011, (y2 - 1) * .0115
+            ox = (k - (len(s_) - 1) / 2) * .0185
+            u1, v1, u2, v2 = ox + (x1 - .5) * .0125, (y1 - 1) * .0125, ox + (x2 - .5) * .0125, (y2 - 1) * .0125
             dx, dy = u2 - u1, v2 - v1
             ln = math.hypot(dx, dy)
-            nx, ny = -dy / ln * .0011, dx / ln * .0011
-            ex, ey = dx / ln * .0011, dy / ln * .0011
+            nx, ny = -dy / ln * .0017, dx / ln * .0017
+            ex, ey = dx / ln * .0017, dy / ln * .0017
             quad = [(u1 - ex + nx, v1 - ey + ny), (u2 + ex + nx, v2 + ey + ny), (u2 + ex - nx, v2 + ey - ny), (u1 - ex - nx, v1 - ey - ny)]
             b = bmesh.new()
             vs = []
@@ -1705,7 +1715,7 @@ for i, no in enumerate((20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11,
             b.normal_update()
             if b.faces[:][0].normal.z < 0:
                 bmesh.ops.reverse_faces(b, faces=b.faces[:])
-            db._take(b, "steel", Matrix(), smooth=False)
+            db._take(b, "board", Matrix(), smooth=False, colour="#e8e2d0")
 rk = r.part("dart_rack", q(.75, -.1, 0), (0, 180, 0))
 rk.box((.36, .022, .090), (0, -.016, .045), "walnut", bevel=.006)
 rk.box((.36, .10, .016), (0, .004, .008), "walnut", bevel=.005)

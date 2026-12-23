@@ -442,7 +442,8 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["walnut", "sofa_sage", "throw_brown", "galaxy", "bunnies", "velvet_blue", "throw_cream"],
    "tris": 12884,
-   "solid": true
+   "solid": true,
+   "lm": 0
   },
   {
    "name": "bean_bag",
@@ -450,7 +451,8 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bean_cloth"],
    "tris": 2674,
-   "solid": true
+   "solid": true,
+   "lm": 0
   },
   {
    "name": "keepsakes",

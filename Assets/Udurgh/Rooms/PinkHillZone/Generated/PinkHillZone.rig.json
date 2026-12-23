@@ -556,6 +556,7 @@
    "mats": ["knit", "yarn", "cord_fine"],
    "tris": 1348,
    "solid": true,
+   "lm": 0,
    "touch": {
     "sounds": ["cloth_0", "cloth_1"],
     "volume": 0.35
@@ -568,6 +569,7 @@
    "mats": ["knit", "yarn", "cord_fine"],
    "tris": 1348,
    "solid": true,
+   "lm": 0,
    "touch": {
     "sounds": ["cloth_0", "cloth_1"],
     "volume": 0.35
@@ -580,6 +582,7 @@
    "mats": ["knit", "yarn", "cord_fine"],
    "tris": 1348,
    "solid": true,
+   "lm": 0,
    "touch": {
     "sounds": ["cloth_0", "cloth_1"],
     "volume": 0.35
@@ -592,6 +595,7 @@
    "mats": ["knit", "yarn", "cord_fine"],
    "tris": 1348,
    "solid": true,
+   "lm": 0,
    "touch": {
     "sounds": ["cloth_0", "cloth_1"],
     "volume": 0.35

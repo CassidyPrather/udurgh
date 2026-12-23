@@ -472,7 +472,7 @@ mossy.tube([yr(2 * math.pi * i / 28) for i in range(29)], [.055 + .012 * math.si
 # -- the nest. It is a bed the way a harbour is a car park ---------------------------------------------------------
 
 nx, nz = -1.95, 5.35
-nest = r.part("nest", (nx, 0, nz), solid=True)
+nest = r.part("nest", (nx, 0, nz), solid=True, lm=0)
 OVAL = .92
 
 

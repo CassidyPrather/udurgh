@@ -753,7 +753,7 @@ round_rug = [(edge_l(RZ + (v / 24 - .5) * RD), RZ + (v / 24 - .5) * RD) for v in
 round_rug += [(edge_r(RZ + (v / 24 - .5) * RD), RZ + (v / 24 - .5) * RD) for v in range(25)]
 sweep(den, round_rug, [(.012, .0125), (.004, .0185), (-.014, .0185), (-.022, .012), (-.022, 0)], "mustard", closed=True, colour="#cdbb92")
 
-so = r.part("sofa", (-5.6, 0, 2.95), (0, 12, 0), solid=True)
+so = r.part("sofa", (-5.6, 0, 2.95), (0, 12, 0), solid=True, lm=0)
 for x in (-.86, .86):
     for z in (-.30, .30):
         so.tube([(x * 1.02, 0, z * 1.12), (x * .97, .165, z)], [.014, .022], "veneer", seg=12)
@@ -1082,7 +1082,7 @@ def beanbag(p, mat, size=1.0, yaw=0, seam=.0055):
 
 
 for (x, z, c, y) in ((-3.4, 6.7, "mustard", 210),):
-    b = r.part("beanbag", (x, 0, z), solid=True, touch=dict(sounds=["cloth_1"], volume=.25))
+    b = r.part("beanbag", (x, 0, z), solid=True, lm=0, touch=dict(sounds=["cloth_1"], volume=.25))
     beanbag(b, c, .95, y)
     r.spot("seat", (x, .33, z), (0, y, 0), name="beanbag", lie=True)
 
