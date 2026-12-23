@@ -27,4 +27,8 @@ what to expect.
 ## Quest and phones
 
 Same engine, same scripts, tighter limits. Nothing here depends on realtime shadows, mirrors or screen effects, and
-every shader is a single pass. Not done: an Android build, compressing textures for it, and trying it on a headset.
+every shader is a single pass. Textures have ASTC settings of their own (`RoomImport.cs`), and doorways keep their
+baked pictures instead of drawing a second room.
+
+It builds to about 47 MB; the limit is 100. To send it, bake once, then for each platform: **File > Build Settings**,
+switch, and **Udurgh > Send it to VRChat**. Both go to the same world. Not done: trying it on a headset.

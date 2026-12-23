@@ -46,7 +46,6 @@ public class Portal : UdonSharpBehaviour
     private float _next;
     private float _deaf;
     private float _live;
-    private float _told = -1f;
     private float _loud;
     private int _width;
     private int _height;
