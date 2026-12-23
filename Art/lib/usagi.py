@@ -2,6 +2,7 @@
 import math
 
 from kit import place
+import bpy  # makes mathutils importable where bpy is a module
 from mathutils import Vector
 
 

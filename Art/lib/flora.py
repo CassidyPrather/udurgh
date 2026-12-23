@@ -1,6 +1,7 @@
 """Things that grow. Each takes a Part and adds to it."""
 import math
 
+import bpy  # makes mathutils importable where bpy is a module
 from mathutils import Vector, noise
 
 from kit import mix, place
