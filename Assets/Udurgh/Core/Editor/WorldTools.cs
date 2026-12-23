@@ -22,8 +22,7 @@ namespace Udurgh.Editor
         public const string Scene = "Assets/Udurgh/World/LosPetitUsagi.unity";
         public const string Settings = "Assets/Udurgh/World/world.json";
         private const string Windows = "Assets/Udurgh/World/Windows";
-        // Clear of one another's skies and no more: the GPU lightmapper's memory goes with how far
-        // the world reaches, and at 270 metres a 10 GB card was full and the bake never ended.
+        // Clear of one another's skies.
         private const float Apart = 160;
 
         /// <summary>What a room's room.json says about it.</summary>
@@ -106,19 +105,7 @@ namespace Udurgh.Editor
                 Udon.Apply(thing);
             }
             Udon.Apply(director);
-            foreach (Room room in director.rooms)
-            {
-                // The centrepiece is a room of its own that nobody can be in; it goes with the commons.
-                var own = Object.FindObjectsOfType<Room>(true).Where(r => r == room || (room == commons && !director.rooms.Contains(r)))
-                    .SelectMany(r => r.GetComponentsInChildren<ContactBase>(true))
-                    .Where(c => c.GetComponentInParent<Relay>(true) == null && !c.transform.IsChildOf(c.GetComponentInParent<Room>(true).visual.transform)).ToArray();
-                room.ears = own.OfType<VRCContactReceiver>().ToArray();
-                room.mouths = own.OfType<VRCContactSender>().ToArray();
-                room.props = Object.FindObjectsOfType<Room>(true).Where(r => r == room || (room == commons && !director.rooms.Contains(r)))
-                    .SelectMany(r => r.GetComponentsInChildren<Renderer>(true))
-                    .Where(c => c.GetComponentInParent<Relay>(true) == null && !c.transform.IsChildOf(c.GetComponentInParent<Room>(true).visual.transform)).ToArray();
-                Udon.Apply(room);
-            }
+            Sleepers(director);
 
             var arrival = new GameObject("Arrival").transform;
             arrival.SetPositionAndRotation(commons.spawn.position, commons.spawn.rotation);
@@ -316,6 +303,32 @@ namespace Udurgh.Editor
 
         // -- light ----------------------------------------------------------------------------------------
 
+        /// <summary>
+        /// Tells each room what of it lies outside Visual and still need not run while nobody is in it.
+        /// Its porch stands in the commons and is switched with that, so it is not in the list.
+        /// </summary>
+        public static void Sleepers(RoomDirector director)
+        {
+            Room commons = director.rooms[0];
+            var every = Object.FindObjectsOfType<Room>(true);
+            foreach (Room room in director.rooms)
+            {
+                // The centrepiece is a room of its own that nobody can be in; it goes with the commons.
+                var own = every.Where(r => r == room || (room == commons && !director.rooms.Contains(r))).ToArray();
+                room.ears = own.SelectMany(r => Outside<VRCContactReceiver>(r)).ToArray();
+                room.mouths = own.SelectMany(r => Outside<VRCContactSender>(r)).ToArray();
+                room.props = own.SelectMany(r => Outside<Renderer>(r)).ToArray();
+                Udon.Apply(room);
+            }
+        }
+
+        private static IEnumerable<T> Outside<T>(Room room) where T : Component
+        {
+            var porch = room.transform.Find("Porch");
+            return room.GetComponentsInChildren<T>(true).Where(c => c.GetComponentInParent<Relay>(true) == null
+                && !c.transform.IsChildOf(room.visual.transform) && (porch == null || !c.transform.IsChildOf(porch)));
+        }
+
         [MenuItem("Udurgh/Bake the world (quick)", priority = 21)]
         public static void BakeQuick() => Bake(6, false);
 
@@ -324,8 +337,8 @@ namespace Udurgh.Editor
 
         /// <summary>
         /// Everything from the rooms' files to a baked world, for a machine with nobody at it
-        /// (scripts/world.sh). It is also the safe way to bake at home: an editor that has been in play
-        /// mode holds on to video memory, and a bake that runs out of it does not fail, it crawls.
+        /// (scripts/world.sh). It is also the way to bake at home: -cpu keeps it off the GPU
+        /// lightmapper, which has mostly never finished this world, and nobody knows why.
         /// </summary>
         public static void Batch()
         {

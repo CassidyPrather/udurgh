@@ -1,0 +1,28 @@
+name: Discord
+
+# Turns what people post in one Discord channel into pull requests that add a
+# folder to Inbox/. docs/DISCORD.md sets it up; until then it does nothing.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+
+concurrency:
+  group: discord
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  collect:
+    if: vars.DISCORD_CHANNEL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Collect
+        env:
+          DISCORD_CHANNEL: ${{ vars.DISCORD_CHANNEL }}
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/discord-inbox.py

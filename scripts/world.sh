@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Builds every room, puts the world together and bakes its light, with nobody at the editor.
 #
-#   scripts/world.sh           a quick bake, a few minutes: right for looking at your own room
-#   scripts/world.sh --final   the one people see
-#   scripts/world.sh --cpu     on the processor: slower, but it needs no graphics memory
+#   scripts/world.sh --cpu           a quick bake, ten minutes: right for looking at your own room
+#   scripts/world.sh --final --cpu   the one people see: 47 minutes on twelve threads
+#
+# --cpu bakes on the processor. Leave it out and Unity uses the graphics card,
+# which here usually never ends (docs/BAKING.md).
 #
 # Close the project in Unity first. UNITY says where the editor is if it
 # is not in the usual place.
@@ -22,6 +24,12 @@ if [ -z "${UNITY:-}" ]; then
 fi
 if [ -z "${UNITY:-}" ]; then
   echo "world.sh: no Unity $version found; set UNITY to the editor" >&2
+  exit 1
+fi
+
+# The editor holds this open for as long as it has the project.
+if [ -f Temp/UnityLockfile ] && ! rm Temp/UnityLockfile 2>/dev/null; then
+  echo "world.sh: the project is open in Unity; close it first" >&2
   exit 1
 fi
 

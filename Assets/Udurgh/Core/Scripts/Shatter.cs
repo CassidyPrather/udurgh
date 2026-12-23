@@ -26,6 +26,7 @@ public class Shatter : UdonSharpBehaviour
     [UdonSynced] private byte _state;
     private byte _shown;
     private Vector3 _at;
+    private float _due;
 
     private void Start()
     {
@@ -43,15 +44,17 @@ public class Shatter : UdonSharpBehaviour
             || reactor.Had("Weapon") || reactor.Had("Projectile") || reactor.speed > blow;
         if (!hard || _state >= 2) return;
         Networking.SetOwner(Networking.LocalPlayer, gameObject);
-        _state = (byte)(_state + 1);
+        // Glass that has no cracked look goes all at once.
+        _state = (byte)(_state == 0 && cracked != null ? 1 : 2);
         RequestSerialization();
         Change();
-        if (_state == 2) SendCustomEventDelayedSeconds(nameof(_Mend), mends);
+        MendLater();
     }
 
     public void _Mend()
     {
-        if (!Networking.IsOwner(gameObject) || _state == 0) return;
+        // A crack and then a break ask for this twice; only the later one counts.
+        if (!Networking.IsOwner(gameObject) || _state == 0 || Time.time < _due) return;
         _state = 0;
         RequestSerialization();
         Change();
@@ -65,7 +68,13 @@ public class Shatter : UdonSharpBehaviour
     /// <summary>Whoever breaks glass and leaves takes the timer with them; the next owner starts it over.</summary>
     public override void OnOwnershipTransferred(VRCPlayerApi player)
     {
-        if (Utilities.IsValid(player) && player.isLocal && _state == 2) SendCustomEventDelayedSeconds(nameof(_Mend), mends);
+        if (Utilities.IsValid(player) && player.isLocal && _state != 0) MendLater();
+    }
+
+    private void MendLater()
+    {
+        _due = Time.time + mends - 0.1f;
+        SendCustomEventDelayedSeconds(nameof(_Mend), mends);
     }
 
     private void Change()
