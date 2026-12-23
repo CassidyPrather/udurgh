@@ -52,6 +52,7 @@ public class Reactor : UdonSharpBehaviour
         bool mine = byPlayer ? player.isLocal : Networking.IsMaster;
 
         float strength = Mathf.Clamp01(speed / 3f);
+        if (byPlayer && player.isLocal && player.IsUserInVR()) Buzz(player, strength);
         if (voice != null && clips != null && clips.Length > 0)
         {
             voice.pitch = 1f + Random.Range(-pitchSpread, pitchSpread);
@@ -65,6 +66,15 @@ public class Reactor : UdonSharpBehaviour
         if (target == null) return;
         if (!string.IsNullOrEmpty(anyEvent)) target.SendCustomEvent(anyEvent);
         if (mine && !string.IsNullOrEmpty(mineEvent)) target.SendCustomEvent(mineEvent);
+    }
+
+    /// <summary>The hand that did it feels it.</summary>
+    private void Buzz(VRCPlayerApi me, float strength)
+    {
+        float left = Vector3.Distance(at, me.GetTrackingData(VRCPlayerApi.TrackingDataType.LeftHand).position);
+        float right = Vector3.Distance(at, me.GetTrackingData(VRCPlayerApi.TrackingDataType.RightHand).position);
+        if (Mathf.Min(left, right) > 0.5f) return;
+        me.PlayHapticEventInHand(left < right ? VRC_Pickup.PickupHand.Left : VRC_Pickup.PickupHand.Right, 0.05f, 0.2f + 0.6f * strength, 120f);
     }
 
     /// <summary>Whether what touched it carried a tag.</summary>

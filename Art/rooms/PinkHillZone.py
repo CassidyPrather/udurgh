@@ -141,7 +141,7 @@ for i, (x, z, rad) in enumerate([(-1.6, 8.8, .42), (-3.0, 9.6, .5), (-5.1, 8.7, 
     r.spot("seat", (x, level(x, z) + rad * 1.14, z), (0, (40, 150, 100, 0)[i], 0), name="pouf")
 for i in range(6):
     x, z = -1.2 + .55 * (i % 3) + rng.uniform(-.1, .1), 4.4 + .5 * (i // 3)
-    b = r.part("yarn_ball", (x, level(x, z) + .14, z), grab=dict(name="Yarn", mass=.2, sounds=["cloth_0", "cloth_1"], volume=.5), touch=dict(sounds=["cloth_0", "cloth_1"], volume=.3))
+    b = r.part("yarn_ball", (x, level(x, z) + .14, z), grab=dict(name="Yarn", free=True, mass=.2, sounds=["cloth_0", "cloth_1"], volume=.5), touch=dict(sounds=["cloth_0", "cloth_1"], volume=.3))
     b.ball(.125, (0, 0, 0), "yarn", seg=14, colour=THREADS[i])
     for k in range(6):
         pl = place((0, 0, 0), (k * 37, k * 71, 0))

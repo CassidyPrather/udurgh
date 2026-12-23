@@ -40,8 +40,11 @@ porch_hole, big, side = (1.35, 3.25, 0, 2.45), (.45, 3.75, .72, 2.72), (.75, 3.0
 shell(r, plan, h, "wall_teal", "floor_boards", "roof_boards", {0: [porch_hole], 2: [big], 3: [side]}, skirting="walnut", mats={0: "wall_boards", 2: "wall_boards"})
 r.doorframe("walnut", "brass_dull")
 trim = r.part("window_frames", solid=True)
-window(trim, plan[2], plan[3], big, "walnut", (4, 2), "wet_glass", sill=.1)
-window(trim, plan[3], plan[4], side, "walnut", (3, 2), "wet_glass")
+# It is warm in here and wet out there, so the panes fog, and a finger clears them.
+for a, b, hole, bars, sill in ((plan[2], plan[3], big, (4, 2), .1), (plan[3], plan[4], side, (3, 2), .12)):
+    P = window(trim, a, b, hole, "walnut", bars, "wet_glass", sill=sill)
+    s0, s1, y0, y1 = hole
+    r.part("fog", P(0, (y0 + y1) / 2, -.004), (0, along(a, b, 0)[2], 0), trace=dict(regrow=70, pixels=1024), loose=True, turned=True).card(s1 - s0, y1 - y0, (0, 0, 0), "fogged")
 x, z, yaw = along(plan[0], plan[1], 2.3)
 P0 = lambda s, y, out=0: (lambda q: (q[0], y, q[1]))(along(plan[0], plan[1], 2.3 + s, out))
 for s in (-1, 1):
@@ -86,7 +89,7 @@ r.spot("glow", hot, colour="#ff8a3c", power=2.6, reach=5.5, bulb=.12)
 r.light(tuple(m2 @ Vector((0, .6, .6))), "#ff8a3c", 3.4, 7, bulb=.2)
 r.spot("sender", tuple(m2 @ Vector((0, .84, 0))), tags=["Hot"], radius=.3)
 r.spot("sound", hot, clip="loop_fire", volume=.35, reach=6, near=1)
-k = r.part("kettle", tuple(m2 @ Vector((.06, .845, .03))), (0, 30, 0), grab=dict(name="Kettle", mass=1, tags_out=["Hot", "Water"], sounds=["metal_1"], home_after=40), touch=dict(sounds=["metal_0", "metal_1"], volume=.3))
+k = r.part("kettle", tuple(m2 @ Vector((.06, .845, .03))), (0, 30, 0), grab=dict(name="Kettle", mass=1, pour=dict(lip=[.17, .16, 0]), sounds=["metal_1"], home_after=40), touch=dict(sounds=["metal_0", "metal_1"], volume=.3), turned=True)
 k.lathe([(.10, 0), (.115, .02), (.105, .1), (.06, .15), (.035, .155), (.03, .17), (0, .175)], (0, 0, 0), "copper", 20)
 k.ball(.013, (0, .185, 0), "ink", seg=8)
 k.curve([(.09, .06, 0), (.15, .1, 0), (.17, .16, 0)], [.022, .015, .011], "copper", seg=8)

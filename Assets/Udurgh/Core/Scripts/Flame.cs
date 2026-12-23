@@ -4,7 +4,7 @@ using VRC.SDKBase;
 
 /// <summary>
 /// A candle, a stove ring, a campfire. Fire or Hot lights it, Water, Wet, Wind, Cold or Freezer
-/// puts it out, and using it does either. While it burns its own sender carries Fire and Hot, so
+/// puts it out (hot water is still water), and using it does either. While it burns its own sender carries Fire and Hot, so
 /// one flame lights the next, and other people's avatars feel it.
 /// </summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
@@ -36,9 +36,9 @@ public class Flame : UdonSharpBehaviour
 
     public void _Mine()
     {
-        if (reactor.Had("Fire") || reactor.Had("Hot")) Set(true);
-        else if (reactor.Had("Water") || reactor.Had("Wet") || reactor.Had("Wind")
+        if (reactor.Had("Water") || reactor.Had("Wet") || reactor.Had("Wind")
             || reactor.Had("Cold") || reactor.Had("Freezer")) Set(false);
+        else if (reactor.Had("Fire") || reactor.Had("Hot")) Set(true);
     }
 
     public override void Interact()

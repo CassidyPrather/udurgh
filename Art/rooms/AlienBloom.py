@@ -17,7 +17,7 @@ r.mat("sky_alien", shader="Sky", props={
     "_Stars": "#d8f4ff*1.6", "_StarSize": 170, "_Clouds": "#7d3fa8*0.6@0.8", "_CloudScale": 1.2, "_CloudSpeed": .006,
     "_Curtain": "#38f0c8*0.55"})
 r.mat("basalt", "#3b3f52", tex="cliff", tile=2.2, gloss=.5, relief=1.3)
-r.mat("silt", "#4a4a68", tex="sand", tile=2, gloss=.55)
+r.mat("silt", "#4a4a68", tex="sand", tile=2, gloss=.55, trace=["#35ffd6", "#2b38d8"])
 r.mat("petal", "#ffffff", gloss=.55, wrap=1, twosided=True, glow="#401030", power=.35)
 r.mat("petal_edge", "#ffd3a6", gloss=.6, glow="#ff9a5c", power=.75)
 r.mat("stalk", "#23675f", gloss=.55, wrap=.6, glow="#0b4a44", power=.35)
@@ -39,7 +39,8 @@ def level(x, z):
     return y
 
 
-g = r.part("island", solid=True)
+# The ground lights up where it is trodden on, and forgets.
+g = r.part("island", solid=True, trace=dict(feet=True, size=[17, 17], at_local=[0, 0, 6.8], regrow=22, pixels=768))
 flora.ground(g, (30, 30), "silt", level, 74, (0, 0, 6.8), colour=lambda c: mix("#8f86b8", "#4fa39c", .5 + .5 * math.sin(c.x * .8 + c.z * .5)))
 r.part("sea", (0, -.62, 8), water=dict(deep=1, volume=.5), loose=True).sheet(lambda u, v: ((u - .5) * 84, 0, (v - .5) * 84), 6, 6, "tide", uv_scale=(1, 1))
 for i, (px, pz, pr) in enumerate(((-3.6, 5.2, 1.45), (3.5, 6.6, 1.15), (-2.4, 11.0, 1.2))):

@@ -23,6 +23,7 @@ public class Quantum : UdonSharpBehaviour
     private int _room;
     private float _lastSeen;
     private float _lastTold;
+    private float _next;
 
     private void Start()
     {
@@ -31,6 +32,8 @@ public class Quantum : UdonSharpBehaviour
 
     private void Update()
     {
+        if (Time.time < _next) return;
+        _next = Time.time + 0.1f;
         bool near = _room == director.here;
         if (shown.enabled != near) shown.enabled = near;
         bool drawn = near && shown.isVisible;

@@ -45,7 +45,7 @@ namespace Udurgh.Editor
         public static void Palette()
         {
             var palette = JObject.Parse(File.ReadAllText("Assets/Udurgh/Shared/palette.json"));
-            foreach (var one in palette) RigMaterials.Get(one.Key, (JObject)one.Value, "Assets/Udurgh/Shared");
+            foreach (var one in palette) RigMaterials.Get(one.Key, (JObject)one.Value, "Assets/Udurgh/Shared", true);
         }
 
         public static GameObject Build(string id)
@@ -101,6 +101,7 @@ namespace Udurgh.Editor
                 var building = AssetDatabase.LoadAssetAtPath<GameObject>($"{Rooms}{id}/Building/Building.prefab");
                 if (building != null) ((GameObject)PrefabUtility.InstantiatePrefab(building)).transform.SetParent(c.Visual, false);
                 Udon.Apply(c.Room);
+                Ground(c);
 
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{folder}/{id}.prefab");
                 string own = $"{Rooms}{id}/{id}.prefab";
@@ -114,6 +115,39 @@ namespace Udurgh.Editor
                 return AssetDatabase.LoadAssetAtPath<GameObject>(own);
             }
             finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+
+        /// <summary>
+        /// Moves what people and things stand on out of Visual. A pickup is moved by the physics of
+        /// whoever owns it, who may well be in another room, and it would fall through a hidden floor
+        /// for everybody.
+        /// </summary>
+        private static void Ground(RoomRig c)
+        {
+            // What comes and goes, or moves, keeps its own.
+            var loose = c.Root.GetComponentsInChildren<Toggle>(true).SelectMany(t => t.shown.Concat(t.hidden)).Select(g => g != null ? g.transform : null)
+                .Concat(c.Root.GetComponentsInChildren<Swinger>(true).Select(s => s.body))
+                .Concat(c.Root.GetComponentsInChildren<Quantum>(true).Select(q => q.body))
+                .Concat(c.Root.GetComponentsInChildren<DontLook>(true).Select(d => d.leaf))
+                .Concat(c.Root.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("vacant ")))
+                .Where(t => t != null).ToArray();
+            foreach (Transform branch in new[] { c.Visual, c.Porch })
+            {
+                var solid = Child(branch == c.Visual ? c.Root : c.Porch.gameObject, "Solid");
+                foreach (var one in branch.GetComponentsInChildren<Collider>(true))
+                {
+                    if (one.isTrigger || one.transform.IsChildOf(solid)) continue;
+                    var owner = one.GetComponentInParent<VRC.Udon.UdonBehaviour>(true);
+                    if (owner != null && owner.gameObject != c.Root) continue;
+                    if (one.GetComponentInParent<Rigidbody>(true) != null || loose.Any(t => one.transform.IsChildOf(t))) continue;
+                    var go = Child(solid.gameObject, one.name).gameObject;
+                    go.transform.SetPositionAndRotation(one.transform.position, one.transform.rotation);
+                    go.transform.localScale = one.transform.lossyScale;
+                    go.layer = one.gameObject.layer;
+                    EditorUtility.CopySerialized(one, go.AddComponent(one.GetType()));
+                    UnityEngine.Object.DestroyImmediate(one);
+                }
+            }
         }
 
         private static Transform Child(GameObject parent, string name)
@@ -233,7 +267,8 @@ namespace Udurgh.Editor
             var stop = Child(door.gameObject, "stop").gameObject.AddComponent<BoxCollider>();
             stop.center = new Vector3(0, 1.5f, 1.1f);
             stop.size = new Vector3(1.7f, 3.2f, 0.2f);
-            door.gameObject.layer = LayerMask.NameToLayer("Walkthrough");
+            // Not Walkthrough, tempting as it sounds: players do not set off triggers on it.
+            door.gameObject.layer = LayerMask.NameToLayer("Ignore Raycast");
             var voice = RoomRig.Voice(door.gameObject, 0.35f, 7);
             voice.clip = RoomRig.Clip("doorway");
             return Udon.Add<Doorway>(door.gameObject, d => d.voice = voice);

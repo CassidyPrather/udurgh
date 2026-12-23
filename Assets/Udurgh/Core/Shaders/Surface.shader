@@ -21,6 +21,12 @@ Shader "Udurgh/Surface"
         _Sway ("Sway, metres", Float) = 0.05
         _SwaySpeed ("Sway speed", Float) = 1.2
         _Wrap ("Light through (leaves, cloth)", Range(0,1)) = 0
+        [Toggle(_TRACE)] _UseTrace ("Glow where Traces.cs says feet went", Float) = 0
+        [HDR] _TraceColor ("Fresh footstep", Color) = (0.2,1,0.8,1)
+        [HDR] _TraceOld ("Old footstep", Color) = (0.2,0.2,1,1)
+        [HideInInspector] _Trace ("", 2D) = "black" {}
+        [HideInInspector] _TraceU ("", Vector) = (0,0,0,0.5)
+        [HideInInspector] _TraceV ("", Vector) = (0,0,0,0.5)
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
     }
     SubShader
@@ -44,11 +50,16 @@ Shader "Udurgh/Surface"
             #pragma shader_feature_local _RELIEF
             #pragma shader_feature_local _CUTOUT
             #pragma shader_feature_local _SWAY
+            #pragma shader_feature_local_fragment _TRACE
             #include "Udurgh.cginc"
 
             sampler2D _MainTex, _BumpMap, _EmissionMap;
             float4 _MainTex_ST;
             float _TileMetres, _BumpScale, _Glossiness, _GlossFromTexture, _Metallic, _Cutoff, _Sway, _SwaySpeed, _Wrap;
+            #ifdef _TRACE
+            sampler2D _Trace;
+            float4 _TraceU, _TraceV, _TraceColor, _TraceOld;
+            #endif
             UNITY_INSTANCING_BUFFER_START(Props)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _Color)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _EmissionColor)
@@ -147,6 +158,11 @@ Shader "Udurgh/Surface"
                 float3 colour = albedo * (1 - _Metallic) * diffuse + l.specular;
                 colour += albedo * _Wrap * 0.35 * diffuse * pow(1 - saturate(dot(n, view)), 2);
                 colour += UNITY_ACCESS_INSTANCED_PROP(Props, _EmissionColor).rgb * tex2D(_EmissionMap, i.uv.xy).rgb * tex.rgb * i.color.rgb;
+                #ifdef _TRACE
+                float trace = tex2D(_Trace, float2(dot(_TraceU.xyz, i.world) + _TraceU.w, dot(_TraceV.xyz, i.world) + _TraceV.w)).r;
+                float grain = UdurghHash(floor(i.world.xz * 45));
+                colour += lerp(_TraceOld.rgb, _TraceColor.rgb, trace * trace) * trace * (0.35 + 0.65 * step(1 - trace * 0.7, grain)) * saturate(i.normal.y);
+                #endif
                 UNITY_APPLY_FOG(i.fogCoord, colour);
                 return float4(colour, cover);
             }

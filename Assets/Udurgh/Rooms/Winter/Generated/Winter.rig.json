@@ -415,6 +415,7 @@
    "tris": 372,
    "grab": {
     "name": "A present",
+    "free": true,
     "mass": 0.5,
     "sounds": ["cloth_1", "wood_1"],
     "volume": 0.4
@@ -429,6 +430,7 @@
    "tris": 372,
    "grab": {
     "name": "A present",
+    "free": true,
     "mass": 0.5,
     "sounds": ["cloth_1", "wood_1"],
     "volume": 0.4
@@ -443,6 +445,7 @@
    "tris": 372,
    "grab": {
     "name": "A present",
+    "free": true,
     "mass": 0.5,
     "sounds": ["cloth_1", "wood_1"],
     "volume": 0.4
@@ -457,6 +460,7 @@
    "tris": 372,
    "grab": {
     "name": "A present",
+    "free": true,
     "mass": 0.5,
     "sounds": ["cloth_1", "wood_1"],
     "volume": 0.4

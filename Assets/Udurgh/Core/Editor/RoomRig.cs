@@ -72,6 +72,7 @@ namespace Udurgh.Editor
                     case "flash": Flash(go, s); break;
                     case "bloom": Bloom(go, s); break;
                     case "shy": Shy(go, s); break;
+                    case "trace": Trace(go, s); break;
                     case "screen": Screen(go, s); break;
                 }
             }
@@ -198,7 +199,7 @@ namespace Udurgh.Editor
                 w.limit = F(s, "limit", 40);
                 w.hangs = s["stands"] == null;
             });
-            var r = Listen(go, s, swinger, "_Touched", null);
+            var r = Listen(go, s, swinger, "_Touched", null, Reach.Concat(new[] { "Wind" }).ToArray());
             Udon.Add<Swinger>(go, w => w.reactor = r);
         }
 
@@ -339,7 +340,15 @@ namespace Udurgh.Editor
                 e.returns = F(s, "returns", 30);
             });
             var zone = new JObject { ["radius"] = Mathf.Max(0.07f, size.magnitude * 0.4f), ["at_local"] = Arr(centre), ["cooldown"] = 0.7f };
-            var r = Listen(brain, zone, food, null, "_Mine", new[] { "Head" });
+            var r = Listen(brain, zone, food, null, "_Mine", drink ? new[] { "Head", "Water" } : new[] { "Head" });
+            if (drink)
+            {
+                // Cheers.
+                var clink = new GameObject("clink");
+                clink.transform.SetParent(carrier.transform, false);
+                Listen(clink, new JObject { ["radius"] = Mathf.Max(0.05f, size.magnitude * 0.3f), ["at_local"] = Arr(centre), ["cooldown"] = 0.5f,
+                    ["tags"] = new JArray("ConsumableDrink"), ["sounds"] = new JArray("tink_0", "tink_1", "tink_2"), ["volume"] = 0.6f, ["burst"] = "stars", ["count"] = 5 }, null, null, null);
+            }
             Udon.Add<Edible>(brain, e => e.reactor = r);
             var pickup = MakePickup(carrier, new Bounds(centre, size), s, food, drink ? "Drink" : "Bite");
             var sender = carrier.AddComponent<VRCContactSender>();
@@ -355,7 +364,8 @@ namespace Udurgh.Editor
         private void Grab(GameObject go, JObject s)
         {
             CopyBounds(go, go, out Vector3 centre, out Vector3 size);
-            MakePickup(go, new Bounds(centre, size), s, null, (string)s["use"] ?? "");
+            var pickup = MakePickup(go, new Bounds(centre, size), s, null, (string)s["use"] ?? "");
+            if (s["pour"] is JObject pour) { Pours(go, pickup, pour); return; }
             if (s["tags_out"] == null) return;
             var sender = go.AddComponent<VRCContactSender>();
             sender.radius = F(s, "radius", Mathf.Max(0.05f, size.magnitude * 0.3f));
@@ -364,11 +374,86 @@ namespace Udurgh.Editor
             sender.contentTypes = DynamicsUsageFlags.Everything;
         }
 
+        /// <summary>s: lip (from its pivot), colour, tags. It says what runs out of it only while it runs.</summary>
+        private void Pours(GameObject go, VRCPickup pickup, JObject s)
+        {
+            Vector3 lip = V(s["lip"], Vector3.forward * 0.1f);
+            var stream = new GameObject("stream");
+            stream.transform.SetParent(go.transform, false);
+            stream.transform.localPosition = lip;
+            var wet = stream.AddComponent<VRCContactSender>();
+            wet.shapeType = ContactBase.ShapeType.Capsule;
+            wet.radius = 0.04f;
+            wet.height = 0.6f;
+            wet.position = Vector3.down * 0.3f;
+            wet.collisionTags = s["tags"] != null ? s["tags"].Select(t => (string)t).ToList() : new List<string> { "Water", "Wet", "Hot" };
+            wet.contentTypes = DynamicsUsageFlags.Everything;
+            var drops = Burst(go.transform, "stream", s["colour"]);
+            drops.transform.localPosition = lip;
+            var sound = new GameObject("pouring");
+            sound.transform.SetParent(go.transform, false);
+            var voice = Voice(sound, 0.5f, 6);
+            voice.clip = Clip("loop_pour");
+            voice.loop = true;
+            Udon.Add<Pour>(go, p =>
+            {
+                p.pickup = pickup;
+                p.stream = stream;
+                p.drops = drops;
+                p.voice = voice;
+                p.lip = new Vector3(lip.x, 0, lip.z).normalized;
+            });
+        }
+
+        /// <summary>
+        /// A surface that keeps marks. s: feet (follow feet, on ground), size and at_local for ground
+        /// that is not the whole of the part, regrow (seconds), pixels.
+        /// </summary>
+        private void Trace(GameObject go, JObject s)
+        {
+            CopyBounds(go, go, out Vector3 centre, out Vector3 size);
+            bool feet = s["feet"] != null;
+            // The script is synced, so it lives beside what it draws on.
+            var keeper = new GameObject(go.name + " traces");
+            keeper.transform.SetParent(Logic, false);
+            keeper.transform.SetPositionAndRotation(go.transform.TransformPoint(V(s["at_local"], centre)),
+                go.transform.rotation * (feet ? Quaternion.LookRotation(Vector3.up, Vector3.forward) : Quaternion.identity));
+            var flat = feet ? new Vector2(size.x, size.z) : new Vector2(size.x, size.y);
+            if (s["size"] != null) flat = new Vector2((float)s["size"][0], (float)s["size"][1]);
+            var voice = feet ? null : Voice(keeper, 0.5f, 4);
+            var traces = Udon.Add<Traces>(keeper, t =>
+            {
+                t.shown = go.GetComponent<Renderer>();
+                t.step = AssetDatabase.LoadAssetAtPath<Material>(Materials + "trace_step.mat");
+                t.size = flat;
+                t.feet = feet;
+                t.chalk = s["chalk"] != null;
+                t.regrows = F(s, "regrow", 45);
+                t.pixels = (int)F(s, "pixels", 512);
+                t.voice = voice;
+                t.squeak = Clip("squeak");
+            }, feet ? null : "Draw on it", 2.5f);
+            if (feet) return;
+            var box = keeper.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.size = new Vector3(flat.x, flat.y, 0.02f);
+            var ear = keeper.AddComponent<VRCContactReceiver>();
+            ear.collisionTags = new List<string> { "Finger", "Hand", "Foot", "Head", "Brush", "Weapon", "Projectile", "Hot", "Fire", "Cold", "Freezer", "Water", "Wet" };
+            ear.shapeType = ContactBase.ShapeType.Box;
+            ear.size = new Vector3(flat.x, flat.y, 0.14f);
+            ear.allowSelf = ear.allowOthers = true;
+            ear.localOnly = false;
+            ear.contentTypes = DynamicsUsageFlags.Everything;
+            ear.receiverType = ContactReceiver.ReceiverType.Constant;
+        }
+
         private VRCPickup MakePickup(GameObject go, Bounds b, JObject s, UdonSharpBehaviour target, string use)
         {
             var body = go.AddComponent<Rigidbody>();
             body.mass = F(s, "mass", 0.4f);
-            body.isKinematic = s["floats"] != null || s["still"] != null;
+            // It stays exactly as it was arranged until somebody takes it, unless it is meant to roll about.
+            bool still = s["floats"] == null && s["free"] == null;
+            body.isKinematic = still || s["floats"] != null;
             body.useGravity = s["floats"] == null;
             body.drag = s["floats"] != null ? 1.5f : 0.05f;
             var box = go.AddComponent<BoxCollider>();
@@ -384,12 +469,17 @@ namespace Udurgh.Editor
             pickup.proximity = 1.2f;
             var sync = go.AddComponent<VRCObjectSync>();
             sync.AllowCollisionOwnershipTransfer = false;
+            // Things thrown at a board have to be stopped by it.
+            if (s["point"] != null) body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             Udon.Add<Relay>(go, r =>
             {
+                r.point = V(s["point"], Vector3.zero);
+                r.body = body;
                 r.target = target;
                 r.sync = sync;
                 r.pickup = pickup;
                 r.goesHome = F(s, "home_after", 120);
+                r.still = still;
             });
             if (s["sounds"] != null || s["burst"] != null)
             {
@@ -804,6 +894,7 @@ namespace Udurgh.Editor
             {
                 case "shards": material = "bit_shard"; speed = 2.6f; size = 0.045f; life = 1.4f; spin = 9; tint = new Color(0.8f, 0.95f, 1, 0.8f); break;
                 case "drops": material = "bit_dot"; speed = 1.6f; size = 0.018f; life = 0.6f; cone = 25; tint = new Color(0.8f, 0.92f, 1, 0.8f); break;
+                case "stream": material = "bit_dot"; speed = 0.25f; size = 0.022f; life = 0.55f; cone = 2; tint = new Color(0.8f, 0.92f, 1, 0.75f); break;
                 case "sparks": material = "bit_spark"; speed = 2.4f; size = 0.012f; life = 0.5f; tint = new Color(1, 0.8f, 0.45f); break;
                 case "dust": speed = 0.35f; size = 0.12f; life = 1.4f; gravity = -0.02f; tint = new Color(0.8f, 0.75f, 0.65f, 0.25f); break;
                 case "leaves": material = "bit_petal"; speed = 0.8f; size = 0.05f; life = 2.2f; gravity = 0.12f; spin = 4; tint = new Color(0.35f, 0.55f, 0.22f); break;

@@ -210,6 +210,15 @@ def bottle(p, at, h, mat, label=None, cap="brass", r=0.035):
         p.lathe([(r * 1.01, h * 0.2), (r * 1.01, h * 0.45)], at, label, 14, caps=False)
 
 
+def paper_fan(room, at, rot=(0, 0, 0), paper="paint", stick="cedar_wood", colour="#f3ead6", mark="#c23343", **grab):
+    """An uchiwa. Waved at things, it is wind: lanterns swing and candles go out."""
+    p = room.part("paper_fan", at, rot, grab=dict(name="Fan", mass=.08, tags_out=["Wind"], tip=[0, .24, .06], radius=.16, sounds=["cloth_1"], volume=.3, **grab), loose=True, turned=True)
+    p.prism([(math.cos(a) * .125, .245 + math.sin(a) * .115) for a in (math.radians(k * 20) for k in range(18))], .003, (0, 0, .0015), paper, (-90, 0, 0), colour=colour)
+    p.prism([(.03 + math.cos(a) * .045, .26 + math.sin(a) * .045) for a in (math.radians(k * 30) for k in range(12))], .005, (0, 0, .0025), paper, (-90, 0, 0), colour=mark)
+    p.box((.02, .20, .008), (0, .09, 0), stick, bevel=.003)
+    return p
+
+
 def home_mat(room, at, yaw=0, cloth="velvet_green", border="brass_dull", ring="brass_line"):
     """The doormat that makes this somebody's home. Every room has one just inside."""
     p = room.part("home_mat", at, (0, yaw, 0), home={"lit": "home_mat_lit", "yaw": yaw}, loose=True)

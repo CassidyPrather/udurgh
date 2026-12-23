@@ -4,7 +4,8 @@ using VRC.SDKBase;
 
 /// <summary>
 /// Something to eat or drink. It carries ConsumableFood or ConsumableDrink, so avatars that react
-/// to those do; held to a head it is bitten, a stage at a time, and comes back whole later.
+/// to those do; held to a head it is bitten, a stage at a time, and comes back whole later. Water
+/// from a kettle fills an empty cup straight away.
 /// </summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
 public class Edible : UdonSharpBehaviour
@@ -28,6 +29,11 @@ public class Edible : UdonSharpBehaviour
     public void _Mine()
     {
         if (reactor.Had("Head")) Bite();
+        else if (_eaten > 0 && (reactor.Had("Water") || reactor.Had("ConsumableDrink")))
+        {
+            Networking.SetOwner(Networking.LocalPlayer, gameObject);
+            _Return();
+        }
     }
 
     /// <summary>From the Relay on the pickup.</summary>

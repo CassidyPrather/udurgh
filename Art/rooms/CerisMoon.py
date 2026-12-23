@@ -29,7 +29,7 @@ r.mat("gold", "#f3cf8a", metal=.9, gloss=.72)
 r.mat("star_glow", "#8a7038", glow="#ffdc8c", power=.85)
 r.mat("moon_glow", "#7d6a48", glow="#ffe2a8", power=.72)
 r.mat("fairy", "#ffffff", glow="#ffc9e2", power=1.4)
-r.mat("cloud_floor", "#ffffff", tex="carpet", tile=1.4, gloss=.05, relief=.5)
+r.mat("cloud_floor", "#ffffff", tex="carpet", tile=1.4, gloss=.05, relief=.5, trace=["#b04a86", "#4a3f8f"])
 r.mat("earth", shader="Unlit/Texture", tex="earth_x")
 r.mat("water_dream", shader="Water", colour="#ffc6e6", alpha=.55, props={"_Deep": "#8d74d8@0.9", "_WaveSize": 1.0, "_WaveHeight": .05, "_Glow": "#ffb3e0*0.4"})
 r.mat("crystal", "#d9f4ff", gloss=.95, glow="#7ad3ff", power=.35)
@@ -45,6 +45,7 @@ plan[0], plan[1] = (-1.35, 0), (1.35, 0)
 plan[17], plan[2] = (-2.55, 1.05), (2.55, 1.05)
 H = lambda x, z: 3.42
 shell(r, plan, H, "pink_wall", "cloud_floor", "pink_wall", {}, ceiling=False)
+next(p for p in r.parts if p.name == "floor").rig["trace"] = dict(feet=True, regrow=14)
 r.doorframe("moonstone", "gold")
 # Clouds up to about the knee, where a skirting board would have been.
 low = r.part("cloud_skirting", solid=True)
@@ -124,7 +125,7 @@ for x in (-.38, .38):
 
 for i, (x, y, z, yaw, s, c) in enumerate(((.46, .63, -.40, -30, .34, "#ffffff"), (-.62, .63, -.42, 26, .27, "#ffe1ec"))):
     p = bm_ @ Vector((x, y, z))
-    b = r.part("plush", tuple(p), (0, 128 + yaw, 0), grab=dict(name="Usagi", mass=.3, sounds=["cloth_0"]), touch=dict(sounds=["squeak"], volume=.35, burst="notes", count=2))
+    b = r.part("plush", tuple(p), (0, 128 + yaw, 0), grab=dict(name="Usagi", free=True, mass=.3, sounds=["cloth_0"]), touch=dict(sounds=["squeak"], volume=.35, burst="notes", count=2))
     bunny(b, (0, 0, 0), 0, s, c)
 
 # A moon to sit in.
@@ -203,6 +204,7 @@ tb = r.part("tea_table", (.35, 0, 7.0), solid=True)
 tb.lathe([(.26, 0), (.28, .02), (.06, .06), (.05, .32), (.12, .36)], (0, 0, 0), "moonstone", 20)
 tb.lathe([(.50, .36), (.53, .375), (.53, .395), (.51, .405), (0, .405)], (0, 0, 0), "moonstone", 32)
 tb.lathe([(.532, .372), (.54, .385), (.532, .398)], (0, 0, 0), "gold", 32, caps=False)
+f.paper_fan(r, (.60, .412, 6.78), (90, 40, 0), colour="#ffe3ee", mark="#8d74d8", home_after=60)
 ck = lambda p, bite: (p.lathe([(.105, 0), (.105, .075), (.09, .09), (0, .092)], (0, .012, 0), "cream", 20) if not bite else p.prism([(math.cos(a) * .105, math.sin(a) * .105) for a in [i / 12 * 3.6 for i in range(13)]] + [(0, 0)], .08, (0, .012, 0), "cream"),
                        [p.ball(.016, (math.cos(a) * .078, .11, math.sin(a) * .078), "ceri_pink", seg=8) for a in [i / 8 * 6.283 for i in range(8 if not bite else 4)]])
 for n_, b_ in (("cake", 0), ("cake_half", 1)):

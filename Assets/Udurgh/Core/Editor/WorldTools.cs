@@ -5,6 +5,8 @@ using Newtonsoft.Json.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using VRC.Dynamics;
+using VRC.SDK3.Dynamics.Contact.Components;
 using VRC.Core;
 using VRC.SDK3.Components;
 
@@ -20,6 +22,8 @@ namespace Udurgh.Editor
         public const string Scene = "Assets/Udurgh/World/LosPetitUsagi.unity";
         public const string Settings = "Assets/Udurgh/World/world.json";
         private const string Windows = "Assets/Udurgh/World/Windows";
+        // Clear of one another's skies and no more: the GPU lightmapper's memory goes with how far
+        // the world reaches, and at 270 metres a 10 GB card was full and the bake never ended.
         private const float Apart = 160;
 
         /// <summary>What a room's room.json says about it.</summary>
@@ -81,6 +85,7 @@ namespace Udurgh.Editor
                 {
                     porch.SetPositionAndRotation(at, facing);
                     also.Add(porch.gameObject);
+                    porch.Find("Solid").SetParent(e.Room.transform, true);
                 }
                 var vacant = commons.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "vacant " + e.Door);
                 if (vacant != null) vacant.gameObject.SetActive(false);
@@ -92,8 +97,28 @@ namespace Udurgh.Editor
             director.walk = (float?)settings["walk"] ?? 2;
             director.run = (float?)settings["run"] ?? 4;
             director.jump = (float?)settings["jump"] ?? 3;
+            director.things = Object.FindObjectsOfType<Relay>(true);
+            foreach (Relay thing in director.things)
+            {
+                thing.ears = thing.GetComponentsInChildren<VRCContactReceiver>(true);
+                thing.mouths = thing.GetComponentsInChildren<VRCContactSender>(true);
+                thing.seen = thing.GetComponentsInChildren<Renderer>(true);
+                Udon.Apply(thing);
+            }
             Udon.Apply(director);
-            foreach (Room room in director.rooms) Udon.Apply(room);
+            foreach (Room room in director.rooms)
+            {
+                // The centrepiece is a room of its own that nobody can be in; it goes with the commons.
+                var own = Object.FindObjectsOfType<Room>(true).Where(r => r == room || (room == commons && !director.rooms.Contains(r)))
+                    .SelectMany(r => r.GetComponentsInChildren<ContactBase>(true))
+                    .Where(c => c.GetComponentInParent<Relay>(true) == null && !c.transform.IsChildOf(c.GetComponentInParent<Room>(true).visual.transform)).ToArray();
+                room.ears = own.OfType<VRCContactReceiver>().ToArray();
+                room.mouths = own.OfType<VRCContactSender>().ToArray();
+                room.props = Object.FindObjectsOfType<Room>(true).Where(r => r == room || (room == commons && !director.rooms.Contains(r)))
+                    .SelectMany(r => r.GetComponentsInChildren<Renderer>(true))
+                    .Where(c => c.GetComponentInParent<Relay>(true) == null && !c.transform.IsChildOf(c.GetComponentInParent<Room>(true).visual.transform)).ToArray();
+                Udon.Apply(room);
+            }
 
             var arrival = new GameObject("Arrival").transform;
             arrival.SetPositionAndRotation(commons.spawn.position, commons.spawn.rotation);
@@ -295,7 +320,37 @@ namespace Udurgh.Editor
         public static void BakeQuick() => Bake(6, false);
 
         [MenuItem("Udurgh/Bake the world (final)", priority = 22)]
-        public static void BakeFinal() => Bake(20, true);
+        public static void BakeFinal() => Bake(14, true);
+
+        /// <summary>
+        /// Everything from the rooms' files to a baked world, for a machine with nobody at it
+        /// (scripts/world.sh). It is also the safe way to bake at home: an editor that has been in play
+        /// mode holds on to video memory, and a bake that runs out of it does not fail, it crawls.
+        /// </summary>
+        public static void Batch()
+        {
+            bool final = System.Environment.GetCommandLineArgs().Contains("-final");
+            try
+            {
+                RoomTools.BuildAll();
+                Assemble();
+                ShowAll(true);
+                EditorSettings.enableCookiesInLightmapper = true;
+                var how = RoomPreview.Settings(final ? 14 : 6, final);
+                if (System.Environment.GetCommandLineArgs().Contains("-cpu")) how.lightmapper = LightingSettings.Lightmapper.ProgressiveCPU;
+                Lightmapping.lightingSettings = how;
+                Lightmapping.bakeCompleted -= Finish;
+                if (!Lightmapping.Bake()) throw new System.Exception("the bake did not finish");
+                Finish();
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogException(e);
+                EditorApplication.Exit(1);
+                return;
+            }
+            EditorApplication.Exit(0);
+        }
 
         /// <summary>Starts the bake and returns. Finish() has to run once it is done, and does so by itself if the editor stays open.</summary>
         public static void Bake(float texels, bool final)

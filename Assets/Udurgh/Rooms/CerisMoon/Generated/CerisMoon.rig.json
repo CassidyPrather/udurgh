@@ -18,6 +18,7 @@
    "tile": 1.4,
    "gloss": 0.05,
    "relief": 0.5,
+   "trace": ["#b04a86", "#4a3f8f"],
    "colour": "#ffffff"
   },
   "cloud_soft": {
@@ -141,7 +142,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cloud_floor"],
    "tris": 68,
-   "solid": true
+   "solid": true,
+   "trace": {
+    "feet": true,
+    "regrow": 14
+   }
   },
   {
    "name": "doorframe",
@@ -213,6 +218,7 @@
    "tris": 2688,
    "grab": {
     "name": "Usagi",
+    "free": true,
     "mass": 0.3,
     "sounds": ["cloth_0"]
    },
@@ -231,6 +237,7 @@
    "tris": 2688,
    "grab": {
     "name": "Usagi",
+    "free": true,
     "mass": 0.3,
     "sounds": ["cloth_0"]
    },
@@ -615,6 +622,25 @@
    "mats": ["moonstone", "gold"],
    "tris": 578,
    "solid": true
+  },
+  {
+   "name": "paper_fan",
+   "at": [0.6, 0.412, 6.78],
+   "rot": [90.0, 40.0, 0.0],
+   "mats": ["paint", "cedar_wood"],
+   "tris": 156,
+   "grab": {
+    "name": "Fan",
+    "mass": 0.08,
+    "tags_out": ["Wind"],
+    "tip": [0, 0.24, 0.06],
+    "radius": 0.16,
+    "sounds": ["cloth_1"],
+    "volume": 0.3,
+    "home_after": 60
+   },
+   "loose": true,
+   "turned": true
   },
   {
    "name": "cake",
@@ -1046,5 +1072,5 @@
    [10.4, 7.6, 10.4]
   ]
  },
- "triangles": 106316
+ "triangles": 106472
 }

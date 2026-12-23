@@ -1,5 +1,6 @@
 using UdonSharp;
 using UnityEngine;
+using VRC.SDK3.Dynamics.Contact.Components;
 using VRC.SDKBase;
 
 /// <summary>
@@ -21,6 +22,11 @@ public class Room : UdonSharpBehaviour
     [Tooltip("The box the room fills, in the room's own space. The doorway's window is cut from it too.")]
     public Vector3 boundsCenter = new Vector3(0f, 2f, 5f);
     public Vector3 boundsSize = new Vector3(10f, 4f, 10f);
+
+    [Header("What is outside Visual because it is synced. Filled in when the world is put together")]
+    public Renderer[] props;
+    public VRCContactReceiver[] ears;
+    public VRCContactSender[] mouths;
 
     [Header("Air")]
     public Material sky;
@@ -46,6 +52,13 @@ public class Room : UdonSharpBehaviour
         if (also != null)
             foreach (GameObject more in also)
                 if (more != null) more.SetActive(on);
+        // A contact costs the same whether or not anybody is near it.
+        foreach (VRCContactReceiver ear in ears)
+            if (ear != null) ear.enabled = on;
+        foreach (VRCContactSender mouth in mouths)
+            if (mouth != null) mouth.enabled = on;
+        foreach (Renderer prop in props)
+            if (prop != null) prop.enabled = on;
         if (listeners == null) return;
         string message = on ? "_RoomEntered" : "_RoomLeft";
         foreach (UdonSharpBehaviour listener in listeners)

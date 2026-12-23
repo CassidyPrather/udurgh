@@ -429,6 +429,7 @@
    "tris": 768,
    "grab": {
     "name": "Yarn",
+    "free": true,
     "mass": 0.2,
     "sounds": ["cloth_0", "cloth_1"],
     "volume": 0.5
@@ -446,6 +447,7 @@
    "tris": 768,
    "grab": {
     "name": "Yarn",
+    "free": true,
     "mass": 0.2,
     "sounds": ["cloth_0", "cloth_1"],
     "volume": 0.5
@@ -463,6 +465,7 @@
    "tris": 768,
    "grab": {
     "name": "Yarn",
+    "free": true,
     "mass": 0.2,
     "sounds": ["cloth_0", "cloth_1"],
     "volume": 0.5
@@ -480,6 +483,7 @@
    "tris": 768,
    "grab": {
     "name": "Yarn",
+    "free": true,
     "mass": 0.2,
     "sounds": ["cloth_0", "cloth_1"],
     "volume": 0.5
@@ -497,6 +501,7 @@
    "tris": 768,
    "grab": {
     "name": "Yarn",
+    "free": true,
     "mass": 0.2,
     "sounds": ["cloth_0", "cloth_1"],
     "volume": 0.5
@@ -514,6 +519,7 @@
    "tris": 768,
    "grab": {
     "name": "Yarn",
+    "free": true,
     "mass": 0.2,
     "sounds": ["cloth_0", "cloth_1"],
     "volume": 0.5

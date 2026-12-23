@@ -252,7 +252,7 @@ for s in (-1, 1):
     pt.curve([(0, .13, s * .138), (.05, .14, s * .18), (-.05, .14, s * .18), (0, .13, s * .138)], .007, "brass", seg=5, steps=4)
 r.part("stew", q(x0, 1.10, .20), water=dict(deep=.1, sounds=["drip_1", "drip_2"], send=["Hot", "Consumable", "ConsumableFood"]), loose=True).lathe([(.135, 0), (0, .001)], (0, 0, 0), "choc", 20, caps=False)
 r.spot("bits", q(x0, 1.32, .20), of="steam", size=[.2, .3, .2], rate=5)
-ke = r.part("kettle", q(x0 - .36, .955, .50), (0, -60, 0), grab=dict(name="Kettle", mass=.7, tags_out=["Water", "Wet", "Hot"], tip=[0, .16, .17], sounds=["plate_0"], volume=.4), loose=True)
+ke = r.part("kettle", q(x0 - .36, .955, .50), (0, -60, 0), grab=dict(name="Kettle", mass=.7, pour=dict(lip=[0, .16, .17]), sounds=["plate_0"], volume=.4), loose=True, turned=True)
 ke.lathe([(.09, 0), (.115, .02), (.11, .09), (.07, .15), (.045, .16), (.0, .172)], (0, 0, 0), "enamel", 22, colour="#c23343")
 ke.ball(.014, (0, .18, 0), "ink", seg=8)
 ke.curve([(0, .06, .095), (0, .09, .145), (0, .155, .17)], [.02, .015, .011], "enamel", seg=8, colour="#c23343")
@@ -469,7 +469,7 @@ db.cyl(.016, .016, (0, 0, .05), "board", rot=(90, 0, 0), seg=14, colour="#a83240
 rk = r.part("dart_rack", q(.75, -.1, 0), (0, 180, 0))
 rk.box((.36, .06, .09), (0, 0, .045), "walnut", bevel=.01)
 for i in range(3):
-    d = r.part("dart", q(.65 + .1 * i, -.055, .05), (0, 180, 0), grab=dict(name="Dart", mass=.05, tags_out=["Projectile", "DamageSharp"], tip=[0, -.07, 0], radius=.03, sounds=["tink_1"], volume=.2), loose=True)
+    d = r.part("dart", q(.65 + .1 * i, -.055, .05), (0, 180, 0), grab=dict(name="Dart", mass=.05, tags_out=["Projectile", "DamageSharp"], tip=[0, -.07, 0], radius=.03, point=[0, -1, 0], sounds=["tink_1"], volume=.2), loose=True)
     d.tube([(0, -.08, 0), (0, -.03, 0)], [.001, .002], "steel", seg=5)
     d.tube([(0, -.03, 0), (0, .03, 0)], .005, "brass", seg=8)
     d.tube([(0, .03, 0), (0, .08, 0)], .0025, "ink", seg=5)
@@ -491,6 +491,24 @@ for i in range(11):
 for x in (-1.1, 0, 1.1):
     r.spot("seat", q(x, .53, .5), (0, 90, 0), name="nook")
 r.light(q(0, 2.5, 1.3), "#ffdca8", 2.2, 5, bulb=.2)
+
+# -- the board -----------------------------------------------------------------------------------------------------------------
+# Fingers and chalk draw, palms and the sponge rub out. Whatever is on it is gone in a quarter of an hour.
+m = place((9.80, G + 1.17, 16.9), (0, -90, 1.1))
+q = lambda x, y, z: tuple(m @ Vector((x, y, z)))
+cb = r.part("chalkboard", (9.80, G + 1.17, 16.9), (0, -90, 1.1), solid=True)
+cb.box((2.5, 1.02, .03), (0, 0, .015), "paint", bevel=.004, colour="#1f3a35")
+for s in (-1, 1):
+    cb.box((2.62, .06, .055), (0, s * .53, .025), "walnut", bevel=.014)
+    cb.box((.06, 1.10, .055), (s * 1.28, 0, .025), "walnut", (0, 0, s * .6), bevel=.014)
+cb.box((1.3, .022, .10), (.2, -.565, .075), "walnut", bevel=.006)
+r.part("chalk_marks", q(0, 0, .034), (0, -90, 1.1), trace=dict(chalk=True, regrow=900, pixels=1024), loose=True, turned=True).card(2.44, .96, (0, 0, 0), "chalk")
+for i, (x, c) in enumerate(((-.2, "#fff8ec"), (-.08, "#ffd0df"), (.02, "#bfe3ff"))):
+    r.part("chalk_stick", q(x, -.545, .085), (0, -90, 88 + 5 * i), grab=dict(name="Chalk", mass=.02, tags_out=["Brush"], tip=[0, .04, 0], radius=.012, home_after=60), loose=True, turned=True).cyl(.006, .08, (0, 0, 0), "paint", seg=8, bevel=.002, colour=c)
+r.part("sponge", q(.55, -.53, .085), (0, -84, 0), grab=dict(name="Wet sponge", mass=.05, tags_out=["Wet"], radius=.06, sounds=["cloth_0"], volume=.3, home_after=60), loose=True).box((.13, .045, .08), (0, 0, 0), "soft", bevel=.012, colour="#e8c15a")
+r.light(q(0, 1.6, 1.3), "#ffe6c0", 1.6, 3.2, bulb=.15)
+
+f.paper_fan(r, (-18.9, G + .53, 6.4), (90, 70, 0), home_after=60)
 
 # -- odds and ends ------------------------------------------------------------------------------------------------------------------
 f.home_mat(r, (-14.6, G + .006, -3.6), 90, "velvet_blue", "brass_dull")

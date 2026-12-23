@@ -173,6 +173,32 @@
    "solid": true
   },
   {
+   "name": "fog",
+   "at": [0.2175, 1.72, 7.5837],
+   "rot": [0.0, -174.5597, 0.0],
+   "mats": ["fogged"],
+   "tris": 2,
+   "trace": {
+    "regrow": 70,
+    "pixels": 1024
+   },
+   "loose": true,
+   "turned": true
+  },
+  {
+   "name": "fog_2",
+   "at": [-2.9092, 1.65, 6.1175],
+   "rot": [0.0, 119.9315, 0.0],
+   "mats": ["fogged"],
+   "tris": 2,
+   "trace": {
+    "regrow": 70,
+    "pixels": 1024
+   },
+   "loose": true,
+   "turned": true
+  },
+  {
    "name": "beams",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
@@ -204,14 +230,17 @@
    "grab": {
     "name": "Kettle",
     "mass": 1,
-    "tags_out": ["Hot", "Water"],
+    "pour": {
+     "lip": [0.17, 0.16, 0]
+    },
     "sounds": ["metal_1"],
     "home_after": 40
    },
    "touch": {
     "sounds": ["metal_0", "metal_1"],
     "volume": 0.3
-   }
+   },
+   "turned": true
   },
   {
    "name": "armchair",
@@ -917,5 +946,5 @@
    [15, 8, 11]
   ]
  },
- "triangles": 42926
+ "triangles": 42930
 }

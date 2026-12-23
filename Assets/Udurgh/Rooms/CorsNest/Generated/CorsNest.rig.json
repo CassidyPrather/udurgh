@@ -247,7 +247,6 @@
    "grab": {
     "name": "Sword",
     "mass": 1.2,
-    "still": true,
     "tags_out": ["Weapon", "DamageSharp"],
     "sounds": ["metal_0", "metal_1", "metal_2"],
     "tip": [0, 0.574, 0],
@@ -272,7 +271,6 @@
    "grab": {
     "name": "Sword",
     "mass": 1.2,
-    "still": true,
     "tags_out": ["Weapon", "DamageSharp"],
     "sounds": ["metal_0", "metal_1", "metal_2"],
     "tip": [0, 0.714, 0],
@@ -297,7 +295,6 @@
    "grab": {
     "name": "Sword",
     "mass": 1.2,
-    "still": true,
     "tags_out": ["Weapon", "DamageSharp"],
     "sounds": ["metal_0", "metal_1", "metal_2"],
     "tip": [0, 0.46199999999999997, 0],

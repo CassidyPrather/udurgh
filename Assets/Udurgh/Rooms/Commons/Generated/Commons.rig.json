@@ -1139,12 +1139,14 @@
    "grab": {
     "name": "Kettle",
     "mass": 0.7,
-    "tags_out": ["Water", "Wet", "Hot"],
-    "tip": [0, 0.16, 0.17],
+    "pour": {
+     "lip": [0, 0.16, 0.17]
+    },
     "sounds": ["plate_0"],
     "volume": 0.4
    },
-   "loose": true
+   "loose": true,
+   "turned": true
   },
   {
    "name": "sink_water",
@@ -1735,6 +1737,7 @@
     "tags_out": ["Projectile", "DamageSharp"],
     "tip": [0, -0.07, 0],
     "radius": 0.03,
+    "point": [0, -1, 0],
     "sounds": ["tink_1"],
     "volume": 0.2
    },
@@ -1752,6 +1755,7 @@
     "tags_out": ["Projectile", "DamageSharp"],
     "tip": [0, -0.07, 0],
     "radius": 0.03,
+    "point": [0, -1, 0],
     "sounds": ["tink_1"],
     "volume": 0.2
    },
@@ -1769,6 +1773,7 @@
     "tags_out": ["Projectile", "DamageSharp"],
     "tip": [0, -0.07, 0],
     "radius": 0.03,
+    "point": [0, -1, 0],
     "sounds": ["tink_1"],
     "volume": 0.2
    },
@@ -1781,6 +1786,115 @@
    "mats": ["walnut", "velvet_blue", "velvet_red", "velvet_green", "carpet_cream", "ceri_pink", "brass"],
    "tris": 1500,
    "solid": true
+  },
+  {
+   "name": "chalkboard",
+   "at": [9.8, 1.6175, 16.9],
+   "rot": [0.0, -90.0, 1.1],
+   "mats": ["paint", "walnut"],
+   "tris": 264,
+   "solid": true
+  },
+  {
+   "name": "chalk_marks",
+   "at": [9.766, 1.6175, 16.9],
+   "rot": [0.0, -90.0, 1.1],
+   "mats": ["chalk"],
+   "tris": 2,
+   "trace": {
+    "chalk": true,
+    "regrow": 900,
+    "pixels": 1024
+   },
+   "loose": true,
+   "turned": true
+  },
+  {
+   "name": "chalk_stick",
+   "at": [9.715, 1.0688, 16.7105],
+   "rot": [0.0, -90.0, 88.0],
+   "mats": ["paint"],
+   "tris": 60,
+   "grab": {
+    "name": "Chalk",
+    "mass": 0.02,
+    "tags_out": ["Brush"],
+    "tip": [0, 0.04, 0],
+    "radius": 0.012,
+    "home_after": 60
+   },
+   "loose": true,
+   "turned": true
+  },
+  {
+   "name": "chalk_stick_2",
+   "at": [9.715, 1.0711, 16.8305],
+   "rot": [0.0, -90.0, 93.0],
+   "mats": ["paint"],
+   "tris": 60,
+   "grab": {
+    "name": "Chalk",
+    "mass": 0.02,
+    "tags_out": ["Brush"],
+    "tip": [0, 0.04, 0],
+    "radius": 0.012,
+    "home_after": 60
+   },
+   "loose": true,
+   "turned": true
+  },
+  {
+   "name": "chalk_stick_3",
+   "at": [9.715, 1.073, 16.9305],
+   "rot": [0.0, -90.0, 98.0],
+   "mats": ["paint"],
+   "tris": 60,
+   "grab": {
+    "name": "Chalk",
+    "mass": 0.02,
+    "tags_out": ["Brush"],
+    "tip": [0, 0.04, 0],
+    "radius": 0.012,
+    "home_after": 60
+   },
+   "loose": true,
+   "turned": true
+  },
+  {
+   "name": "sponge",
+   "at": [9.715, 1.0982, 17.4601],
+   "rot": [0.0, -84.0, 0.0],
+   "mats": ["soft"],
+   "tris": 44,
+   "grab": {
+    "name": "Wet sponge",
+    "mass": 0.05,
+    "tags_out": ["Wet"],
+    "radius": 0.06,
+    "sounds": ["cloth_0"],
+    "volume": 0.3,
+    "home_after": 60
+   },
+   "loose": true
+  },
+  {
+   "name": "paper_fan",
+   "at": [-18.9, 0.9775, 6.4],
+   "rot": [90.0, 70.0, 0.0],
+   "mats": ["paint", "cedar_wood"],
+   "tris": 156,
+   "grab": {
+    "name": "Fan",
+    "mass": 0.08,
+    "tags_out": ["Wind"],
+    "tip": [0, 0.24, 0.06],
+    "radius": 0.16,
+    "sounds": ["cloth_1"],
+    "volume": 0.3,
+    "home_after": 60
+   },
+   "loose": true,
+   "turned": true
   },
   {
    "name": "home_mat",
@@ -2739,6 +2853,17 @@
    "size": [1, 1],
    "angle": 70,
    "bulb": 0.2
+  },
+  {
+   "at": [8.5, 3.217205047607422, 16.86928367614746],
+   "colour": [1.0, 0.7912979403326302, 0.5271151257058131],
+   "power": 1.6,
+   "reach": 3.2,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 0.15
   }
  ],
  "colliders": [
@@ -3115,5 +3240,5 @@
   ]
  },
  "dressing": true,
- "triangles": 128230
+ "triangles": 128876
 }

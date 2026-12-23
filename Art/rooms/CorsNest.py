@@ -155,7 +155,7 @@ for k, (f_, y, t, L, w, h_, g_) in enumerate(((.32, 1.42, -24, .82, .055, "brass
     if k == 0:
         r.mat("cherry", "#a3202a", gloss=.9)
     x, z, yaw = along(plan[wall_i], plan[wall_i + 1], ln(wall_i) * f_, .06)
-    s = r.part("sword", (x, y, z), (0, yaw, t), grab=dict(name="Sword", mass=1.2, still=True, tags_out=["Weapon", "DamageSharp"], sounds=["metal_0", "metal_1", "metal_2"], tip=[0, L * .7, 0], radius=.2, home_after=30), turned=True)
+    s = r.part("sword", (x, y, z), (0, yaw, t), grab=dict(name="Sword", mass=1.2, tags_out=["Weapon", "DamageSharp"], sounds=["metal_0", "metal_1", "metal_2"], tip=[0, L * .7, 0], radius=.2, home_after=30), turned=True)
     sword(s, (0, 0, 0), (0, 0, 0), L, w, h_, g_)
     pegs = r.part("pegs")
     for s_ in (-1, 1):

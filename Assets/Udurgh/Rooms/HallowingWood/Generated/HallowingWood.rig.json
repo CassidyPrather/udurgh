@@ -414,7 +414,9 @@
    "tris": 578,
    "grab": {
     "name": "Kettle",
-    "tags_out": ["Hot", "Water"],
+    "pour": {
+     "lip": [0.18, 0.14, 0]
+    },
     "sounds": ["metal_0", "metal_1"],
     "home_after": 60
    }

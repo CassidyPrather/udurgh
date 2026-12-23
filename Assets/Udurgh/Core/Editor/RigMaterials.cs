@@ -17,9 +17,9 @@ namespace Udurgh.Editor
         public const string Shared = "Assets/Udurgh/Shared/Materials/";
         private const string Textures = "Assets/Udurgh/Shared/Textures/";
 
-        public static Material Get(string name, JObject spec, string folder)
+        public static Material Get(string name, JObject spec, string folder, bool palette = false)
         {
-            var shared = AssetDatabase.LoadAssetAtPath<Material>(Shared + name + ".mat");
+            var shared = palette ? null : AssetDatabase.LoadAssetAtPath<Material>(Shared + name + ".mat");
             if (shared != null) return shared;
             string path = folder + "/Materials/" + name + ".mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -138,6 +138,12 @@ namespace Udurgh.Editor
                 }
                 if (s["glowtex"] != null) m.SetTexture("_EmissionMap", Texture((string)s["glowtex"], folder));
                 if (s["twosided"] != null) m.SetFloat("_Cull", 0);
+                Switch(m, "_TRACE", "_UseTrace", s["trace"] != null);
+                if (s["trace"] is JArray steps)
+                {
+                    m.SetColor("_TraceColor", Colour(steps[0]).linear);
+                    m.SetColor("_TraceOld", Colour(steps[1]).linear);
+                }
             }
             if (!(s["props"] is JObject props)) return;
             foreach (var p in props)
@@ -165,7 +171,15 @@ namespace Udurgh.Editor
                     c.a = alpha;
                     m.SetColor(p.Key, c);
                 }
-                else m.SetFloat(p.Key, (float)p.Value);
+                else
+                {
+                    m.SetFloat(p.Key, (float)p.Value);
+                    // [Toggle(_WORD)] in the shader: the number is only half of it.
+                    int index = m.shader.FindPropertyIndex(p.Key);
+                    if (index < 0) continue;
+                    foreach (string a in m.shader.GetPropertyAttributes(index))
+                        if (a.StartsWith("Toggle(")) Switch(m, a.Substring(7).TrimEnd(')'), p.Key, (float)p.Value > 0);
+                }
             }
         }
 

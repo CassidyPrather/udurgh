@@ -13,12 +13,16 @@ public class RoomDirector : UdonSharpBehaviour
     [Tooltip("Seconds between looks at where the player is; doors do not wait for it.")]
     public float interval = 0.5f;
 
+    [Tooltip("Everything that can be carried from room to room.")]
+    public Relay[] things;
+
     public float walk = 2f;
     public float run = 4f;
     public float jump = 3f;
 
     [HideInInspector] public int here = -1;
     private float _next;
+    private int _thing;
 
     private void Start()
     {
@@ -26,6 +30,7 @@ public class RoomDirector : UdonSharpBehaviour
         Enter(0);
         VRCPlayerApi me = Networking.LocalPlayer;
         if (!Utilities.IsValid(me)) return;
+        Things(me.GetPosition(), things.Length);
         me.SetWalkSpeed(walk);
         me.SetStrafeSpeed(walk);
         me.SetRunSpeed(run);
@@ -38,7 +43,20 @@ public class RoomDirector : UdonSharpBehaviour
         _next = Time.time + interval;
         VRCPlayerApi me = Networking.LocalPlayer;
         if (!Utilities.IsValid(me)) return;
-        Enter(Find(me.GetPosition()));
+        Vector3 at = me.GetPosition();
+        Enter(Find(at));
+        Things(at, 16);
+    }
+
+    /// <summary>Wakes what is near the player and lets the rest sleep, some at a time.</summary>
+    private void Things(Vector3 from, int count)
+    {
+        count = Mathf.Min(count, things.Length);
+        for (int i = 0; i < count; i++)
+        {
+            _thing = (_thing + 1) % things.Length;
+            if (things[_thing] != null) things[_thing].Look(from);
+        }
     }
 
     /// <summary>The room a point is in. Respawns, stations and other people's portals all come through here.</summary>
@@ -75,5 +93,6 @@ public class RoomDirector : UdonSharpBehaviour
         Enter(index);
         _next = Time.time + interval;
         me.TeleportTo(position, rotation, VRC_SceneDescriptor.SpawnOrientation.AlignPlayerWithSpawnPoint, false);
+        Things(position, things.Length);
     }
 }

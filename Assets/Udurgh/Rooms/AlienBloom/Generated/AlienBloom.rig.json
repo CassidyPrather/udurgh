@@ -50,6 +50,7 @@
    "tex": "sand",
    "tile": 2,
    "gloss": 0.55,
+   "trace": ["#35ffd6", "#2b38d8"],
    "colour": "#4a4a68"
   },
   "sky_alien": {
@@ -96,7 +97,14 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["silt"],
    "tris": 10952,
-   "solid": true
+   "solid": true,
+   "trace": {
+    "feet": true,
+    "size": [17, 17],
+    "at_local": [0, 0, 6.8],
+    "regrow": 22,
+    "pixels": 768
+   }
   },
   {
    "name": "sea",

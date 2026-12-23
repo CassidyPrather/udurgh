@@ -120,7 +120,7 @@ for i in range(13):
     present(pile, (math.sin(a) * d, .06, math.cos(a) * d), (rng.uniform(.24, .5), rng.uniform(.14, .42), rng.uniform(.24, .46)), rng.uniform(0, 90), *PAPER[i % 7])
 for i, a in enumerate((52, 128, 231, 309)):
     x, z = math.sin(math.radians(a)) * 1.78, math.cos(math.radians(a)) * 1.78
-    g = r.part("present", (x, .03, z), (0, a * 1.7, 0), grab=dict(name="A present", mass=.5, sounds=["cloth_1", "wood_1"], volume=.4), loose=True)
+    g = r.part("present", (x, .03, z), (0, a * 1.7, 0), grab=dict(name="A present", free=True, mass=.5, sounds=["cloth_1", "wood_1"], volume=.4), loose=True)
     present(g, (0, 0, 0), ((.26, .2, .26), (.34, .12, .24), (.2, .3, .2), (.3, .16, .3))[i], 0, *PAPER[(i * 2 + 1) % 7])
 
 # A train. It has been going round since the first of December.

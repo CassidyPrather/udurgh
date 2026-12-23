@@ -99,6 +99,19 @@ def fire():
     save("loop_fire", loop(x, 10), 0.7)
 
 
+def pour():
+    s = 6
+    x = band(noise(s), 500, 3500) * 0.10 * slow(s, 7, 0.5, 1)
+    # What makes it a cup being filled and not a tap: bubbles, each with a note of its own.
+    for _ in range(260):
+        at = rng.integers(0, len(x) - 4000)
+        n = int(RATE * rng.uniform(0.02, 0.06))
+        time = np.arange(n) / RATE
+        f = rng.uniform(420, 1500)
+        x[at:at + n] += np.sin(2 * np.pi * (f * time + f * 3 * time ** 2)) * np.exp(-time * 70) * rng.uniform(0.05, 0.3)
+    save("loop_pour", loop(x, 4), 0.5)
+
+
 def wind():
     s = 18
     x = band(pink(s), 90, 700) * slow(s, 0.6, 0.25, 1) + band(noise(s), 500, 1100, 3) * 0.12 * slow(s, 0.8, 0, 1) ** 2
@@ -249,7 +262,7 @@ def ones():
 
 
 if __name__ == "__main__":
-    makers = [rain, fire, wind, leaves, sea, hum, night, orchestra, neon, crowd, ones]
+    makers = [rain, fire, pour, wind, leaves, sea, hum, night, orchestra, neon, crowd, ones]
     wanted = set(sys.argv[1:])
     for make in makers:
         if not wanted or make.__name__ in wanted:

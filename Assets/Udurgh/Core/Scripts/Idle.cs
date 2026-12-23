@@ -17,18 +17,20 @@ public class Idle : UdonSharpBehaviour
 
     private Vector3 _at;
     private Quaternion _facing;
+    private Renderer _shown;
     private bool _started;
 
     private void Start()
     {
         _at = transform.localPosition;
         _facing = transform.localRotation;
+        _shown = GetComponent<Renderer>();
         _started = true;
     }
 
     private void Update()
     {
-        if (!_started) return;
+        if (!_started || (_shown != null && !_shown.isVisible)) return;
         float a = (Time.time / period + offset) * 2f * Mathf.PI;
         transform.localPosition = _at + new Vector3(bob.x * Mathf.Sin(a * 0.7f), bob.y * Mathf.Sin(a), bob.z * Mathf.Cos(a * 0.6f));
         transform.localRotation = Quaternion.Euler(rock * Mathf.Sin(a * 0.9f)) * _facing * Quaternion.Euler(spin * Time.time);
