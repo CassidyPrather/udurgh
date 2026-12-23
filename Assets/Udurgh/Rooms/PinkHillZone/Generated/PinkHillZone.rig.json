@@ -2,22 +2,48 @@
  "id": "PinkHillZone",
  "materials": {
   "bark_gold": {
-   "tex": "cedar",
-   "tile": 1.5,
-   "gloss": 0.25,
-   "colour": "#ffd9a0"
+   "tex": "strand",
+   "tile": 1.0,
+   "gloss": 0.2,
+   "relief": 1.3,
+   "colour": "#dcae6c"
   },
   "bark_plum": {
-   "tex": "bark",
-   "tile": 1.5,
-   "gloss": 0.2,
-   "colour": "#a88296"
+   "tex": "strand",
+   "tile": 1.0,
+   "gloss": 0.18,
+   "relief": 1.3,
+   "colour": "#6d4a78"
   },
   "bark_rose": {
-   "tex": "cedar",
-   "tile": 1.3,
-   "gloss": 0.25,
-   "colour": "#d79a8c"
+   "tex": "strand",
+   "tile": 1.0,
+   "gloss": 0.18,
+   "relief": 1.3,
+   "colour": "#b0544c"
+  },
+  "blade": {
+   "gloss": 0.12,
+   "wrap": 0.9,
+   "sway": 0.05,
+   "twosided": true,
+   "colour": "#ffffff"
+  },
+  "cord": {
+   "tex": "cord",
+   "tile": 0.36,
+   "gloss": 0.1,
+   "relief": 1.0,
+   "wrap": 0.5,
+   "colour": "#ffffff"
+  },
+  "cord_fine": {
+   "tex": "cord",
+   "tile": 0.1,
+   "gloss": 0.1,
+   "relief": 0.8,
+   "wrap": 0.5,
+   "colour": "#ffffff"
   },
   "foliage": {
    "tex": "leaves_cut",
@@ -30,11 +56,19 @@
    "colour": "#ffffff"
   },
   "hill": {
-   "tex": "weave",
+   "tex": "hill_big",
    "tile": 5.5,
    "gloss": 0.08,
-   "relief": 1.2,
+   "relief": 1.0,
    "wrap": 0.4,
+   "colour": "#ffffff"
+  },
+  "knit": {
+   "tex": "knit",
+   "tile": 0.62,
+   "gloss": 0.08,
+   "relief": 1.0,
+   "wrap": 0.5,
    "colour": "#ffffff"
   },
   "sky_teal": {
@@ -51,19 +85,42 @@
    },
    "colour": "#ffffff"
   },
-  "weave": {
-   "tex": "carpet",
-   "tile": 0.8,
+  "strings": {
+   "tex": "strings_cut",
+   "cutout": 0.45,
+   "gloss": 0.12,
+   "wrap": 0.9,
+   "sway": 0.06,
+   "twosided": true,
+   "relief": false,
+   "colour": "#ffffff"
+  },
+  "thread": {
+   "gloss": 0.15,
+   "wrap": 0.6,
+   "colour": "#ffffff"
+  },
+  "wool": {
+   "tex": "strand",
+   "tile": 0.24,
+   "gloss": 0.1,
+   "relief": 1.0,
+   "wrap": 0.6,
+   "colour": "#ffffff"
+  },
+  "woven": {
+   "tex": "woven",
+   "tile": 0.55,
    "gloss": 0.08,
-   "relief": 1.6,
-   "wrap": 0.4,
+   "relief": 1.0,
+   "wrap": 0.5,
    "colour": "#ffffff"
   },
   "yarn": {
-   "tex": "cloth",
-   "tile": 0.25,
+   "tex": "strand",
+   "tile": 0.3,
    "gloss": 0.1,
-   "relief": 1.5,
+   "relief": 1.0,
    "wrap": 0.6,
    "colour": "#ffffff"
   }
@@ -74,7 +131,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["hill"],
-   "tris": 14112,
+   "tris": 6050,
    "solid": true
   },
   {
@@ -89,9 +146,16 @@
    "name": "hut",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["yarn"],
-   "tris": 4592,
+   "mats": ["cord"],
+   "tris": 8414,
    "solid": true
+  },
+  {
+   "name": "hut_roof",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["knit", "cord", "yarn", "strings"],
+   "tris": 4804
   },
   {
    "name": "doorframe",
@@ -102,59 +166,147 @@
   },
   {
    "name": "loom_tree",
-   "at": [1.6, 0.0, 11.5],
+   "at": [1.6, 0.42, 11.5],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["bark_plum", "bark_gold", "bark_rose", "yarn"],
-   "tris": 3294,
+   "mats": ["bark_plum", "bark_gold", "bark_rose", "cord"],
+   "tris": 11270,
    "solid": true
   },
   {
    "name": "crown",
-   "at": [1.6, 0.0, 11.5],
+   "at": [1.6, 0.42, 11.5],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["bark_rose", "foliage", "bark_plum"],
-   "tris": 17190,
+   "mats": ["bark_plum", "cord", "bark_gold", "bark_rose", "yarn", "strings", "thread"],
+   "tris": 13452,
    "lm": 0.25
   },
   {
+   "name": "weaving",
+   "at": [-0.344, 0.14, 7.331],
+   "rot": [0.0, 205.0, 0.0],
+   "mats": ["woven", "bark_gold", "bark_plum", "thread", "cord_fine", "bark_rose", "yarn"],
+   "tris": 6100,
+   "solid": true,
+   "touch": {
+    "sounds": ["cloth_0", "cloth_1"],
+    "volume": 0.4,
+    "size": [3.2, 1.9, 0.5],
+    "at_local": [0, 1.0, 0]
+   }
+  },
+  {
+   "name": "weaving_2",
+   "at": [5.5837, 0.34, 9.2],
+   "rot": [0.0, 120.0, 0.0],
+   "mats": ["woven", "bark_gold", "bark_plum", "thread", "cord_fine", "bark_rose", "yarn"],
+   "tris": 5106,
+   "solid": true,
+   "touch": {
+    "sounds": ["cloth_0", "cloth_1"],
+    "volume": 0.4,
+    "size": [2.6, 1.9, 0.5],
+    "at_local": [0, 1.0, 0]
+   }
+  },
+  {
    "name": "warp",
-   "at": [1.6, 0.0, 11.5],
+   "at": [1.6, 0.42, 11.5],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["yarn"],
-   "tris": 450,
+   "mats": ["bark_rose", "bark_plum", "thread", "cord_fine"],
+   "tris": 1450,
    "lm": 0,
    "thin": true
   },
   {
-   "name": "weaving",
-   "at": [0.0267, 0.235, 7.1774],
-   "rot": [0.0, 200.0, 0.0],
-   "mats": ["weave", "yarn", "bark_gold"],
-   "tris": 1806,
-   "solid": true
+   "name": "bobbin",
+   "at": [3.963, 8.6756, 14.9395],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["cord_fine", "bark_gold", "yarn"],
+   "tris": 524,
+   "swing": {
+    "sounds": ["wood_0", "wood_1"],
+    "volume": 0.4,
+    "stiffness": 9,
+    "damping": 0.7,
+    "limit": 22,
+    "push": 18,
+    "size": [0.3, 0.5, 0.3],
+    "at_local": [0, -6.800709375359747, 0]
+   },
+   "thin": true,
+   "loose": true
   },
   {
-   "name": "weaving_2",
-   "at": [5.5837, -0.2507, 9.2],
-   "rot": [0.0, 120.0, 0.0],
-   "mats": ["weave", "yarn", "bark_gold"],
-   "tris": 1806,
-   "solid": true
+   "name": "bobbin_2",
+   "at": [4.8241, 8.9294, 8.4051],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["cord_fine", "bark_gold", "yarn"],
+   "tris": 524,
+   "swing": {
+    "sounds": ["wood_0", "wood_1"],
+    "volume": 0.4,
+    "stiffness": 9,
+    "damping": 0.7,
+    "limit": 22,
+    "push": 18,
+    "size": [0.3, 0.5, 0.3],
+    "at_local": [0, -6.739439993133548, 0]
+   },
+   "thin": true,
+   "loose": true
+  },
+  {
+   "name": "bobbin_3",
+   "at": [6.3331, 9.0182, 13.3014],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["cord_fine", "bark_gold", "yarn"],
+   "tris": 524,
+   "swing": {
+    "sounds": ["wood_0", "wood_1"],
+    "volume": 0.4,
+    "stiffness": 9,
+    "damping": 0.7,
+    "limit": 22,
+    "push": 18,
+    "size": [0.3, 0.5, 0.3],
+    "at_local": [0, -7.79040089789569, 0]
+   },
+   "thin": true,
+   "loose": true
+  },
+  {
+   "name": "bobbin_4",
+   "at": [-2.5669, 9.154, 7.2396],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["cord_fine", "bark_gold", "yarn"],
+   "tris": 524,
+   "swing": {
+    "sounds": ["wood_0", "wood_1"],
+    "volume": 0.4,
+    "stiffness": 9,
+    "damping": 0.7,
+    "limit": 22,
+    "push": 18,
+    "size": [0.3, 0.5, 0.3],
+    "at_local": [0, -7.310563436505565, 0]
+   },
+   "thin": true,
+   "loose": true
   },
   {
    "name": "harp_frame",
-   "at": [-3.4, 0.0, 7.0],
+   "at": [-3.4, 0.1569, 7.0],
    "rot": [0.0, 35.0, 0.0],
-   "mats": ["bark_gold", "bark_plum"],
-   "tris": 784,
+   "mats": ["bark_gold", "bark_plum", "bark_rose", "cord_fine", "thread", "yarn"],
+   "tris": 7440,
    "solid": true
   },
   {
    "name": "string",
-   "at": [-4.2601, 2.32, 7.6023],
+   "at": [-4.1879, 2.4286, 7.6775],
    "rot": [0.0, 35.0, 0.0],
-   "mats": ["yarn"],
-   "tris": 10,
+   "mats": ["cord_fine"],
+   "tris": 16,
    "swing": {
     "sounds": ["chime_0"],
     "pitch": 0.0,
@@ -171,10 +323,10 @@
   },
   {
    "name": "string_2",
-   "at": [-4.0963, 2.38, 7.4875],
+   "at": [-4.0241, 2.6066, 7.5627],
    "rot": [0.0, 35.0, 0.0],
-   "mats": ["yarn"],
-   "tris": 10,
+   "mats": ["cord_fine"],
+   "tris": 16,
    "swing": {
     "sounds": ["chime_1"],
     "pitch": 0.0,
@@ -191,10 +343,10 @@
   },
   {
    "name": "string_3",
-   "at": [-3.9324, 2.44, 7.3728],
+   "at": [-3.8603, 2.7156, 7.448],
    "rot": [0.0, 35.0, 0.0],
-   "mats": ["yarn"],
-   "tris": 10,
+   "mats": ["cord_fine"],
+   "tris": 16,
    "swing": {
     "sounds": ["chime_2"],
     "pitch": 0.0,
@@ -211,10 +363,10 @@
   },
   {
    "name": "string_4",
-   "at": [-3.7686, 2.5, 7.2581],
+   "at": [-3.6964, 2.7835, 7.3333],
    "rot": [0.0, 35.0, 0.0],
-   "mats": ["yarn"],
-   "tris": 10,
+   "mats": ["cord_fine"],
+   "tris": 16,
    "swing": {
     "sounds": ["chime_3"],
     "pitch": 0.0,
@@ -231,10 +383,10 @@
   },
   {
    "name": "string_5",
-   "at": [-3.6048, 2.56, 7.1434],
+   "at": [-3.5326, 2.81, 7.2186],
    "rot": [0.0, 35.0, 0.0],
-   "mats": ["yarn"],
-   "tris": 10,
+   "mats": ["cord_fine"],
+   "tris": 16,
    "swing": {
     "sounds": ["chime_4"],
     "pitch": 0.0,
@@ -251,10 +403,10 @@
   },
   {
    "name": "string_6",
-   "at": [-3.441, 2.62, 7.0287],
+   "at": [-3.3688, 2.7929, 7.1039],
    "rot": [0.0, 35.0, 0.0],
-   "mats": ["yarn"],
-   "tris": 10,
+   "mats": ["cord_fine"],
+   "tris": 16,
    "swing": {
     "sounds": ["chime_5"],
     "pitch": 0.0,
@@ -271,10 +423,10 @@
   },
   {
    "name": "string_7",
-   "at": [-3.2771, 2.51, 6.914],
+   "at": [-3.2049, 2.742, 6.9892],
    "rot": [0.0, 35.0, 0.0],
-   "mats": ["yarn"],
-   "tris": 10,
+   "mats": ["cord_fine"],
+   "tris": 16,
    "swing": {
     "sounds": ["chime_0"],
     "pitch": 0.01,
@@ -291,10 +443,10 @@
   },
   {
    "name": "string_8",
-   "at": [-3.1133, 2.4, 6.7992],
+   "at": [-3.0411, 2.6669, 6.8744],
    "rot": [0.0, 35.0, 0.0],
-   "mats": ["yarn"],
-   "tris": 10,
+   "mats": ["cord_fine"],
+   "tris": 16,
    "swing": {
     "sounds": ["chime_1"],
     "pitch": 0.01,
@@ -311,10 +463,10 @@
   },
   {
    "name": "string_9",
-   "at": [-2.9495, 2.29, 6.6845],
+   "at": [-2.8773, 2.5475, 6.7597],
    "rot": [0.0, 35.0, 0.0],
-   "mats": ["yarn"],
-   "tris": 10,
+   "mats": ["cord_fine"],
+   "tris": 16,
    "swing": {
     "sounds": ["chime_2"],
     "pitch": 0.01,
@@ -331,10 +483,10 @@
   },
   {
    "name": "string_10",
-   "at": [-2.7856, 2.18, 6.5698],
+   "at": [-2.7135, 2.3943, 6.645],
    "rot": [0.0, 35.0, 0.0],
-   "mats": ["yarn"],
-   "tris": 10,
+   "mats": ["cord_fine"],
+   "tris": 16,
    "swing": {
     "sounds": ["chime_3"],
     "pitch": 0.01,
@@ -351,10 +503,10 @@
   },
   {
    "name": "string_11",
-   "at": [-2.6218, 2.07, 6.4551],
+   "at": [-2.5496, 2.2469, 6.5303],
    "rot": [0.0, 35.0, 0.0],
-   "mats": ["yarn"],
-   "tris": 10,
+   "mats": ["cord_fine"],
+   "tris": 16,
    "swing": {
     "sounds": ["chime_4"],
     "pitch": 0.01,
@@ -371,10 +523,10 @@
   },
   {
    "name": "string_12",
-   "at": [-2.458, 1.96, 6.3404],
+   "at": [-2.3858, 2.1332, 6.4156],
    "rot": [0.0, 35.0, 0.0],
-   "mats": ["yarn"],
-   "tris": 10,
+   "mats": ["cord_fine"],
+   "tris": 16,
    "swing": {
     "sounds": ["chime_5"],
     "pitch": 0.01,
@@ -390,43 +542,67 @@
    }
   },
   {
-   "name": "pouf",
-   "at": [-1.6, 0.0449, 8.8],
-   "rot": [0.0, 0.0, 0.0],
-   "mats": ["yarn"],
-   "tris": 954,
+   "name": "loop",
+   "at": [6.2, 0.12, 4.3],
+   "rot": [0.0, 60.0, 0.0],
+   "mats": ["knit", "cord", "cord_fine", "bark_gold"],
+   "tris": 6720,
    "solid": true
+  },
+  {
+   "name": "pouf",
+   "at": [-2.0, 0.2293, 9.5],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["knit", "yarn", "cord_fine"],
+   "tris": 1348,
+   "solid": true,
+   "touch": {
+    "sounds": ["cloth_0", "cloth_1"],
+    "volume": 0.35
+   }
   },
   {
    "name": "pouf_2",
-   "at": [-3.0, 0.1267, 9.6],
+   "at": [-3.4, 0.3024, 10.3],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["yarn"],
-   "tris": 954,
-   "solid": true
+   "mats": ["knit", "yarn", "cord_fine"],
+   "tris": 1348,
+   "solid": true,
+   "touch": {
+    "sounds": ["cloth_0", "cloth_1"],
+    "volume": 0.35
+   }
   },
   {
    "name": "pouf_3",
-   "at": [-5.1, 0.1882, 8.7],
+   "at": [-5.5, 0.4215, 8.7],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["yarn"],
-   "tris": 954,
-   "solid": true
+   "mats": ["knit", "yarn", "cord_fine"],
+   "tris": 1348,
+   "solid": true,
+   "touch": {
+    "sounds": ["cloth_0", "cloth_1"],
+    "volume": 0.35
+   }
   },
   {
    "name": "pouf_4",
-   "at": [1.2, 0.2563, 6.6],
+   "at": [2.5, 0.2208, 5.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["yarn"],
-   "tris": 954,
-   "solid": true
+   "mats": ["knit", "yarn", "cord_fine"],
+   "tris": 1348,
+   "solid": true,
+   "touch": {
+    "sounds": ["cloth_0", "cloth_1"],
+    "volume": 0.35
+   }
   },
   {
    "name": "yarn_ball",
-   "at": [-1.2259, 0.2537, 4.4],
+   "at": [-1.42, 0.3534, 4.55],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["yarn"],
-   "tris": 768,
+   "mats": ["wool"],
+   "tris": 992,
    "grab": {
     "name": "Yarn",
     "free": true,
@@ -441,10 +617,10 @@
   },
   {
    "name": "yarn_ball_2",
-   "at": [-0.614, 0.2699, 4.4],
+   "at": [-0.75, 0.3167, 4.95],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["yarn"],
-   "tris": 768,
+   "mats": ["wool"],
+   "tris": 992,
    "grab": {
     "name": "Yarn",
     "free": true,
@@ -459,10 +635,10 @@
   },
   {
    "name": "yarn_ball_3",
-   "at": [-0.0813, 0.2772, 4.4],
+   "at": [-0.15, 0.3541, 4.5],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["yarn"],
-   "tris": 768,
+   "mats": ["wool"],
+   "tris": 992,
    "grab": {
     "name": "Yarn",
     "free": true,
@@ -477,10 +653,10 @@
   },
   {
    "name": "yarn_ball_4",
-   "at": [-1.132, 0.3183, 4.9],
+   "at": [-1.05, 0.2844, 5.45],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["yarn"],
-   "tris": 768,
+   "mats": ["wool"],
+   "tris": 992,
    "grab": {
     "name": "Yarn",
     "free": true,
@@ -495,10 +671,10 @@
   },
   {
    "name": "yarn_ball_5",
-   "at": [-0.5954, 0.3535, 4.9],
+   "at": [0.55, 0.3163, 5.3],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["yarn"],
-   "tris": 768,
+   "mats": ["wool"],
+   "tris": 992,
    "grab": {
     "name": "Yarn",
     "free": true,
@@ -513,10 +689,10 @@
   },
   {
    "name": "yarn_ball_6",
-   "at": [-0.0979, 0.3577, 4.9],
+   "at": [-0.32, 0.2635, 5.95],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["yarn"],
-   "tris": 768,
+   "mats": ["wool"],
+   "tris": 992,
    "grab": {
     "name": "Yarn",
     "free": true,
@@ -530,24 +706,127 @@
    }
   },
   {
+   "name": "basket",
+   "at": [-2.05, 0.2031, 5.05],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["cord_fine", "wool", "bark_rose", "bark_gold"],
+   "tris": 5928,
+   "solid": true,
+   "touch": {
+    "sounds": ["creak_0", "creak_1"],
+    "volume": 0.25
+   }
+  },
+  {
+   "name": "stitches",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["cord_fine"],
+   "tris": 832
+  },
+  {
+   "name": "yarn_tree",
+   "at": [-7.6, 0.0259, 4.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["bark_gold", "cord"],
+   "tris": 1194,
+   "solid": true
+  },
+  {
+   "name": "yarn_leaves",
+   "at": [-7.6, 0.0259, 4.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["bark_gold", "yarn", "strings"],
+   "tris": 2116,
+   "lm": 0.2
+  },
+  {
+   "name": "yarn_tree_2",
+   "at": [-8.2, -0.0738, 14.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["bark_plum", "cord"],
+   "tris": 1194,
+   "solid": true
+  },
+  {
+   "name": "yarn_leaves_2",
+   "at": [-8.2, -0.0738, 14.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["bark_plum", "yarn", "strings"],
+   "tris": 2116,
+   "lm": 0.2
+  },
+  {
+   "name": "yarn_tree_3",
+   "at": [9.6, -0.2867, 13.6],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["bark_rose", "cord"],
+   "tris": 1194,
+   "solid": true
+  },
+  {
+   "name": "yarn_leaves_3",
+   "at": [9.6, -0.2867, 13.6],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["bark_rose", "yarn", "strings"],
+   "tris": 2116,
+   "lm": 0.2
+  },
+  {
    "name": "pines",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark_rose", "foliage"],
-   "tris": 13296,
+   "tris": 6358,
    "lm": 0.12
   },
   {
    "name": "tufts",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["foliage"],
-   "tris": 2916,
+   "mats": ["blade"],
+   "tris": 2664,
    "lm": 0.15
   },
   {
+   "name": "flowers",
+   "at": [-2.9, 0.0658, 3.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["cord_fine", "yarn"],
+   "tris": 1736,
+   "swing": {
+    "stands": true,
+    "sounds": ["chime_0"],
+    "stiffness": 120,
+    "damping": 4,
+    "push": 80,
+    "burst": "petals",
+    "volume": 0.35,
+    "margin": 0.05
+   },
+   "loose": true
+  },
+  {
+   "name": "flowers_2",
+   "at": [3.0, -0.0976, 2.3],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["cord_fine", "yarn"],
+   "tris": 1736,
+   "swing": {
+    "stands": true,
+    "sounds": ["chime_1"],
+    "stiffness": 120,
+    "damping": 4,
+    "push": 80,
+    "burst": "petals",
+    "volume": 0.35,
+    "margin": 0.05
+   },
+   "loose": true
+  },
+  {
    "name": "home_mat",
-   "at": [0.0, 0.02, 2.0],
+   "at": [0.0, 0.0, 2.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass_dull", "velvet_red"],
    "tris": 88,
@@ -559,7 +838,7 @@
   },
   {
    "name": "home_mat_lit",
-   "at": [0.0, 0.04, 2.0],
+   "at": [0.0, 0.02, 2.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass_line"],
    "tris": 272,
@@ -570,8 +849,9 @@
    "at": [-1.38, 0.62, -0.5],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass"],
-   "tris": 576,
+   "tris": 880,
    "porch": true,
+   "floats": true,
    "idle": {
     "spin": [0, 95, 0]
    },
@@ -586,8 +866,8 @@
    "name": "porch_flowers",
    "at": [1.4, 0.0, -0.5],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["deco_blue_gloss", "soil", "foliage"],
-   "tris": 838,
+   "mats": ["deco_blue_gloss", "soil", "cord_fine", "yarn"],
+   "tris": 3824,
    "porch": true
   }
  ],
@@ -688,27 +968,39 @@
  ],
  "spots": [
   {
+   "kind": "touch",
+   "name": "through",
+   "at": [6.199999809265137, 1.6200000047683716, 4.300000190734863],
+   "rot": [0, 0, 0],
+   "radius": 1.1,
+   "sounds": ["chime_5", "chime_3"],
+   "volume": 0.5,
+   "burst": "stars",
+   "count": 14,
+   "cooldown": 1.5
+  },
+  {
    "kind": "seat",
    "name": "pouf",
-   "at": [-1.6, 0.5236593340512401, 8.8],
+   "at": [-2.0, 0.6448595774884088, 9.5],
    "rot": [0, 40, 0]
   },
   {
    "kind": "seat",
    "name": "pouf",
-   "at": [-3.0, 0.6967226546639536, 9.6],
+   "at": [-3.4, 0.7971433811263517, 10.3],
    "rot": [0, 150, 0]
   },
   {
    "kind": "seat",
    "name": "pouf",
-   "at": [-5.1, 0.7125824390678638, 8.7],
+   "at": [-5.5, 0.8766268850636328, 8.7],
    "rot": [0, 100, 0]
   },
   {
    "kind": "seat",
    "name": "pouf",
-   "at": [1.2, 0.7122864136695861, 6.6],
+   "at": [2.5, 0.6165143558817682, 5.0],
    "rot": [0, 0, 0]
   },
   {
@@ -747,13 +1039,13 @@
   {
    "kind": "bunny",
    "name": "bunny",
-   "at": [-4.0, 0.10949257385263207, 9],
+   "at": [-4.4, 0.33128796791182863, 9.4],
    "rot": [0, 100, 0]
   },
   {
    "kind": "bunny",
    "name": "bunny",
-   "at": [3.6, 0.08496104899829639, 13.5],
+   "at": [3.9, 0.36558693382906743, 14.2],
    "rot": [0, -160, 0]
   }
  ],
@@ -766,5 +1058,5 @@
    [30, 14, 30]
   ]
  },
- "triangles": 71744
+ "triangles": 119866
 }

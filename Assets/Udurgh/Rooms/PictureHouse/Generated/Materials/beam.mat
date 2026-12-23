@@ -25,7 +25,7 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Length: 5.2
+    - _Length: 10.2
     - _Soft: 2.5
     m_Colors:
     - _Color: {r: 0.057758052, g: 0.047932025, b: 0.080695234, a: 1}

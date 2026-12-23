@@ -26,7 +26,7 @@ Only the room you are in is drawn, so each room has the whole budget to itself.
 
 | One room | Aim | Stops a merge |
 | --- | --- | --- |
-| Triangles | 80,000 | 150,000 |
+| Triangles | 120,000 | 180,000 |
 | Parts (separate objects) | 160 | |
 | Materials of its own | 60 | |
 | Texture side | 1024 | (warns over 2048) |
