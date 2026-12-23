@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: sky_teal
+  m_Shader: {fileID: 4800000, guid: 624902ae08a859d4186db504853d37d7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 2
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 1
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _BakeBoost: 0.62
+    - _CloudScale: 1.5
+    - _CloudSpeed: 0.012
+    - _Curve: 1.25
+    - _StarSize: 60
+    m_Colors:
+    - _Clouds: {r: 0.95, g: 0.77410436, b: 0.6660469, a: 0.7}
+    - _Curtain: {r: 0, g: 0, b: 0, a: 1}
+    - _Low: {r: 1.0307097, g: 0.7175545, b: 0.4867579, a: 1}
+    - _Middle: {r: 0.15101282, g: 0.44985497, b: 0.4553542, a: 1}
+    - _Moon: {r: 0, g: 0, b: 0, a: 1}
+    - _MoonAt: {r: 0.3, g: 0.5, b: 0.8, a: 0.06}
+    - _Stars: {r: 0, g: 0, b: 0, a: 1}
+    - _Top: {r: 0.024162132, g: 0.19612907, b: 0.25171757, a: 1}
+  m_BuildTextureStacks: []

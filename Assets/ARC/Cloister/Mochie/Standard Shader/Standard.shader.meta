@@ -1,0 +1,51 @@
+fileFormatVersion: 2
+guid: e14ac69c9453f991f417cabbf1ab505c
+ShaderImporter:
+  externalObjects: {}
+  defaultTextures:
+  - _MainTex: {instanceID: 0}
+  - _NormalMap: {instanceID: 0}
+  - _MetallicMap: {instanceID: 0}
+  - _RoughnessMap: {instanceID: 0}
+  - _OcclusionMap: {instanceID: 0}
+  - _HeightMap: {instanceID: 0}
+  - _PackedMap: {instanceID: 0}
+  - _EmissionMap: {instanceID: 0}
+  - _DetailMainTex: {instanceID: 0}
+  - _DetailNormalMap: {instanceID: 0}
+  - _DetailMetallicMap: {instanceID: 0}
+  - _DetailRoughnessMap: {instanceID: 0}
+  - _DetailOcclusionMap: {instanceID: 0}
+  - _DetailPackedMap: {instanceID: 0}
+  - _DetailMask: {instanceID: 0}
+  - _HeightMask: {instanceID: 0}
+  - _RainMask: {instanceID: 0}
+  - _EmissionMask: {instanceID: 0}
+  - _AlphaMask: {instanceID: 0}
+  - _VertexMask: {instanceID: 0}
+  - _WindNoiseTex: {fileID: 2800000, guid: f65de46c9b89dde9fd4c6790999bdb6b, type: 3}
+  - _ThicknessMap: {instanceID: 0}
+  - _RainSheet: {instanceID: 0}
+  - _DropletMask: {instanceID: 0}
+  - _PuddleTexture: {instanceID: 0}
+  - _ColorGradingLUT: {instanceID: 0}
+  - _RNM0: {instanceID: 0}
+  - _RNM1: {instanceID: 0}
+  - _RNM2: {instanceID: 0}
+  - _LightMesh: {instanceID: 0}
+  - _LightTex0: {instanceID: 0}
+  - _LightTex1: {instanceID: 0}
+  - _LightTex2: {instanceID: 0}
+  - _LightTex3: {instanceID: 0}
+  - _AreaLitOcclusion: {instanceID: 0}
+  - _LTCGI_mat: {instanceID: 0}
+  - _LTCGI_amp: {instanceID: 0}
+  - _DefaultSampler: {fileID: 2800000, guid: c209b07c2f43975ad094cc0115e1423a, type: 3}
+  - _DefaultDetailSampler: {fileID: 2800000, guid: 9cabf92721a25156dbde2b5d523997ee,
+      type: 3}
+  - _NoiseTexSSR: {fileID: 2800000, guid: 06789c509eddbbcfd638d2a6cbe7e969, type: 3}
+  - _DFG: {fileID: 2800000, guid: 74092d7be56ff71e62857725e90073d9, type: 3}
+  nonModifiableTextures: []
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

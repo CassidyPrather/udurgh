@@ -4,7 +4,10 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
+  m_Scenes:
+  - enabled: 1
+    path: Assets/Udurgh/World/LosPetitUsagi.unity
+    guid: c2958f3a623674348a5827f354393c02
   m_configObjects:
-    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: f852cefbed24c7946afec25abdef1b80,
+    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 9a06f917cac47ea4db88938129146974,
       type: 2}

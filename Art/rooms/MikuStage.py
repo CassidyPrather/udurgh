@@ -1,0 +1,1459 @@
+"""A stage with the lights up and nobody on it yet. Homage, for Ceri, to a certain teal-haired singer:
+two ribbons, one leek, and the number thirty-nine."""
+import math
+import pathlib
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
+import bmesh
+import furniture as f
+from kit import Room, mix, place
+from mathutils import Matrix, Vector
+from mathutils.geometry import delaunay_2d_cdt
+from shell import along, shell
+
+r = Room("MikuStage", seed=39)
+rng = r.random
+TEAL, PINK = "#39c5bb", "#e12885"
+r.mat("hall", "#33485c", tex="plaster", tile=3, gloss=.25)
+r.mat("hall_floor", "#5a7084", tex="boards", tile=2.2, gloss=.6)
+r.mat("stage_black", "#232b36", gloss=.75)
+r.mat("stage_side", "#1a2029", tex="cloth", tile=.6, gloss=.2)
+r.mat("baffle", "#24384a", tex="cloth", tile=.5, gloss=.08)
+r.mat("tile_glass", "#10282a", gloss=.92, glow="#0d5550", power=.55)
+r.mat("tile_pink", "#280d1c", gloss=.92, glow="#5e1038", power=.55)
+r.mat("neon_teal", "#0d3a38", glow="#4ff0e2", power=1.0)
+r.mat("neon_pink", "#3a0d22", glow="#ff4f9f", power=1.0)
+r.mat("ribbon_teal", "#39c5bb", gloss=.55, wrap=.7, twosided=True, glow="#0c4a46", power=.6)
+r.mat("tie", "#d8246f", gloss=.5, glow="#6a0a30", power=.4)
+r.mat("leek", "#ffffff", gloss=.45, wrap=.5)
+r.mat("leek_leaf", "#ffffff", gloss=.35, wrap=.6, twosided=True)
+r.mat("truss", "#8b959b", metal=.85, gloss=.55)
+r.mat("chrome", "#dfe5e8", metal=1, gloss=.9)
+r.mat("tolex", "#14171b", tex="cloth", tile=.25, gloss=.3)
+r.mat("speaker", "#0d0f12", tex="cloth", tile=.4, gloss=.15)
+r.mat("grille", "#2b3138", tex="cloth", tile=.16, gloss=.25)
+r.mat("cone", "#23282e", gloss=.45)
+r.mat("rubber", "#0c0d0f", gloss=.3)
+r.mat("cable", "#101215", gloss=.45)
+r.mat("housing", "#1b1f25", gloss=.5)
+r.mat("cymbal", "#d9b45a", metal=.95, gloss=.75)
+r.mat("skin", "#eef2f0", gloss=.35)
+r.mat("shell_teal", "#1fa79f", gloss=.88, metal=.35)
+r.mat("shell_pink", "#d8246f", gloss=.88, metal=.2)
+r.mat("maple", "#c9a071", tex="wood", tile=.6, gloss=.55)
+r.mat("rosewood", "#3a2620", tex="wood", tile=.4, gloss=.35)
+r.mat("key_white", "#f3f4ee", gloss=.8)
+r.mat("screen_lit", "#06201f", gloss=.9, glow="#2fbfb4", power=.7)
+r.mat("water_dark", "#1d5550", gloss=.95)
+r.mat("beam", shader="Beam", props={"_Color": "#4fe8dc*0.30"})
+r.mat("beam_pink", shader="Beam", props={"_Color": "#ff5fa8*0.30"})
+
+plan = [(4.4, 0), (7.6, 3.6), (7.2, 11.6), (4.0, 14.4), (-4.4, 14.1), (-7.4, 11.0), (-7.0, 3.2), (-4.0, 0)]
+h = lambda x, z: 7.4 - .05 * x * x * .35 + .06 * z
+shell(r, plan, h, "hall", "hall_floor", "hall", skirting="stage_black")
+r.doorframe("stage_black", "neon_teal")
+SZ, SH = 9.3, .85
+TOP = SH + .026  # On the lit tiles.
+V = Vector
+
+
+def frame(at, rot=(0, 0, 0)):
+    """A place to build in: q(x, y, z) is a point of it."""
+    m = place(at, rot)
+    return m, lambda *v: tuple(m @ V(v))
+
+
+def turn(p, m, rot=(0, 0, 0)):
+    """The rotation, as three angles, of something turned by rot inside the frame m."""
+    b = (m.to_3x3().normalized() @ place((0, 0, 0), rot).to_3x3())
+    x = math.asin(max(-1, min(1, -b[1][2])))
+    return tuple(math.degrees(a) for a in (x, math.atan2(b[0][2], b[2][2]), math.atan2(b[1][0], b[1][1])))
+
+
+def bolt(p, at, rot, k=1.0, mat="chrome"):
+    p.lathe([(.009 * k, 0), (.0085 * k, .006 * k), (0, .0066 * k)], at, mat, 6, rot, caps=False)
+
+
+def rope(p, pts, rad=.0045, mat="cable", steps=5, seg=5):
+    p.curve(pts, rad, mat, seg=seg, steps=steps)
+
+
+def strip(p, rings, mat, closed=True, caps=False, inside=False, **kw):
+    """A skin over rings of points, facing out from their middles, or in."""
+    b = bmesh.new()
+    vs = [[b.verts.new(q) for q in ring] for ring in rings]
+    n = len(vs[0])
+    way = 0
+    for ring, lo, hi in zip(rings, vs, vs[1:]):
+        mid = sum((V(q) for q in ring), V()) / n
+        for i in range(n if closed else n - 1):
+            f_ = b.faces.new([lo[i], lo[(i + 1) % n], hi[(i + 1) % n], hi[i]])
+            f_.normal_update()
+            way += f_.normal.dot(f_.calc_center_median() - mid) * f_.calc_area()
+    if caps:
+        b.faces.new(vs[0][::-1])
+        b.faces.new(vs[-1])
+    if (way < 0) != inside:
+        bmesh.ops.reverse_faces(b, faces=b.faces[:])
+    return p._take(b, mat, Matrix(), **kw)
+
+
+def pad(p, size, at, mat, rot=(0, 0, 0), square=.42, seg=16, **kw):
+    """Something stuffed: a ball on its way to being a box."""
+    b = bmesh.new()
+    e = lambda v: math.copysign(abs(v) ** square, v)
+    rows = seg // 2
+    vs = [[b.verts.new((e(math.cos(t)) * e(math.sin(k)) * size[0] / 2, -e(math.cos(k)) * size[1] / 2, e(math.sin(t)) * e(math.sin(k)) * size[2] / 2))
+           for t in [2 * math.pi * (i + .5) / seg for i in range(seg)]] for k in [math.pi * j / rows for j in range(1, rows)]]
+    for lo, hi in zip(vs, vs[1:]):
+        for i in range(seg):
+            j = (i + 1) % seg
+            b.faces.new([lo[i], hi[i], hi[j], lo[j]])
+    b.faces.new(vs[0])
+    b.faces.new(vs[-1][::-1])
+    bmesh.ops.recalc_face_normals(b, faces=b.faces[:])
+    return p._take(b, mat, place(at, rot), **kw)
+
+
+def flat(p, outline, holes, m, mat, z=0.0):
+    """A board of (x, y) with holes through it, facing +z of the frame m."""
+    spots, seams = [], []
+    for loop in [outline] + holes:
+        base = len(spots)
+        spots += [V(q) for q in loop]
+        seams += [(base + i, base + (i + 1) % len(loop)) for i in range(len(loop))]
+
+    def within(c, loop):
+        odd = False
+        for a, b in zip(loop, loop[1:] + loop[:1]):
+            if (a[1] > c[1]) != (b[1] > c[1]) and c[0] < (b[0] - a[0]) * (c[1] - a[1]) / (b[1] - a[1]) + a[0]:
+                odd = not odd
+        return odd
+    out, _, tris, *_ = delaunay_2d_cdt(spots, seams, [], 0, 1e-6)
+    b = bmesh.new()
+    vs = [b.verts.new((v.x, v.y, z)) for v in out]
+    for tri in tris:
+        c = sum((out[i] for i in tri), V((0, 0))) / 3
+        if within(c, outline) and not any(within(c, hole) for hole in holes):
+            f_ = b.faces.new([vs[i] for i in tri])
+            f_.normal_update()
+            if f_.normal.z < 0:
+                f_.normal_flip()
+    p._take(b, mat, m, smooth=False)
+
+
+def cabinet(p, m, size, mat, lip=.022, deep=.035, bevel=.012, open_=True):
+    """A box standing on y=0 of the frame m, its front let in behind a lip."""
+    w, hh, d = size
+    b = bmesh.new()
+    bmesh.ops.create_cube(b, size=1)
+    for v in b.verts:
+        v.co = V((v.co.x * w, (v.co.y + .5) * hh, v.co.z * d))
+    bmesh.ops.bevel(b, geom=b.edges[:], offset=bevel, segments=2, profile=.6, affect="EDGES")
+    b.normal_update()
+    face = max(b.faces, key=lambda f_: f_.calc_area() * (f_.normal.z > .99))
+    bmesh.ops.inset_region(b, faces=[face], thickness=lip)
+    face = max(b.faces, key=lambda f_: f_.calc_area() * (f_.normal.z > .99))
+    new = bmesh.ops.extrude_face_region(b, geom=[face])
+    bmesh.ops.translate(b, vec=(0, 0, -deep), verts=[g for g in new["geom"] if isinstance(g, bmesh.types.BMVert)])
+    if face.is_valid:
+        bmesh.ops.delete(b, geom=[face], context="FACES_ONLY")
+    if open_:
+        bmesh.ops.delete(b, geom=[g for g in new["geom"] if isinstance(g, bmesh.types.BMFace)], context="FACES_ONLY")
+    p._take(b, mat, m)
+    return w - 2 * (lip + bevel), hh - 2 * (lip + bevel), d / 2 - deep
+
+
+ring_ = lambda cx, cy, rad, n: [(cx + rad * math.cos(2 * math.pi * i / n), cy + rad * math.sin(2 * math.pi * i / n)) for i in range(n)]
+box_ = lambda x0, y0, x1, y1: [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+
+# The hall. Panels of wadding between battens on the long walls, or it would ring like a bucket.
+bf = r.part("baffles")
+for i, n_ in ((0, 3), (1, 5), (2, 2), (4, 2), (5, 5), (6, 3)):
+    a, b_ = plan[i], plan[i + 1]
+    total = math.dist(a, b_)
+    for k in range(n_):
+        w = total / n_ - .34
+        x, z, yaw = along(a, b_, total * (k + .5) / n_, .035)
+        hh = 2.5 + .35 * math.sin(k * 2.1 + i)
+        bf.box((w, hh, .07), (x, 1.0 + hh / 2, z), "baffle", (0, yaw, 0), bevel=.022)
+        x, z, yaw = along(a, b_, total * (k + .5) / n_ , .014)
+        for y in (.985, 1.015 + hh):
+            bf.box((w + .06, .03, .028), (x, y, z), "stage_black", (0, yaw, 0), bevel=0)
+
+# The stage: a deck with a lip, a cloth-covered front set back under it, and light tucked beneath the lip.
+def front(d=0.0, n=42):
+    """The curve of the front, drawn in by d, from the right to the left."""
+    out = []
+    for k in range(n + 1):
+        a = math.pi * k / n
+        nx, nz = math.cos(a) / 5.2, -math.sin(a) / 2.8
+        s = d / math.hypot(nx, nz)
+        out.append((math.cos(a) * 5.2 - nx * s, SZ + 1.4 - math.sin(a) * 2.8 - nz * s))
+    return out
+
+
+BACK = 13.18
+st = r.part("stage", solid=True)
+st.prism(front() + [(-5.2, BACK), (5.2, BACK)], .055, (0, SH - .055, 0), "stage_black", bevel=.012)
+st.prism(front(.07) + [(-5.13, BACK - .02), (5.13, BACK - .02)], SH - .055, (0, 0, 0), "stage_side")
+st.tube([(x, SH - .055 - .020, z) for x, z in front(.026)], .021, "neon_teal", seg=7)
+st.tube([(x, SH * .42, z) for x, z in front(.058)], .013, "neon_pink", seg=6)
+for k in range(1, 24):
+    (x, z), (x1, z1) = front(.062, 24)[k], front(.062, 24)[k - 1]
+    yaw = math.degrees(math.atan2(x / 27.04, (z - SZ - 1.4) / 7.84))
+    st.box((.035, SH - .06, .012), (x, (SH - .06) / 2, z), "stage_black", (0, yaw, 0), bevel=0)
+    st.box((.022, .036, .016), (front(.052, 24)[k][0], SH * .42, front(.052, 24)[k][1]), "truss", (0, yaw, 0), bevel=0)
+# Steps, up to the left of it as you come in, with a rail on the open side.
+SX, SYAW = -3.6, -152.7
+m, q = frame((SX, 0, 8.68), (0, SYAW, 0))
+RISE, GO = SH / 5, .29
+for k in range(1, 5):
+    z1 = (5 - k) * GO + .02
+    z0 = z1 - GO if k < 4 else -.10
+    y = RISE * k
+    st.box((1.40, .036, z1 - z0 + .02), q(0, y - .018, (z0 + z1) / 2), "stage_black", (0, SYAW, 0), bevel=.007)
+    st.box((1.38, RISE - .036, .018), q(0, y - RISE / 2 - .018, z1 - .022), "stage_side", (0, SYAW, 0), bevel=0)
+    st.box((1.30, .012, .008), q(0, y - .046, z1 - .010), "neon_teal", (0, SYAW, 0), bevel=0)
+    st.box((1.34, .003, .030), q(0, y + .0010, z1 - .020), "truss", (0, SYAW, 0), bevel=0)
+for s in (-1, 1):
+    side_ = [(-.10, 0), (4 * GO + .012, 0)]
+    for k in range(1, 5):
+        z1 = (5 - k) * GO + .012
+        side_ += [(z1, RISE * k - .034), (z1 - GO if k < 4 else -.10, RISE * k - .034)]
+    st.plate(side_, .024, q(s * .700 + .012, 0, 0), "stage_black", (0, SYAW - 90, 0))
+for x_ in (.655,):
+    low, high = q(x_, RISE, 4 * GO - .13), q(x_, RISE * 4, .10)
+    a_, b_ = V(low) + V((0, .92, 0)), V(high) + V((0, .92, 0))
+    d_ = (V(q(0, 0, 1)) - V(q(0, 0, 0)))
+    st.tube([low, a_], .019, "truss", seg=10)
+    st.tube([high, b_], .019, "truss", seg=10)
+    st.curve([V(low) + V((0, .62, 0)) + d_ * .16, a_ + d_ * .17 + V((0, -.12, 0)), a_ + d_ * .08 + V((0, -.015, 0)), a_, b_, b_ - d_ * .08, b_ - d_ * .12 + V((0, -.10, 0)), b_ + V((0, -.14, 0))], .021, "truss", seg=10, steps=3)
+    for e in (low, high):
+        st.lathe([(.045, 0), (.045, .006), (.024, .012)], e, "truss", 16)
+        for k in range(3):
+            bolt(st, (e[0] + .034 * math.sin(k * 2.1), e[1] + .005, e[2] + .034 * math.cos(k * 2.1)), (0, 0, 0), .7)
+# Every tile answers a foot.
+n = 0
+for i in range(-4, 5):
+    for j in range(5):
+        x, z = i * .93, 8.55 + j * .93
+        if z - .45 < SZ + 1.4 - 2.8 * math.sqrt(max(0, 1 - (min(5.1, abs(x) + .45) / 5.2) ** 2)) + .12:
+            continue
+        pink = (i + j) % 2 == 0
+        t = r.part("tile", (x, SH + .012, z), flash=dict(colour="#ff5fae" if pink else "#6ffff0", power=1.35, fade=1.1, sounds=[f"chime_{(i + 4 + j * 2) % 6}"], volume=.28, tags=["Foot", "Hand", "Finger"], size=[.86, .3, .86], cooldown=.25), loose=True, lm=0)
+        strip(t, [[(sx * w_, y, sz * w_) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for w_, y in ((.43, -.014), (.43, .008), (.424, .014))], "tile_pink" if pink else "tile_glass", caps=True)
+        n += 1
+print("tiles", n)
+
+# Thirty-nine. San kyuu. Two letters bent out of sheet, with lit faces, stood off the wall on rails.
+arc = lambda cx, cy, rad, a0, a1, n: [(cx + rad * math.cos(math.radians(a0 + (a1 - a0) * i / n)), cy + rad * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+bez = lambda a, b, c, n: [((1 - t) ** 2 * a[0] + 2 * t * (1 - t) * b[0] + t * t * c[0], (1 - t) ** 2 * a[1] + 2 * t * (1 - t) * b[1] + t * t * c[1]) for t in [i / n for i in range(n + 1)]]
+DIGITS = [
+    [arc(-1.25, 5.06, .61, 152, -90, 28) + [(-1.52, 4.45)], [(-1.52, 4.45)] + arc(-1.25, 3.695, .755, 90, -152, 32)],
+    [arc(1.20, 4.93, .74, 0, 360, 48), bez((1.94, 4.93), (1.98, 3.86), (1.02, 2.98), 14)],
+]
+
+
+def letter(p, strokes, half, z0, deep, face, edge, back=True):
+    """A flat shape that follows strokes, half to either side, facing the hall, with sides going back."""
+    spots, seams = [], []
+    far = lambda q, line: min((V(q) - (V(a) + (V(b) - V(a)) * max(0, min(1, (V(q) - V(a)).dot(V(b) - V(a)) / (V(b) - V(a)).length_squared)))).length for a, b in zip(line, line[1:]))
+    for line in strokes:
+        ring = math.dist(line[0], line[-1]) < 1e-6
+        rails = ([], [])
+        for i, c_ in enumerate(line):
+            a = line[i - 1] if i else (line[-2] if ring else line[0])
+            b = line[i + 1] if i < len(line) - 1 else (line[1] if ring else line[-1])
+            d = (V(b) - V(a)).normalized()
+            for s, rail in ((1, rails[0]), (-1, rails[1])):
+                rail.append((c_[0] - d.y * half * s, c_[1] + d.x * half * s))
+        for loop in ((rails[0][:-1], rails[1][:-1]) if ring else (rails[0] + rails[1][::-1],)):
+            base = len(spots)
+            spots += loop
+            seams += [(base + i, base + (i + 1) % len(loop)) for i in range(len(loop))]
+    out, _, tris, *_ = delaunay_2d_cdt([V(q) for q in spots], seams, [], 0, 1e-5)
+    keep = []
+    for tri in tris:
+        c_ = sum((out[i] for i in tri), V((0, 0))) / 3
+        for line in strokes:
+            a, b = V(line[-2]), V(line[-1])
+            a1, b1 = V(line[1]), V(line[0])
+            past = math.dist(line[0], line[-1]) > 1e-6 and any((c_ - e).dot(e - i_) > 1e-6 and (c_ - e).length < half * 1.5 for e, i_ in ((b, a), (b1, a1)))
+            if far(c_, line) < half and not past:
+                keep.append(tri)
+                break
+    b = bmesh.new()
+    vs = {}
+    for tri in keep:
+        for i in tri:
+            vs.setdefault(i, b.verts.new((out[i].x, out[i].y, z0)) if i not in vs else vs[i])
+        face_ = b.faces.new([vs[i] for i in tri])
+        face_.normal_update()
+        if face_.normal.z > 0:
+            face_.normal_flip()
+    rim = [(e.verts[0].co.copy(), e.verts[1].co.copy(), e.link_faces[0].calc_center_median()) for e in b.edges if e.is_boundary]
+    p._take(b, face, Matrix(), smooth=False)
+    b = bmesh.new()
+    for a, c_, mid in rim:
+        q_ = b.faces.new([b.verts.new(v) for v in (a, c_, c_ + V((0, 0, deep)), a + V((0, 0, deep)))])
+        q_.normal_update()
+        if q_.normal.dot((a + c_) / 2 - mid) < 0:
+            q_.normal_flip()
+    bmesh.ops.remove_doubles(b, verts=b.verts[:], dist=1e-5)
+    p._take(b, edge, Matrix())
+    if not back:
+        return
+    b = bmesh.new()
+    vs = {}
+    for tri in keep:
+        for i in tri:
+            if i not in vs:
+                vs[i] = b.verts.new((out[i].x, out[i].y, z0 + deep))
+        face_ = b.faces.new([vs[i] for i in tri])
+        face_.normal_update()
+        if face_.normal.z < 0:
+            face_.normal_flip()
+    p._take(b, edge, Matrix(), smooth=False)
+
+
+def longer(line, d):
+    """A line drawn on a little at any end that is really an end."""
+    if math.dist(line[0], line[-1]) < 1e-6:
+        return line
+    a, b = V(line[0]), V(line[-1])
+    return [tuple(a + (a - V(line[1])).normalized() * d)] + line[1:-1] + [tuple(b + (b - V(line[-2])).normalized() * d)]
+
+
+bk = r.part("backdrop", smooth_angle=35)
+for strokes in DIGITS:
+    letter(bk, strokes, .262, 13.728, .10, "neon_teal", "housing", back=False)
+    letter(bk, [longer(line, .05) for line in strokes], .312, 13.812, .035, "neon_pink", "neon_pink")
+wall_z = lambda x: 14.1 + (x + 4.4) * .3 / 8.4
+for y in (3.05, 4.45, 5.60):
+    bk.box((5.1, .045, .045), (0, y, 13.866), "truss", bevel=.004)
+    for x in (-2.35, 0, 2.35):
+        d = wall_z(x) - 13.885
+        bk.box((.04, .04, d + .03), (x, y, 13.885 + d / 2), "truss", bevel=0)
+        bk.box((.13, .13, .012), (x, y, wall_z(x) - .008), "truss", (0, -2.05, 0), bevel=0)
+rope(bk, [(-.1, 3.05, 13.89), (-.1, 2.2, 13.98), (-.12, 1.0, 14.10), (-.4, .03, 14.12)], .008)
+
+# The level meter comes up out of a slot along the back of the stage.
+for z, d in ((BACK + .035, .03), (BACK + .335, .03)):
+    st.box((9.6, SH + .27, d), (0, (SH + .27) / 2, z), "stage_black", bevel=0)
+for z, d in ((BACK + .062, .105), (BACK + .295, .130)):
+    st.box((9.72, .022, d), (0, SH + .270, z), "stage_black", bevel=.004)
+for s in (-1, 1):
+    st.box((.03, SH + .27, .33), (s * 4.816, (SH + .27) / 2, BACK + .185), "stage_black", bevel=0)
+st.box((9.6, .02, .30), (0, .01, BACK + .185), "rubber", bevel=0)
+for i in range(31):
+    x = -4.6 + i * .307
+    hh = .35 + 1.5 * abs(math.sin(i * .9) * math.cos(i * .37)) + .4 * math.exp(-(x / 2) ** 2)
+    b = r.part("level_bar", (x, SH + .02, BACK + .172), idle=dict(bob=[0, .22 * (hh - .3), 0], period=.92 + .11 * (i % 5), offset=(i * .37) % 1), lm=0, loose=True)
+    st.tube([(x, .018, BACK + .172), (x, .96, BACK + .172)], .011, "truss", seg=4, caps=False)  # It rides up and down on this.
+    b.box((.2, hh + .2, .06), (0, hh / 2 - .4, 0), "neon_teal" if i % 4 else "neon_pink", bevel=.012)
+
+# Two ribbons, tied up high, falling either side of an empty place.
+rb = r.part("ribbons", smooth_angle=70)
+for s in (-1, 1):
+    top = V((s * 2.1, 6.25, 11.4))
+    path = lambda v, s=s: V((s * (2.1 + 1.75 * math.sin(v * 1.9) + .55 * math.sin(v * 5.2)), 6.25 + .5 * math.sin(v * 3.1) - 5.2 * v ** 1.25, 11.4 + .7 * math.sin(v * 4) - .5 * v))
+    for k in range(4):
+        def tail_(u, v, k=k, s=s):
+            v = v * (1 - .045 * k)
+            c, tw = path(v) + V((0, 0, .007 * (k - 1.5))), k * .79 + 1.1 * v * s
+            w = (.13 + .70 * math.sin(math.pi * min(1, v * .85 + .06))) * (1 - .1 * k)
+            wave = .045 * math.sin(u * 9 + k * 1.7 + v * 5) * min(1, v * 5)
+            end = -.22 * (1 - abs(2 * u - 1)) * max(0, v - .93) / .07 * -1 if k % 2 == 0 else 0  # Cut like a swallow's tail.
+            return (c.x + math.cos(tw) * (u - .5) * w - math.sin(tw) * wave, c.y + end, c.z + math.sin(tw) * (u - .5) * w + math.cos(tw) * wave)
+        rb.sheet(tail_, 4, 22, "ribbon_teal", uv_scale=(1, 1))
+    # The knot: a band wound twice round, a bow, and a ring to hang it by.
+    lean_ = (10 * s, 22, 12 * s)
+    m, q = frame(top, lean_)
+    for y, rad in ((-.055, .125), (.030, .132)):
+        rb.lathe([(rad - .03, y - .045), (rad + .006, y - .020), (rad + .006, y + .020), (rad - .03, y + .045)], tuple(top), "tie", 24, lean_, caps=False)
+    rb.lathe([(0, -.115), (.060, -.112), (.100, -.10), (.112, .02), (.095, .085), (.030, .115), (0, .118)], tuple(top), "ribbon_teal", 24, lean_, caps=False)
+    for e in (-1, 1):
+        def loop_(u, v, e=e):
+            a = u * 2 * math.pi
+            swell = math.sin(math.pi * min(1, .12 + .88 * (.5 - .5 * math.cos(a))))
+            far_ = .5 - .5 * math.cos(a)
+            return m @ V((e * (.02 + .37 * far_), (v - .5) * (.07 + .17 * far_) + .07 * far_ - .05 * far_ ** 3, .135 + .085 * math.sin(a) * swell - .03 * far_))
+        rb.sheet(loop_, 16, 2, "tie", both=True)
+        rb.sheet(lambda u, v, e=e: m @ V((e * (.02 + .20 * v + (u - .5) * (.06 + .07 * v)), -.03 - .34 * v + .10 * (u - .5) * v * e, .145 + .02 * math.sin(v * 5))), 2, 7, "tie", both=True)
+    pad_ = m @ V((0, .0, .135))
+    rb.ball(.052, tuple(pad_), "tie", (1.0, 1.1, .7), 14, lean_)
+    eye = m @ V((0, .118, 0))
+    up = V((eye.x, h(eye.x, eye.z), eye.z))
+    rb.tube([eye + V((.024 * math.cos(a), .024 + .024 * math.sin(a) - .006, 0)) for a in [j / 12 * 2 * math.pi for j in range(13)]], .005, "chrome", seg=6, caps=False)
+    rb.tube([eye + V((0, .042, 0)), up + V((0, -.05, 0))], .004, "chrome", seg=6)
+    rb.lathe([(.010, 0), (.012, .004), (.012, .040), (.008, .045)], tuple(eye + V((0, .05, 0))), "chrome", 8)
+    rb.lathe([(.008, -.055), (.016, -.050), (.016, -.030), (.055, -.018), (.060, .004)], tuple(up), "truss", 18)
+
+# The microphone. It is on. Its grille is towards whoever sings.
+mic = r.part("mic", (0, SH + .03, 10.0), solid=True)
+G = -.004  # The top of the tiles, from here.
+mic.lathe([(.140, G), (.146, G + .004), (.146, G + .012), (.138, G + .019), (.040, G + .026), (.021, G + .034), (.021, G + .058), (.0125, G + .064)], (0, 0, 0), "housing", 36, caps=False)
+mic.lathe([(.0115, .05), (.0115, .84)], (0, 0, 0), "chrome", 16, caps=False)
+mic.lathe([(.0115, .800), (.0165, .806), (.0165, .815), (.0185, .820), (.0185, .866), (.0165, .871), (.0165, .880), (.0085, .886)], (0, 0, 0), "rubber", 14, caps=False)
+mic.lathe([(.0080, .86), (.0080, 1.300), (.0110, 1.302), (.0110, 1.316), (.0065, 1.318), (.0065, 1.332), (0, 1.333)], (0, 0, 0), "chrome", 16, caps=False)
+TILT = 24
+for s in (-1, 1):
+    mic.box((.006, .034, .020), (s * .0105, 1.334, 0), "rubber", bevel=.002, segments=2)
+mic.lathe([(.0045, -.0175), (.0045, .0175)], (0, 1.340, 0), "chrome", 10, (0, 0, 90))
+mh = r.part("mic_head", (0, SH + 1.41, 10.02), grab=dict(name="Microphone", mass=.3, sounds=["metal_1"], home_after=25), touch=dict(sounds=["chime_4", "chime_5"], volume=.4, burst="notes", count=5))
+# Lying in its clip, along a line tilted up at the singer.
+ax = V((0, math.sin(math.radians(TILT)), math.cos(math.radians(TILT))))
+nx = V((0, math.cos(math.radians(TILT)), -math.sin(math.radians(TILT))))
+O = V((0, -.010, -.010))  # The middle of the clip, from the head's own pivot.
+mr = (90 - TILT, 0, 0)
+mh.lathe([(0, -.118), (.0090, -.118), (.0105, -.116), (.0105, -.100), (.0118, -.098), (.0125, -.060), (.0165, .055), (.0190, .066), (.0190, .070)], tuple(O), "housing", 22, mr, caps=False)
+mh.lathe([(.0193, .066), (.0208, .068), (.0208, .0735), (.0193, .0755)], tuple(O), "neon_teal", 24, mr, caps=False)
+mh.lathe([(.0190, .074), (.0225, .080), (.0248, .089), (.0252, .0935), (.0268, .0945), (.0268, .0995), (.0252, .1005), (.0246, .111), (.0205, .122), (.0120, .1295), (0, .1320)], tuple(O), "grille", 24, mr, caps=False)
+mh.box((.007, .016, .004), tuple(O + ax * .010 + nx * .0148), "chrome", (-TILT, 0, 0), bevel=.0012)
+clipat = V((0, 1.38, .02)) + O
+for lo_, hi_, inside in ((.0172, .0172, False), (.0147, .0147, True)):
+    rings = []
+    for y in (-.030, .022):
+        k = (y + .118) / .19 * .001
+        rings.append([tuple(clipat + ax * y + V((math.sin(a) * (lo_ + k), 0, 0)) - nx * math.cos(a) * (lo_ + k)) for a in [math.radians(-125 + 250 * i / 16) for i in range(17)]])
+    strip(mic, rings, "rubber", closed=False, inside=inside)
+for y in (-.030, .022):
+    k = (y + .118) / .19 * .001
+    A_ = [clipat + ax * y + V((math.sin(a), 0, 0)) * (rad + k) - nx * math.cos(a) * (rad + k) for rad in (.0147, .0172) for a in [math.radians(-125 + 250 * i / 16) for i in range(17)]]
+    mic.sheet(lambda u, v, A_=A_: A_[round(v) * 17 + round(u * 16)], 16, 1, "rubber", both=True)
+for s in (-1, 1):
+    a = math.radians(125 * s)
+    e0, e1 = ([clipat + ax * y + V((math.sin(a), 0, 0)) * rad - nx * math.cos(a) * rad for y in (-.030, .022)] for rad in (.0152, .0177))
+    mic.sheet(lambda u, v, e0=e0, e1=e1: (e0 if v < .5 else e1)[round(u)], 1, 1, "rubber", both=True)
+mic.tube([(0, 1.340, 0), tuple(clipat - nx * .0165)], .0078, "rubber", seg=12)
+
+# Two box trusses, slung from the roof. Four chords, laced on every side, bolted end to end.
+tr = r.part("truss")
+TY, HALF, CH = 6.85, .145, .0245
+trz = {}
+for z, w, count in ((8.6, 6.2, 5), (12.6, 5.6, 4)):
+    corners = [(TY + a * HALF, z + b * HALF) for a, b in ((-1, -1), (-1, 1), (1, 1), (1, -1))]
+    for y, zz in corners:
+        tr.tube([(-w, y, zz), (w, y, zz)], CH, "truss", seg=10)
+    step = 2 * w / count
+    for k in range(count + 1):
+        x = -w + k * step
+        for off in ((.05,) if k == 0 else (-.05,) if k == count else (-.075, .075)):
+            for (y0, z0), (y1, z1) in zip(corners, corners[1:] + corners[:1]):
+                tr.tube([(x + off, y0, z0), (x + off, y1, z1)], .0125, "truss", seg=4, caps=False)
+        for y, zz in corners:
+            if k in (0, count):
+                s = -1 if k == 0 else 1
+                tr.lathe([(.0245, -.002), (.0290, .000), (.0290, .012), (0, .013)], (x, y, zz), "truss", 10, (0, 0, -90 * s), caps=False)
+            else:
+                tr.lathe([(CH, -.052), (.0300, -.046), (.0300, .046), (CH, .052)], (x, y, zz), "truss", 8, (0, 0, -90), caps=False)
+    bays = 3 if z < 10 else 2
+    for k in range(count):
+        x0, x1 = -w + k * step + (.05 if k == 0 else .075), -w + (k + 1) * step - (.05 if k == count - 1 else .075)
+        for side, ((y0, z0), (y1, z1)) in enumerate(zip(corners, corners[1:] + corners[:1])):
+            for j in range(bays * 2):
+                xa, xb = x0 + (x1 - x0) * j / (bays * 2), x0 + (x1 - x0) * (j + 1) / (bays * 2)
+                lo, hi = ((y0, z0), (y1, z1)) if (j + side) % 2 else ((y1, z1), (y0, z0))
+                tr.tube([(xa, *lo), (xb, *hi)], .0095, "truss", seg=4, caps=False)
+    # A soft sling round it, a shackle, and a steel to an eye in the roof.
+    for x in ((-w + 1.35, 0, w - 1.35) if z < 10 else (-w + 1.9, w - 1.7)):
+        e = HALF + CH + .006
+        top, tie_ = TY + HALF + CH, TY + HALF + CH + .22
+        for d in (-.018, .018):
+            loop = [(x + d * .5, tie_, z), (x + d, top - .012, z - e), (x + d, TY - HALF - CH + .012, z - e), (x + d, TY - HALF - CH - .006, z - e + .018),
+                    (x + d, TY - HALF - CH - .006, z + e - .018), (x + d, TY - HALF - CH + .012, z + e), (x + d, top - .012, z + e), (x + d * .5, tie_, z)]
+            tr.tube(loop, .0115, "stage_side", seg=5)
+        tr.tube([(x + .020 * math.cos(a), tie_ + .010 + .028 * math.sin(a), z) for a in [math.radians(-40 + 260 * i / 7) for i in range(8)]], .0065, "chrome", seg=5)
+        tr.tube([(x - .026, tie_ - .009, z), (x + .026, tie_ - .009, z)], .0065, "chrome", seg=8)
+        roof = h(x, z)
+        tr.tube([(x, tie_ + .034, z), (x, roof - .05, z)], .0045, "chrome", seg=6)
+        tr.lathe([(.0045, 0), (.0100, .004), (.0100, .045), (.0045, .050)], (x, tie_ + .055, z), "chrome", 8, caps=False)
+        tr.lathe([(.0045, -.070), (.0140, -.060), (.0140, -.030), (.0550, -.020), (.0580, .006)], (x, roof, z), "truss", 12, caps=False)
+
+
+def clamp(p, x, y, z, reach):
+    """A hook over a chord of the truss at (x, y, z), with its bolt down to reach."""
+    strip(p, [[(x + d, y + math.sin(a) * k, z + math.cos(a) * k) for d, k in ((-.022, .0245), (.022, .0245), (.022, .036), (-.022, .036))] for a in [math.radians(-75 + 262 * i / 7) for i in range(8)]], "housing", caps=True)
+    p.box((.046, .020, .052), (x, y - .036, z + .002), "housing", bevel=0)
+    p.lathe([(.007, 0), (.007, y - .036 - reach)], (x, reach, z), "chrome", 6, caps=False)
+    p.tube([(x, y - .010, z - .030), (x, y - .010, z - .070)], .005, "chrome", seg=4)
+    p.box((.030, .012, .006), (x, y - .010, z - .072), "chrome", bevel=0)
+
+
+def moving_head(p, x, z, aim, lens):
+    """Base, yoke and head, hung by a clamp on each lower chord. Gives the frame of the head, whose y is where it looks."""
+    chord = TY - HALF
+    base = chord - .075
+    d = V(aim) - V((x, base - .36, z))
+    yaw = math.degrees(math.atan2(d.x, d.z))
+    pit = math.degrees(math.atan2(-d.y, math.hypot(d.x, d.z)))
+    for s in (-1, 1):
+        clamp(p, x, chord, z + s * HALF, base - .004)
+    p.box((.075, .010, .36), (x, base - .001, z), "truss", bevel=0)
+    p.box((.300, .078, .235), (x, base - .044, z), "housing", bevel=.012)
+    p.box((.110, .030, .003), (x, base - .046, z + .1185), "screen_lit", bevel=0)
+    p.lathe([(.086, -.022), (.090, 0)], (x, base - .082, z), "rubber", 14, caps=False)
+    m, q = frame((x, base - .36, z), (0, yaw, 0))
+    # The yoke: a bridge and two arms, thicker where the motors are.
+    p.box((.330, .042, .125), q(0, .240, 0), "housing", (0, yaw, 0), bevel=0)
+    p.lathe([(.070, 0), (.074, .022)], q(0, .258, 0), "housing", 16, caps=False)
+    for s in (-1, 1):
+        arm = [(-.060, .250), (.060, .250), (.056, .070), (.050, -.020), (.030, -.050), (0, -.060), (-.030, -.050), (-.050, -.020), (-.056, .070)]
+        p.plate(arm, .040, q(s * .160, 0, 0), "housing", (0, yaw + 90, 0), offset=-.020)
+        p.lathe([(.034, 0), (.030, .008), (0, .009)], q(s * .179, .0, 0), "truss", 14, (0, yaw, -90 * s), caps=False)
+        p.lathe([(.024, 0), (.024, .030)], q(s * .118, 0, 0), "rubber", 8, (0, yaw, -90 * s), caps=False)
+    hr = (90 + pit, yaw, 0)
+    p.lathe([(0, -.150), (.060, -.147), (.094, -.118), (.108, -.030), (.108, .080), (.112, .086), (.112, .130), (.098, .134), (.095, .122)], q(0, 0, 0), "housing", 18, hr, caps=False)
+    p.lathe([(.0955, .118), (.060, .1295), (0, .1335)], q(0, 0, 0), lens, 18, hr, caps=False)
+    hm = place(q(0, 0, 0), hr)
+    for k in range(2):  # Fins round the back, where the lamp sits.
+        p.lathe([(.099, -.005), (.1165, -.003), (.099, -.001)], tuple(hm @ V((0, -.086 + k * .040, 0))), "housing", 14, hr, caps=False)
+    # Its mains lead, and the wire that catches it if the clamps let go.
+    s = 1 if x < 0 else -1
+    rope(p, [(x - .13, base - .040, z - .115), (x - .155, base - .055, z - .165), (x - .19, chord - .02, z - HALF - .03), (x - .22, chord + .025, z - HALF - .004), (x - .30, chord + .029, z - HALF + .002)], .0045, steps=2, seg=4)
+    rope(p, [(x + .13, base - .030, z - .115), (x + .16, base - .070, z - .150), (x + .20, chord - .03, z - HALF - .028), (x + .215, chord + .020, z - HALF - .012), (x + .200, chord + .027, z - HALF + .012), (x + .16, chord - .03, z - HALF + .034), (x + .13, base - .012, z - .080)], .0025, "chrome", steps=2, seg=3)
+    return hm, yaw, pit
+
+
+for i, x in enumerate((-4.6, -2.8, -.95, .95, 2.8, 4.6)):
+    pink = i % 2
+    hm, yaw, pit = moving_head(tr, x, 8.6, (x * .35, 0, 10.4), "neon_pink" if pink else "neon_teal")
+    r.light(tuple(hm @ V((0, .30, 0))), "#ff86bd" if pink else "#7df5ea", 15, 13, kind="spot", rot=(pit, yaw, 0), angle=38)
+    bmz = r.part("beam", loose=True, lm=0) if i == 0 else bmz
+    bmz.lathe([(.098, .138), (1.00, 5.3)], tuple(hm.translation), "beam_pink" if pink else "beam", 24, (90 + pit, yaw, 0), caps=False)
+# One lead along the chord feeds them all, and drops down at the end.
+for z, w in ((8.6, 6.0), (12.6, 5.4)):
+    zc, yc = z - HALF, TY - HALF + CH + .006
+    rope(tr, [(-w + k * w / 9, yc + .001 * math.sin(k * 2), zc + .008 * math.sin(k * 1.7)) for k in range(19)], .0055, steps=1, seg=4)
+for i, x in enumerate((-3.1, .55, 3.0)):
+    # Round cans on the back truss, resting.
+    chord = TY - HALF
+    clamp(tr, x, chord, 12.6 - HALF, chord - .105)
+    pz = 12.6 - HALF
+    pit, yaw = 38, 180 - x * 5
+    pm, pq = frame((x, chord - .30, pz), (0, yaw, 0))
+    tr.tube([pq(-.118, 0, 0), pq(-.118, .150, 0), pq(-.100, .185, 0), pq(.100, .185, 0), pq(.118, .150, 0), pq(.118, 0, 0)], .0085, "housing", seg=5)
+    for s in (-1, 1):
+        tr.lathe([(.017, 0), (.017, .020), (.011, .024)], pq(s * .096, 0, 0), "chrome", 8, (0, yaw, -90 * s))
+    cr = (90 + pit, yaw, 0)
+    tr.lathe([(0, -.150), (.055, -.140), (.096, -.060), (.100, .110), (.106, .112), (.106, .120), (.097, .120), (.094, .020)], pq(0, 0, 0), "housing", 18, cr, caps=False)
+    tr.lathe([(.094, .030), (.060, .042), (0, .047)], pq(0, 0, 0), "key_white", 18, cr, caps=False)
+    rope(tr, [pq(0, .06, -.115), pq(.06, .20, -.10), (x + .14, chord + .015, pz - .034), (x + .20, chord + CH + .006, pz)], .0045, steps=3, seg=4)
+
+
+def driver(p, m, cx, cy, z, R, ring=None, deep=.10, seg=26):
+    """A loudspeaker let into the board at height z of the frame m."""
+    at, rot = tuple(m @ V((cx, cy, z))), turn(p, m, (90, 0, 0))
+    k = R / .25
+    p.lathe([(R * 1.055, -.002), (R * 1.045, .009), (R * .955, .010)], at, "housing", seg, rot, caps=False)
+    p.lathe([(R * .955, .008), (R * .900, .019 * k ** .5), (R * .845, .004)], at, "rubber", seg, rot, caps=False)
+    p.lathe([(R * .845, .004), (R * .34, -deep), (R * .20, -deep + R * .14), (0, -deep + R * .19)], at, "cone", seg, rot, caps=False)
+    n_ = 4
+    for i in range(n_):
+        a = 2 * math.pi * (i + .5) / n_
+        bolt(p, tuple(m @ V((cx + math.cos(a) * R * 1.005, cy + math.sin(a) * R * 1.005, z + .009))), rot, .8)
+    if ring:
+        p.lathe([(R * 1.150, -.002), (R * 1.135, .012), (R * 1.083, .012), (R * 1.068, -.002)], at, ring, seg, rot, caps=False)
+
+
+def handle(p, m, a, b, out):
+    """A strap handle from a to b in the frame m, standing out by the vector out."""
+    a, b, out = V(a), V(b), V(out)
+    pts = [a, a + out * .75 + (b - a) * .04, a + out + (b - a) * .16, b + out - (b - a) * .16, b + out * .75 - (b - a) * .04, b]
+    p.tube([m @ q_ for q_ in pts], .0085, "rubber", seg=7, caps=False)
+    for e in (a, b):
+        p.lathe([(.020, -.002), (.019, .005), (0, .006)], tuple(m @ e), "chrome", 8, _facing(m, out), caps=False)
+
+
+def _facing(m, d):
+    """The rotation that takes y to the direction d of the frame m."""
+    d = (m.to_3x3() @ V(d)).normalized()
+    return (math.degrees(math.acos(max(-1, min(1, d.y)))), math.degrees(math.atan2(d.x, d.z)), 0)
+
+
+def horn(p, m, cx, cy, z, w, hh, deep, seg=6):
+    """A flare, wide and low, from the board back to a throat."""
+    rings = []
+    for k in range(5):
+        t = k / 4
+        a, b_ = w / 2 * ((1 - t) ** 1.7 * .86 + .14), hh / 2 * ((1 - t) ** 1.4 * .72 + .28)
+        rings.append([tuple(m @ V((cx + a * math.copysign(abs(math.cos(u)) ** .45, math.cos(u)), cy + b_ * math.copysign(abs(math.sin(u)) ** .45, math.sin(u)), z - deep * t))) for u in [2 * math.pi * (i + .5) / (seg * 4) for i in range(seg * 4)]])
+    strip(p, rings, "housing", inside=True)
+    p.box((w * .18, hh * .36, .006), tuple(m @ V((cx, cy, z - deep - .002))), "rubber", turn(p, m), bevel=0)
+    return [(cx + w / 2 * math.copysign(abs(math.cos(u)) ** .45, math.cos(u)), cy + hh / 2 * math.copysign(abs(math.sin(u)) ** .45, math.sin(u))) for u in [2 * math.pi * (i + .5) / (seg * 4) for i in range(seg * 4)]]
+
+
+# The house stacks: a double eighteen that breathes through a slot, a mid with a horn, and a full range on top, each set down a little askew.
+for s in (-1, 1):
+    sp = r.part("speakers", (s * 5.7, 0, 9.2), (0, 180 + s * 24, 0), solid=True, touch=dict(sounds=["bell_deep"], volume=.4, pitch=.3, cooldown=.8))
+    y = 0
+    for k, (w, hh, d, twist) in enumerate(((1.15, 1.06, .80, -3), (1.05, .92, .72, 4), (.86, .62, .60, -6))):
+        for fx in (-1, 1):
+            for fz in (-1, 1):
+                sp.lathe([(.028, 0), (.025, .022)], tuple(place((0, y, 0), (0, twist, 0)) @ V((fx * (w / 2 - .10), 0, fz * (d / 2 - .12)))), "rubber", 10, caps=False)
+        y += .018
+        m = place((0, y, 0), (0, twist, 0))
+        iw, ih, face = cabinet(sp, m, (w, hh, d), "speaker", lip=.024, deep=.05, bevel=.014)
+        mid, z = hh / 2, face + .001
+        frame_ = box_(-iw / 2 - .012, mid - ih / 2 - .012, iw / 2 + .012, mid + ih / 2 + .012)
+        glow = ("neon_pink", "neon_teal", "neon_pink")[k]
+        holes = []
+        if k == 0:
+            for x_ in (-.268, .268):
+                driver(sp, m, x_, .720, z, .224, glow)
+                holes.append(ring_(x_, .720, .224 * .95, 26))
+                slot = box_(x_ - .235, .135, x_ + .235, .355)
+                holes.append(slot)
+                strip(sp, [[tuple(m @ V((*c, z - d_))) for c in slot] for d_ in (0, .20)], "housing", inside=True, smooth=False)
+                sp.box((.47, .22, .01), tuple(m @ V((x_, .245, z - .204))), "rubber", turn(sp, m), bevel=0)
+        elif k == 1:
+            driver(sp, m, 0, .345, z, .262, glow, .12)
+            holes.append(ring_(0, .345, .262 * .95, 26))
+            holes.append(horn(sp, m, 0, .765, z, .86, .20, .20))
+        else:
+            driver(sp, m, 0, .255, z, .186, "neon_teal", .09)
+            holes.append(ring_(0, .255, .186 * .95, 26))
+            holes.append(horn(sp, m, 0, .530, z, .60, .095, .12))
+        flat(sp, frame_, holes, m, "housing", z)
+        for fx in (-1, 1):
+            handle(sp, m, (fx * w / 2, mid - .085, -.05), (fx * w / 2, mid + .085, -.05), (fx * .042, 0, 0))
+        y += hh
+    # Speaker leads down the back and away under the stage.
+    b_ = place((0, 0, 0), (0, 0, 0))
+    for k, (ya, yb) in enumerate(((.60, 1.52), (1.52, 2.30))):
+        rope(sp, [b_ @ V((.18 + .02 * k, ya, (-.385, -.345)[k])), b_ @ V((.20 + .02 * k, ya + .02, -.46)), b_ @ V((.24, (ya + yb) / 2 - .1, -.48)), b_ @ V((.18, yb, -.46)), b_ @ V((.16, yb + .03, -.283 if k == 1 else -.343))], .006, steps=3)
+
+
+def wedge(p, at, yaw, w=.58):
+    """A floor monitor: it lies on its long side and shouts up at whoever is singing."""
+    m, q = frame(at, (0, yaw, 0))
+    side_ = [(-.235, .012), (.225, .012), (.225, .075), (-.045, .345), (-.150, .345), (-.235, .270)]
+    p.plate(side_, w, q(0, 0, 0), "tolex", (0, yaw - 90, 0), bevel=.010, offset=-w / 2)
+    tilt = math.degrees(math.atan2(.27, .27))
+    # The baffle slopes back; a frame, and a perforated sheet bowed out a little inside it.
+    c = V((0, .210, .090))
+    gm = m @ place(tuple(c), (-(90 - tilt), 0, 0))
+    grot = turn(p, m, (-(90 - tilt), 0, 0))
+    L = .355
+    p.box((w - .035, L - .02, .014), tuple(gm @ V((0, 0, .004))), "housing", grot, bevel=.004)
+    p.sheet(lambda u, v: gm @ V(((.5 - u) * (w - .060), (v - .5) * (L - .045), .0128 + .010 * (1 - (2 * u - 1) ** 4) * (1 - (2 * v - 1) ** 4))), 6, 5, "grille")
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            bolt(p, tuple(gm @ V((sx * (w / 2 - .0245), sy * (L / 2 - .0175), .0105))), turn(p, m @ place((0, 0, 0), (-(90 - tilt), 0, 0)), (90, 0, 0)), .6)
+        for zz in (-.19, .18):
+            p.lathe([(.015, 0), (.013, .014)], q(sx * (w / 2 - .06), 0, zz), "rubber", 10, caps=False)
+        handle(p, m, (sx * w / 2, .15, -.13), (sx * w / 2, .15, .01), (sx * .032, 0, 0))
+    p.box((.004, .055, .085), q(-w / 2 - .001, .075, -.150), "truss", (0, yaw, 0), bevel=.001)
+    p.lathe([(.013, 0), (.013, .008), (.009, .009), (.009, .028), (.005, .042)], q(-w / 2 - .002, .075, -.150), "rubber", 12, (0, yaw, 90))
+    return q(-w / 2 - .046, .075, -.150)
+
+
+mon = r.part("monitors", solid=True)
+outs = [wedge(mon, (.10, TOP, 8.62), 4), wedge(mon, (-2.35, SH, 8.70), 24), wedge(mon, (2.45, SH, 8.72), -27)]  # The outer two stand short of the tiles.
+
+
+# The instruments. Somebody has set them out and gone for a cup of tea.
+covered = [(t_.at[0], t_.at[2]) for t_ in r.parts if t_.name.startswith("tile")]
+under = lambda x, z: TOP if any(abs(x - a) < .47 and abs(z - b) < .47 for a, b in covered) else SH
+wire = r.part("cables")
+
+
+def cable(pts, rad=.0045, mat="cable", steps=4):
+    """Lies on the stage through points of (x, z), or (x, y, z) where it leaves it."""
+    rope(wire, [V(q) if len(q) == 3 else V((q[0], under(*q) + rad * .8, q[1])) for q in pts], rad, mat, steps, 4)
+
+
+def coil(x, z, rad, turns, thick=.0045, away=None):
+    """A spare length, dropped in loops that never quite agree."""
+    a0 = rng.uniform(0, 6)
+    pts = []
+    for i in range(int(turns * 12) + 1):
+        a = a0 + i / 12 * 2 * math.pi
+        k = i / 12
+        wob = rad * (1 + .10 * math.sin(k * 2.3) + .05 * math.sin(a * 2 + k))
+        pts.append(V((x + .014 * math.sin(k * 1.9) + math.cos(a) * wob, under(x, z) + thick * (.9 + 1.5 * k * (.75 + .25 * math.sin(a * 1.5))), z + .014 * math.cos(k * 2.7) + math.sin(a) * wob * .93)))
+    if away:
+        pts += [V((q[0], under(*q) + thick * .8, q[1])) for q in away]
+    wire.tube(pts, thick, "cable", seg=5)
+
+
+def knob(p, at, rot, R=.011):
+    p.lathe([(R, 0), (R * .90, .0115), (0, .0125)], at, "rubber", 12, rot, caps=False)
+
+
+def amp(name, at, yaw, cab, head, cones, cloth, bass=False):
+    """A valve head standing on its cabinet."""
+    p = r.part(name, (0, 0, 0), solid=True)
+    base = place(at, (0, yaw, 0))
+    w, hh, d = cab
+    for sx in (-1, 1):
+        for sz in (-1, 1):  # Castors: a cup, a fork, a wheel.
+            c = V((sx * (w / 2 - .06), 0, sz * (d / 2 - .055)))
+            p.lathe([(.022, .058), (.026, .072)], tuple(base @ c), "chrome", 12)
+            p.lathe([(.0255, -.009), (.0265, 0), (.0255, .009)], tuple(base @ (c + V((0, .026, 0)))), "rubber", 16, turn(p, base, (0, 0, 90)))
+            for s in (-1, 1):
+                p.box((.004, .050, .024), tuple(base @ (c + V((s * .0135, .042, 0)))), "chrome", (0, yaw, 0), bevel=0)
+
+    def cased(m, size, lip, deep):
+        iw, ih, face = cabinet(p, m, size, "tolex", lip=lip, deep=deep, bevel=.012)
+        W_, H_, D_ = size
+        # White piping round the cloth, and chrome on every corner that a van could find.
+        a, b_ = iw / 2 - .002, ih / 2 - .002
+        p.tube([m @ V((x, H_ / 2 + y, face + .010)) for x, y in ((-a, -b_), (a, -b_), (a, b_), (-a, b_), (-a, -b_))], .0035, "key_white", seg=6)
+        for sx in (-1, 1):
+            for sy in (0, 1):
+                for sz in (-1, 1):
+                    c = m @ V((sx * (W_ / 2 - .014), sy * H_ + (.014 if sy == 0 else -.014), sz * (D_ / 2 - .014)))
+                    p.ball(.0205, tuple(c), "chrome", (1, 1, 1), 8, turn(p, m, (0, 45, 0)))
+        return iw, ih, face
+    m = base @ place((0, .072, 0))
+    iw, ih, face = cased(m, cab, .016, .028)
+    p.sheet(lambda u, v: m @ V(((.5 - u) * iw, hh / 2 + (v - .5) * ih, face + .002 + .006 * (1 - (2 * u - 1) ** 6) * (1 - (2 * v - 1) ** 6))), 6, 6, cloth)
+    for cx, cy, R in cones:  # The cones behind press rings in the cloth.
+        p.lathe([(R + .010, .0), (R, .0050), (R - .010, .0)], tuple(m @ V((cx, cy, face + .0055))), cloth, 24, turn(p, m, (90, 0, 0)), caps=False)
+    for sx in (-1, 1):
+        x = sx * w / 2
+        p.box((.006, .082, .160), tuple(m @ V((x, hh * .62, 0))), "chrome", (0, yaw, 0), bevel=.002)
+        handle(p, m, (x + sx * .002, hh * .62, -.055), (x + sx * .002, hh * .62, .055), (sx * .030, 0, 0))
+    hw, h2, hd = head
+    hm = m @ place((.012, hh, -.015), (0, 2.5, 0))
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            p.lathe([(.014, 0), (.012, .015)], tuple(hm @ V((sx * (hw / 2 - .06), 0, sz * (hd / 2 - .05)))), "rubber", 12)
+    hm = hm @ place((0, .014, 0))
+    iw, ih, face = cased(hm, head, .014, .024)
+    pan = .062
+    yb = h2 / 2 - ih / 2
+    p.sheet(lambda u, v: hm @ V(((.5 - u) * iw, yb + pan + v * (ih - pan), face + .003 + .004 * (1 - (2 * u - 1) ** 6) * (1 - (2 * v - 1) ** 4))), 6, 4, cloth)
+    p.box((iw + .002, pan, .012), tuple(hm @ V((0, yb + pan / 2, face + .003))), "chrome" if not bass else "truss", turn(p, hm), bevel=.002)
+    fr = turn(p, hm, (90, 0, 0))
+    for k in range(7):
+        knob(p, tuple(hm @ V((iw / 2 - .085 - k * .042, yb + pan / 2, face + .009))), fr)
+    jx = -iw / 2 + .035
+    p.lathe([(.0085, -.001), (.0085, .004), (.0060, .009), (0, .011)], tuple(hm @ V((jx, yb + pan / 2, face + .009))), "neon_pink" if not bass else "neon_teal", 14, fr, caps=False)
+    for k in range(2):
+        p.lathe([(.007, -.001), (.007, .003), (.003, .004)], tuple(hm @ V((jx + .038 + k * .030, yb + pan / 2, face + .009))), "chrome", 10, fr)
+        p.lathe([(.0025, 0), (.0035, .012), (0, .013)], tuple(hm @ V((jx + .038 + k * .030, yb + pan / 2, face + .009))), "chrome", 8, turn(p, hm, (70, 0, 0)), caps=False)
+    sock = hm @ V((iw / 2 - .036, yb + pan / 2, face + .009))
+    p.lathe([(.0095, -.001), (.0095, .003), (.0060, .0045)], tuple(sock), "chrome", 12, fr)
+    out = sock + hm.to_3x3() @ V((0, 0, 1)) * .05
+    p.lathe([(.0055, .002), (.0065, .006), (.0065, .030), (.0040, .044)], tuple(sock), "chrome", 10, fr)
+    handle(p, hm, (-.11, h2, 0), (.11, h2, 0), (0, .034, 0))
+    # The lead between head and cabinet, behind.
+    rope(p, [hm @ V((.10, .07, -hd / 2 - .012)), hm @ V((.11, .06, -hd / 2 - .06)), hm @ V((.06, -.12, -hd / 2 - .10)), m @ V((.0, hh * .55, -d / 2 - .06)), m @ V((-.02, hh * .52, -d / 2 - .012))], .005, steps=4)
+    p.box((.085, .085, .004), tuple(m @ V((-.02, hh * .52, -d / 2 - .001))), "chrome", (0, yaw, 0), bevel=0)
+    for e, mm in ((V((-.02, hh * .52, -d / 2 - .002)), m), (V((.10, .07, -hd / 2 - .001)), hm)):
+        p.lathe([(.0095, 0), (.0085, .004), (.0065, .006), (.0060, .036), (.0035, .042)], tuple(mm @ e), "chrome", 8, turn(p, mm, (-90, 0, 0)), caps=False)
+    return out
+
+
+gout = amp("guitar_amp", (2.20, TOP, 12.44), 186, (.74, .72, .34), (.70, .25, .24), [(sx * .165, .36 + sy * .165, .135) for sx in (-1, 1) for sy in (-1, 1)], "speaker")
+bout = amp("bass_amp", (-2.45, TOP, 12.40), 172, (.60, .60, .40), (.54, .19, .28), [(sx * .128, .30 + sy * .128, .108) for sx in (-1, 1) for sy in (-1, 1)], "grille", True)
+
+
+def drum(p, m, R, depth, mat, lugs, top="skin", low="skin", seg=30):
+    """A shell with a skin at each end, hoops, and the rods that pull them down. It stands along y."""
+    rot = lambda d=(0, 0, 0): turn(p, m, d)
+    p.lathe([(R, .012), (R, depth - .012)], tuple(m.translation), mat, seg, rot(), caps=False)
+    for flip, head in ((0, top), (1, low)):
+        e = m @ place((0, 0 if flip else depth, 0), (180 if flip else 0, 0, 0))
+        er = turn(p, e)
+        p.lathe([(R + .001, -.024), (R + .012, -.023), (R + .012, .011), (R + .008, .014), (R + .004, .001)] if not flip or depth > .39 else [(R + .001, -.024), (R + .012, -.022), (R + .012, .012), (R + .002, .001)], tuple(e.translation), "chrome", seg, er, caps=False)
+        p.lathe([(R + .005, .001), (R * .96, .0035), (0, .0040)], tuple(e.translation), head, seg, er, caps=False)
+    for i in range(lugs):
+        a = 2 * math.pi * (i + .5) / lugs
+        lm_ = m @ place((math.sin(a) * R, 0, math.cos(a) * R), (0, math.degrees(a), 0))
+        for y in ((depth * .5,) if depth < .24 else (depth * .5,)):
+            p.box((.017, .052 if depth < .25 else .150, .024), tuple(lm_ @ V((0, y, .009))), "chrome", turn(p, lm_), bevel=.004)
+        p.lathe([(.0028, -.008), (.0028, depth + .008)], tuple(lm_ @ V((0, 0, .0175))), "chrome", 5, turn(p, lm_), caps=False)
+        for y in ((depth + .004,) if low == "skin" and depth < .39 else (-.014, depth + .004)):
+            p.lathe([(.0055, 0), (.0050, .011), (0, .0112)], tuple(lm_ @ V((0, y, .0175))), "chrome", 5, turn(p, lm_), caps=False)
+
+
+def cymbal(p, m, R, bell=.024, flip=False):
+    over = [(R, 0), (R * .72, R * .040), (R * .245, R * .072), (R * .205, R * .085 + bell * .35), (R * .13, R * .075 + bell), (.007, R * .085 + bell * 1.12)]
+    prof = over + [(a, y - .0014) for a, y in (over[5], over[3], over[2])] + [over[0]]
+    mm = m @ place((0, 0, 0), (180 if flip else 0, 0, 0))
+    p.lathe(prof, tuple(mm.translation), "cymbal", 28, turn(p, mm), caps=False)
+    return R * .085 + bell * 1.12
+
+
+def tripod(p, foot, hgt, spread=.30, yaw=0, rad=.0125):
+    """The bottom of a stand: a tube held up by three braced legs with rubber on their toes."""
+    x, y, z = foot
+    p.lathe([(rad, .045), (rad, hgt)], (x, y, z), "chrome", 12)
+    p.lathe([(rad + .001, .052), (rad + .008, .065), (rad + .001, .078)], (x, y, z), "chrome", 8, caps=False)
+    p.lathe([(rad + .001, .285), (rad + .009, .289), (rad + .009, .316), (rad + .001, .320)], (x, y, z), "chrome", 10, caps=False)
+    for k in range(3):
+        a = math.radians(yaw + 120 * k)
+        dx, dz = math.sin(a), math.cos(a)
+        P = lambda rr, yy, s=0: (x + dx * rr + dz * s, y + yy, z + dz * rr - dx * s)
+        for s in (-.009, .009):
+            p.tube([P(rad + .004, .302, s), P(spread - .02, .020, s)], .0050, "chrome", seg=5, caps=False)
+            p.tube([P(rad + .004, .065, s), P(spread * .52, .166, s)], .0042, "chrome", seg=5, caps=False)
+        p.tube([P(spread * .52, .160, -.016), P(spread * .52, .160, .016)], .0045, "chrome", seg=6)
+        p.lathe([(.0125, 0), (.0125, .018), (0, .036)], P(spread - .012, 0), "rubber", 8, caps=False)
+
+
+def upper(p, a, b, rad=.0095):
+    """The thinner tube that slides out of the first, with the clutch that holds it."""
+    a, b = V(a), V(b)
+    d = (b - a).normalized()
+    p.tube([a, b], rad, "chrome", seg=10)
+    p.tube([a - d * .030, a + d * .012], rad + .0075, "chrome", seg=12)
+    side = d.cross(V((0, 0, 1))).normalized()
+    c = a - d * .008
+    p.tube([c, c + side * .034], .0045, "chrome", seg=6)
+    p.tube([c + side * .034 - d * .014, c + side * .034 + d * .014], .0055, "chrome", seg=6)
+
+
+def top_off(p, m, up):
+    """Felts and a wing nut, above and below a cymbal whose hole is up along y."""
+    rot = turn(p, m)
+    p.lathe([(.016, -.013), (.017, -.004), (.013, .001)], tuple(m @ V((0, up, 0))), "rubber", 14, rot)
+    p.lathe([(.015, .001), (.016, .010), (.012, .012)], tuple(m @ V((0, up, 0))), "speaker", 14, rot)
+    p.lathe([(.0040, -.03), (.0040, .040), (0, .041)], tuple(m @ V((0, up, 0))), "chrome", 8, rot, caps=False)
+    p.lathe([(.009, .013), (.0075, .024), (.0050, .026)], tuple(m @ V((0, up, 0))), "chrome", 10, rot)
+    p.plate([(-.019, .032), (-.008, .016), (.008, .016), (.019, .032), (.013, .034), (0, .024), (-.013, .034)], .003, tuple(m @ V((0, up, 0))), "chrome", rot, offset=-.0015)
+
+
+# The drummer faces the hall: +z here is the hall, and +x is the drummer's right.
+kit_ = r.part("drums", solid=True)
+km, kq = frame((.05, TOP + .009, 11.98), (0, 178, 0))
+rugm, rugq = frame((.05, TOP, 11.98), (0, 175, 0))
+kit_.box((2.05, .008, 1.72), rugq(0, .0045, -.13), "velvet_blue", (0, 175, 0), bevel=.003)
+for e in (.90, .955):
+    d_ = e - .155
+    for a, b_ in (((-e, d_ - .06), (e, d_ - .06)), ((e, d_ - .06), (e, -d_ - .20)), ((e, -d_ - .20), (-e, -d_ - .20)), ((-e, -d_ - .20), (-e, d_ - .06))):
+        c = ((a[0] + b_[0]) / 2, (a[1] + b_[1]) / 2)
+        long_ = math.dist(a, b_) + .014
+        kit_.box((long_ if a[1] == b_[1] else .014, .002, .014 if a[1] == b_[1] else long_), rugq(c[0], .0092, c[1]), "ribbon_teal", (0, 175, 0), bevel=0)
+KR, KD = .280, .40
+kick = km @ place((0, KR + .013, .02), (90, 0, 0))
+drum(kit_, kick, KR, KD, "shell_teal", 8, top="skin", low="skin", seg=32)
+kit_.lathe([(KR * .60, .0035), (KR * .59, .0062), (KR * .53, .0062), (KR * .52, .0035)], tuple(kick @ V((0, KD, 0))), "shell_pink", 32, turn(kit_, kick), caps=False)
+for s in (-1, 1):  # Spurs.
+    a, b_ = kq(s * (KR - .010), .27, .33), kq(s * .395, .012, .43)
+    kit_.tube([a, b_], .0065, "chrome", seg=10)
+    kit_.lathe([(.022, -.004), (.022, .010), (.013, .016)], kq(s * (KR + .001), .27, .33), "chrome", 14, _facing(km, (s, 0, 0)))
+    kit_.ball(.013, b_, "rubber", (1, .95, 1), 10)
+# The pedal: a plate, a hinged board, two posts, an axle, a strap, and the beater on its rod.
+kit_.box((.090, .006, .30), kq(0, .004, -.155), "housing", turn(kit_, km), bevel=.002)
+kit_.box((.074, .008, .245), kq(0, .045, -.165), "truss", turn(kit_, km, (-14, 0, 0)), bevel=.003, segments=2)
+for k in range(5):
+    kit_.box((.060, .003, .008), tuple(km @ place((0, .045, -.165), (-14, 0, 0)) @ V((0, .0045, -.075 + .035 * k))), "rubber", turn(kit_, km, (-14, 0, 0)), bevel=0)
+kit_.box((.070, .022, .030), kq(0, .013, -.290), "truss", turn(kit_, km), bevel=.004)
+for s in (-1, 1):
+    kit_.box((.012, .180, .020), kq(s * .050, .092, -.035), "truss", turn(kit_, km), bevel=.003)
+kit_.tube([kq(-.056, .170, -.035), kq(.056, .170, -.035)], .0060, "chrome", seg=10)
+kit_.lathe([(.020, -.007), (.023, -.004), (.023, .004), (.020, .007)], kq(0, .170, -.035), "chrome", 16, turn(kit_, km, (0, 0, 90)))
+kit_.tube([kq(0, .172, -.058), kq(0, .068, -.058)], .0048, "chrome", seg=6)
+kit_.tube([kq(0, .170, -.035), kq(0, .300, -.054)], .0035, "chrome", seg=8)
+kit_.lathe([(.012, -.020), (.022, -.018), (.026, -.006), (.026, .006), (.022, .018), (.012, .020)], kq(0, .306, -.048), "speaker", 18, turn(kit_, km, (84, 0, 0)))
+# Two toms on one post out of the top of it.
+kit_.lathe([(.034, -.006), (.036, .004), (.026, .012), (.020, .040), (.014, .042)], kq(0, KR * 2 + .012, .20), "chrome", 18, turn(kit_, km))
+kit_.tube([kq(0, KR * 2, .20), kq(0, .765, .20)], .0125, "chrome", seg=12)
+kit_.box((.050, .040, .036), kq(0, .765, .20), "chrome", turn(kit_, km), bevel=.008, segments=2)
+for x, y, z, R, d, tilt_, sway_ in ((-.182, .690, .155, .127, .19, -16, 7), (.205, .672, .150, .152, .21, -17, -7)):
+    tm = km @ place((x, y, z), (tilt_, 0, sway_))
+    drum(kit_, tm, R, d, "shell_teal", 5, seg=24)
+    edge_ = tm @ V((-math.copysign(R + .004, x), d * .5, .03))
+    kit_.curve([kq(0, .768, .20), kq(math.copysign(.03, x), .772, .20), tuple(edge_)], .0085, "chrome", seg=10, steps=3)
+    kit_.lathe([(.022, -.006), (.022, .008), (.012, .012)], tuple(edge_), "chrome", 14, _facing(tm, (-math.copysign(1, x), 0, 0)))
+# The floor tom on its three legs.
+FT = (.545, .215, -.27)
+drum(kit_, km @ place(FT, (0, 20, 0)), .203, .375, "shell_teal", 6, seg=30)
+for k in range(3):
+    a = math.radians(35 + 120 * k)
+    P = lambda rr, y: kq(FT[0] + math.sin(a) * rr, y, FT[2] + math.cos(a) * rr)
+    kit_.curve([P(.222, .50), P(.222, .22), P(.226, .10), P(.252, .030)], .0055, "chrome", seg=8, steps=2)
+    kit_.box((.026, .044, .020), P(.216, .40), "chrome", turn(kit_, km, (0, math.degrees(a), 0)), bevel=.004)
+    kit_.lathe([(.011, 0), (.013, .004), (.012, .024), (.007, .036)], P(.253, 0), "rubber", 12)
+# The snare, in a basket.
+SN = (-.275, .520, -.330)
+snm = km @ place(SN, (-5, 0, 3))
+drum(kit_, snm, .178, .135, "chrome", 6, seg=28)
+tripod(kit_, kq(SN[0], 0, SN[2]), .45, .25, 25, .0115)
+for k in range(3):
+    a = math.radians(60 + 120 * k)
+    P = lambda rr, y: tuple(snm @ V((math.sin(a) * rr, y, math.cos(a) * rr)))
+    kit_.curve([kq(SN[0], .445, SN[2]), P(.10, -.032), P(.196, -.020), P(.1985, .012)], .0052, "chrome", seg=8, steps=2)
+    kit_.lathe([(.008, -.010), (.0095, -.006), (.0095, .012), (.008, .016)], P(.196, -.010), "rubber", 10, turn(kit_, snm))
+# Hats, crash and ride.
+HH = (-.625, 0, -.17)
+tripod(kit_, kq(*HH), .60, .27, -20)
+upper(kit_, kq(HH[0], .60, HH[2]), kq(HH[0], .815, HH[2]))
+kit_.tube([kq(HH[0], .80, HH[2]), kq(HH[0], 1.035, HH[2])], .0036, "chrome", seg=8)
+kit_.lathe([(.020, -.012), (.022, -.004), (.017, .001)], kq(HH[0], .823, HH[2]), "rubber", 14, turn(kit_, km))
+cymbal(kit_, km @ place((HH[0], .850, HH[2]), (1, 0, 0)), .178, .018, True)
+bl = cymbal(kit_, km @ place((HH[0], .862, HH[2]), (-1.5, 0, 0)), .178, .018)
+kit_.lathe([(.010, -.012), (.013, -.008), (.013, .018), (.008, .024)], kq(HH[0], .864 + bl, HH[2]), "chrome", 12, turn(kit_, km))
+kit_.box((.074, .008, .235), kq(HH[0] + .010, .042, HH[2] - .16), "truss", turn(kit_, km, (-13, 6, 0)), bevel=.003, segments=2)
+kit_.box((.066, .020, .026), kq(HH[0] - .002, .011, HH[2] - .275), "truss", turn(kit_, km, (0, 6, 0)), bevel=.004)
+kit_.tube([kq(HH[0] + .012, .068, HH[2] - .052), kq(HH[0], .10, HH[2] - .010)], .0045, "chrome", seg=6)
+for (x, z), ty, (cx, cy, cz), R, tilt_ in (((-.60, .30), 12, (-.515, 1.315, .24), .205, (-14, 0, 9)), ((.70, .20), 40, (.555, 1.030, .10), .255, (-13, 0, -8))):
+    tripod(kit_, kq(x, 0, z), .62, .29, ty)
+    cm_ = km @ place((cx, cy, cz), tilt_)
+    bl = cymbal(kit_, cm_, R)
+    knee = V(kq(x + (cx - x) * .12, cy - .13, z + (cz - z) * .12))
+    upper(kit_, kq(x, .62, z), knee)
+    kit_.ball(.019, tuple(knee), "chrome", (1, 1, 1), 10)
+    end = cm_ @ V((0, bl - .035, 0))
+    kit_.tube([knee + (knee - end) * .35, end], .0080, "chrome", seg=10)
+    top_off(kit_, cm_, bl)
+# The throne, with a pair of sticks left on it.
+TH = (.015, 0, -.80)
+tripod(kit_, kq(*TH), .44, .24, 10, .0145)
+kit_.lathe([(.060, .425), (.150, .432), (.166, .445), (.170, .470), (.164, .492), (.140, .505), (.06, .509), (0, .509)], kq(*TH), "tolex", 32, caps=False)
+kit_.lathe([(0, .424), (.060, .425)], kq(*TH), "housing", 20, caps=False)
+kit_.lathe([(.1705, .462), (.1735, .467), (.1705, .472)], kq(*TH), "ribbon_teal", 32, caps=False)
+for k, (yaw, off) in enumerate(((64, -.022), (71, .024))):
+    c = km @ V((TH[0], .5165, TH[2] + off))
+    kit_.lathe([(0, -.205), (.0055, -.203), (.0070, -.195), (.0072, .110), (.0040, .178), (.0034, .184), (.0050, .192), (.0044, .202), (0, .205)], tuple(c), "maple", 9, turn(kit_, km, (90, yaw, 0)), caps=False)
+
+# A keyboard on an X. Whoever plays it looks out over it at the hall, which is +z here, with the low notes at their left.
+kb = r.part("keyboard", solid=True)
+bm_, bq = frame((-1.95, TOP, 10.95), (0, 166, 0))
+br = lambda d=(0, 0, 0): turn(kb, bm_, d)
+for s, z in ((-1, -.020), (1, .020)):
+    kb.tube([bq(-s * .30, .035, z), bq(s * .30, .795, z)], .0165, "housing", seg=12)
+    kb.tube([bq(-s * .30, .026, -.20), bq(-s * .30, .026, .20)], .0165, "housing", seg=12)
+    kb.tube([bq(s * .30, .797, -.150), bq(s * .30, .797, .150)], .0150, "housing", seg=12)
+    for e in (-1, 1):
+        kb.lathe([(.021, 0), (.022, .040), (.017, .043)], bq(-s * .30, .023, e * .206), "rubber", 12, br((90 * e, 0, 0)))
+        kb.lathe([(.0175, -.035), (.0180, .035)], bq(s * .30, .797, e * .105), "rubber", 14, br((90, 0, 0)))
+kb.lathe([(.030, -.040), (.032, -.036), (.032, .036), (.030, .040)], bq(0, .415, 0), "chrome", 20, br((90, 0, 0)))
+kb.lathe([(.011, .040), (.011, .055), (.030, .058), (.030, .068), (0, .070)], bq(0, .415, 0), "rubber", 16, br((-90, 0, 0)), caps=False)
+KY = .8155
+prof = [(-.158, .004), (-.150, 0), (.150, 0), (.156, .006), (.156, .080), (.150, .086), (.022, .086), (.0, .064), (.0, .044), (-.158, .044)]
+kb.plate(prof, .872, bq(0, KY, 0), "housing", br((0, -90, 0)), offset=-.436)
+cheek = [(-.166, .002), (-.160, -.003), (.158, -.003), (.163, .003), (.163, .086), (.157, .092), (.018, .092), (-.012, .074), (-.150, .066), (-.166, .056)]
+for s in (-1, 1):
+    kb.plate(cheek, .022, bq(s * .4505, KY, 0), "maple", br((0, -90, 0)), bevel=.003, offset=-.011)
+WK = .0236
+for i in range(36):
+    x = (i - 17.5) * WK
+    kb.box((WK - .0011, .019, .150), bq(x, KY + .0535, -.0785), "key_white", br(), bevel=0)
+    if i % 7 not in (2, 6) and i < 35:
+        kb.box((.0125, .013, .096), bq(x + WK / 2, KY + .0690, -.0500), "rubber", br(), bevel=0, taper=.80, lean=(0, .004))
+pt = KY + .086
+kb.box((.150, .004, .052), bq(-.02, pt + .0010, .098), "housing", br(), bevel=.001)
+kb.box((.138, .002, .040), bq(-.02, pt + .0040, .098), "screen_lit", br(), bevel=0)
+for i in range(9):
+    kb.lathe([(.0090, -.001), (.0088, .012), (.0060, .0145), (0, .0145)], bq(-.385 + .036 * (i % 5) + (.018 if i > 4 else 0), pt, .065 + .058 * (i // 5)), "rubber", 11, br(), caps=False)
+for i in range(8):
+    x = .105 + i * .038
+    kb.box((.0040, .0024, .078), bq(x, pt + .0009, .086), "rubber", br(), bevel=0)
+    kb.box((.0140, .010, .0095), bq(x, pt + .0050, .086 + .026 * math.sin(i * 1.7)), "key_white" if i % 3 else "tie", br(), bevel=0, taper=.7)
+for i in range(12):
+    kb.box((.0165, .005, .0100), bq(-.160 + (i % 2) * .021 if i < 4 else .068 if i < 6 else .068, pt + .0020, .060 + .017 * (i // 2 if i < 4 else i - 3)), "neon_teal" if i in (1, 5) else "truss", br(), bevel=0, taper=.85) if i < 8 else None
+for k in range(4):
+    kb.lathe([(.0075, -.001), (.0075, .003), (.0040, .004)], bq(.05 + .045 * k, KY + .045, .156), "chrome", 10, br((90, 0, 0)))
+for k in (0, 1):
+    kb.lathe([(.0055, .002), (.0060, .006), (.0060, .030), (.0038, .040)], bq(.05 + .045 * k, KY + .045, .156), "rubber", 10, br((90, 0, 0)))
+# Its foot pedal, on the boards where a foot is.
+kb.box((.085, .022, .11), bq(.12, .012, -.36), "housing", br((0, 8, 0)), bevel=.005)
+kb.box((.068, .007, .125), bq(.124, .036, -.385), "chrome", br((8, 8, 0)), bevel=.003, segments=2)
+
+
+def smooth(points, steps=3):
+    """A closed line through points."""
+    out, n = [], len(points)
+    for i in range(n):
+        p0, p1, p2, p3 = (V(points[(i + k) % n]) for k in (-1, 0, 1, 2))
+        for s in range(steps):
+            f_ = s / steps
+            out.append(.5 * ((2 * p1) + (p2 - p0) * f_ + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f_ * f_ + (3 * p1 - p0 - 3 * p2 + p3) * f_ ** 3))
+    return out
+
+
+def slab(p, m, line, z0, z1, rnd, mat, steps=(0, 90)):
+    """A shape cut from a plank and rounded over at its edges."""
+    n = len(line)
+    area = sum(line[i].x * line[(i + 1) % n].y - line[(i + 1) % n].x * line[i].y for i in range(n))
+    norm = []
+    for i in range(n):
+        d = (line[(i + 1) % n] - line[i - 1]).normalized()
+        norm.append(V((d.y, -d.x)) * (1 if area > 0 else -1))
+    rings = []
+    for a in steps:
+        c, s = 1 - math.sin(math.radians(a)), 1 - math.cos(math.radians(a))
+        rings.append((rnd * c, z0 + rnd * s))
+    rings = [(rnd + min(.006, rnd), z0)] + rings  # So that the flat of it is lit as a flat.
+    rings += [(d, z1 + z0 - z) for d, z in rings[::-1]]
+    strip(p, [[tuple(m @ V((*(q - k * d), z))) for q, k in zip(line, norm)] for d, z in rings], mat, caps=True)
+
+
+SHAPE = [(0, 0), (.085, .006), (.150, .050), (.174, .125), (.152, .200), (.119, .258), (.126, .320), (.153, .392), (.146, .452), (.112, .462), (.078, .425), (.046, .398), (-.030, .388),
+         (-.058, .372), (-.084, .394), (-.114, .408), (-.139, .374), (-.124, .305), (-.114, .240), (-.146, .172), (-.166, .102), (-.145, .044), (-.080, .008)]
+
+
+def guitar(p, m, strings, scale, big, mat, guard, mounts):
+    """It hangs up and down here with its face to +z. The low string is on the +x side."""
+    slab(p, m, [V((x * big, y * big)) for x, y in smooth(SHAPE, 3)], -.0215, .0215, .010, mat, (0, 30, 60, 90))
+    r_ = lambda d=(0, 0, 0): turn(p, m, d)
+    at = lambda x, y, z: tuple(m @ V((x, y, z)))
+    yb = .128 * big
+    nut = yb + scale
+    fret = lambda n: yb + scale / 2 ** (n / 12)
+    end = fret(22) - .008
+    wn, we = (.0215, .0285) if strings == 6 else (.0205, .0310)
+    half = lambda y: we + (wn - we) * (y - end) / (nut - end)
+    # Neck, fingerboard, frets, dots, nut.
+    rings = []
+    for y in (.345 * big, .400 * big, .43 * big, nut - .05, nut - .006, nut + .012):
+        w_ = half(min(y, nut))
+        deep = .021 if y > .41 * big else .012
+        rings.append([at(w_ * math.cos(a), y, .0285 - deep * max(0, -math.sin(a)) ** .8 if math.sin(a) < 0 else .0285) for a in [math.radians(180 + 180 * i / 12) for i in range(13)]])
+    strip(p, rings, "maple", caps=True)
+    strip(p, [[at(half(y) * u, y, .0285 + .0062 * (1 if e else 0) - .0012 * u * u * (1 if e else 0)) for u, e in ((-1, 0), (-1, 1), (-.5, 1), (0, 1), (.5, 1), (1, 1), (1, 0))] for y in (end, nut)], "rosewood", caps=True)
+    for n_ in range(1, 23 if strings == 6 else 21):
+        y = fret(n_)
+        p.box((half(y) * 2 - .001, .0022, .0026), at(0, y, .0345), "chrome", r_(), bevel=0)
+    for n_ in (3, 5, 7, 9, 15, 17, 19):
+        p.lathe([(.0030, 0), (0, .0004)], at(0, (fret(n_) + fret(n_ - 1)) / 2, .0346), "key_white", 10, r_((90, 0, 0)), caps=False)
+    for s in (-1, 1):
+        p.lathe([(.0030, 0), (0, .0004)], at(s * .011, (fret(12) + fret(11)) / 2, .0343), "key_white", 10, r_((90, 0, 0)), caps=False)
+    p.box((wn * 2, .0045, .0095), at(0, nut + .0022, .0325), "key_white", r_(), bevel=.0008)
+    # The head: its low side longer, a tuner to each string.
+    reach = .175 if strings == 6 else .205
+    hd = [V(q) for q in ((-.0215, .006), (.0215, .006), (.0290, .030), (.0400, .055), (.0370, reach * .82), (.0200, reach + .004), (-.0050, reach), (-.0290, reach * .84), (-.0250, .070), (-.0300, .045), (-.0215, .024))]
+    slab(p, m @ place((0, nut, 0)), smooth(hd, 2), .0095, .0235, .003, mat)
+    posts = []
+    for i in range(strings):
+        t = i / (strings - 1)
+        px, py = .0250 - .030 * t * .75, .040 + (reach - .066) * t
+        posts.append((px, nut + py))
+        p.lathe([(.0070, 0), (.0066, .0020), (.0034, .0022), (.0038, .0160), (0, .0170)], at(px, nut + py, .0233), "chrome", 10, r_((90, 0, 0)), caps=False)
+        p.tube([at(px, nut + py, .0045), at(.054, nut + py, .0045)], .0022, "chrome", seg=6)
+        p.box((.017, .019, .010), at(px, nut + py, .0060), "chrome", r_(), bevel=0)
+        p.ball(.0085, at(.061, nut + py, .0045), "chrome", (1.15, .8, .42), 8, r_())
+    # The guard, pickups, bridge, knobs and socket.
+    if guard:
+        p.plate([(x * big, y * big) for x, y in smooth([(.034, .385), (.060, .395), (.082, .350), (.072, .290), (.060, .215), (.030, .165), (-.030, .158), (-.078, .112), (-.118, .096), (-.128, .132), (-.098, .190), (-.074, .240), (-.074, .310), (-.050, .355), (-.034, .372)], 2)], .0035, at(0, 0, .0205), guard, r_())
+    lift = .0238 if guard else .0213
+    for y, ang in mounts:
+        y = yb + (end - yb) * y
+        gap = .0052 if strings == 6 else .0095
+        p.box((gap * 2 * strings + .020, .019, .0075), at(0, y, lift + .0032), "key_white" if guard != "key_white" else "rubber", r_((0, 0, ang)), bevel=.003, segments=2)
+        for i in range(strings):
+            o = (i - (strings - 1) / 2) * gap * 2
+            p.lathe([(.0024, 0), (0, .0012)], at(o * math.cos(math.radians(ang)), y + o * math.sin(math.radians(ang)), lift + .0068), "chrome", 6, r_((90, 0, 0)), caps=False)
+    sb = .0052 * (strings - 1) if strings == 6 else .0095 * 3
+    p.box((sb * 2 + .022, .042, .0050), at(0, yb - .010, .0238), "chrome", r_(), bevel=.0015)
+    for i in range(strings):
+        o = sb - 2 * sb * i / (strings - 1)
+        p.box((.0082, .019, .0085), at(o, yb - .004, .0300), "chrome", r_(), bevel=0)
+        thick = (.0013 - .0008 * i / (strings - 1)) if strings == 6 else (.0024 - .0011 * i / 3)
+        o2 = (wn - .0045) * (1 - 2 * i / (strings - 1))
+        p.tube([at(o, yb - .012, .0328), at(o, yb, .0372), at(o2, nut + .002, .0374), at(posts[i][0] - .0032, posts[i][1], .0315)], thick / 2 + .0002, "chrome", seg=4)
+    for k in range(2):
+        c = V((-.088 - .022 * k, .134 - .030 * k)) * big
+        p.lathe([(.0095, 0), (.0090, .011), (.0068, .0135), (0, .0135)], at(c.x, c.y, .0236 if guard else .0212), "rubber", 16, r_((90, 0, 0)), caps=False)
+    p.lathe([(.010, 0), (.010, .002), (.0055, .003)], at(-.1435 * big, .046 * big, 0), "chrome", 12, turn(p, m, (0, 0, 128)))
+    for x, y, d in ((0, 0, (0, -1, 0)), (.128 * big, .4635 * big, (0, 1, 0))):
+        p.lathe([(.0045, -.003), (.0045, .008), (.0070, .010), (.0060, .013), (0, .014)], at(x, y, 0), "chrome", 12, _facing(m, d), caps=False)
+
+
+def on_stand(name, at, yaw, big, scale, **kw):
+    p = r.part(name, at, (0, yaw, 0), solid=True)
+    lean = -11
+    m = place((0, .150, .070), (lean, 0, 0))
+    guitar(p, m, big=big, scale=scale, **kw)
+    # A post behind it, three feet, two padded arms under the body and a fork at the neck.
+    back = lambda x, y, z=-.052: tuple(m @ V((x, y, z)))
+    fork = .128 * big + scale * .80
+    p.tube([back(0, -.030), back(0, fork * .62)], .0115, "housing", seg=12)
+    p.tube([back(0, fork * .60), back(0, fork)], .0085, "chrome", seg=10)
+    p.lathe([(.0125, -.022), (.0165, -.018), (.0165, .018), (.0100, .024)], back(0, fork * .61), "rubber", 14, (lean, 0, 0))
+    hub = V(back(0, -.030))
+    p.ball(.021, tuple(hub), "housing", (1, 1.2, 1), 14)
+    for a, reach in ((32, .30), (-32, .30), (180, .24)):
+        d = V((math.sin(math.radians(a)), 0, math.cos(math.radians(a))))
+        toe = V((hub.x, .013, hub.z)) + d * reach
+        p.curve([hub, hub + d * .06 + V((0, -.010, 0)), toe - d * .10 + V((0, .030, 0)), toe], .0090, "housing", seg=8, steps=2)
+        p.tube([toe - d * .030 + V((0, .004, 0)), toe + d * .012], .0128, "rubber", seg=10)
+    for s in (-1, 1):
+        y0 = -.0105 + (.0035 if s > 0 else .0055) * big
+        pts = [tuple(hub + V((0, .006, 0))), back(s * .050, y0 - .006, -.045), back(s * .066, y0, -.020), back(s * .066, y0, .030), back(s * .066, y0 + .010, .043), back(s * .066, y0 + .034, .046)]
+        p.curve(pts, .0065, "housing", seg=7, steps=2)
+        p.curve(pts[2:], .0105, "rubber", seg=8, steps=2)
+    zf = .0040
+    p.curve([back(0, fork, -.052), back(0, fork, -.030), back(.012, fork, -.010), back(.031, fork, -.002), back(.036, fork, .016), back(.036, fork, .036)], .0070, "rubber", seg=7, steps=2)
+    p.curve([back(0, fork, -.030), back(-.012, fork, -.010), back(-.031, fork, -.002), back(-.036, fork, .016), back(-.036, fork, .036)], .0070, "rubber", seg=7, steps=2)
+    return p
+
+
+on_stand("guitar", (1.42, TOP, 11.42), 158, 1.0, .648, strings=6, mat="shell_teal", guard="key_white", mounts=((.22, 9), (.55, 0), (.88, 0)))
+on_stand("bass", (-3.42, TOP, 11.72), 204, 1.10, .864, strings=4, mat="shell_pink", guard=None, mounts=((.30, 0), (.72, 0)))
+
+# Little boxes for feet, by the microphone, joined up with short leads.
+pb = r.part("pedals")
+pm, pq = frame((.86, TOP, 9.42), (0, 188, 0))
+pr = lambda d=(0, 0, 0): turn(pb, pm, d)
+for z in (-.075, .0, .075):
+    pb.box((.50, .010, .050), pq(0, .032 + (z + .075) * .16, z), "housing", pr((-9, 0, 0)), bevel=.003)
+for s in (-1, 1):
+    pb.plate([(-.110, 0), (.110, 0), (.110, .050), (-.110, .016)], .012, pq(s * .244, .002, 0), "housing", pr((0, -90, 0)), offset=-.006)
+for i, (mt, w_) in enumerate((("ribbon_teal", .066), ("tie", .072), ("key_white", .066), ("shell_teal", .110))):
+    x = (.185, .090, -.005, -.125)[i]
+    bm2 = pm @ place((x, .0372, 0), (-9, 0, 0))
+    b2 = lambda d=(0, 0, 0): turn(pb, bm2, d)
+    pb.box((w_, .036, .118), tuple(bm2 @ V((0, .018, 0))), mt, b2(), bevel=.005, segments=2)
+    for sx in ((0,) if i < 3 else (-.028, .028)):
+        pb.lathe([(.0085, 0), (.0085, .003), (.0065, .004), (.0060, .011), (0, .0115)], tuple(bm2 @ V((sx, .036, -.038))), "chrome", 14, b2(), caps=False)
+        pb.lathe([(.0030, -.001), (.0030, .002), (0, .0035)], tuple(bm2 @ V((sx, .036, -.014))), "neon_pink" if i % 2 else "neon_teal", 8, b2(), caps=False)
+    for k in range(2 if i < 3 else 4):
+        knob(pb, tuple(bm2 @ V(((k - (.5 if i < 3 else 1.5)) * .026, .036, .034))), b2(), .0080)
+    if i:
+        px = (.185, .090, -.005, -.125)[i - 1] - (.033, .036, .033)[i - 1]
+        rope(pb, [pq(px + .003, .058, .02), pq((px + x + w_ / 2) / 2, .069, .034), pq(x + w_ / 2 - .003, .058, .02)], .0035, steps=5)
+
+# The box all the microphones and wedges come home to.
+sb_ = r.part("stage_box", solid=True)
+sm, sq = frame((-4.55, SH, 11.62), (0, 104, 0))
+sr = lambda d=(0, 0, 0): turn(sb_, sm, d)
+sb_.plate([(-.115, .010), (.115, .010), (.115, .060), (.030, .165), (-.115, .165)], .46, sq(0, 0, 0), "housing", sr((0, -90, 0)), bevel=.006, offset=-.23)
+fm = sm @ place((0, .1125, .0725), (-39, 0, 0))
+fr_ = lambda d=(0, 0, 0): turn(sb_, fm, d)
+for i in range(12):
+    x, y = -.175 + (i % 6) * .070, -.030 + .058 * (i // 6)
+    e = tuple(fm @ V((x, y, .0005)))
+    sb_.box((.026, .031, .002), tuple(fm @ V((x, y, .0008))), "truss", fr_(), bevel=0)
+    sb_.lathe([(.0115, 0), (.0108, .0045), (.0092, .0018)], e, "chrome", 12, fr_((90, 0, 0)), caps=False)
+    sb_.lathe([(.0094, .0021), (0, .0022)], e, "rubber", 12, fr_((90, 0, 0)), caps=False)
+    if i in (1, 3, 4, 8):
+        sb_.lathe([(.0090, .002), (.0092, .030), (.0070, .034), (.0052, .058)], e, "chrome", 12, fr_((90, 0, 0)))
+for s in (-1, 1):
+    handle(sb_, sm, (s * .23, .10, -.075), (s * .23, .10, .015), (s * .030, 0, 0))
+plug = lambda i: fm @ V((-.175 + (i % 6) * .070, -.030 + .058 * (i // 6), .055))
+# Where every lead goes.
+off = lambda i: fm @ V((-.175 + (i % 6) * .070, -.036 + .058 * (i // 6), .13)) + V((0, -.05, 0))
+cable([tuple(plug(1)), tuple(off(1)), (-4.24, 11.80), (-4.22, 10.9), (-3.72, 9.9), (-3.05, 9.15), tuple(V(outs[1]) + V((-.10, -.055, .06))), outs[1]])
+cable([tuple(plug(3)), tuple(off(3)), (-4.19, 11.66), (-4.12, 10.7), (-3.5, 9.60), (-2.8, 9.27), (-1.7, 9.12), (-.95, 8.86), (-.52, 8.60), tuple(V(outs[0]) + V((-.09, -.06, .02))), outs[0]])
+cable([tuple(plug(4)), tuple(off(4)), (-4.17, 11.54), (-4.02, 10.5), (-3.36, 9.46), (-2.7, 9.18), (-1.5, 9.05), (-.3, 8.99), (.7, 8.95), (1.4, 8.72), (1.88, 8.62), tuple(V(outs[2]) + V((-.11, -.06, .0))), outs[2]])
+kj = [bm_ @ V((.05 + .045 * k, KY + .045, .194)) for k in (0, 1)]
+cable([tuple(plug(8)), tuple(off(8)), (-4.20, 11.40), (-3.9, 10.90), (-3.0, 10.72), (-2.2, 10.56), tuple(bm_ @ V((.07, .30, .245))), tuple(bm_ @ V((.055, KY + .02, .235))), tuple(kj[0])])
+cable([tuple(kj[1]), tuple(bm_ @ V((.10, KY + .02, .235))), tuple(bm_ @ V((.11, .28, .25))), (-2.13, 10.62), (-2.62, 10.60), (-3.1, 10.86)], .004)
+gp = pq(-.180, .058, .02)
+cable([gp, tuple(V(gp) + pm.to_3x3() @ V((-.05, -.01, 0))), (1.16, 9.44), (1.55, 9.70), (1.95, 10.5), (1.85, 11.2), (1.92, 11.75), (2.12, 12.0), tuple(gout + V((0, -.42, -.10))), tuple(gout + V((0, -.02, -.012))), tuple(gout)])
+gi = pq(.218, .058, .02)
+cable([gi, tuple(V(gi) + pm.to_3x3() @ V((.05, -.01, 0))), (.50, 9.52), (.44, 9.95), (.72, 10.50), (.95, 10.72)])
+coil(1.02, 10.80, .115, 2.8)
+cable([tuple(bout), tuple(bout + V((0, -.02, -.012))), tuple(bout + V((-.02, -.38, -.10))), (-2.30, 11.92), (-2.60, 11.55), (-2.86, 11.40)])
+coil(-2.92, 11.30, .125, 3.1)
+
+
+# The leek, a real one: a beard of roots, a white shank, and leaves folded round each other that open into a fan.
+def leek(p, s=1, at=(0, 0, 0), rot=(0, 0, 0), leaves=7, nu=6, nv=9, roots=9, seg=13):
+    m = place(at, rot, s)
+    back = m.inverted()
+    q = lambda *v: tuple(m @ V(v))
+    pick = r.random
+
+    def paint(co):
+        c = back @ V(co)
+        d = c.y + abs(c.x) * .55
+        stops = ((-.33, "#e9e2cf"), (-.29, "#f6f4ea"), (.0, "#e6ebc8"), (.09, "#a9c46c"), (.19, "#5a8f3c"), (.34, "#1f6338"), (.60, "#0e4434"))
+        for (a, ca), (b_, cb) in zip(stops, stops[1:]):
+            if d <= b_:
+                return mix(ca, cb, max(0, (d - a) / (b_ - a)))
+        return mix(stops[-1][1], stops[-1][1], 0)
+    p.lathe([(0, -.330), (.012, -.329), (.020, -.322), (.0235, -.306), (.0225, -.288), (.0198, -.262), (.0186, -.180), (.0184, -.080), (.0188, .010), (.0186, .080), (.0160, .150), (.0100, .200)],
+            q(0, 0, 0), "leek", seg, rot, scale=s, caps=False, colour=paint)
+    for i in range(roots):
+        a, a2 = pick.uniform(0, 6.28), pick.uniform(-.5, .5)
+        r0, ln = pick.uniform(.003, .016), pick.uniform(.025, .060)
+        p.curve([q(r0 * math.cos(a), -.324, r0 * math.sin(a)), q((r0 + ln * .35) * math.cos(a), -.328 - ln * .45, (r0 + ln * .35) * math.sin(a)), q((r0 + ln * .55) * math.cos(a + a2), -.326 - ln, (r0 + ln * .55) * math.sin(a + a2))],
+                [.0014 * s, .0011 * s, .0005 * s], "leek", seg=4, steps=2, caps=False, colour="#e6dcc2")
+    for i in range(leaves):
+        side = 1 if i % 2 else -1
+        t0 = i / (leaves - 1)
+        y0, rad = .012 + .021 * i, .0184 - .0004 * i
+        out, long_ = (1.12 - .98 * t0) * pick.uniform(.9, 1.08), (.40 + .10 * math.sin(math.pi * t0)) * pick.uniform(.92, 1.06)
+        droop, twist = (1 - t0) * .55, pick.uniform(-.22, .22)
+        spine, x, y = [], 0.0, y0
+        for j in range(nv + 1):
+            t = j / nv
+            th = out * (1 - math.cos(math.pi * min(1, t * 1.15))) / 2 + droop * t ** 2.2
+            spine.append((x, y, th))
+            x, y = x + math.sin(th) * long_ / nv, y + math.cos(th) * long_ / nv
+
+        def leaf(u, v, spine=spine, side=side, rad=rad, twist=twist):
+            j = min(nv, round(v * nv))
+            x, y, th = spine[j]
+            t = j / nv
+            e = min(1, t / .42)
+            e = e * e * (3 - 2 * e)
+            fan = 2.75 + (.50 - 2.75) * e
+            w = (2 * 2.75 * rad) * (1 - e) + .064 * e
+            w *= 1 - .97 * max(0, (t - .45) / .55) ** 1.7
+            rho = w / (2 * fan)
+            al = (u - .5) * 2 * fan
+            n_ = V((math.cos(th), -math.sin(th), 0))
+            keel = V((x, y, 0)) + n_ * (rad * (1 - .6 * t) + .0026 * min(1, t * 9))
+            c = keel - n_ * rho * (1 - math.cos(al)) * (1 + .5 * e) + V((0, 0, rho * math.sin(al)))
+            c.z += twist * (t ** 2) * .22 + .004 * math.sin(t * 17 + u * 5) * e
+            return q(side * c.x, c.y, c.z)
+        p.sheet(leaf, nu, nv, "leek_leaf", colour=paint)
+
+
+for i, (x, z, yaw) in enumerate(((-1.35, 9.62, 74), (1.62, 9.16, -52), (.6, 5.2, 28))):
+    y = (TOP if z > 7 else 0) + .0262
+    l = r.part("leek", (x, y, z), (90, yaw, 0), grab=dict(name="Leek", mass=.25, tags_out=["Weapon", "ConsumableFood"], sounds=["cloth_1"], tip=[0, 0, 0], radius=.22), touch=dict(sounds=["squeak", "bite"], volume=.3, burst="notes", count=2))
+    leek(l)
+# The great leek turns under a little motor in the roof, on a steel through its middle.
+LS = (-4.9, 5.35, 4.9)
+sg = r.part("leek_sign", LS, idle=dict(spin=[0, 26, 0], period=5), lm=0)
+leek(sg, 3.0, (0, 0, 0), (0, 0, 24), nu=6, nv=10, roots=14, seg=20)
+roof = h(LS[0], LS[2]) - LS[1]
+nip = lambda y: tuple(place((0, 0, 0), (0, 0, 24), 3.0) @ V((0, y, 0)))
+for y in (-.20, -.015):  # Two bands round the shank, a bridle from each, and a ring over the balance.
+    sg.lathe([(.0600, -.022), (.0635, -.020), (.0635, .020), (.0600, .022)], nip(y), "chrome", 24, (0, 0, 24), caps=False)
+hang = V((0, .80, 0))
+sg.tube([V(nip(-.20)) + V((0, .062, 0)), hang], .0035, "chrome", seg=6)
+sg.tube([V(nip(-.015)) + V((0, .066, 0)), hang], .0035, "chrome", seg=6)
+sg.tube([hang + V((.020 * math.cos(a), .016 + .020 * math.sin(a), 0)) for a in [2 * math.pi * k / 14 for k in range(15)]], .0045, "chrome", seg=6, caps=False)
+sg.tube([hang + V((0, .034, 0)), V((0, roof - .130, 0))], .0040, "chrome", seg=8)
+sg.lathe([(.010, 0), (.012, .003), (.012, .030), (.006, .036)], (0, roof - .165, 0), "chrome", 12)
+tr.lathe([(.012, -.135), (.045, -.132), (.062, -.120), (.066, -.040), (.090, -.030), (.095, .010)], (LS[0], h(LS[0], LS[2]), LS[2]), "housing", 24, caps=True)
+
+# Something to wave: a long tray on trestles, with a comb to keep them from rolling away.
+RK, RY = (3.3, 0, 3.7), -32
+rk = r.part("stick_rack", RK, (0, RY, 0), solid=True)
+rk.box((1.30, .030, .478), (0, .745, 0), "stage_black", bevel=.008, segments=2)
+for z in (-.243, .243):
+    rk.box((1.32, .058, .014), (0, .762, z), "stage_black", bevel=.004)
+    rk.box((1.28, .010, .004), (0, .772, z + math.copysign(.0085, z)), "neon_teal" if z > 0 else "neon_pink", bevel=.001)
+for x in (-.653, .653):
+    rk.box((.014, .058, .474), (x, .7615, 0), "stage_black", bevel=.004)
+for s in (-1, 1):
+    for a, b_ in (((s * .46, .732, -.03), (s * .56, .016, -.26)), ((s * .46, .732, .03), (s * .56, .016, .26))):
+        rk.tube([a, b_], .0140, "truss", seg=14)
+        rk.lathe([(.019, 0), (.020, .028), (.0145, .034)], (b_[0], 0, b_[2]), "rubber", 12)
+    rk.tube([(s * .52, .302, -.170), (s * .52, .302, .170)], .0085, "truss", seg=12)
+    rk.box((.050, .014, .20), (s * .46, .7255, 0), "truss", bevel=.003)
+rk.tube([(-.52, .302, 0), (.52, .302, 0)], .0085, "truss", seg=12)
+for z in (-.13, .10):
+    rk.box((1.24, .018, .022), (0, .768, z), "rubber", bevel=.004)
+    for i in range(9):
+        rk.lathe([(.0060, 0), (.0055, .021), (0, .024)], (-.5715 + i * .143, .775, z), "chrome", 12, caps=False)
+m = place(RK, (0, RY, 0))
+for i in range(8):
+    c = i % 2
+    mt = "neon_teal" if c else "neon_pink"
+    g = r.part("glowstick", tuple(m @ V((-.5 + i * .143, .7925, .0))), (90, RY + rng.uniform(-3, 3), 0), grab=dict(name="Glowstick", mass=.1, sounds=["tink_0"], home_after=60), flash=dict(slot=mt, colour="#e0fffb" if c else "#ffd0e6", power=1.8, fade=.8, sounds=[], burst="notes", count=1))
+    g.lathe([(0, -.175), (.0135, -.172), (.0150, -.160), (.0150, -.146), (.0133, -.143), (.0135, -.060), (.0155, -.056), (.0155, -.043), (.0130, -.040)], (0, 0, 0), "housing", 14, caps=False)
+    for k in range(1):
+        g.lathe([(.0132, -.0025), (.0149, 0), (.0132, .0025)], (0, -.122 + k * .016, 0), "rubber", 16, caps=False)
+    g.lathe([(.0052, -.001), (.0048, .0026), (0, .0034)], (0, -.074, -.0128), "key_white", 10, (-90, 0, 0), caps=False)
+    g.lathe([(.0126, -.042), (.0128, .175), (.0114, .199), (.0070, .2125), (0, .2162)], (0, 0, 0), mt, 14, caps=False)
+
+# The crowd's side: rails to lean on, a riser to be tall on, a seat for the shy.
+rl = r.part("rails", solid=True)
+for s in (-1, 1):
+    line = [V((s * (.7 + k * .55), 1.02, 6.05 + .13 * k * k * .35)) for k in range(6)]
+    low_ = [V((q.x, .50, q.z)) for q in line]
+    d0, d1 = (line[0] - line[1]).normalized(), (line[5] - line[4]).normalized()
+    # The top rail turns down at each end and comes back as the lower one, in one piece.
+    turn_ = lambda q, d: [q + d * .10 + V((0, -.02, 0)), q + d * .165 + V((0, -.10, 0)), q + d * .175 + V((0, -.26, 0)), q + d * .165 + V((0, -.42, 0)), q + d * .10 + V((0, -.50, 0))]
+    loop = [line[0]] + line[1:] + turn_(line[5], d1) + low_[::-1] + turn_(line[0], d0)[::-1] + [line[0]]
+    rl.curve(loop, .0240, "truss", seg=10, steps=2, caps=False)
+    grip = [line[0].lerp(line[1], .25)] + line[1:5] + [line[4].lerp(line[5], .75)]
+    rl.curve(grip, .0285, "rubber", seg=10, steps=2)
+    for k in (0, 2, 5):
+        x, _, z = line[k]
+        rl.lathe([(.0210, .010), (.0210, .985)], (x, 0, z), "truss", 16, caps=False)
+        rl.lathe([(.087, 0), (.085, .012), (.032, .014), (.0215, .030)], (x, 0, z), "truss", 20, caps=False)
+        for j in range(3):
+            a = .78 + j * math.pi / 1.5
+            bolt(rl, (x + .062 * math.cos(a), .011, z + .062 * math.sin(a)), (0, j * 17, 0), 1.0)
+        rl.lathe([(.0215, -.040), (.0290, -.034), (.0290, .034), (.0215, .040)], (x, .50, z), "truss", 10, caps=False)
+        rl.lathe([(.0215, -.060), (.0305, -.046), (.0310, .0)], (x, 1.005, z), "truss", 10, caps=False)
+
+rz = r.part("riser", solid=True)
+PL = [(-6.2, 4.0), (-4.1, 3.4), (-3.7, 5.6), (-6.4, 6.6)]
+mid_ = V((sum(q[0] for q in PL) / 4, sum(q[1] for q in PL) / 4))
+draw = lambda d: [tuple(mid_ + (V(q) - mid_) * (1 - d / (V(q) - mid_).length)) for q in PL]
+rz.prism(draw(.055), .275, (0, 0, 0), "stage_side", bevel=.004)
+rz.prism(PL, .042, (0, .275, 0), "stage_black", bevel=.010)
+rz.prism(draw(.13), .008, (0, .315, 0), "speaker", bevel=.003)
+q_ = draw(.035)
+rz.tube([(x, .262, z) for x, z in q_ + q_[:1]], .0125, "neon_teal", seg=8, caps=False)
+for a, b_ in zip(PL, PL[1:] + PL[:1]):
+    ln = math.dist(a, b_)
+    for k in range(3):
+        t = (k + .5) / 3
+        x, z = draw(.050)[PL.index(a)][0] * (1 - t) + draw(.050)[PL.index(b_)][0] * t, draw(.050)[PL.index(a)][1] * (1 - t) + draw(.050)[PL.index(b_)][1] * t
+        rz.box((.030, .24, .014), (x, .121, z), "stage_black", (0, math.degrees(math.atan2(-(b_[1] - a[1]), b_[0] - a[0])), 0), bevel=0)
+
+# The booth: a plinth, two fat seats, and a back of upright rolls that bends round.
+BA, BY = (5.2, 0, 5.3), -62
+bo = r.part("booth", BA, (0, BY, 0), solid=True)
+plinth = [(-.92, .36), (.92, .36), (.99, .20), (.99, -.22), (.80, -.46), (-.80, -.46), (-.99, -.22), (-.99, .20)]
+bo.prism([(x * .94, z * .90) for x, z in plinth], .085, (0, 0, 0), "stage_black", bevel=.008)
+bo.prism(plinth, .160, (0, .085, 0), "velvet_blue", bevel=.030)
+bo.tube([(x * .955, .082, z * .93) for x, z in plinth + plinth[:1]], .0100, "neon_pink", seg=8, caps=False)
+for s in (-1, 1):
+    pad(bo, (.860, .215, .660), (s * .436, .352, .085), "velvet_blue", (0, s * .8, s * .4), .34, 22)
+    pipe = [(s * .436 + .431 * math.copysign(abs(math.cos(a)) ** .34, math.cos(a)), .352, .085 + .331 * math.copysign(abs(math.sin(a)) ** .34, math.sin(a))) for a in [2 * math.pi * (k + .5) / 24 for k in range(25)]]
+    bo.tube(pipe, .0085, "ribbon_teal", seg=5, caps=False)
+rolls = 13
+
+
+way = [V((.915, .40)), V((.915, -.02))] + [V((.565 + .35 * math.cos(a), -.02 - .35 * math.sin(a))) for a in [math.pi / 2 * i / 10 for i in range(1, 11)]] + [V((0, -.37))]
+way += [V((-q.x, q.y)) for q in way[-2::-1]]
+runs = [0]
+for a, b_ in zip(way, way[1:]):
+    runs.append(runs[-1] + (b_ - a).length)
+
+
+def back_(u, v):
+    """Channels, stuffed fat, all the way round from arm to arm: up the front, over the top and down behind."""
+    s_ = u * runs[-1]
+    i = next(k for k in range(1, len(runs)) if s_ <= runs[k] + 1e-9)
+    c = way[i - 1].lerp(way[i], (s_ - runs[i - 1]) / (runs[i] - runs[i - 1]))
+    p0, p1 = max(0, s_ - .05), min(runs[-1], s_ + .05)
+
+    def on(d):
+        k = next(k for k in range(1, len(runs)) if d <= runs[k] + 1e-9)
+        return way[k - 1].lerp(way[k], (d - runs[k - 1]) / (runs[k] - runs[k - 1]))
+    d_ = (on(p1) - on(p0)).normalized()
+    out = V((-d_.y, 0, d_.x))
+    t = (u - .5) * 2
+    tall = .84 - .20 * abs(t) ** 2.2
+    fat = abs(math.sin(u * rolls * math.pi)) ** .6
+    r_ = .058 + .026 * fat
+    if v < .42:
+        d, y = -r_ - .010 * math.sin(v / .42 * math.pi), .22 + (tall - .09 - .22) * v / .42
+    elif v < .74:
+        b_ = (v - .42) / .32 * math.pi
+        d, y = -r_ * math.cos(b_), tall - .09 + (.072 + .014 * fat) * math.sin(b_)
+    else:
+        d, y = r_ * .85, tall - .09 - (tall - .09 - .10) * (v - .74) / .26
+    return V((c.x, y, c.y)) + out * (d + .06 * (y - .22))
+
+
+vs_ = (0, .14, .28, .42, .50, .58, .66, .74, 1)
+bo.sheet(lambda u, v: back_(u, vs_[round(v * 8)]), rolls * 4, 8, "velvet_blue")
+for u in (0, 1):
+    rim = [back_(u, v) for v in vs_]
+    bo.sheet(lambda a, b_, rim=rim: rim[round(b_ * 4)].lerp(rim[8 - round(b_ * 4)], a), 1, 4, "velvet_blue", both=True)
+
+
+def pillow(p, at, size, mat, rot, n=8):
+    m = place(at, rot)
+    for k in (1, -1):
+        def face(u, v, k=k):
+            a, b_ = (-math.cos(math.pi * (1 - u if k > 0 else u))), -math.cos(math.pi * v)
+            fat = max(0, (1 - a ** 4) * (1 - b_ ** 4)) ** .5
+            pinch = 1 - .13 * (1 - (1 - a * a) * (1 - b_ * b_)) * (1 - abs(a * b_))
+            return m @ V((a * size / 2 * pinch, b_ * size / 2 * pinch, k * size * .21 * fat * (1 + .06 * math.sin(a * 5 + b_ * 3))))
+        p.sheet(face, n, n, mat, smooth=True)
+
+
+for s, mt in ((-1, "ribbon_teal"), (1, "tie")):
+    pillow(bo, (s * .50, .635, -.075), .40, mt, (-22, s * -20, s * 7))
+for x in (-.42, .42):
+    p = place(BA, (0, BY, 0)) @ V((x, .46, .02))
+    r.spot("seat", tuple(p), (0, BY, 0), name="booth")
+
+# Notes, which hang about in the air.
+for i in range(13):
+    x, y, z = (-1) ** i * rng.uniform(3.8, 6.4), rng.uniform(2.9, 5.6), rng.uniform(2.6, 7.6)
+    if math.dist((x, z), (LS[0], LS[2])) < 2.1:
+        y = min(y, 3.6)
+    N_ = r.part("floating_note", (x, y, z), (0, rng.uniform(-40, 40), 0), floats=True, idle=dict(bob=[.05, .16, .05], rock=[0, 14, 7], period=rng.uniform(4, 8), offset=rng.random()), flash=dict(colour="#ffffff", power=1.2, fade=1.4, sounds=[f"chime_{i % 6}"], volume=.5, burst="notes", count=3), lm=0)
+    mt = "neon_teal" if i % 3 else "neon_pink"
+    heads = [(0, 0), (-.30, -.03)] if i % 2 else [(0, 0)]
+    for hx, hy in heads:
+        N_.ball(.075, (hx, hy, 0), mt, (1.22, .84, .46), 11, (0, 0, 20))
+        N_.curve([(hx - .074, hy + .012, 0), (hx - .078, hy + .20, 0), (hx - .080, hy + .385, 0)], [.0105, .0085, .0085], mt, seg=7, steps=1)
+    if i % 2:
+        a, b_ = V((-.072, .392, 0)), V((-.388, .362, 0))
+        strip(N_, [[tuple(c + V((0, sy * .030, sz * .012))) for sy, sz in ((-1, -.8), (0, -1.1), (1, -.8), (1, .8), (0, 1.1), (-1, .8))] for c in (a, a.lerp(b_, .33) + V((0, .004, 0)), a.lerp(b_, .67) + V((0, .004, 0)), b_)], mt, caps=True)
+    else:
+        rows = []
+        for k in range(9):
+            t = k / 8
+            c = V((-.080 - .125 * math.sin(t * 2.1), .372 - .055 * t - .175 * t * t, 0))
+            w_ = .038 * (1 - t) ** .8 + .003
+            rows.append([tuple(c + V((0, w_ * math.cos(a), .0095 * (1 - .6 * t) * math.sin(a)))) for a in [2 * math.pi * j / 8 for j in range(8)]])
+        strip(N_, rows, mt, caps=True)
+
+# Light for the floor: a hoop over the crowd, and a pink tube over the way in.
+hr_ = r.part("house_ring")
+HR = (.35, 5.75, 4.1)
+hr_.lathe([(.690, -.032), (.750, -.032), (.757, 0), (.748, .036), (.692, .036), (.683, 0), (.690, -.032)], HR, "housing", 40, caps=False)
+hr_.lathe([(.706, -.0315), (.712, -.0450), (.728, -.0450), (.734, -.0315)], HR, "neon_teal", 40, (0, 0, 0), caps=False)
+top_ = V((HR[0], h(HR[0], HR[2]), HR[2]))
+for k in range(3):
+    a = 2 * math.pi * k / 3 + .4
+    e = V((HR[0] + .720 * math.cos(a), HR[1] + .036, HR[2] + .720 * math.sin(a)))
+    hr_.lathe([(.013, -.004), (.013, .012), (.005, .022)], tuple(e), "chrome", 12, caps=False)
+    hr_.tube([e + V((0, .012, 0)), top_ + V((0, -.030, 0))], .0030, "chrome", seg=6)
+hr_.lathe([(.020, -.062), (.055, -.056), (.075, -.036), (.078, .010)], tuple(top_), "housing", 24)
+rope(hr_, [(HR[0] + .705, HR[1] + .036, HR[2]), (HR[0] + .60, HR[1] + .20, HR[2] + .01), (HR[0] + .25, HR[1] + .95, HR[2] + .02), (HR[0] + .03, top_.y - .05, HR[2] + .01)], .0045)
+ov = r.part("over_door")
+OY = 3.62
+ov.tube([(-.86, OY, .175), (.86, OY, .175)], .0130, "neon_pink", seg=14)
+for s in (-1, 1):
+    ov.lathe([(.0190, 0), (.0190, .055), (.0140, .062)], (s * .925, OY, .175), "housing", 14, (0, 0, 90 * s))
+    ov.lathe([(.040, -.180), (.042, -.160), (.012, -.150), (.010, -.010)], (s * .895, OY, .175), "housing", 14, (90, 0, 0))
+r.light((HR[0], 5.45, HR[2]), "#a8e4f0", 17, 13, bulb=.6)
+r.light((0, 3.45, .45), "#ffb0d0", 6, 8, bulb=.1)
+r.light((0, 4, 13.0), "#4ff0e2", 4, 8, bulb=.6)
+
+f.home_mat(r, (0, .005, 1.3), 0, "ribbon_teal", "tie")
+r.spawn((0, .03, 1.3), 0)
+r.spot("sound", (0, 3, 11.5), clip="loop_stage", volume=.5, reach=20, near=6)
+r.spot("bits", (0, 3, 9), of="stars", size=[10, 5, 8], colour="#9ffff4", rate=10)
+r.spot("probe", (0, 2.2, 7), size=[15, 7.8, 14.6], centre=[0, 1.7, 0])
+r.air(ambient="#6f97a8", fog="#16323a", density=.012, bounds=((0, 3.8, 7.1), (15.6, 8, 15)))
+
+# On the landing: leeks for the encore. Take one in.
+p = r.part("porch_bucket", (-1.40, 0, -.50), porch=True, solid=True)
+p.lathe([(.122, .014), (.124, 0), (.131, 0), (.139, .080), (.1430, .086), (.1405, .094), (.171, .300), (.1750, .308), (.1725, .316), (.176, .342), (.185, .346), (.185, .354), (.177, .357), (.130, .030), (0, .028)],
+        (0, 0, 0), "ribbon_teal", 32, caps=False)
+p.lathe([(.1510, .167), (.1575, .168), (.1665, .232), (.1610, .234)], (0, 0, 0), "tie", 32, caps=False)
+for s in (-1, 1):
+    p.lathe([(.022, -.004), (.022, .004), (.010, .007), (.008, .016), (0, .017)], (s * .1745, .300, 0), "chrome", 16, (0, 0, -90 * s), caps=False)
+p.curve([(.186, .300, 0), (.198, .270, .030), (.172, .190, .118), (.080, .135, .192), (0, .128, .208), (-.080, .135, .192), (-.172, .190, .118), (-.198, .270, .030), (-.186, .300, 0)], .0030, "chrome", seg=6, steps=3)
+for k in range(5):
+    a = k * 1.257 + .2
+    z_ = .80 + .07 * (k % 3)
+    leek(p, .80 + .07 * (k % 3), (math.cos(a) * (.060 + .088 * z_), .034 + .318 * z_, math.sin(a) * (.060 + .088 * z_)), (math.sin(a) * 15.5, 0, -math.cos(a) * 15.5), leaves=5, nu=4, nv=7, roots=0, seg=9)
+s = r.part("porch_star", (1.38, .30, -.46), porch=True, lamp=dict(bulb="neon_teal", light=dict(colour="#5ff2e6", power=.9, reach=2.6, at=[0, 0, -.2], bulb=.08)))
+
+
+def star(R, k_, rnd=.03):
+    """Five points, each bent round rather than snapped."""
+    c = [V((math.cos(math.radians(90 + 36 * k)), math.sin(math.radians(90 + 36 * k)), 0)) * R * (1 if k % 2 == 0 else k_) for k in range(10)]
+    out = []
+    for i in range(10):
+        a, b_, d = c[i - 1], c[i], c[(i + 1) % 10]
+        p0, p1 = b_ + (a - b_).normalized() * rnd, b_ + (d - b_).normalized() * rnd
+        out += [(p0 * (1 - t) ** 2 + b_ * 2 * t * (1 - t) + p1 * t * t) for t in (0, .25, .5, .75, 1)]
+    return out + out[:1]
+
+
+FY = -.30
+s.tube(star(.285, .46, .035), .0120, "neon_teal", seg=8, caps=False)
+s.tube([q + V((0, 0, .004)) for q in star(.190, .46, .028)], .0085, "neon_pink", seg=6, caps=False)
+# A flat star of sheet behind it, on a post in a round foot, with little clips to the glass.
+back_ = star(.262, .47, .03)[:-1]
+s.plate([(q.x, q.y) for q in back_], .012, (0, 0, .040), "housing", bevel=0)
+for ln, w_ in ((star(.285, .46, .035), .012), (star(.190, .46, .028), .0085)):
+    for k in range(1 if w_ < .01 else 0, 10, 2):
+        a, b_ = ln[k * 5 + 4], ln[(k * 5 + 5) % 50]
+        c = a.lerp(b_, .5)
+        s.lathe([(.0045, 0), (.0045, .038), (.0075, .040)], (c.x, c.y, .004), "chrome", 8, (90, 0, 0), caps=False)
+        s.lathe([(w_ - .0004, -.004), (w_ + .0030, 0), (w_ - .0004, .004)], (c.x, c.y, .004 if w_ < .01 else 0), "chrome", 9, _facing(Matrix(), b_ - a), caps=False)
+s.lathe([(.014, .012), (.014, .300)], (0, FY, .062), "housing", 16, caps=False)
+s.lathe([(.105, 0), (.110, .004), (.110, .012), (.104, .018), (.030, .024), (.015, .034)], (0, FY, .062), "housing", 32, caps=False)
+rope(s, [(.02, FY + .24, .062), (.05, FY + .10, .085), (.09, FY + .012, .13), (.17, FY + .006, .17), (.20, FY + .006, .22)], .004)
+r.spot("bunny", (-5.0, .02, 6.6), (0, 110, 0))
+r.save()

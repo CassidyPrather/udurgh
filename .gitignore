@@ -62,5 +62,25 @@ crashlytics-build.properties
 Assets/PackageMakerWindowData.asset*
 .idea
 
-# Build output (scripts/build-packages.sh, scripts/test.sh)
+# Test output (scripts/test.sh)
 /dist/
+
+# The world is put together from the rooms (Udurgh > Put the world together) and
+# is never edited by hand, so neither it nor its baked light is kept in git.
+# docs/BAKING.md says where the baked light lives.
+/Assets/Udurgh/World/*
+!/Assets/Udurgh/World/world.json
+!/Assets/Udurgh/World/world.json.meta
+
+# A copy of somebody's project while it is being brought in
+/Assets/_*/
+/Assets/_*.meta
+
+# Made by UdonSharp and the VRChat SDK on import; rebuilt on a fresh clone
+/Assets/SerializedUdonPrograms/
+/Assets/SerializedUdonPrograms.meta
+/Assets/UdonSharp/
+/Assets/UdonSharp.meta
+/ClientSimStorage/
+__pycache__/
+*.blend1

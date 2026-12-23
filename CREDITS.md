@@ -1,8 +1,58 @@
 # Credits
 
-Contents, unless otherwise specified, AGPLv3: [LICENSE](LICENSE).
-VRChat/Unity linking exception: [LICENSE_ADDENDUM](LICENSE_ADDENDUM).
+Everything not listed is ours, [AGPL-3.0](LICENSE), with a
+[linking exception](LICENSE_ADDENDUM) for VRChat and Unity. Every file from somewhere else has a line here.
 
-| Asset | Source | Author | License |
-| --- | --- | --- | --- | --- |
-| `Packages/com.vrchat.core.bootstrap/` | VRChat's package bootstrapper, vendored unmodified from <https://github.com/vrchat-community/template-package> | VRChat | [VRCHAT DISTRO LICENSE FILE](Packages/com.vrchat.core.bootstrap/License.md) |
+## People
+
+The building is Pixel's. The rooms were asked for by Cassidy, Ceri, Cor, Milane and Pixel. Claude (Anthropic) wrote
+the code and made the rooms.
+
+## In the repository
+
+| What | From | By | Licence |
+| --- | --- | --- | --- |
+| `Assets/ARC/`, `Assets/ArcLift/`, `Assets/ARC_Carre_*.fbx`, `Assets/Scenes/Carre_Commons.unity` | ARC / Carré Commons, given for this world and altered here | Pixel | AGPL-3.0, like the rest |
+| `Assets/ARC/Cloister/Mochie/` | [Mochie's Unity Shaders](https://github.com/MochiesCode/Mochies-Unity-Shaders) 2.0.3, adapted in Pixel's building | Mochie | [MIT](Assets/ARC/Cloister/Mochie/LICENSE.txt) |
+| `Assets/Mochie/` | Mochie's Unity Shaders 1.76, subset, by way of the apartment world. For rooms made in Unity to use | Mochie | [MIT](Assets/Mochie/LICENSE.txt) |
+| `Assets/USharpVideo/` | [USharpVideo](https://github.com/MerlinVR/USharpVideo) 1.0.1, unmodified | Merlin | [MIT](Assets/USharpVideo/LICENSE.txt) |
+| `Assets/Udurgh/Rooms/Apartment/Building/` | [The apartment](https://github.com/CassidyPrather/apartment), reduced to one mesh and two atlases. Pictures made from photographs were replaced with new ones | Cassidy Prather | AGPL-3.0. Its brands are parodies; that repository has the list |
+| `Rooms/PinkHillZone`, `Rooms/TheKeelhouse` | Made again, after the worlds pink-hill-zone and the-keelhouse (AGPL-3.0) | Cassidy Prather | AGPL-3.0 |
+| `Rooms/HallowingWood`, `Art/rooms/HallowingWood/` | [Hallowing Wood](https://github.com/CorVous/Hallowing-Wood), "Camping With Hoshi!": a corner of it, with its models, pictures and sounds | Cor, and those in [its own list](Assets/Udurgh/Rooms/HallowingWood/CREDITS.md) | AGPL-3.0; other people's works in it are CC0 or CC BY 4.0 |
+| `Shared/Meshes/stanford-bunny.asset` | [The Stanford 3D Scanning Repository](https://graphics.stanford.edu/data/3Dscanrep/), reduced to 1,500 triangles | Stanford Computer Graphics Laboratory | **Not AGPL and not CC0.** Free to pass on with credit; no commercial use without permission |
+| `Shared/Meshes/manifold-*.asset`, `Shared/Audio/dial_tone.ogg`, the quantum bunny and winter cabbage | wirenook-world and wirenook-assets | Cassidy Prather | AGPL-3.0 |
+| `Shared/Textures/wirenook_*` | Pictures of [wirenook.net](https://wirenook.net) | Cassidy Prather | Cassidy's |
+| `Shared/Textures/group_art_c.jpg` | The picture of the group in the hall, a commission the group paid for | [Luxar92](https://x.com/Luxar92) | For this world; not for reuse |
+| `Packages/com.vrchat.core.bootstrap/` | [VRChat's package bootstrapper](https://github.com/vrchat-community/template-package), unmodified | VRChat | [VRChat distribution licence](Packages/com.vrchat.core.bootstrap/License.md) |
+
+### CC0
+
+Fetched from the mirror at cc0.cor.home, which Cor keeps. Textures are in `Shared/Textures`, resized; sounds in
+`Shared/Audio`.
+
+| From | What |
+| --- | --- |
+| [Poly Haven](https://polyhaven.com) | `bark` (bark_brown_02), `cedar` (chinese_cedar_bark), `cliff` (cliff_side), `cloth` (caban), `cobble` (cobblestone_05), `forest` (forrest_ground_01), `grass` (leafy_grass), `parquet` (herringbone_parquet), `planks` (old_planks_02), `planks_dark` (dark_wooden_planks), `rust` (rust_coarse_01), `sand` (coast_sand_01), `teddy` (curly_teddy_natural) |
+| [ambientCG](https://ambientcg.com) | `boards` (WoodFloor043), `carpet` (Carpet014), `ceiling` (OfficeCeiling001), `marble_black` (Marble016), `marble_white` (Marble012), `moss` (Moss002), `plaster` (PaintedPlaster017), `snow` (Snow006), `terrazzo`, `_navy`, `_green` (Terrazzo011, 015, 016) |
+| [Kenney](https://kenney.nl) | Impact Sounds: `glass_*`, `metal_*`, `plate_*`, `wood_*`. RPG Audio: `book_*`, `cloth_*`, `creak_*`, `door_*`. Interface Sounds: `click` |
+| [KayKit](https://kaylousberg.itch.io), by Kay Lousberg | Furniture Bits: some furniture, and `furniturebits_texture.png` |
+
+The other sounds are made by [`Art/sound/synth.py`](Art/sound/synth.py), and the other pictures by the scripts in
+`Art/lib/`.
+
+## Installed, not included
+
+| Package | By | Licence |
+| --- | --- | --- |
+| `com.vrchat.base`, `com.vrchat.worlds` 3.10.7 | VRChat | VRChat's |
+| `red.sim.lightvolumes` 3.0.1, [VRC Light Volumes](https://github.com/REDSIM/VRCLightVolumes) | REDSIM | MIT |
+| `com.coplaydev.unity-mcp`, [MCP for Unity](https://github.com/CoplayDev/unity-mcp): lets an agent work in the editor | Coplay | MIT |
+
+## After somebody else's idea
+
+- **The doorways** (`Portal.cs`) handle VRChat's cameras and teleports the way [UdonPortals](https://github.com/aurycat/UdonPortals)
+  by aurycat (MIT) worked out. The code is our own.
+- **Alien bloom** is for Cor, after a post at `twitter.com/ljyjeffrey/status/2132903878593052937`. Its picture could not be
+  opened while the room was made, so the room is a guess at it. No file from it is here.
+- **Thirty-nine** is a homage to Hatsune Miku, who is Crypton Future Media's. The room uses her colours and a leek, and no
+  picture, model or music of her.

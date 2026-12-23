@@ -1,0 +1,7 @@
+ARC / Carré furnished commons
+Import all into a fresh VRChat Worlds project using Unity 2022.3.22f1 and VRChat SDK Worlds 3.10.7 with UdonSharp. Use Built-in Render Pipeline and Linear color.
+Open Assets/Scenes/Carre_Commons.unity. Keep the prefab mesh overrides and Assets/ARC/Cloister/Fitted Architecture.asset.
+The included ARC Standard and ARC Cathedral shaders use local Mochie 2.0.3 source with Unity default inspectors.
+Allow UdonSharp to finish compiling. ArcLiftButton and its program are in Assets/ArcLift. Check all six routes with Build & Test before release.
+The west spawn faces the central tree and east lift. Floor heights are 0.4475, 4.9475 and 9.4475 m. The roof spring line is 13.70 m.
+This graybox uses realtime lighting. Generate final UVs and bake lighting after the art pass.

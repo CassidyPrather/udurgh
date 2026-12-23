@@ -1,0 +1,50 @@
+name: Bake
+
+# On a computer of ours with Unity on it: docs/BAKING.md. It runs what has been
+# merged and never a pull request, because this repository is public and the
+# computer is not. Do not add a pull_request trigger here.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'Assets/**'
+      - 'Packages/*.json'
+      - 'ProjectSettings/**'
+
+concurrency:
+  group: bake
+  cancel-in-progress: true
+
+permissions:
+  contents: write  # the release the light goes to
+
+jobs:
+  bake:
+    if: vars.BAKE == 'yes'
+    runs-on: [ self-hosted, unity ]
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          clean: false  # Library/ is a long import to do again
+
+      - name: Install the packages
+        run: vrc-get resolve
+
+      - name: Build and bake
+        run: scripts/world.sh --final --cpu
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/light.sh push
+
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with:
+          name: world-log
+          path: Logs/world.log

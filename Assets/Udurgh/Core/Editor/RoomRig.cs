@@ -1,0 +1,1015 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Newtonsoft.Json.Linq;
+using UdonSharp;
+using UnityEditor;
+using UnityEngine;
+using VRC.Dynamics;
+using VRC.SDK3.Components;
+using VRC.SDK3.Dynamics.Contact.Components;
+using VRCLightVolumes;
+
+namespace Udurgh.Editor
+{
+    /// <summary>
+    /// What the words in a rig file mean. A part or a spot may carry any of the words below, each with
+    /// its own settings; that is the whole of how a model gets behaviour, so somebody who has never
+    /// opened Unity can ask for it. docs/RIG.md lists them for people.
+    /// </summary>
+    public class RoomRig
+    {
+        private const string Audio = "Assets/Udurgh/Shared/Audio/";
+        private const string Materials = RigMaterials.Shared;
+
+        /// <summary>Everything an avatar can reach out with, and everything that can be thrown or swung.</summary>
+        private static readonly string[] Reach =
+        {
+            "Hand", "Finger", "Foot", "Head", "Torso", "Weapon", "Shield", "Projectile", "Damage", "DamageBlunt", "DamageSharp",
+        };
+
+        public GameObject Root;
+        public Transform Visual, Logic, Porch;
+        public Room Room;
+        public readonly Dictionary<string, GameObject> Made = new Dictionary<string, GameObject>();
+        public readonly List<UdonSharpBehaviour> Listeners = new List<UdonSharpBehaviour>();
+
+        // -- parts ----------------------------------------------------------------------------------
+
+        /// <summary>Whether anything on this object has to go on running, for everyone, while nobody looks.</summary>
+        public static bool NeedsNetwork(JObject o) =>
+            new[] { "lamp", "shatter", "flame", "edible", "grab", "toggle" }.Any(k => o[k] != null) || (string)o["kind"] == "flame";
+
+        public static bool Moves(JObject o) =>
+            new[] { "swing", "idle", "edible", "grab", "shatter", "loose", "guest", "bloom", "shy" }.Any(k => o[k] != null) || o["parent"] != null;
+
+        /// <summary>Second pass, once every part exists: gives one part what its rig asks for.</summary>
+        public void Dress(GameObject go, JObject o)
+        {
+            foreach (var word in o)
+            {
+                var s = word.Value as JObject ?? new JObject();
+                bool plain = word.Value.Type == JTokenType.Boolean && !(bool)word.Value;
+                if (plain) continue;
+                switch (word.Key)
+                {
+                    case "touch": Listen(go, s, null, null, null); break;
+                    case "swing": Swing(go, s); break;
+                    case "idle": Idle(go, s); break;
+                    case "lamp": Lamp(go, s); break;
+                    case "water": Water(go, s); break;
+                    case "shatter": Shatter(go, s); break;
+                    case "edible": Edible(go, s); break;
+                    case "grab": Grab(go, s); break;
+                    case "toggle": Toggle(go, s); break;
+                    case "sender": Send(go, s); break;
+                    case "sound": Loop(go, s); break;
+                    case "bits": Bits(go, s); break;
+                    case "home": Home(go, s); break;
+                    case "seat": Seat(go, s); break;
+                    case "mirror": Mirror(go, s); break;
+                    case "guest": Guest(go, s); break;
+                    case "flash": Flash(go, s); break;
+                    case "bloom": Bloom(go, s); break;
+                    case "shy": Shy(go, s); break;
+                    case "trace": Trace(go, s); break;
+                    case "screen": Screen(go, s); break;
+                }
+            }
+        }
+
+        public void Spot(GameObject go, JObject o)
+        {
+            switch ((string)o["kind"])
+            {
+                case "spawn": Room.spawn = go.transform; break;
+                case "touch": Listen(go, o, null, null, null); break;
+                case "sender": Send(go, o); break;
+                case "sound": Loop(go, o); break;
+                case "bits": Bits(go, o); break;
+                case "seat": Seat(go, o); break;
+                case "flame": Flame(go, o); break;
+                case "glow": Glow(go, Vector3.zero, o); break;
+                case "probe": Probe(go, o); break;
+                case "mirror": Mirror(go, o); break;
+                case "cabbage": Cabbage(go, o); break;
+                case "bunny": go.name = "bunny spot"; break;
+                case "controls":
+                    // WorldTools hangs the video player's buttons here, this many metres wide.
+                    go.name = "cinema controls";
+                    go.transform.localScale = Vector3.one * F(o, "width", 1);
+                    break;
+                case "empty": break;
+                default: Debug.LogWarning($"[Udurgh] {Root.name}: nothing here is called {o["kind"]}"); break;
+            }
+        }
+
+        // -- hearing contacts -------------------------------------------------------------------------
+
+        /// <summary>
+        /// A Reactor with its receiver. s: tags, radius, size, at, sounds, reach (metres heard), burst,
+        /// cooldown. Without a shape it takes the object's own bounds.
+        /// </summary>
+        private Reactor Listen(GameObject go, JObject s, UdonSharpBehaviour target, string any, string mine, string[] tags = null)
+        {
+            Reactor old = go.GetComponent<Reactor>();
+            if (old != null)
+            {
+                // One object, two answers (a lamp that also swings): the second listens from a child.
+                var child = new GameObject(go.name + " touch");
+                child.transform.SetParent(go.transform, false);
+                CopyBounds(go, child, out Vector3 c, out Vector3 z);
+                s = (JObject)s.DeepClone();
+                if (s["radius"] == null && s["size"] == null) { s["size"] = Arr(z); s["at"] = Arr(c); }
+                go = child;
+            }
+            var receiver = go.AddComponent<VRCContactReceiver>();
+            receiver.collisionTags = new List<string>(s["tags"] != null ? s["tags"].Select(t => (string)t) : tags ?? Reach);
+            Shape(receiver, go, s);
+            receiver.allowSelf = receiver.allowOthers = true;
+            receiver.localOnly = false;
+            receiver.contentTypes = DynamicsUsageFlags.Everything;
+            receiver.receiverType = ContactReceiver.ReceiverType.Constant;
+            EditorUtility.SetDirty(receiver);
+            return Udon.Add<Reactor>(go, r =>
+            {
+                r.target = target;
+                r.anyEvent = any ?? "";
+                r.mineEvent = mine ?? "";
+                r.cooldown = F(s, "cooldown", 0.1f);
+                if (s["sounds"] != null)
+                {
+                    r.clips = s["sounds"].Select(n => Clip((string)n)).Where(c => c != null).ToArray();
+                    r.voice = Voice(go, F(s, "volume", 0.7f), F(s, "reach", 8));
+                    r.pitchSpread = F(s, "pitch", 0.07f);
+                }
+                if (s["burst"] != null)
+                {
+                    r.burst = Burst(go.transform, (string)s["burst"], s["burstcolour"]);
+                    r.burstCount = (int)F(s, "count", 8);
+                }
+            });
+        }
+
+        private static JArray Arr(Vector3 v) => new JArray(v.x, v.y, v.z);
+
+        private static void CopyBounds(GameObject from, GameObject to, out Vector3 centre, out Vector3 size)
+        {
+            var mesh = from.GetComponent<MeshFilter>();
+            Bounds b = mesh != null && mesh.sharedMesh != null ? mesh.sharedMesh.bounds : new Bounds(Vector3.zero, Vector3.one * 0.5f);
+            centre = b.center;
+            size = b.size;
+        }
+
+        private static void Shape(ContactBase contact, GameObject go, JObject s)
+        {
+            Vector3 at = V(s["at_local"] ?? s["at"] ?? null, Vector3.zero);
+            if ((string)s["kind"] != null) at = V(s["at_local"], Vector3.zero);
+            if (s["radius"] != null)
+            {
+                contact.shapeType = ContactBase.ShapeType.Sphere;
+                contact.radius = (float)s["radius"];
+                contact.position = at;
+            }
+            else if (s["size"] != null)
+            {
+                contact.shapeType = ContactBase.ShapeType.Box;
+                contact.size = V(s["size"], Vector3.one);
+                contact.position = at;
+            }
+            else
+            {
+                CopyBounds(go, go, out Vector3 centre, out Vector3 size);
+                contact.shapeType = ContactBase.ShapeType.Box;
+                contact.size = Vector3.Max(size + Vector3.one * F(s, "margin", 0.03f), Vector3.one * 0.08f);
+                contact.position = centre + V(s["at_local"], Vector3.zero);
+            }
+        }
+
+        // -- the words ----------------------------------------------------------------------------------
+
+        private void Swing(GameObject go, JObject s)
+        {
+            var swinger = Udon.Add<Swinger>(go, w =>
+            {
+                w.body = go.transform;
+                w.stiffness = F(s, "stiffness", 30);
+                w.damping = F(s, "damping", 1.6f);
+                w.push = F(s, "push", 60);
+                w.limit = F(s, "limit", 40);
+                w.hangs = s["stands"] == null;
+            });
+            var r = Listen(go, s, swinger, "_Touched", null, Reach.Concat(new[] { "Wind" }).ToArray());
+            Udon.Add<Swinger>(go, w => w.reactor = r);
+        }
+
+        private void Idle(GameObject go, JObject s)
+        {
+            Udon.Add<Idle>(go, i =>
+            {
+                i.spin = V(s["spin"], Vector3.zero);
+                i.bob = V(s["bob"], Vector3.zero);
+                i.rock = V(s["rock"], Vector3.zero);
+                i.period = F(s, "period", 4);
+                i.offset = F(s, "offset", 0);
+            });
+        }
+
+        private void Lamp(GameObject go, JObject s)
+        {
+            var lights = new List<PointLightVolumeInstance>();
+            if (s["light"] is JObject l) lights.Add(Glow(go, V(l["at"], Vector3.zero), l));
+            var r0 = go.GetComponent<Renderer>();
+            string bulb = (string)s["bulb"];
+            int slot = 0;
+            if (r0 != null && bulb != null)
+                for (int i = 0; i < r0.sharedMaterials.Length; i++)
+                    if (r0.sharedMaterials[i].name == bulb) slot = i;
+            var renderers = new List<Renderer>();
+            if (r0 != null) renderers.Add(r0);
+            if (s["also"] != null) renderers.AddRange(s["also"].Select(n => Made[(string)n].GetComponent<Renderer>()));
+            Color glow = r0 != null ? r0.sharedMaterials[slot].GetColor("_EmissionColor") : Color.white;
+            var voice = Voice(go, 0.5f, 8);
+            var lamp = Udon.Add<Lamp>(go, a =>
+            {
+                a.bulbs = renderers.ToArray();
+                a.slot = slot;
+                a.glow = glow;
+                a.lights = lights.ToArray();
+                a.voice = voice;
+                a.click = Clip("click");
+                a.fizz = Clip("spark");
+                a.sparks = s["dry"] == null ? Burst(go.transform, "sparks", null) : null;
+                a.on = s["off"] == null;
+                a.tap = s["notap"] == null;
+            }, "Switch", 1.5f);
+            Interactable(go, s);
+            var r = Listen(go, s, lamp, "_Touched", "_Mine",
+                new[] { "Finger", "Hand", "Head", "Weapon", "Projectile", "Damage", "DamageBlunt", "DamageSharp", "Water", "Wet" });
+            Udon.Add<Lamp>(go, a => a.reactor = r);
+            EditorUtility.SetDirty(go);
+        }
+
+        private void Water(GameObject go, JObject s)
+        {
+            CopyBounds(go, go, out Vector3 centre, out Vector3 size);
+            var ripples = Udon.Add<Ripples>(go, w =>
+            {
+                w.water = go.GetComponent<Renderer>();
+                w.rain = F(s, "rain", 0);
+                w.rainSize = new Vector2(size.x, size.z);
+            });
+            // A slab at the surface, so a hand held still under it does not go on splashing.
+            float deep = F(s, "deep", 0.3f);
+            var zone = new JObject(s) { ["size"] = Arr(new Vector3(size.x, 0.12f, size.z)), ["at_local"] = Arr(centre) };
+            if (zone["sounds"] == null) zone["sounds"] = new JArray("splash_0", "splash_1", "splash_2");
+            if (zone["burst"] == null) zone["burst"] = "drops";
+            zone.Remove("at");
+            var r = Listen(go, zone, ripples, "_Touched", null, Reach.Concat(new[] { "Consumable", "ConsumableFood", "Fire" }).ToArray());
+            Udon.Add<Ripples>(go, w => w.reactor = r);
+            var wet = go.AddComponent<VRCContactSender>();
+            wet.shapeType = ContactBase.ShapeType.Box;
+            wet.size = new Vector3(size.x, deep, size.z);
+            wet.position = centre - Vector3.up * deep * 0.5f;
+            wet.collisionTags = new List<string>(s["send"] != null ? s["send"].Select(t => (string)t) : new[] { "Water", "Wet" });
+            wet.contentTypes = DynamicsUsageFlags.Everything;
+        }
+
+        private void Shatter(GameObject go, JObject s)
+        {
+            GameObject cracked = s["cracked"] != null ? Made[(string)s["cracked"]] : null;
+            GameObject broken = s["broken"] != null ? Made[(string)s["broken"]] : null;
+            CopyBounds(go, go, out Vector3 centre, out Vector3 size);
+            // The script outlives the pane, so it lives beside it.
+            var keeper = new GameObject(go.name + " keeper");
+            keeper.transform.SetParent(Logic, false);
+            keeper.transform.SetPositionAndRotation(go.transform.position, go.transform.rotation);
+            BoxCollider blocker = null;
+            if (s["open"] == null)
+            {
+                blocker = keeper.AddComponent<BoxCollider>();
+                blocker.center = centre;
+                blocker.size = Vector3.Max(size, Vector3.one * 0.03f);
+            }
+            var voice = Voice(keeper, 0.9f, 14);
+            var shards = Burst(keeper.transform, "shards", s["shardcolour"]);
+            var glass = Udon.Add<Shatter>(keeper, g =>
+            {
+                g.whole = go;
+                g.cracked = cracked;
+                g.broken = broken;
+                g.voice = voice;
+                g.crackSound = Clip("glass_2");
+                g.breakSound = Clip("glass_0");
+                g.blocker = blocker;
+                g.shards = shards;
+                g.shardCount = (int)F(s, "count", 40);
+                g.blow = F(s, "blow", 3.2f);
+                g.mends = F(s, "mends", 45);
+            });
+            var zone = new JObject { ["size"] = Arr(Vector3.Max(size, Vector3.one * 0.08f)), ["at_local"] = Arr(centre), ["sounds"] = new JArray("tink_0", "tink_1", "tink_2"), ["volume"] = 0.35f };
+            var r = Listen(keeper, zone, glass, "_Touched", "_Struck");
+            Udon.Add<Shatter>(keeper, g => g.reactor = r);
+            if (cracked != null) cracked.SetActive(false);
+            if (broken != null) broken.SetActive(false);
+        }
+
+        private void Edible(GameObject go, JObject s)
+        {
+            var stages = new List<GameObject> { go };
+            if (s["stages"] != null) stages.AddRange(s["stages"].Select(n => Made[(string)n]));
+            // The pickup is an empty that carries the stages, because a synced script and a
+            // VRCObjectSync may not share an object.
+            var carrier = new GameObject(go.name + " carrier");
+            carrier.transform.SetParent(Logic, false);
+            carrier.transform.SetPositionAndRotation(go.transform.position, go.transform.rotation);
+            CopyBounds(go, go, out Vector3 centre, out Vector3 size);
+            foreach (var stage in stages) stage.transform.SetParent(carrier.transform, true);
+            for (int i = 1; i < stages.Count; i++) stages[i].SetActive(false);
+            var brain = new GameObject("eating");
+            brain.transform.SetParent(carrier.transform, false);
+            var voice = Voice(brain, 0.6f, 5);
+            var crumbs = Burst(brain.transform, (string)s["crumbs"] ?? "crumbs", s["crumbcolour"]);
+            bool drink = s["drink"] != null;
+            var food = Udon.Add<Edible>(brain, e =>
+            {
+                e.stages = stages.ToArray();
+                e.voice = voice;
+                e.bite = Clip((string)s["bite"] ?? (drink ? "drip_0" : "bite"));
+                e.crumbs = crumbs;
+                e.returns = F(s, "returns", 30);
+            });
+            var zone = new JObject { ["radius"] = Mathf.Max(0.07f, size.magnitude * 0.4f), ["at_local"] = Arr(centre), ["cooldown"] = 0.7f };
+            var r = Listen(brain, zone, food, null, "_Mine", drink ? new[] { "Head", "Water" } : new[] { "Head" });
+            if (drink)
+            {
+                // Cheers.
+                var clink = new GameObject("clink");
+                clink.transform.SetParent(carrier.transform, false);
+                Listen(clink, new JObject { ["radius"] = Mathf.Max(0.05f, size.magnitude * 0.3f), ["at_local"] = Arr(centre), ["cooldown"] = 0.5f,
+                    ["tags"] = new JArray("ConsumableDrink"), ["sounds"] = new JArray("tink_0", "tink_1", "tink_2"), ["volume"] = 0.6f, ["burst"] = "stars", ["count"] = 5 }, null, null, null);
+            }
+            Udon.Add<Edible>(brain, e => e.reactor = r);
+            var pickup = MakePickup(carrier, new Bounds(centre, size), s, food, drink ? "Drink" : "Bite");
+            var sender = carrier.AddComponent<VRCContactSender>();
+            sender.radius = Mathf.Max(0.05f, size.magnitude * 0.35f);
+            sender.position = centre;
+            sender.collisionTags = new List<string> { "Consumable", drink ? "ConsumableDrink" : "ConsumableFood" };
+            if (s["hot"] != null) sender.collisionTags.Add("Hot");
+            if (s["cold"] != null) sender.collisionTags.Add("Cold");
+            sender.contentTypes = DynamicsUsageFlags.Everything;
+            _ = pickup;
+        }
+
+        private void Grab(GameObject go, JObject s)
+        {
+            CopyBounds(go, go, out Vector3 centre, out Vector3 size);
+            var pickup = MakePickup(go, new Bounds(centre, size), s, null, (string)s["use"] ?? "");
+            if (s["pour"] is JObject pour) { Pours(go, pickup, pour); return; }
+            if (s["tags_out"] == null) return;
+            var sender = go.AddComponent<VRCContactSender>();
+            sender.radius = F(s, "radius", Mathf.Max(0.05f, size.magnitude * 0.3f));
+            sender.position = V(s["tip"], centre);
+            sender.collisionTags = s["tags_out"].Select(t => (string)t).ToList();
+            sender.contentTypes = DynamicsUsageFlags.Everything;
+        }
+
+        /// <summary>s: lip (from its pivot), colour, tags. It says what runs out of it only while it runs.</summary>
+        private void Pours(GameObject go, VRCPickup pickup, JObject s)
+        {
+            Vector3 lip = V(s["lip"], Vector3.forward * 0.1f);
+            var stream = new GameObject("stream");
+            stream.transform.SetParent(go.transform, false);
+            stream.transform.localPosition = lip;
+            var wet = stream.AddComponent<VRCContactSender>();
+            wet.shapeType = ContactBase.ShapeType.Capsule;
+            wet.radius = 0.04f;
+            wet.height = 0.6f;
+            wet.position = Vector3.down * 0.3f;
+            wet.collisionTags = s["tags"] != null ? s["tags"].Select(t => (string)t).ToList() : new List<string> { "Water", "Wet", "Hot" };
+            wet.contentTypes = DynamicsUsageFlags.Everything;
+            var drops = Burst(go.transform, "stream", s["colour"]);
+            drops.transform.localPosition = lip;
+            var sound = new GameObject("pouring");
+            sound.transform.SetParent(go.transform, false);
+            var voice = Voice(sound, 0.5f, 6);
+            voice.clip = Clip("loop_pour");
+            voice.loop = true;
+            Udon.Add<Pour>(go, p =>
+            {
+                p.pickup = pickup;
+                p.stream = stream;
+                p.drops = drops;
+                p.voice = voice;
+                p.lip = new Vector3(lip.x, 0, lip.z).normalized;
+            });
+        }
+
+        /// <summary>
+        /// A surface that keeps marks. s: feet (follow feet, on ground), size and at_local for ground
+        /// that is not the whole of the part, regrow (seconds), pixels.
+        /// </summary>
+        private void Trace(GameObject go, JObject s)
+        {
+            CopyBounds(go, go, out Vector3 centre, out Vector3 size);
+            bool feet = s["feet"] != null;
+            // The script is synced, so it lives beside what it draws on.
+            var keeper = new GameObject(go.name + " traces");
+            keeper.transform.SetParent(Logic, false);
+            keeper.transform.SetPositionAndRotation(go.transform.TransformPoint(V(s["at_local"], centre)),
+                go.transform.rotation * (feet ? Quaternion.LookRotation(Vector3.up, Vector3.forward) : Quaternion.identity));
+            var flat = feet ? new Vector2(size.x, size.z) : new Vector2(size.x, size.y);
+            if (s["size"] != null) flat = new Vector2((float)s["size"][0], (float)s["size"][1]);
+            var voice = feet ? null : Voice(keeper, 0.5f, 4);
+            var traces = Udon.Add<Traces>(keeper, t =>
+            {
+                t.shown = go.GetComponent<Renderer>();
+                t.step = AssetDatabase.LoadAssetAtPath<Material>(Materials + "trace_step.mat");
+                t.size = flat;
+                t.feet = feet;
+                t.chalk = s["chalk"] != null;
+                t.regrows = F(s, "regrow", 45);
+                t.pixels = (int)F(s, "pixels", 512);
+                t.voice = voice;
+                t.squeak = Clip("squeak");
+            }, feet ? null : "Draw on it", 2.5f);
+            if (feet) return;
+            var box = keeper.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.size = new Vector3(flat.x, flat.y, 0.02f);
+            var ear = keeper.AddComponent<VRCContactReceiver>();
+            ear.collisionTags = new List<string> { "Finger", "Hand", "Foot", "Head", "Brush", "Weapon", "Projectile", "Hot", "Fire", "Cold", "Freezer", "Water", "Wet" };
+            ear.shapeType = ContactBase.ShapeType.Box;
+            ear.size = new Vector3(flat.x, flat.y, 0.14f);
+            ear.allowSelf = ear.allowOthers = true;
+            ear.localOnly = false;
+            ear.contentTypes = DynamicsUsageFlags.Everything;
+            ear.receiverType = ContactReceiver.ReceiverType.Constant;
+        }
+
+        private VRCPickup MakePickup(GameObject go, Bounds b, JObject s, UdonSharpBehaviour target, string use)
+        {
+            var body = go.AddComponent<Rigidbody>();
+            body.mass = F(s, "mass", 0.4f);
+            // It stays exactly as it was arranged until somebody takes it, unless it is meant to roll about.
+            bool still = s["floats"] == null && s["free"] == null;
+            body.isKinematic = still || s["floats"] != null;
+            body.useGravity = s["floats"] == null;
+            body.drag = s["floats"] != null ? 1.5f : 0.05f;
+            var box = go.AddComponent<BoxCollider>();
+            box.center = b.center;
+            box.size = Vector3.Max(b.size * 0.95f, Vector3.one * 0.03f);
+            go.layer = LayerMask.NameToLayer("Pickup");
+            foreach (Transform t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = go.layer;
+            var pickup = go.AddComponent<VRCPickup>();
+            pickup.orientation = VRC.SDKBase.VRC_Pickup.PickupOrientation.Any;
+            pickup.AutoHold = string.IsNullOrEmpty(use) ? VRC.SDKBase.VRC_Pickup.AutoHoldMode.No : VRC.SDKBase.VRC_Pickup.AutoHoldMode.Yes;
+            pickup.InteractionText = (string)s["name"] ?? "";
+            pickup.UseText = use ?? "";
+            pickup.proximity = 1.2f;
+            var sync = go.AddComponent<VRCObjectSync>();
+            sync.AllowCollisionOwnershipTransfer = false;
+            // Things thrown at a board have to be stopped by it.
+            if (s["point"] != null) body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            Udon.Add<Relay>(go, r =>
+            {
+                r.point = V(s["point"], Vector3.zero);
+                r.body = body;
+                r.target = target;
+                r.sync = sync;
+                r.pickup = pickup;
+                r.goesHome = F(s, "home_after", 120);
+                r.still = still;
+            });
+            if (s["sounds"] != null || s["burst"] != null)
+            {
+                var knock = new GameObject("knock");
+                knock.transform.SetParent(go.transform, false);
+                var zone = new JObject(s) { ["size"] = Arr(b.size), ["at_local"] = Arr(b.center) };
+                zone.Remove("at");
+                Listen(knock, zone, null, null, null);
+            }
+            return pickup;
+        }
+
+        private void Toggle(GameObject go, JObject s)
+        {
+            GameObject[] Things(string key) => s[key] == null ? new GameObject[0] : s[key].Select(n => Made[(string)n]).ToArray();
+            var voice = Voice(go, 0.6f, 6);
+            var toggle = Udon.Add<Toggle>(go, t =>
+            {
+                t.shown = Things("shows");
+                t.hidden = Things("hides");
+                t.on = s["on"] != null;
+                t.everyone = s["everyone"] != null;
+                t.voice = voice;
+                t.click = Clip((string)s["sound"] ?? "click");
+            }, (string)s["text"] ?? "Switch", 2);
+            Interactable(go, s);
+            var r = Listen(go, new JObject { ["cooldown"] = 0.6f }, toggle, null, "_Mine", new[] { "Finger" });
+            Udon.Add<Toggle>(go, t => t.reactor = r);
+        }
+
+        private void Send(GameObject go, JObject s)
+        {
+            var sender = go.AddComponent<VRCContactSender>();
+            sender.collisionTags = s["tags"].Select(t => (string)t).ToList();
+            Shape(sender, go, s);
+            sender.contentTypes = DynamicsUsageFlags.Everything;
+        }
+
+        private void Flame(GameObject go, JObject s)
+        {
+            var size = s["size"] != null ? V(s["size"], Vector3.one) : new Vector3(0.05f, 0.09f, 0.05f);
+            var burning = new GameObject("burning");
+            burning.transform.SetParent(go.transform, false);
+            var card = new GameObject("flame", typeof(MeshFilter), typeof(MeshRenderer));
+            card.transform.SetParent(burning.transform, false);
+            card.transform.localScale = new Vector3(size.x * 1.8f, size.y, 1);
+            card.GetComponent<MeshFilter>().sharedMesh = Card();
+            Flat(card.GetComponent<MeshRenderer>(), (string)s["material"] ?? "flame");
+            var hot = burning.AddComponent<VRCContactSender>();
+            hot.radius = Mathf.Max(0.04f, size.y * 0.5f);
+            hot.position = Vector3.up * size.y * 0.5f;
+            hot.collisionTags = new List<string> { "Fire", "Hot" };
+            hot.contentTypes = DynamicsUsageFlags.Everything;
+            if (s["light"] is JObject l) Glow(burning, Vector3.up * size.y * 0.8f, l);
+            var voice = Voice(go, 0.5f, 6);
+            var smoke = Burst(go.transform, "smoke", null);
+            var flame = Udon.Add<Flame>(go, f =>
+            {
+                f.burning = burning;
+                f.smoke = smoke;
+                f.voice = voice;
+                f.catches = Clip("ignite");
+                f.hisses = Clip("hiss");
+                f.lit = s["out"] == null;
+                f.relights = F(s, "relights", 0);
+            }, s["nouse"] == null ? "Light or snuff" : null, 1.2f);
+            if (s["nouse"] == null)
+            {
+                var c = go.AddComponent<BoxCollider>();
+                c.isTrigger = true;
+                c.size = new Vector3(Mathf.Max(0.08f, size.x * 1.2f), size.y * 1.4f, Mathf.Max(0.08f, size.x * 1.2f));
+                c.center = Vector3.up * size.y * 0.4f;
+            }
+            var zone = new JObject { ["radius"] = Mathf.Max(0.05f, size.y * 0.55f), ["at_local"] = Arr(Vector3.up * size.y * 0.5f), ["cooldown"] = 0.4f };
+            var r = Listen(go, zone, flame, null, "_Mine", new[] { "Fire", "Hot", "Water", "Wet", "Wind", "Cold", "Freezer" });
+            // A lit flame must not hear itself: it would answer its own Fire for ever.
+            var ear = r.GetComponent<VRCContactReceiver>();
+            ear.allowSelf = true;
+            Udon.Add<Flame>(go, f => f.reactor = r);
+        }
+
+        private void Seat(GameObject go, JObject s)
+        {
+            var seat = new GameObject(go.name + " seat");
+            seat.transform.SetParent(go.transform, false);
+            seat.transform.localPosition = V(s["at_local"], Vector3.zero);
+            seat.transform.localRotation = Quaternion.Euler(0, F(s, "yaw", 0), 0);
+            var box = seat.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.size = V(s["size"], new Vector3(0.55f, 0.35f, 0.55f));
+            var enter = new GameObject("sit").transform;
+            enter.SetParent(seat.transform, false);
+            enter.localPosition = new Vector3(0, 0.06f, 0);
+            var station = seat.AddComponent<VRCStation>();
+            station.PlayerMobility = VRC.SDKBase.VRCStation.Mobility.Immobilize;
+            station.canUseStationFromStation = true;
+            station.seated = s["lie"] == null;
+            station.stationEnterPlayerLocation = enter;
+            station.stationExitPlayerLocation = enter;
+            Udon.Add<Seat>(seat, null, (string)s["text"] ?? "Sit", 2);
+        }
+
+        private void Home(GameObject go, JObject s)
+        {
+            var voice = Voice(go, 0.5f, 6);
+            var arrive = new GameObject("arrive").transform;
+            arrive.SetParent(go.transform, false);
+            arrive.localRotation = Quaternion.Euler(0, F(s, "yaw", 0), 0);
+            Udon.Add<HomeMat>(go, m =>
+            {
+                m.arrive = arrive;
+                m.lit = s["lit"] != null ? Made[(string)s["lit"]] : null;
+                m.voice = voice;
+                m.voice.clip = Clip("chime_4");
+            }, (string)s["text"] ?? "Arrive here from now on", 2.5f);
+            if (s["lit"] != null) Made[(string)s["lit"]].SetActive(false);
+            Interactable(go, s);
+        }
+
+        /// <summary>Somewhere to watch from. WorldTools plugs every one of these into the world's one video player.</summary>
+        private void Screen(GameObject go, JObject s)
+        {
+            var r = go.GetComponent<MeshRenderer>();
+            r.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Udurgh/Shared/Materials/screen.mat");
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var at = new GameObject("cinema screen");
+            at.transform.SetParent(go.transform, false);
+            if (s["light"] is JObject l) Glow(at, V(l["at"], new Vector3(0, 0, 0.6f)), l);
+        }
+
+        private void Mirror(GameObject go, JObject s)
+        {
+            Vector3 size = V(s["size"], new Vector3(2, 2, 1));
+            var mirror = new GameObject("mirror", typeof(MeshFilter), typeof(MeshRenderer));
+            mirror.transform.SetParent(go.transform, false);
+            mirror.transform.localRotation = Quaternion.Euler(0, 180, 0);
+            mirror.transform.localScale = new Vector3(size.x, size.y, 1);
+            mirror.GetComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+            var r = mirror.GetComponent<MeshRenderer>();
+            r.sharedMaterial = new Material(Shader.Find("FX/MirrorReflection"));
+            var m = mirror.AddComponent<VRCMirrorReflection>();
+            m.m_DisablePixelLights = true;
+            m.m_ReflectLayers = LayerMask.GetMask("Default", "Player", "MirrorReflection", "Pickup", "Environment", "Walkthrough");
+            var plate = AssetDatabase.LoadAssetAtPath<Material>("Assets/Udurgh/Shared/Materials/mirror.mat");
+            if (plate != null) r.sharedMaterial = plate;
+            mirror.SetActive(false);
+            var box = go.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.size = new Vector3(size.x, size.y, 0.05f);
+            var voice = Voice(go, 0.4f, 5);
+            Udon.Add<Toggle>(go, t =>
+            {
+                t.shown = new[] { mirror };
+                t.hidden = s["hides"] == null ? new GameObject[0] : s["hides"].Select(n => Made[(string)n]).ToArray();
+                t.voice = voice;
+                t.click = Clip("click");
+            }, "Mirror, for you only", 3);
+        }
+
+        private void Flash(GameObject go, JObject s)
+        {
+            var skin = go.GetComponent<Renderer>();
+            int slot = 0;
+            if (s["slot"] != null)
+                for (int i = 0; i < skin.sharedMaterials.Length; i++)
+                    if (skin.sharedMaterials[i].name == (string)s["slot"]) slot = i;
+            var flash = Udon.Add<Flash>(go, f =>
+            {
+                f.skin = skin;
+                f.slot = slot;
+                f.rest = skin.sharedMaterials[slot].GetColor("_EmissionColor");
+                f.lit = RigMaterials.Colour(s["colour"]).linear * F(s, "power", 3);
+                f.fade = F(s, "fade", 1.2f);
+            });
+            var r = Listen(go, s, flash, "_Touched", null);
+            Udon.Add<Flash>(go, f => f.reactor = r);
+        }
+
+        private void Bloom(GameObject go, JObject s)
+        {
+            var petals = s["petals"].Select(n => Made[(string)n].transform).ToArray();
+            var bloom = Udon.Add<Bloom>(go, b =>
+            {
+                b.petals = petals;
+                b.shut = F(s, "shut", 0);
+                b.open = F(s, "open", 70);
+                b.opens = F(s, "opens", 1.6f);
+                b.stays = F(s, "stays", 7);
+                b.heart = s["heart"] != null ? Made[(string)s["heart"]].transform : null;
+            });
+            var r = Listen(go, s, bloom, "_Touched", null, Reach.Concat(new[] { "Water", "Wet", "Fire", "Hot", "Freezer", "Cold" }).ToArray());
+            Udon.Add<Bloom>(go, b => b.reactor = r);
+        }
+
+        /// <summary>A door that is ajar until it is looked at. s: ajar, clip, light, mark (where to look), nerve.</summary>
+        private void Shy(GameObject go, JObject s)
+        {
+            var inside = new GameObject("orchestra");
+            inside.transform.SetParent(Visual, false);
+            inside.transform.position = go.transform.TransformPoint(V(s["mark"], Vector3.zero));
+            var orchestra = Voice(inside, F(s, "volume", 0.5f), F(s, "reach", 16), 1);
+            orchestra.clip = Clip((string)s["clip"]);
+            orchestra.loop = true;
+            var light = new GameObject("their light");
+            light.transform.SetParent(inside.transform, false);
+            if (s["light"] is JObject l) Glow(light, V(l["at"], Vector3.zero), l);
+            if (s["sliver"] != null) Made[(string)s["sliver"]].transform.SetParent(light.transform, true);
+            var latch = new GameObject("latch");
+            latch.transform.SetParent(inside.transform, false);
+            var voice = Voice(latch, 0.9f, 14);
+            Udon.Add<DontLook>(inside, d =>
+            {
+                d.leaf = go.transform;
+                d.ajar = F(s, "ajar", 24);
+                d.light = light;
+                d.orchestra = orchestra;
+                d.voice = voice;
+                d.slam = Clip("door_close");
+                d.creak = Clip("creak_1");
+                d.mark = inside.transform;
+                d.nerve = F(s, "nerve", 7);
+            });
+        }
+
+        /// <summary>A winter cabbage's crossing. o: to, degree (3, 4 or 5), size, period, crossing, offset.</summary>
+        private void Cabbage(GameObject go, JObject o)
+        {
+            int degree = (int)F(o, "degree", 5);
+            go.transform.localScale = Vector3.one * F(o, "size", 2);
+            go.AddComponent<MeshFilter>().sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>($"Assets/Udurgh/Shared/Meshes/manifold-{degree}.asset");
+            var skin = go.AddComponent<MeshRenderer>();
+            Flat(skin, "cabbage_" + degree);
+            var hum = Voice(go, 0.3f, F(o, "reach", 9), 1.5f);
+            hum.clip = Clip("dial_tone");
+            hum.loop = true;
+            Udon.Add<WinterCabbage>(go, c =>
+            {
+                c.shown = skin;
+                c.hum = hum;
+                c.from = go.transform.localPosition;
+                c.to = V(o["to"], Vector3.zero);
+                c.period = F(o, "period", 900);
+                c.crossing = F(o, "crossing", 240);
+                c.offset = F(o, "offset", 0);
+            });
+        }
+
+        private void Guest(GameObject go, JObject s)
+        {
+            var needle = Made[(string)s["needle"]].transform;
+            var mouth = new GameObject("grille");
+            mouth.transform.SetParent(go.transform, false);
+            mouth.transform.localPosition = V(s["mouth"], Vector3.zero);
+            var voice = Voice(mouth, 1, 18, 2);
+            var guest = Udon.Add<Guest>(go, g =>
+            {
+                g.needle = needle;
+                g.body = go.transform;
+                g.voice = voice;
+                g.rev = Clip("engine_rev");
+                g.horn = Clip("horn");
+                g.courses = (int)F(s, "courses", 8);
+            });
+            var r = Listen(mouth, new JObject { ["radius"] = 0.55f, ["burst"] = "smoke" }, guest, "_Touched", null, new[] { "Consumable", "ConsumableFood", "ConsumableDrink" });
+            Udon.Add<Guest>(go, g => g.grille = r);
+            Send(mouth, new JObject { ["tags"] = new JArray("Head"), ["radius"] = 0.32f });
+            Listen(go, new JObject { ["tags"] = new JArray("Hand", "Finger"), ["cooldown"] = 1, ["sounds"] = new JArray("plate_1"), ["volume"] = 0.2f }, guest, "_Pat", null);
+        }
+
+        private void Probe(GameObject go, JObject s)
+        {
+            var probe = go.AddComponent<ReflectionProbe>();
+            probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Baked;
+            probe.size = V(s["size"], new Vector3(10, 4, 10));
+            probe.center = V(s["centre"], Vector3.zero);
+            probe.boxProjection = s["open"] == null;
+            probe.resolution = (int)F(s, "resolution", 128);
+            probe.intensity = F(s, "power", 1);
+            probe.nearClipPlane = 0.05f;
+            probe.farClipPlane = 80;
+            probe.clearFlags = UnityEngine.Rendering.ReflectionProbeClearFlags.SolidColor;
+            probe.backgroundColor = Color.black;
+            GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.ReflectionProbeStatic);
+        }
+
+        /// <summary>A light that can change: it is worked out per pixel by VRC Light Volumes, cheaply.</summary>
+        private PointLightVolumeInstance Glow(GameObject parent, Vector3 at, JObject s)
+        {
+            var go = new GameObject("light volume");
+            go.transform.SetParent(parent.transform, false);
+            go.transform.localPosition = at;
+            return Udon.Add<PointLightVolumeInstance>(go, l =>
+            {
+                l.Color = RigMaterials.Colour(s["colour"]);
+                l.Intensity = F(s, "power", 1);
+                l.LightSourceSize = F(s, "bulb", 0.12f);
+                l.Range = F(s, "reach", 5);
+                l.IsDynamic = parent.GetComponentInParent<Swinger>() != null || parent.GetComponentInParent<Rigidbody>() != null || s["moves"] != null;
+            });
+        }
+
+        private void Loop(GameObject go, JObject s)
+        {
+            var child = new GameObject("loop " + (string)s["clip"]);
+            child.transform.SetParent(go.transform, false);
+            var a = Voice(child, F(s, "volume", 0.4f), F(s, "reach", 12), F(s, "near", 1.5f));
+            a.clip = Clip((string)s["clip"]);
+            a.loop = true;
+            a.playOnAwake = true;
+            a.pitch = F(s, "pitch", 1);
+        }
+
+        // -- odds and ends ------------------------------------------------------------------------------
+
+        private static void Interactable(GameObject go, JObject s)
+        {
+            if (go.GetComponent<Collider>() != null) return;
+            CopyBounds(go, go, out Vector3 centre, out Vector3 size);
+            var box = go.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.center = centre;
+            box.size = Vector3.Max(size, Vector3.one * F(s, "handle", 0.12f));
+        }
+
+        public static AudioSource Voice(GameObject go, float volume, float reach, float near = 0.4f)
+        {
+            var a = go.GetComponent<AudioSource>();
+            if (a != null) return a;
+            a = go.AddComponent<AudioSource>();
+            a.playOnAwake = false;
+            a.spatialBlend = 1;
+            a.dopplerLevel = 0;
+            a.volume = volume;
+            a.minDistance = near;
+            a.maxDistance = reach;
+            a.rolloffMode = AudioRolloffMode.Custom;
+            a.SetCustomCurve(AudioSourceCurveType.CustomRolloff, new AnimationCurve(
+                new Keyframe(0, 1, 0, 0), new Keyframe(Mathf.Clamp01(near / reach), 1, 0, -2), new Keyframe(0.5f, 0.22f), new Keyframe(1, 0, 0, 0)));
+            var spatial = go.AddComponent<VRCSpatialAudioSource>();
+            spatial.EnableSpatialization = true;
+            spatial.UseAudioSourceVolumeCurve = true;
+            spatial.Gain = 0;
+            spatial.Near = 0;
+            spatial.Far = reach;
+            return a;
+        }
+
+        /// <summary>A shared sound, or with "Id/name" one from that room's own Audio folder.</summary>
+        public static AudioClip Clip(string name)
+        {
+            string path = name.Contains("/") ? RoomTools.Rooms + name.Replace("/", "/Audio/") : Audio + name;
+            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path + ".ogg");
+            if (clip == null) Debug.LogWarning("[Udurgh] no sound called " + name);
+            return clip;
+        }
+
+        public static void Flat(Renderer r, string material)
+        {
+            r.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(Materials + material + ".mat");
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+            r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+        }
+
+        /// <summary>A unit card standing on its bottom edge.</summary>
+        private static Mesh Card()
+        {
+            const string path = "Assets/Udurgh/Shared/Meshes/card.asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh != null) return mesh;
+            mesh = new Mesh
+            {
+                name = "card",
+                vertices = new[] { new Vector3(-.5f, 0), new Vector3(.5f, 0), new Vector3(.5f, 1), new Vector3(-.5f, 1) },
+                uv = new[] { Vector2.zero, Vector2.right, Vector2.one, Vector2.up },
+                triangles = new[] { 0, 2, 1, 0, 3, 2 },
+            };
+            mesh.bounds = new Bounds(new Vector3(0, .5f, 0), new Vector3(1.2f, 1.2f, 1.2f));
+            System.IO.Directory.CreateDirectory("Assets/Udurgh/Shared/Meshes");
+            AssetDatabase.CreateAsset(mesh, path);
+            return mesh;
+        }
+
+        public static float F(JObject o, string key, float otherwise) => o[key] == null || o[key].Type == JTokenType.Boolean ? otherwise : (float)o[key];
+
+        public static Vector3 V(JToken t, Vector3 otherwise) => t == null ? otherwise : new Vector3((float)t[0], (float)t[1], t.Count() > 2 ? (float)t[2] : 0);
+
+        // -- particles ------------------------------------------------------------------------------------
+
+        private static ParticleSystem Particles(Transform parent, string name, string material, out ParticleSystemRenderer r)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var p = go.AddComponent<ParticleSystem>();
+            r = go.GetComponent<ParticleSystemRenderer>();
+            Flat(r, material);
+            var main = p.main;
+            main.playOnAwake = false;
+            main.loop = false;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var e = p.emission;
+            e.enabled = false;
+            return p;
+        }
+
+        /// <summary>A handful, let go by Reactor.Emit where something was touched.</summary>
+        private static ParticleSystem Burst(Transform parent, string kind, JToken colour)
+        {
+            string material = "bit_dot";
+            float speed = 1.5f, size = 0.02f, life = 0.7f, gravity = 1, spin = 0, cone = 60;
+            var tint = new Color(1, 1, 1, 0.9f);
+            switch (kind)
+            {
+                case "shards": material = "bit_shard"; speed = 2.6f; size = 0.045f; life = 1.4f; spin = 9; tint = new Color(0.8f, 0.95f, 1, 0.8f); break;
+                case "drops": material = "bit_dot"; speed = 1.6f; size = 0.018f; life = 0.6f; cone = 25; tint = new Color(0.8f, 0.92f, 1, 0.8f); break;
+                case "stream": material = "bit_dot"; speed = 0.25f; size = 0.022f; life = 0.55f; cone = 2; tint = new Color(0.8f, 0.92f, 1, 0.75f); break;
+                case "sparks": material = "bit_spark"; speed = 2.4f; size = 0.012f; life = 0.5f; tint = new Color(1, 0.8f, 0.45f); break;
+                case "dust": speed = 0.35f; size = 0.12f; life = 1.4f; gravity = -0.02f; tint = new Color(0.8f, 0.75f, 0.65f, 0.25f); break;
+                case "leaves": material = "bit_petal"; speed = 0.8f; size = 0.05f; life = 2.2f; gravity = 0.12f; spin = 4; tint = new Color(0.35f, 0.55f, 0.22f); break;
+                case "petals": material = "bit_petal"; speed = 0.7f; size = 0.035f; life = 3; gravity = 0.06f; spin = 3; tint = new Color(1, 0.72f, 0.82f); break;
+                case "crumbs": speed = 0.8f; size = 0.014f; life = 0.6f; tint = new Color(0.85f, 0.65f, 0.4f); break;
+                case "smoke": speed = 0.22f; size = 0.05f; life = 1.6f; gravity = -0.05f; cone = 8; tint = new Color(0.75f, 0.75f, 0.8f, 0.22f); break;
+                case "notes": material = "bit_note"; speed = 0.5f; size = 0.09f; life = 2; gravity = -0.06f; tint = new Color(0.45f, 1, 0.95f); break;
+                case "bubbles": material = "bit_bubble"; speed = 0.4f; size = 0.05f; life = 2.6f; gravity = -0.05f; break;
+                case "stars": material = "bit_spark"; speed = 0.6f; size = 0.03f; life = 1.4f; gravity = 0.05f; tint = new Color(1, 0.9f, 0.7f); break;
+                case "snow": speed = 0.5f; size = 0.025f; life = 1.4f; gravity = 0.25f; break;
+            }
+            if (colour != null) { float a = tint.a; tint = RigMaterials.Colour(colour); tint.a = a; }
+            var p = Particles(parent, kind, material, out var r);
+            var main = p.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(life * 0.6f, life);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(speed * 0.4f, speed);
+            main.startSize = new ParticleSystem.MinMaxCurve(size * 0.5f, size);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0, 6.28f);
+            main.gravityModifier = gravity;
+            main.startColor = tint;
+            main.maxParticles = 80;
+            var shape = p.shape;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = cone;
+            shape.radius = 0.02f;
+            shape.rotation = new Vector3(-90, 0, 0);
+            Fade(p);
+            if (spin > 0)
+            {
+                var rot = p.rotationOverLifetime;
+                rot.enabled = true;
+                rot.z = new ParticleSystem.MinMaxCurve(-spin, spin);
+            }
+            return p;
+        }
+
+        private static void Fade(ParticleSystem p)
+        {
+            var c = p.colorOverLifetime;
+            c.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0) },
+                new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, 0.12f), new GradientAlphaKey(1, 0.6f), new GradientAlphaKey(0, 1) });
+            c.color = g;
+        }
+
+        /// <summary>Air with something in it. s: of, size (the box it fills), rate, colour.</summary>
+        private static void Bits(GameObject go, JObject s)
+        {
+            string of = (string)s["of"];
+            Vector3 box = V(s["size"], new Vector3(6, 3, 6));
+            string material = "bit_dot";
+            float rate = 10, life = 6, size = 0.015f, fall = 0, drift = 0.06f, noise = 0.1f, spin = 0;
+            var tint = new Color(1, 1, 1, 0.5f);
+            bool top = false, stretch = false;
+            switch (of)
+            {
+                case "rain": material = "bit_streak"; rate = 260; life = box.y / 8.5f; size = 0.014f; fall = 8.5f; drift = 0; noise = 0; top = stretch = true; tint.a = 0.35f; break;
+                case "snow": rate = 60; life = box.y / 0.6f; size = 0.028f; fall = 0.6f; noise = 0.25f; top = true; tint.a = 0.9f; break;
+                case "embers": material = "bit_spark"; rate = 9; life = 3; size = 0.016f; fall = -0.7f; noise = 0.4f; tint = new Color(1, 0.55f, 0.2f); break;
+                case "motes": rate = 9; life = 9; size = 0.012f; tint = new Color(1, 0.93f, 0.8f, 0.4f); break;
+                case "leaves": material = "bit_petal"; rate = 3; life = box.y / 0.5f; size = 0.055f; fall = 0.5f; noise = 0.35f; spin = 2; top = true; tint = new Color(0.62f, 0.5f, 0.2f); break;
+                case "petals": material = "bit_petal"; rate = 8; life = box.y / 0.45f; size = 0.04f; fall = 0.45f; noise = 0.35f; spin = 2; top = true; tint = new Color(1, 0.75f, 0.85f); break;
+                case "bubbles": material = "bit_bubble"; rate = 4; life = 8; size = 0.09f; fall = -0.35f; noise = 0.15f; tint.a = 0.6f; break;
+                case "fireflies": material = "bit_spark"; rate = 5; life = 7; size = 0.03f; noise = 0.5f; tint = new Color(0.8f, 1, 0.35f); break;
+                case "stars": material = "bit_spark"; rate = 10; life = 5; size = 0.02f; tint = new Color(1, 0.9f, 1); break;
+                case "steam": rate = 7; life = 2.2f; size = 0.14f; fall = -0.25f; noise = 0.12f; tint.a = 0.10f; break;
+            }
+            if (s["colour"] != null) { float a = tint.a; tint = RigMaterials.Colour(s["colour"]); tint.a = a; }
+            var p = Particles(go.transform, of, material, out var r);
+            var main = p.main;
+            main.playOnAwake = main.loop = main.prewarm = true;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(life * 0.8f, life);
+            main.startSpeed = 0;
+            main.startSize = new ParticleSystem.MinMaxCurve(size * 0.6f, size * F(s, "scale", 1.2f));
+            main.startColor = tint;
+            main.startRotation = stretch ? 0 : new ParticleSystem.MinMaxCurve(0, 6.28f);
+            rate = F(s, "rate", rate);
+            main.maxParticles = Mathf.CeilToInt(rate * life * 1.2f) + 4;
+            var e = p.emission;
+            e.enabled = true;
+            e.rateOverTime = rate;
+            var shape = p.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = top ? new Vector3(box.x, 0.1f, box.z) : box;
+            shape.position = top ? new Vector3(0, box.y * 0.5f, 0) : Vector3.zero;
+            var v = p.velocityOverLifetime;
+            v.enabled = true;
+            v.space = ParticleSystemSimulationSpace.World;
+            v.x = new ParticleSystem.MinMaxCurve(-drift, drift);
+            v.y = new ParticleSystem.MinMaxCurve(-fall * 1.1f, -fall * 0.9f);
+            v.z = new ParticleSystem.MinMaxCurve(-drift, drift);
+            if (noise > 0)
+            {
+                var n = p.noise;
+                n.enabled = true;
+                n.strength = noise;
+                n.frequency = 0.4f;
+                n.quality = ParticleSystemNoiseQuality.Low;
+            }
+            if (spin > 0)
+            {
+                var rot = p.rotationOverLifetime;
+                rot.enabled = true;
+                rot.z = new ParticleSystem.MinMaxCurve(-spin, spin);
+            }
+            if (stretch)
+            {
+                r.renderMode = ParticleSystemRenderMode.Stretch;
+                r.velocityScale = 0.045f;
+                r.lengthScale = 1;
+            }
+            else Fade(p);
+        }
+    }
+}

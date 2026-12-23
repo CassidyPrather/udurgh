@@ -1,0 +1,24 @@
+name: Add something
+description: A thing, a room, a sound, a joke. No need to know how it would be done.
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What is it?
+      description: Pictures can be dragged in here. So can models, in a .zip.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where does it go?
+      placeholder: On top of the Christmas tree
+  - type: textarea
+    id: touch
+    attributes:
+      label: What happens when somebody touches it?
+  - type: input
+    id: whose
+    attributes:
+      label: Who made the files, and may they be in a public repository?
+      placeholder: I did, or CC0 from somewhere, or there are no files

@@ -1,0 +1,2016 @@
+{
+ "id": "AlienBloom",
+ "materials": {
+  "basalt": {
+   "tex": "basalt",
+   "tile": 1.3,
+   "gloss": 0.5,
+   "relief": 1.0,
+   "colour": "#8f96b4"
+  },
+  "bead": {
+   "glow": "#58ffe0",
+   "power": 0.85,
+   "colour": "#0f3a44"
+  },
+  "bead_pink": {
+   "glow": "#ff6fc0",
+   "power": 0.85,
+   "colour": "#3a1030"
+  },
+  "bell": {
+   "gloss": 0.5,
+   "wrap": 0.6,
+   "colour": "#ffffff"
+  },
+  "frond": {
+   "gloss": 0.4,
+   "wrap": 0.9,
+   "twosided": true,
+   "sway": 0.07,
+   "glow": "#06303a",
+   "power": 0.4,
+   "colour": "#ffffff"
+  },
+  "heart": {
+   "glow": "#ffc65c",
+   "power": 1.0,
+   "colour": "#6d4a12"
+  },
+  "jelly_blue": {
+   "shader": "Glass",
+   "alpha": 0.3,
+   "tex": "jelly",
+   "gloss": 0.9,
+   "glow": "#4f8cff",
+   "power": 0.35,
+   "colour": "#9ac8ff"
+  },
+  "jelly_lace": {
+   "gloss": 0.5,
+   "wrap": 1,
+   "twosided": true,
+   "sway": 0.05,
+   "glow": "#7a5cff",
+   "power": 0.35,
+   "colour": "#ffffff"
+  },
+  "jelly_pink": {
+   "shader": "Glass",
+   "alpha": 0.3,
+   "tex": "jelly",
+   "gloss": 0.9,
+   "glow": "#ff5fb8",
+   "power": 0.35,
+   "colour": "#ff9ad8"
+  },
+  "leaf_alien": {
+   "tex": "petal",
+   "glowtex": "petal_glow",
+   "gloss": 0.5,
+   "wrap": 0.7,
+   "relief": 0.8,
+   "glow": "#1f9c8a",
+   "power": 0.35,
+   "colour": "#ffffff"
+  },
+  "nacre": {
+   "gloss": 0.82,
+   "wrap": 0.4,
+   "colour": "#ffffff"
+  },
+  "petal_blue": {
+   "tex": "petal",
+   "glowtex": "petal_glow",
+   "gloss": 0.5,
+   "wrap": 0.9,
+   "relief": 0.8,
+   "glow": "#2f9cff",
+   "power": 0.55,
+   "colour": "#ffffff"
+  },
+  "petal_coral": {
+   "tex": "petal",
+   "glowtex": "petal_glow",
+   "gloss": 0.5,
+   "wrap": 0.9,
+   "relief": 0.8,
+   "glow": "#ff5a48",
+   "power": 0.55,
+   "colour": "#ffffff"
+  },
+  "petal_edge": {
+   "gloss": 0.6,
+   "glow": "#ff9a5c",
+   "power": 0.26,
+   "colour": "#ffd3a6"
+  },
+  "petal_green": {
+   "tex": "petal",
+   "glowtex": "petal_glow",
+   "gloss": 0.5,
+   "wrap": 0.9,
+   "relief": 0.8,
+   "glow": "#3ce08a",
+   "power": 0.55,
+   "colour": "#ffffff"
+  },
+  "petal_violet": {
+   "tex": "petal",
+   "glowtex": "petal_glow",
+   "gloss": 0.5,
+   "wrap": 0.9,
+   "relief": 0.8,
+   "glow": "#7a3cff",
+   "power": 0.55,
+   "colour": "#ffffff"
+  },
+  "silt": {
+   "tex": "sand",
+   "tile": 2,
+   "gloss": 0.55,
+   "trace": ["#35ffd6", "#2b38d8"],
+   "colour": "#4a4a68"
+  },
+  "sky_alien": {
+   "shader": "Sky",
+   "props": {
+    "_Top": "#05060f*1.0",
+    "_Middle": "#13204a*1.0",
+    "_Low": "#1f7a86*0.85",
+    "_Curve": 1.4,
+    "_BakeBoost": 2.6,
+    "_Stars": "#d8f4ff*1.6",
+    "_StarSize": 170,
+    "_Clouds": "#7d3fa8*0.6@0.8",
+    "_CloudScale": 1.2,
+    "_CloudSpeed": 0.006,
+    "_Curtain": "#38f0c8*0.55"
+   },
+   "colour": "#ffffff"
+  },
+  "stalk": {
+   "gloss": 0.5,
+   "wrap": 0.6,
+   "glow": "#0b4a44",
+   "power": 0.3,
+   "colour": "#ffffff"
+  },
+  "tide": {
+   "shader": "Water",
+   "alpha": 0.78,
+   "props": {
+    "_Deep": "#07122c@0.95",
+    "_WaveSize": 2.2,
+    "_WaveHeight": 0.08,
+    "_Glow": "#35ffd6*1.0",
+    "_WaveSpeed": 0.2
+   },
+   "colour": "#1d6f86"
+  },
+  "whorl": {
+   "tex": "whorl",
+   "gloss": 0.6,
+   "wrap": 0.3,
+   "relief": 0.8,
+   "colour": "#ffffff"
+  }
+ },
+ "nodes": [
+  {
+   "name": "island",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["silt"],
+   "tris": 6060,
+   "solid": true,
+   "trace": {
+    "feet": true,
+    "size": [17, 17],
+    "at_local": [0, 0, 6.8],
+    "regrow": 22,
+    "pixels": 768
+   }
+  },
+  {
+   "name": "sea",
+   "at": [0.0, -0.62, 8.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["tide"],
+   "tris": 72,
+   "water": {
+    "deep": 1,
+    "volume": 0.5
+   },
+   "loose": true
+  },
+  {
+   "name": "pool",
+   "at": [-3.6, -0.13, 5.2],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["tide"],
+   "tris": 40,
+   "water": {
+    "deep": 0.4,
+    "sounds": ["splash_0", "chime_0", "splash_2"]
+   },
+   "loose": true
+  },
+  {
+   "name": "pool_2",
+   "at": [3.5, -0.13, 6.6],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["tide"],
+   "tris": 40,
+   "water": {
+    "deep": 0.4,
+    "sounds": ["splash_0", "chime_2", "splash_2"]
+   },
+   "loose": true
+  },
+  {
+   "name": "pool_3",
+   "at": [-2.4, -0.13, 11.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["tide"],
+   "tris": 40,
+   "water": {
+    "deep": 0.4,
+    "sounds": ["splash_0", "chime_4", "splash_2"]
+   },
+   "loose": true
+  },
+  {
+   "name": "rocks",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["basalt"],
+   "tris": 9150,
+   "solid": true
+  },
+  {
+   "name": "shell",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["whorl", "nacre"],
+   "tris": 5894,
+   "solid": true
+  },
+  {
+   "name": "doorframe",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["basalt", "petal_edge"],
+   "tris": 1776
+  },
+  {
+   "name": "great_stem",
+   "at": [0.2, 0.0006, 8.6],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk", "bead", "leaf_alien"],
+   "tris": 6198,
+   "solid": true
+  },
+  {
+   "name": "great_bloom_petal_0_0",
+   "at": [0.1995, 1.0192, 8.8977],
+   "rot": [-12.9678, -0.1049, 0.9226],
+   "mats": ["petal_violet", "petal_edge"],
+   "tris": 660,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "great_bloom_petal_0_1",
+   "at": [0.3959, 1.0062, 8.8277],
+   "rot": [-10.4856, 40.7102, -7.7279],
+   "mats": ["petal_violet", "petal_edge"],
+   "tris": 660,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "great_bloom_petal_0_2",
+   "at": [0.5007, 0.9672, 8.6512],
+   "rot": [-3.1196, 80.3452, -12.6264],
+   "mats": ["petal_violet", "petal_edge"],
+   "tris": 660,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "great_bloom_petal_0_3",
+   "at": [0.4648, 0.9205, 8.4507],
+   "rot": [5.6592, 119.4186, -11.7227],
+   "mats": ["petal_violet", "petal_edge"],
+   "tris": 660,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "great_bloom_petal_0_4",
+   "at": [0.305, 0.8878, 8.3201],
+   "rot": [11.8589, 159.4424, -5.3645],
+   "mats": ["petal_violet", "petal_edge"],
+   "tris": 660,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "great_bloom_petal_0_5",
+   "at": [0.096, 0.8846, 8.3204],
+   "rot": [12.4881, -159.6015, 3.6412],
+   "mats": ["petal_violet", "petal_edge"],
+   "tris": 660,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "great_bloom_petal_0_6",
+   "at": [-0.0643, 0.9122, 8.4516],
+   "rot": [7.2264, -119.3137, 10.8353],
+   "mats": ["petal_violet", "petal_edge"],
+   "tris": 660,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "great_bloom_petal_0_7",
+   "at": [-0.1009, 0.9578, 8.6522],
+   "rot": [-1.3474, -80.1527, 12.9312],
+   "mats": ["petal_violet", "petal_edge"],
+   "tris": 660,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "great_bloom_petal_0_8",
+   "at": [0.0032, 1.0001, 8.8284],
+   "rot": [-9.3123, -40.7436, 9.1112],
+   "mats": ["petal_violet", "petal_edge"],
+   "tris": 660,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "great_bloom_petal_1_0",
+   "at": [0.3093, 0.9853, 8.743],
+   "rot": [-10.9101, 37.3944, -7.1122],
+   "mats": ["petal_coral", "petal_edge"],
+   "tris": 660,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "great_bloom_petal_1_1",
+   "at": [0.3832, 0.9548, 8.6055],
+   "rot": [-1.3154, 88.292, -12.9344],
+   "mats": ["petal_coral", "petal_edge"],
+   "tris": 660,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "great_bloom_petal_1_2",
+   "at": [0.3191, 0.9212, 8.4638],
+   "rot": [9.2442, 138.8277, -9.1803],
+   "mats": ["petal_coral", "petal_edge"],
+   "tris": 660,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "great_bloom_petal_1_3",
+   "at": [0.1654, 0.9097, 8.4247],
+   "rot": [12.9014, -168.8178, 1.6116],
+   "mats": ["petal_coral", "petal_edge"],
+   "tris": 660,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "great_bloom_petal_1_4",
+   "at": [0.0377, 0.929, 8.5176],
+   "rot": [6.7637, -116.9118, 11.1278],
+   "mats": ["petal_coral", "petal_edge"],
+   "tris": 660,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "great_bloom_petal_1_5",
+   "at": [0.0323, 0.9646, 8.6725],
+   "rot": [-4.3823, -66.6134, 12.2511],
+   "mats": ["petal_coral", "petal_edge"],
+   "tris": 660,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "great_bloom_petal_1_6",
+   "at": [0.1531, 0.9897, 8.7729],
+   "rot": [-12.3016, -15.1711, 4.2364],
+   "mats": ["petal_coral", "petal_edge"],
+   "tris": 660,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "great_bloom_heart",
+   "at": [0.2, 0.9506, 8.6],
+   "rot": [-12.9678, -0.1049, 0.9226],
+   "mats": ["stalk", "bead_pink", "heart"],
+   "tris": 3208,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "great_bloom",
+   "at": [0.2, 0.9506, 8.6],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk"],
+   "tris": 1480,
+   "bloom": {
+    "petals": ["great_bloom_petal_0_0", "great_bloom_petal_0_1", "great_bloom_petal_0_2", "great_bloom_petal_0_3", "great_bloom_petal_0_4", "great_bloom_petal_0_5", "great_bloom_petal_0_6", "great_bloom_petal_0_7", "great_bloom_petal_0_8"],
+    "heart": "great_bloom_heart",
+    "shut": 8,
+    "open": 80,
+    "opens": 2.6,
+    "stays": 16,
+    "sounds": ["bell_deep", "rustle_0"],
+    "volume": 0.6,
+    "burst": "petals",
+    "count": 10,
+    "size": [2.5850000000000004, 2.5850000000000004, 2.5850000000000004],
+    "at_local": [-0.016594063490629196, 1.0303963422775269, -0.23730617761611938]
+   }
+  },
+  {
+   "name": "great_bloom_cup",
+   "at": [0.2, 0.9506, 8.6],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk"],
+   "tris": 144,
+   "bloom": {
+    "petals": ["great_bloom_petal_1_0", "great_bloom_petal_1_1", "great_bloom_petal_1_2", "great_bloom_petal_1_3", "great_bloom_petal_1_4", "great_bloom_petal_1_5", "great_bloom_petal_1_6"],
+    "shut": 8,
+    "open": 54,
+    "opens": 3.2,
+    "stays": 16,
+    "volume": 0,
+    "size": [2.5850000000000004, 2.5850000000000004, 2.5850000000000004],
+    "at_local": [-0.016594063490629196, 1.0303963422775269, -0.23730617761611938]
+   }
+  },
+  {
+   "name": "stems",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk", "leaf_alien"],
+   "tris": 6688
+  },
+  {
+   "name": "bloom_petal_0_0",
+   "at": [-1.9011, 0.7055, 3.6637],
+   "rot": [11.6051, -0.9637, -9.4617],
+   "mats": ["petal_blue", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_1",
+   "at": [-1.845, 0.703, 3.6309],
+   "rot": [13.8887, 60.6752, 5.539],
+   "mats": ["petal_blue", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_2",
+   "at": [-1.8439, 0.7161, 3.5672],
+   "rot": [2.2277, 120.2887, 14.7689],
+   "mats": ["petal_blue", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_3",
+   "at": [-1.8989, 0.7317, 3.5363],
+   "rot": [-11.6051, 179.0363, 9.4617],
+   "mats": ["petal_blue", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_4",
+   "at": [-1.955, 0.7342, 3.5691],
+   "rot": [-13.8887, -119.3248, -5.539],
+   "mats": ["petal_blue", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_5",
+   "at": [-1.9561, 0.7211, 3.6328],
+   "rot": [-2.2277, -59.7112, -14.7689],
+   "mats": ["petal_blue", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_heart",
+   "at": [-1.9, 0.7186, 3.6],
+   "rot": [11.6051, -0.9637, -9.4617],
+   "mats": ["stalk", "bead_pink", "heart"],
+   "tris": 794,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom",
+   "at": [-1.9, 0.7186, 3.6],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk"],
+   "tris": 514,
+   "bloom": {
+    "petals": ["bloom_petal_0_0", "bloom_petal_0_1", "bloom_petal_0_2", "bloom_petal_0_3", "bloom_petal_0_4", "bloom_petal_0_5"],
+    "heart": "bloom_heart",
+    "shut": 8,
+    "open": 80,
+    "opens": 1.3,
+    "stays": 8,
+    "sounds": ["chime_0", "rustle_0"],
+    "volume": 0.6,
+    "burst": "petals",
+    "count": 4,
+    "size": [0.55, 0.55, 0.55],
+    "at_local": [0.03623129427433014, 0.21740196645259857, 0.04526229575276375]
+   }
+  },
+  {
+   "name": "bloom_petal_0_0_2",
+   "at": [2.0013, 0.9326, 3.9793],
+   "rot": [10.44, 0.9614, 10.4939],
+   "mats": ["petal_violet", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_1_2",
+   "at": [2.0628, 0.9493, 3.9505],
+   "rot": [-1.5505, 51.2288, 14.6813],
+   "mats": ["petal_violet", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_2_2",
+   "at": [2.077, 0.9645, 3.8837],
+   "rot": [-12.4124, 101.9801, 8.0525],
+   "mats": ["petal_violet", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_3_2",
+   "at": [2.0332, 0.9666, 3.8292],
+   "rot": [-13.9442, 154.8842, -4.8914],
+   "mats": ["petal_violet", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_4_2",
+   "at": [1.9644, 0.9541, 3.828],
+   "rot": [-4.9074, -153.6855, -13.9386],
+   "mats": ["petal_violet", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_5_2",
+   "at": [1.9224, 0.9363, 3.8811],
+   "rot": [7.7183, -103.712, -12.6209],
+   "mats": ["petal_violet", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_6",
+   "at": [1.9388, 0.9268, 3.9484],
+   "rot": [14.6562, -51.6571, -1.7767],
+   "mats": ["petal_violet", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_heart_2",
+   "at": [2.0, 0.9472, 3.9],
+   "rot": [10.44, 0.9614, 10.4939],
+   "mats": ["stalk", "bead_pink", "heart"],
+   "tris": 794,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_2",
+   "at": [2.0, 0.9472, 3.9],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk"],
+   "tris": 514,
+   "bloom": {
+    "petals": ["bloom_petal_0_0_2", "bloom_petal_0_1_2", "bloom_petal_0_2_2", "bloom_petal_0_3_2", "bloom_petal_0_4_2", "bloom_petal_0_5_2", "bloom_petal_0_6"],
+    "heart": "bloom_heart_2",
+    "shut": 8,
+    "open": 80,
+    "opens": 1.3,
+    "stays": 8,
+    "sounds": ["chime_1", "rustle_0"],
+    "volume": 0.6,
+    "burst": "petals",
+    "count": 4,
+    "size": [0.682, 0.682, 0.682],
+    "at_local": [-0.04997319355607033, 0.26979199051856995, 0.05055651068687439]
+   }
+  },
+  {
+   "name": "bloom_petal_0_0_3",
+   "at": [-5.3491, 0.9142, 7.9972],
+   "rot": [-4.1903, 0.55, -14.9498],
+   "mats": ["petal_coral", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_1_3",
+   "at": [-5.2827, 0.8944, 7.9694],
+   "rot": [7.4845, 44.1045, -13.6271],
+   "mats": ["petal_coral", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_2_3",
+   "at": [-5.2558, 0.882, 7.9009],
+   "rot": [14.9089, 89.4323, -4.3366],
+   "mats": ["petal_coral", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_3_3",
+   "at": [-5.284, 0.8843, 7.8319],
+   "rot": [13.5088, 135.9132, 7.6987],
+   "mats": ["petal_coral", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_4_3",
+   "at": [-5.3509, 0.9, 7.8028],
+   "rot": [4.1903, -179.45, 14.9498],
+   "mats": ["petal_coral", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_5_3",
+   "at": [-5.4173, 0.9198, 7.8306],
+   "rot": [-7.4845, -135.8955, 13.6271],
+   "mats": ["petal_coral", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_6_2",
+   "at": [-5.4442, 0.9322, 7.8991],
+   "rot": [-14.9089, -90.5677, 4.3366],
+   "mats": ["petal_coral", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_7",
+   "at": [-5.416, 0.9299, 7.9681],
+   "rot": [-13.5088, -44.0869, -7.6987],
+   "mats": ["petal_coral", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_heart_3",
+   "at": [-5.35, 0.9071, 7.9],
+   "rot": [-4.1903, 0.55, -14.9498],
+   "mats": ["stalk", "bead_pink", "heart"],
+   "tris": 794,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_3",
+   "at": [-5.35, 0.9071, 7.9],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk"],
+   "tris": 514,
+   "bloom": {
+    "petals": ["bloom_petal_0_0_3", "bloom_petal_0_1_3", "bloom_petal_0_2_3", "bloom_petal_0_3_3", "bloom_petal_0_4_3", "bloom_petal_0_5_3", "bloom_petal_0_6_2", "bloom_petal_0_7"],
+    "heart": "bloom_heart_3",
+    "shut": 8,
+    "open": 80,
+    "opens": 1.3,
+    "stays": 8,
+    "sounds": ["chime_2", "rustle_0"],
+    "volume": 0.6,
+    "burst": "petals",
+    "count": 4,
+    "size": [0.8250000000000001, 0.8250000000000001, 0.8250000000000001],
+    "at_local": [0.08683284372091293, 0.3252047896385193, -0.02466108463704586]
+   }
+  },
+  {
+   "name": "bloom_petal_0_0_4",
+   "at": [5.0998, 0.7913, 4.2715],
+   "rot": [-1.0398, -0.1877, 20.4658],
+   "mats": ["petal_blue", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_1_4",
+   "at": [5.1579, 0.8123, 4.2355],
+   "rot": [-18.1694, 58.4553, 9.6383],
+   "mats": ["petal_blue", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_2_4",
+   "at": [5.1581, 0.811, 4.1641],
+   "rot": [-17.0784, 121.7318, -11.496],
+   "mats": ["petal_blue", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_3_4",
+   "at": [5.1002, 0.7887, 4.1285],
+   "rot": [1.0398, 179.8123, -20.4658],
+   "mats": ["petal_blue", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_4_4",
+   "at": [5.0421, 0.7677, 4.1645],
+   "rot": [18.1694, -121.5447, -9.6383],
+   "mats": ["petal_blue", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_5_4",
+   "at": [5.0419, 0.769, 4.2359],
+   "rot": [17.0784, -58.2682, 11.496],
+   "mats": ["petal_blue", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_heart_4",
+   "at": [5.1, 0.79, 4.2],
+   "rot": [-1.0398, -0.1877, 20.4658],
+   "mats": ["stalk", "bead_pink", "heart"],
+   "tris": 794,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_4",
+   "at": [5.1, 0.79, 4.2],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk"],
+   "tris": 514,
+   "bloom": {
+    "petals": ["bloom_petal_0_0_4", "bloom_petal_0_1_4", "bloom_petal_0_2_4", "bloom_petal_0_3_4", "bloom_petal_0_4_4", "bloom_petal_0_5_4"],
+    "heart": "bloom_heart_4",
+    "shut": 8,
+    "open": 80,
+    "opens": 1.3,
+    "stays": 8,
+    "sounds": ["chime_3", "rustle_0"],
+    "volume": 0.6,
+    "burst": "petals",
+    "count": 4,
+    "size": [0.6050000000000001, 0.6050000000000001, 0.6050000000000001],
+    "at_local": [-0.08652354031801224, 0.23183992505073547, -0.0044914912432432175]
+   }
+  },
+  {
+   "name": "bloom_petal_0_0_5",
+   "at": [2.6976, 1.1811, 9.9878],
+   "rot": [-15.2149, -1.5903, 11.8654],
+   "mats": ["petal_green", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_1_5",
+   "at": [2.7682, 1.1862, 9.9528],
+   "rot": [-18.5873, 52.2361, -4.9315],
+   "mats": ["petal_green", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_2_5",
+   "at": [2.7875, 1.1695, 9.8781],
+   "rot": [-7.7605, 104.0621, -17.6248],
+   "mats": ["petal_green", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_3_5",
+   "at": [2.7409, 1.1435, 9.8199],
+   "rot": [8.6481, 152.9741, -17.217],
+   "mats": ["petal_green", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_4_5",
+   "at": [2.6635, 1.1278, 9.822],
+   "rot": [18.8163, -154.9373, -3.9308],
+   "mats": ["petal_green", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_5_5",
+   "at": [2.6136, 1.1343, 9.8828],
+   "rot": [14.5858, -101.2335, 12.6363],
+   "mats": ["petal_green", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_6_3",
+   "at": [2.6288, 1.158, 9.9566],
+   "rot": [-0.4875, -51.5111, 19.202],
+   "mats": ["petal_green", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_heart_5",
+   "at": [2.7, 1.1572, 9.9],
+   "rot": [-15.2149, -1.5903, 11.8654],
+   "mats": ["stalk", "bead_pink", "heart"],
+   "tris": 794,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_5",
+   "at": [2.7, 1.1572, 9.9],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk"],
+   "tris": 514,
+   "bloom": {
+    "petals": ["bloom_petal_0_0_5", "bloom_petal_0_1_5", "bloom_petal_0_2_5", "bloom_petal_0_3_5", "bloom_petal_0_4_5", "bloom_petal_0_5_5", "bloom_petal_0_6_3"],
+    "heart": "bloom_heart_5",
+    "shut": 8,
+    "open": 80,
+    "opens": 1.3,
+    "stays": 8,
+    "sounds": ["chime_4", "rustle_0"],
+    "volume": 0.6,
+    "burst": "petals",
+    "count": 4,
+    "size": [0.77, 0.77, 0.77],
+    "at_local": [-0.062497738748788834, 0.29746413230895996, -0.08266877382993698]
+   }
+  },
+  {
+   "name": "bloom_petal_0_0_6",
+   "at": [-0.6995, 0.8423, 12.9751],
+   "rot": [-15.5882, 0.3542, -2.5874],
+   "mats": ["petal_violet", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_1_6",
+   "at": [-0.6446, 0.8338, 12.9535],
+   "rot": [-9.1644, 46.04, -12.9215],
+   "mats": ["petal_violet", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_2_6",
+   "at": [-0.6221, 0.818, 12.9005],
+   "rot": [2.4922, 89.6585, -15.6033],
+   "mats": ["petal_violet", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_3_6",
+   "at": [-0.6452, 0.8041, 12.8472],
+   "rot": [12.7538, 133.9473, -9.3983],
+   "mats": ["petal_violet", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_4_6",
+   "at": [-0.7005, 0.8004, 12.8249],
+   "rot": [15.5882, -179.6458, 2.5874],
+   "mats": ["petal_violet", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_5_6",
+   "at": [-0.7554, 0.8089, 12.8465],
+   "rot": [9.1644, -133.96, 12.9215],
+   "mats": ["petal_violet", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_6_4",
+   "at": [-0.7779, 0.8247, 12.8995],
+   "rot": [-2.4922, -90.3415, 15.6033],
+   "mats": ["petal_violet", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_7_2",
+   "at": [-0.7548, 0.8386, 12.9528],
+   "rot": [-12.7538, -46.0527, 9.3983],
+   "mats": ["petal_violet", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_heart_6",
+   "at": [-0.7, 0.8213, 12.9],
+   "rot": [-15.5882, 0.3542, -2.5874],
+   "mats": ["stalk", "bead_pink", "heart"],
+   "tris": 794,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_6",
+   "at": [-0.7, 0.8213, 12.9],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk"],
+   "tris": 514,
+   "bloom": {
+    "petals": ["bloom_petal_0_0_6", "bloom_petal_0_1_6", "bloom_petal_0_2_6", "bloom_petal_0_3_6", "bloom_petal_0_4_6", "bloom_petal_0_5_6", "bloom_petal_0_6_4", "bloom_petal_0_7_2"],
+    "heart": "bloom_heart_6",
+    "shut": 8,
+    "open": 80,
+    "opens": 1.3,
+    "stays": 8,
+    "sounds": ["chime_5", "rustle_0"],
+    "volume": 0.6,
+    "burst": "petals",
+    "count": 4,
+    "size": [0.66, 0.66, 0.66],
+    "at_local": [0.011740338988602161, 0.25980377197265625, -0.07255467027425766]
+   }
+  },
+  {
+   "name": "bloom_petal_0_0_7",
+   "at": [5.598, 0.6279, 8.9641],
+   "rot": [-9.4912, -1.7677, 21.0554],
+   "mats": ["petal_coral", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_1_7",
+   "at": [5.6516, 0.6425, 8.9303],
+   "rot": [-22.9126, 59.5666, 2.1386],
+   "mats": ["petal_coral", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_2_7",
+   "at": [5.6536, 0.6317, 8.8662],
+   "rot": [-12.9694, 122.1991, -19.1691],
+   "mats": ["petal_coral", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_3_7",
+   "at": [5.602, 0.6064, 8.8359],
+   "rot": [9.4912, 178.2323, -21.0554],
+   "mats": ["petal_coral", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_4_7",
+   "at": [5.5484, 0.5919, 8.8697],
+   "rot": [22.9126, -120.4334, -2.1386],
+   "mats": ["petal_coral", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_5_7",
+   "at": [5.5464, 0.6026, 8.9338],
+   "rot": [12.9694, -57.8009, 19.1691],
+   "mats": ["petal_coral", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_heart_7",
+   "at": [5.6, 0.6172, 8.9],
+   "rot": [-9.4912, -1.7677, 21.0554],
+   "mats": ["stalk", "bead_pink", "heart"],
+   "tris": 794,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_7",
+   "at": [5.6, 0.6172, 8.9],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk"],
+   "tris": 514,
+   "bloom": {
+    "petals": ["bloom_petal_0_0_7", "bloom_petal_0_1_7", "bloom_petal_0_2_7", "bloom_petal_0_3_7", "bloom_petal_0_4_7", "bloom_petal_0_5_7"],
+    "heart": "bloom_heart_7",
+    "shut": 8,
+    "open": 80,
+    "opens": 1.3,
+    "stays": 8,
+    "sounds": ["chime_0", "rustle_0"],
+    "volume": 0.6,
+    "burst": "petals",
+    "count": 4,
+    "size": [0.55, 0.55, 0.55],
+    "at_local": [-0.079729363322258, 0.20710311830043793, -0.03710154816508293]
+   }
+  },
+  {
+   "name": "bloom_petal_0_0_8",
+   "at": [-3.0015, 0.5183, 2.2534],
+   "rot": [11.7157, -1.6021, -15.5211],
+   "mats": ["petal_green", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_1_8",
+   "at": [-2.9598, 0.5113, 2.2322],
+   "rot": [19.3573, 51.3808, -0.2799],
+   "mats": ["petal_green", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_2_8",
+   "at": [-2.9483, 0.5179, 2.1867],
+   "rot": [12.1378, 104.4823, 15.1965],
+   "mats": ["petal_green", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_3_8",
+   "at": [-2.9758, 0.5332, 2.1512],
+   "rot": [-3.9716, 153.6221, 18.9627],
+   "mats": ["petal_green", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_4_8",
+   "at": [-3.0215, 0.5456, 2.1525],
+   "rot": [-17.2555, -155.6409, 8.9134],
+   "mats": ["petal_green", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_5_8",
+   "at": [-3.051, 0.5458, 2.1896],
+   "rot": [-17.4956, -101.5592, -8.4204],
+   "mats": ["petal_green", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_petal_0_6_5",
+   "at": [-3.0421, 0.5337, 2.2345],
+   "rot": [-4.488, -50.6832, -18.8512],
+   "mats": ["petal_green", "petal_edge"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_heart_8",
+   "at": [-3.0, 0.5294, 2.2],
+   "rot": [11.7157, -1.6021, -15.5211],
+   "mats": ["stalk", "bead_pink", "heart"],
+   "tris": 794,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "bloom_8",
+   "at": [-3.0, 0.5294, 2.2],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk"],
+   "tris": 514,
+   "bloom": {
+    "petals": ["bloom_petal_0_0_8", "bloom_petal_0_1_8", "bloom_petal_0_2_8", "bloom_petal_0_3_8", "bloom_petal_0_4_8", "bloom_petal_0_5_8", "bloom_petal_0_6_5"],
+    "heart": "bloom_heart_8",
+    "shut": 8,
+    "open": 80,
+    "opens": 1.3,
+    "stays": 8,
+    "sounds": ["chime_1", "rustle_0"],
+    "volume": 0.6,
+    "burst": "petals",
+    "count": 4,
+    "size": [0.462, 0.462, 0.462],
+    "at_local": [0.049521371722221375, 0.1783137321472168, 0.03837765008211136]
+   }
+  },
+  {
+   "name": "reed",
+   "at": [-2.1856, 0.0193, 9.1074],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk", "bead_pink"],
+   "tris": 602,
+   "flash": {
+    "slot": "bead_pink",
+    "colour": "#ff9ad6",
+    "power": 1.6,
+    "fade": 2.2,
+    "sounds": ["chime_1"],
+    "volume": 0.32,
+    "size": [0.42, 1.3, 0.42],
+    "at_local": [0, 0.6, 0],
+    "cooldown": 0.25
+   },
+   "lm": 0.3
+  },
+  {
+   "name": "reed_2",
+   "at": [4.4893, 0.0, 3.9952],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk", "bead"],
+   "tris": 602,
+   "flash": {
+    "slot": "bead",
+    "colour": "#a8fff0",
+    "power": 1.6,
+    "fade": 2.2,
+    "sounds": ["chime_5"],
+    "volume": 0.32,
+    "size": [0.42, 1.3, 0.42],
+    "at_local": [0, 0.6, 0],
+    "cooldown": 0.25
+   },
+   "lm": 0.3
+  },
+  {
+   "name": "reed_3",
+   "at": [-1.5353, 0.0359, 13.0064],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk", "bead"],
+   "tris": 602,
+   "flash": {
+    "slot": "bead",
+    "colour": "#a8fff0",
+    "power": 1.6,
+    "fade": 2.2,
+    "sounds": ["chime_0"],
+    "volume": 0.32,
+    "size": [0.42, 1.3, 0.42],
+    "at_local": [0, 0.6, 0],
+    "cooldown": 0.25
+   },
+   "lm": 0.3
+  },
+  {
+   "name": "reed_4",
+   "at": [-2.9935, 0.0465, 0.929],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk", "bead_pink"],
+   "tris": 602,
+   "flash": {
+    "slot": "bead_pink",
+    "colour": "#ff9ad6",
+    "power": 1.6,
+    "fade": 2.2,
+    "sounds": ["chime_1"],
+    "volume": 0.32,
+    "size": [0.42, 1.3, 0.42],
+    "at_local": [0, 0.6, 0],
+    "cooldown": 0.25
+   },
+   "lm": 0.3
+  },
+  {
+   "name": "reed_5",
+   "at": [6.6563, -0.0275, 9.5611],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk", "bead"],
+   "tris": 602,
+   "flash": {
+    "slot": "bead",
+    "colour": "#a8fff0",
+    "power": 1.6,
+    "fade": 2.2,
+    "sounds": ["chime_2"],
+    "volume": 0.32,
+    "size": [0.42, 1.3, 0.42],
+    "at_local": [0, 0.6, 0],
+    "cooldown": 0.25
+   },
+   "lm": 0.3
+  },
+  {
+   "name": "reed_6",
+   "at": [-2.1956, -0.0217, 7.9531],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk", "bead"],
+   "tris": 602,
+   "flash": {
+    "slot": "bead",
+    "colour": "#a8fff0",
+    "power": 1.6,
+    "fade": 2.2,
+    "sounds": ["chime_3"],
+    "volume": 0.32,
+    "size": [0.42, 1.3, 0.42],
+    "at_local": [0, 0.6, 0],
+    "cooldown": 0.25
+   },
+   "lm": 0.3
+  },
+  {
+   "name": "reed_7",
+   "at": [1.2573, 0.0013, 4.1746],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk", "bead_pink"],
+   "tris": 602,
+   "flash": {
+    "slot": "bead_pink",
+    "colour": "#ff9ad6",
+    "power": 1.6,
+    "fade": 2.2,
+    "sounds": ["chime_4"],
+    "volume": 0.32,
+    "size": [0.42, 1.3, 0.42],
+    "at_local": [0, 0.6, 0],
+    "cooldown": 0.25
+   },
+   "lm": 0.3
+  },
+  {
+   "name": "reed_8",
+   "at": [-3.8857, 0.0238, 9.8409],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk", "bead"],
+   "tris": 602,
+   "flash": {
+    "slot": "bead",
+    "colour": "#a8fff0",
+    "power": 1.6,
+    "fade": 2.2,
+    "sounds": ["chime_4"],
+    "volume": 0.32,
+    "size": [0.42, 1.3, 0.42],
+    "at_local": [0, 0.6, 0],
+    "cooldown": 0.25
+   },
+   "lm": 0.3
+  },
+  {
+   "name": "reed_9",
+   "at": [3.1433, -0.0527, 8.7435],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk", "bead"],
+   "tris": 602,
+   "flash": {
+    "slot": "bead",
+    "colour": "#a8fff0",
+    "power": 1.6,
+    "fade": 2.2,
+    "sounds": ["chime_5"],
+    "volume": 0.32,
+    "size": [0.42, 1.3, 0.42],
+    "at_local": [0, 0.6, 0],
+    "cooldown": 0.25
+   },
+   "lm": 0.3
+  },
+  {
+   "name": "reed_10",
+   "at": [-4.0064, -0.0162, 8.1067],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk", "bead_pink"],
+   "tris": 602,
+   "flash": {
+    "slot": "bead_pink",
+    "colour": "#ff9ad6",
+    "power": 1.6,
+    "fade": 2.2,
+    "sounds": ["chime_0"],
+    "volume": 0.32,
+    "size": [0.42, 1.3, 0.42],
+    "at_local": [0, 0.6, 0],
+    "cooldown": 0.25
+   },
+   "lm": 0.3
+  },
+  {
+   "name": "reed_11",
+   "at": [2.5632, -0.0501, 2.8143],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk", "bead"],
+   "tris": 602,
+   "flash": {
+    "slot": "bead",
+    "colour": "#a8fff0",
+    "power": 1.6,
+    "fade": 2.2,
+    "sounds": ["chime_1"],
+    "volume": 0.32,
+    "size": [0.42, 1.3, 0.42],
+    "at_local": [0, 0.6, 0],
+    "cooldown": 0.25
+   },
+   "lm": 0.3
+  },
+  {
+   "name": "reed_12",
+   "at": [0.8949, 0.0608, 12.5202],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk", "bead"],
+   "tris": 602,
+   "flash": {
+    "slot": "bead",
+    "colour": "#a8fff0",
+    "power": 1.6,
+    "fade": 2.2,
+    "sounds": ["chime_2"],
+    "volume": 0.32,
+    "size": [0.42, 1.3, 0.42],
+    "at_local": [0, 0.6, 0],
+    "cooldown": 0.25
+   },
+   "lm": 0.3
+  },
+  {
+   "name": "reed_13",
+   "at": [-4.6674, -0.0235, 3.1855],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk", "bead_pink"],
+   "tris": 602,
+   "flash": {
+    "slot": "bead_pink",
+    "colour": "#ff9ad6",
+    "power": 1.6,
+    "fade": 2.2,
+    "sounds": ["chime_3"],
+    "volume": 0.32,
+    "size": [0.42, 1.3, 0.42],
+    "at_local": [0, 0.6, 0],
+    "cooldown": 0.25
+   },
+   "lm": 0.3
+  },
+  {
+   "name": "reed_14",
+   "at": [6.4765, 0.0286, 6.4438],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk", "bead"],
+   "tris": 602,
+   "flash": {
+    "slot": "bead",
+    "colour": "#a8fff0",
+    "power": 1.6,
+    "fade": 2.2,
+    "sounds": ["chime_4"],
+    "volume": 0.32,
+    "size": [0.42, 1.3, 0.42],
+    "at_local": [0, 0.6, 0],
+    "cooldown": 0.25
+   },
+   "lm": 0.3
+  },
+  {
+   "name": "reed_15",
+   "at": [3.3029, 0.0299, 4.3691],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk", "bead"],
+   "tris": 602,
+   "flash": {
+    "slot": "bead",
+    "colour": "#a8fff0",
+    "power": 1.6,
+    "fade": 2.2,
+    "sounds": ["chime_3"],
+    "volume": 0.32,
+    "size": [0.42, 1.3, 0.42],
+    "at_local": [0, 0.6, 0],
+    "cooldown": 0.25
+   },
+   "lm": 0.3
+  },
+  {
+   "name": "fronds",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["frond"],
+   "tris": 4704,
+   "lm": 0
+  },
+  {
+   "name": "anemones",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk", "frond"],
+   "tris": 3222,
+   "lm": 0
+  },
+  {
+   "name": "far_growth",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk", "bell", "bead"],
+   "tris": 7854,
+   "lm": 0.06
+  },
+  {
+   "name": "drifter",
+   "at": [5.1384, 2.5928, 7.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["jelly_pink", "bead", "jelly_lace"],
+   "tris": 1856,
+   "idle": {
+    "bob": [0.3, 0.22, 0.3],
+    "spin": [0, 14, 0],
+    "rock": [8, 0, 8],
+    "period": 8.424242550532977,
+    "offset": 0.5162101389338792
+   },
+   "flash": {
+    "slot": "bead",
+    "colour": "#c8fff4",
+    "power": 1.8,
+    "fade": 2.5,
+    "sounds": ["chime_0"],
+    "volume": 0.5,
+    "burst": "stars",
+    "count": 8
+   },
+   "floats": true,
+   "loose": true
+  },
+  {
+   "name": "drifter_2",
+   "at": [1.5909, 3.4983, 10.6063],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["jelly_blue", "bead", "jelly_lace"],
+   "tris": 1856,
+   "idle": {
+    "bob": [0.3, 0.22, 0.3],
+    "spin": [0, 14, 0],
+    "rock": [8, 0, 8],
+    "period": 12.614869661298195,
+    "offset": 0.5836478051266022
+   },
+   "flash": {
+    "slot": "bead",
+    "colour": "#c8fff4",
+    "power": 1.8,
+    "fade": 2.5,
+    "sounds": ["chime_2"],
+    "volume": 0.5,
+    "burst": "stars",
+    "count": 8
+   },
+   "floats": true,
+   "loose": true
+  },
+  {
+   "name": "drifter_3",
+   "at": [-1.7851, 2.5037, 11.3255],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["jelly_pink", "bead", "jelly_lace"],
+   "tris": 1856,
+   "idle": {
+    "bob": [0.3, 0.22, 0.3],
+    "spin": [0, 14, 0],
+    "rock": [8, 0, 8],
+    "period": 11.392169417277987,
+    "offset": 0.0676414235981333
+   },
+   "flash": {
+    "slot": "bead",
+    "colour": "#c8fff4",
+    "power": 1.8,
+    "fade": 2.5,
+    "sounds": ["chime_4"],
+    "volume": 0.5,
+    "burst": "stars",
+    "count": 8
+   },
+   "floats": true,
+   "loose": true
+  },
+  {
+   "name": "drifter_4",
+   "at": [-5.0681, 2.6011, 7.0004],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["jelly_blue", "bead", "jelly_lace"],
+   "tris": 1856,
+   "idle": {
+    "bob": [0.3, 0.22, 0.3],
+    "spin": [0, 14, 0],
+    "rock": [8, 0, 8],
+    "period": 11.134877622177388,
+    "offset": 0.9609153868215087
+   },
+   "flash": {
+    "slot": "bead",
+    "colour": "#c8fff4",
+    "power": 1.8,
+    "fade": 2.5,
+    "sounds": ["chime_0"],
+    "volume": 0.5,
+    "burst": "stars",
+    "count": 8
+   },
+   "floats": true,
+   "loose": true
+  },
+  {
+   "name": "drifter_5",
+   "at": [-1.8492, 2.5404, 3.984],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["jelly_pink", "bead", "jelly_lace"],
+   "tris": 1856,
+   "idle": {
+    "bob": [0.3, 0.22, 0.3],
+    "spin": [0, 14, 0],
+    "rock": [8, 0, 8],
+    "period": 9.975937933871572,
+    "offset": 0.5890006478595137
+   },
+   "flash": {
+    "slot": "bead",
+    "colour": "#c8fff4",
+    "power": 1.8,
+    "fade": 2.5,
+    "sounds": ["chime_2"],
+    "volume": 0.5,
+    "burst": "stars",
+    "count": 8
+   },
+   "floats": true,
+   "loose": true
+  },
+  {
+   "name": "drifter_6",
+   "at": [1.6298, 2.8119, 3.8833],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["jelly_blue", "bead", "jelly_lace"],
+   "tris": 1856,
+   "idle": {
+    "bob": [0.3, 0.22, 0.3],
+    "spin": [0, 14, 0],
+    "rock": [8, 0, 8],
+    "period": 11.413797027989144,
+    "offset": 0.5819025011865879
+   },
+   "flash": {
+    "slot": "bead",
+    "colour": "#c8fff4",
+    "power": 1.8,
+    "fade": 2.5,
+    "sounds": ["chime_4"],
+    "volume": 0.5,
+    "burst": "stars",
+    "count": 8
+   },
+   "floats": true,
+   "loose": true
+  },
+  {
+   "name": "sky",
+   "at": [0.0, -3.0, 7.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["sky_alien"],
+   "tris": 960,
+   "sky": true
+  },
+  {
+   "name": "low_stone",
+   "at": [-1.7, 0.0157, 6.3],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["basalt"],
+   "tris": 420,
+   "solid": true
+  },
+  {
+   "name": "low_stone_2",
+   "at": [1.9, 0.0253, 6.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["basalt"],
+   "tris": 420,
+   "solid": true
+  },
+  {
+   "name": "low_stone_3",
+   "at": [0.3, -0.0223, 5.7],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["basalt"],
+   "tris": 420,
+   "solid": true
+  },
+  {
+   "name": "home_mat",
+   "at": [0.0, 0.001, 1.5],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["petal_edge", "velvet_blue"],
+   "tris": 84,
+   "home": {
+    "lit": "home_mat_lit",
+    "yaw": 0
+   },
+   "loose": true
+  },
+  {
+   "name": "home_mat_lit",
+   "at": [0.0, 0.021, 1.5],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["brass_line"],
+   "tris": 948,
+   "loose": true
+  },
+  {
+   "name": "porch_pot",
+   "at": [-1.4, 0.0, -0.5],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["basalt", "soil", "bead"],
+   "tris": 1152,
+   "porch": true,
+   "solid": true
+  },
+  {
+   "name": "porch_bud",
+   "at": [-1.4, 0.27, -0.5],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk", "petal_coral", "petal_edge", "heart", "leaf_alien", "petal_blue", "petal_violet"],
+   "tris": 5328,
+   "porch": true,
+   "swing": {
+    "stands": true,
+    "stiffness": 10,
+    "damping": 1.0,
+    "push": 11,
+    "limit": 14,
+    "sounds": ["chime_2", "chime_4"],
+    "volume": 0.4
+   }
+  }
+ ],
+ "lights": [
+  {
+   "at": [0.2, 2.600615718960762, 8.6],
+   "colour": [1.0, 0.27467731206038465, 0.5271151257058131],
+   "power": 3.4,
+   "reach": 10,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 0.4
+  },
+  {
+   "at": [-1.899999976158142, 1.2185989618301392, 3.5999999046325684],
+   "colour": [0.04970656598412723, 0.33245153634617935, 0.8713671191987972],
+   "power": 0.8,
+   "reach": 4,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 0.12
+  },
+  {
+   "at": [2.0, 1.5671571493148804, 3.9000000953674316],
+   "colour": [0.5271151257058131, 0.10702310297826761, 0.8713671191987972],
+   "power": 0.8,
+   "reach": 4,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 0.12
+  },
+  {
+   "at": [-5.349999904632568, 1.6570791006088257, 7.900000095367432],
+   "colour": [1.0, 0.14412847085805777, 0.14412847085805777],
+   "power": 0.8,
+   "reach": 4,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 0.12
+  },
+  {
+   "at": [5.099999904632568, 1.340003490447998, 4.199999809265137],
+   "colour": [0.04970656598412723, 0.33245153634617935, 0.8713671191987972],
+   "power": 0.8,
+   "reach": 4,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 0.12
+  },
+  {
+   "at": [2.700000047683716, 1.8571758270263672, 9.899999618530273],
+   "colour": [0.11443537382697373, 0.7454042095403874, 0.35153259950043936],
+   "power": 0.8,
+   "reach": 4,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 0.12
+  },
+  {
+   "at": [-3, 6, 2],
+   "colour": [0.27467731206038465, 0.43415363617474895, 1.0],
+   "power": 9,
+   "reach": 22,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 1.2
+  },
+  {
+   "at": [-1.4, 0.95, -0.9],
+   "colour": [0.27467731206038465, 0.6866853124353135, 1.0],
+   "power": 0.6,
+   "reach": 2.4,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 0.12,
+   "porch": true
+  }
+ ],
+ "colliders": [
+  {
+   "size": [3.9, 8, 0.3],
+   "at": [0.0, 2, 16.0],
+   "rot": [0, 0.0, 0]
+  },
+  {
+   "size": [3.9, 8, 0.3],
+   "at": [3.482419234522317, 2, 15.307303745852709],
+   "rot": [0, 22.5, 0]
+  },
+  {
+   "size": [3.9, 8, 0.3],
+   "at": [6.434671708797583, 2, 13.334671708797583],
+   "rot": [0, 45.0, 0]
+  },
+  {
+   "size": [3.9, 8, 0.3],
+   "at": [8.407303745852708, 2, 10.382419234522317],
+   "rot": [0, 67.5, 0]
+  },
+  {
+   "size": [3.9, 8, 0.3],
+   "at": [9.1, 2, 6.900000000000001],
+   "rot": [0, 90.0, 0]
+  },
+  {
+   "size": [3.9, 8, 0.3],
+   "at": [8.407303745852708, 2, 3.417580765477684],
+   "rot": [0, 112.5, 0]
+  },
+  {
+   "size": [3.9, 8, 0.3],
+   "at": [6.434671708797583, 2, 0.46532829120241903],
+   "rot": [0, 135.0, 0]
+  },
+  {
+   "size": [3.9, 8, 0.3],
+   "at": [3.4824192345223177, 2, -1.5073037458527079],
+   "rot": [0, 157.5, 0]
+  },
+  {
+   "size": [3.9, 8, 0.3],
+   "at": [1.1144285872240915e-15, 2, -2.1999999999999993],
+   "rot": [0, 180.0, 0]
+  },
+  {
+   "size": [3.9, 8, 0.3],
+   "at": [-3.482419234522316, 2, -1.5073037458527097],
+   "rot": [0, 202.5, 0]
+  },
+  {
+   "size": [3.9, 8, 0.3],
+   "at": [-6.434671708797581, 2, 0.46532829120241637],
+   "rot": [0, 225.0, 0]
+  },
+  {
+   "size": [3.9, 8, 0.3],
+   "at": [-8.407303745852706, 2, 3.4175807654776786],
+   "rot": [0, 247.49999999999997, 0]
+  },
+  {
+   "size": [3.9, 8, 0.3],
+   "at": [-9.1, 2, 6.899999999999999],
+   "rot": [0, 270.0, 0]
+  },
+  {
+   "size": [3.9, 8, 0.3],
+   "at": [-8.407303745852708, 2, 10.38241923452232],
+   "rot": [0, 292.5, 0]
+  },
+  {
+   "size": [3.9, 8, 0.3],
+   "at": [-6.434671708797584, 2, 13.33467170879758],
+   "rot": [0, 315.0, 0]
+  },
+  {
+   "size": [3.9, 8, 0.3],
+   "at": [-3.4824192345223226, 2, 15.307303745852707],
+   "rot": [0, 337.5, 0]
+  }
+ ],
+ "spots": [
+  {
+   "kind": "glow",
+   "name": "glow",
+   "at": [0.2, 1.700615718960762, 8.6],
+   "rot": [0, 0, 0],
+   "colour": "#ffb36a",
+   "power": 3,
+   "reach": 6,
+   "bulb": 0.3
+  },
+  {
+   "kind": "seat",
+   "name": "low_stone",
+   "at": [-1.7, 0.3557091856002808, 6.3],
+   "rot": [0, 40, 0]
+  },
+  {
+   "kind": "seat",
+   "name": "low_stone",
+   "at": [1.9, 0.3652777445316315, 6.0],
+   "rot": [0, -35, 0]
+  },
+  {
+   "kind": "seat",
+   "name": "low_stone",
+   "at": [0.3, 0.3176913529634476, 5.7],
+   "rot": [0, 5, 0]
+  },
+  {
+   "kind": "spawn",
+   "name": "spawn",
+   "at": [0, 0.06, 1.5],
+   "rot": [0, 0, 0]
+  },
+  {
+   "kind": "bits",
+   "name": "bits",
+   "at": [0, 2.2, 7],
+   "rot": [0, 0, 0],
+   "of": "fireflies",
+   "size": [14, 4, 14],
+   "colour": "#7dffe0",
+   "rate": 12
+  },
+  {
+   "kind": "sound",
+   "name": "sound",
+   "at": [0, 0, 14],
+   "rot": [0, 0, 0],
+   "clip": "loop_sea",
+   "volume": 0.28,
+   "reach": 30,
+   "near": 10,
+   "pitch": 0.8
+  },
+  {
+   "kind": "sound",
+   "name": "sound",
+   "at": [0.2, 2, 8.6],
+   "rot": [0, 0, 0],
+   "clip": "loop_night",
+   "volume": 0.25,
+   "reach": 18,
+   "near": 4,
+   "pitch": 0.7
+  },
+  {
+   "kind": "probe",
+   "name": "probe",
+   "at": [0, 1.9, 6],
+   "rot": [0, 0, 0],
+   "size": [40, 20, 40],
+   "open": true
+  },
+  {
+   "kind": "bunny",
+   "name": "bunny",
+   "at": [3.2, 0.05502297520637513, 4.4],
+   "rot": [0, -140, 0]
+  }
+ ],
+ "air": {
+  "ambient": [0.06847816984440017, 0.06847816984440017, 0.18782077230067787],
+  "fog": [0.012286488356915872, 0.09305896284668745, 0.13843161503245183],
+  "density": 0.017,
+  "bounds": [
+   [0, 3, 7],
+   [20, 10, 20]
+  ]
+ },
+ "triangles": 122452
+}

@@ -15,6 +15,10 @@
 *.blend     binary
 *.fbx       binary
 *.png       binary
+*.jpg       binary
+*.exr       binary
+*.ogg       binary
+*.glb       binary
 *.wav       binary
 *.ttf       binary
 

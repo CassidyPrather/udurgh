@@ -1,166 +1,130 @@
-# VPM Package Template
+# los petit usagi
 
-Cassidy's opinionated template for VRChat avatars, worlds, and the VPM packages
-that ship them. Enter at your own peril.
+![The commons](docs/pictures/commons.jpg)
 
-## Development
+A shared home world for VRChat. Everybody starts the game in the same place, and everybody can add to it.
+(Udurgh is the name of the project. The world is called los petit usagi, or there will be a riot.)
 
-Requires Unity 2022.3.22f1 (see `ProjectSettings/ProjectVersion.txt`) via a VPM
-client (prefer [ALCOM](https://vrc-get.anatawa12.com/en/alcom/)).
-Requires [.NET SDK](https://dotnet.microsoft.com/download) 11 for headless checks.
+- [Start VRChat here](#start-vrchat-here)
+- [What is in it](#what-is-in-it)
+- [Add something](#add-something)
+- [Build it](#build-it)
 
-Open: add this folder as a project in your VPM client, then open in Unity. The
-client installs the defaults pinned in `Packages/vpm-manifest.json`: the
-VRChat Avatars SDK, [lilToon](https://lilxyzw.github.io/lilToon/), and
-[Modular Avatar](https://modular-avatar.nadena.dev/) (with NDMF). Add their
-listings to your client once: `https://lilxyzw.github.io/vpm-repos/vpm.json`
-and `https://vpm.nadena.dev/vpm.json`
+## Start VRChat here
 
-Test (editor): Window > General > Test Runner, EditMode tab
+You need to be in [the group](https://vrchat.com/home/group/grp_7c1a76f2-af9d-4a54-8995-6d89a9a8b9e4). Then do this once, on PC:
 
-```bash
-scripts/check-meta.sh          # every visible file has a committed .meta
-scripts/check-manifests.py     # package.json sanity across Packages/
-scripts/format.sh --check      # dotnet-format over the CI-visible C#
-scripts/test.sh                # headless NUnit run of Runtime/Core + Tests
-scripts/build-packages.sh      # VPM .zip + .unitypackage per package -> dist/
-```
+1. In Steam, right-click **VRChat**, then **Properties**, then **General**.
+2. Paste this whole line, quotes included, into **Launch Options**:
 
-### Advanced
-
-Pre-commit hook and git filters: `scripts/setup-git.sh` (runs the meta and
-manifest checks)
-
-Release:
-
-1. Bump `version` in the package's `package.json`
-2. Commit and push
-3. Push a tag named for that version (`v` and the number) — CI makes the GitHub release and attaches the `.zip`
-   and `.unitypackage` for every package whose version matches the tag
-4. Once per repository: add it to your listing's `githubRepos`
-   ([CassidyPrather/vpm](https://github.com/CassidyPrather/vpm)), and give it
-   a `VPM_DISPATCH_TOKEN` secret (that repository's README says what kind).
-   The release job then asks the listing to rebuild as soon as the assets are
-   up. Without the secret the release still publishes, with a warning, and
-   the listing has to be rebuilt by hand from its Actions tab
-
-## Template Setup
-
-1. **Create a new repository** from this template on GitHub (click "Use this
-   template")
-
-2. **Clone your new repository** and navigate to it
-
-3. **Pick a flavor.** The four supported shapes are avatar *project*, world
-   *project* (yours alone, nothing redistributable), avatar *package*, and
-   world *package* (a redistributable under `Packages/`). The defaults are
-   set up for avatars: `com.vrchat.avatars` 3.10.6 plus Modular Avatar. For a
-   world flavor, use your VPM client to remove Modular Avatar (and the NDMF it
-   pulled in), then swap `com.vrchat.avatars` for `com.vrchat.worlds`. Never
-   install both SDKs; they refuse to coexist. lilToon works in worlds too, so
-   keep it or drop it. SDK 3.10.x is still Unity 2022.3, so ignore any prompt
-   to move the project to Unity 6.
-
-4. **Project, not package?** Gut the package scaffolding:
-   - Delete `Packages/net.wirenook.package-template/`
-   - Remove the `!net.wirenook.package-template` line from `Packages/.gitignore`
-   - Remove `net.wirenook.package-template` from `testables` in
-     `Packages/manifest.json`
-   - Delete the `build-and-publish` job from `.github/workflows/ci-cd.yml`,
-     plus `scripts/build-packages.sh` and `scripts/unitypackage.py`
-   - Everything else stays: the checks and headless tests degrade cleanly to
-     "nothing to do" until you give them something, and the meta check earns
-     its keep on `Assets/` alone
-
-5. **Package? Rename the sample** everywhere its name is hardcoded:
-   - The `Packages/net.wirenook.package-template/` directory itself
-   - `package.json`: `name`, `displayName`, `description`, and `author`
-   - Both `.asmdef` file names and their `name` fields, and the Tests asmdef's
-     reference to the Runtime assembly
-   - The `!net.wirenook.package-template` line in `Packages/.gitignore`
-   - The `testables` entry in `Packages/manifest.json`
-   - Declare the SDK in `vpmDependencies`, e.g.
-     `"com.vrchat.avatars": "^3.10.6"`, plus whichever default packages your
-     code actually uses, e.g. `"nadena.dev.modular-avatar": "^1.18.7"`. The
-     project-level defaults don't carry over to people who install your
-     package, so anything you depend on has to be declared here.
-
-6. **Vendored proprietary assets** — keep or strip:
-   - Keep: create a *private* repository for the assets and mount it:
-     `git submodule add <private-remote> Assets/Vendor`. Open Unity once,
-     commit the generated `Assets/Vendor.meta`, and from then on
-     `git clone --recurse-submodules` Just Works. See Vendored assets below.
-   - Strip: delete the Vendored assets section from this README. That's it —
-     the mechanism is git itself, so there is nothing else to remove.
-
-7. **Update the README**: replace the title and description, remove or
-   customize this Template Setup section
-
-8. **Verify everything works**:
-
-   ```bash
-   scripts/check-meta.sh
-   scripts/check-manifests.py
-   scripts/test.sh
-   scripts/build-packages.sh
+   ```text
+   "vrchat://launch?ref=vrchat.com&id=wrld_6e04da1e-d7f2-45b5-96b2-68136d21bbd0:usagi~group(grp_7c1a76f2-af9d-4a54-8995-6d89a9a8b9e4)~groupAccessType(members)~region(us)"
    ```
 
-### Replacing the demo
+3. Start VRChat from Steam. You arrive in the shared instance instead of your own home.
 
-The sample package exists so the template ships exercised, not because it is
-precious. Its full blast radius, in gutting order:
+If you already have launch options, put a space and this line after them. To go back, delete it.
 
-1. `Runtime/Core/Easing.cs` — replace wholesale. Keep the shape: pure C#, no
-   UnityEngine, no SDK. Everything in `Runtime/Core/` is compiled by
-   `scripts/test.sh` against nothing but the standard library and NUnit, so a
-   stray engine reference there fails CI — that is the fence working, not a
-   bug.
-2. `Tests/Editor/EasingTests.cs` — rewrite against your logic. Stick to the
-   classic asserts; the same files run under `dotnet test` in CI and the Unity
-   Test Runner in the editor.
-3. `Editor/PackageTemplateMenu.cs` — demo-specific; replace or delete.
-4. `Runtime/` outside `Core/` is where MonoBehaviours and SDK-facing glue go.
-   CI compiles none of it, the editor all of it.
+| You have | Do this |
+| --- | --- |
+| Steam, desktop or VR | The steps above |
+| The Meta PC app, or no Steam | Double-click [`scripts/los-petit-usagi.url`](scripts/los-petit-usagi.url), or make a shortcut to the same line, and start the game with that |
+| Quest, Pico, Android, iOS | These have no launch options. Join from the group's page, or a friend. The world has only been uploaded for PC so far |
+| Any of them, as a second best | Open the world's page in the game and choose **Set as Home**. You then start in a copy of your own, not with everyone |
 
-Nothing else references the demo.
+Choose where in the world you arrive: each room has a small **mat with a rabbit on it**. Step up to it and
+use it, and that is where you appear from then on. Use it again to forget it.
 
-See [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) for curated links:
-tooling, docs, avatar frameworks, asset sources, and so on and so forth.
+### If you do not arrive
 
-## Vendored assets
+- **"Instance is closed" or you land in your normal home**: nobody has it open. Open the group's page in the
+  game, **New instance**, this world, **Members only**. The next person's launch line may still not find it,
+  because VRChat gives a new instance a name of its own; join through the group that day.
+- **Never press Close Instance on it.** People report that VRChat then refuses that name for a week or more.
+  Let it empty by itself. If it happens, change `usagi` in the line to another word and tell everybody.
+- **After an update** people already inside stay in the old version. Once everybody has left, the next person
+  in gets the new one.
 
-Proprietary assets — store purchases, licensed packs — must never be published
-in this repository. They live in a *private* repository mounted as a submodule
-at `Assets/Vendor`; clone with `--recurse-submodules` and they Just Work.
-Because `.unitypackage` imports preserve GUIDs, anyone who imports their own
-licensed copy of the same pack gets the same GUIDs — so references from
-committed prefabs and scenes into vendored assets survive for people who can't
-see your submodule at all.
+VRChat documents group instances but not this way of naming one, so whether the first launch of the day opens
+the instance by itself has not been confirmed. If you find out, please fix this paragraph.
 
-Clones without access still open fine: git leaves `Assets/Vendor` empty and
-Unity shrugs. CI clones without submodules on purpose — it is the standing
-proof that nothing tracked *requires* the private half. Record each pack in
-[CREDITS.md](CREDITS.md), license column included, even though the bytes stay
-private.
+### For whoever runs the group
+
+Members need the permission to **create members-only group instances**, or only officers can open the door
+each day. Everything else the world needs is in the world.
+
+## What is in it
+
+A round commons with a winter tree, a kitchen, and twelve rooms behind twelve doors. The doors
+are open: look through one and you see the room, walk through and you are in it.
+
+![The twelve rooms, in the order of their doors](docs/pictures/rooms.jpg)
+
+| Door | Room | For |
+| --- | --- | --- |
+| L1-01 | The apartment: [the apartment world](https://github.com/CassidyPrather/apartment) in one room. The computer has [wirenook.net](https://wirenook.net) open | Cassidy |
+| L1-02 | The picture house: put on a YouTube link and every screen in the building shows it | everyone |
+| L1-03 | The Hallowing Wood: a corner of [Cor's own world](https://github.com/CorVous/Hallowing-Wood) | Cor |
+| L1-04 | Pink Hill Zone | Cassidy |
+| L1-05 | The Keelhouse | Cassidy |
+| L1-06 | Dinner for a 2014 Honda Accord. Feed it | everyone |
+| L1-07 | I just like rain | Milane |
+| L1-08 | Cor's nest | Cor |
+| L1-09 | Ceri's moon | Ceri |
+| L1-10 | Pixel's office. The pool is through there | Pixel |
+| L1-11 | Alien bloom | Cor |
+| L1-12 | Thirty-nine, for Hatsune Miku | Ceri |
+| L2-01 to L2-12 | Vacant. One of these is yours | you |
+
+Touch things. Nearly everything answers a hand, a foot, or something thrown: glass breaks and mends, windows
+fog and can be drawn on, kettles pour and put out candles, darts stick, cups clink, lamps swing. Props that
+other people's avatars carry work too, because all of it listens for
+[VRChat's standard contact tags](https://creators.vrchat.com/common-components/contacts/).
+Upstairs, one door is ajar. Don't look at that.
+
+## Add something
+
+Any of these is a real way to contribute. None of the first three needs Unity.
+
+| You can | Do |
+| --- | --- |
+| Describe it | Post in the Discord channel, or [open an issue](https://github.com/CassidyPrather/udurgh/issues/new/choose). A sentence and a picture is plenty |
+| Model it, in anything | Put the files in [`Inbox/`](Inbox/README.md) by pull request, or post them in the Discord channel |
+| Write Python, or have an agent do it | Make a room as a script: [docs/ROOMS.md](docs/ROOMS.md). It renders you pictures; no Unity |
+| Use Unity | Open the project and dress a room by hand: [docs/ROOMS.md](docs/ROOMS.md#in-unity) |
+
+[CONTRIBUTING.md](CONTRIBUTING.md) has the few rules, and [docs/DESIGN.md](docs/DESIGN.md) the taste.
+
+## Build it
+
+Needs Unity 2022.3.22f1 with a VRChat package manager ([ALCOM](https://vrc-get.anatawa12.com/en/alcom/) or
+the Creator Companion). Add the [Light Volumes listing](https://redsim.github.io/vpmlisting/) to it once.
+
+```bash
+git clone https://github.com/CassidyPrather/udurgh && cd udurgh
+scripts/setup-git.sh            # hooks and filters, once
+# open the folder in your package manager, let it resolve, open it in Unity, then close it
+scripts/world.sh --cpu          # builds every room, puts the world together, bakes its light
+```
+
+Then open `Assets/Udurgh/World/LosPetitUsagi.unity` and press Play. That scene is made by the script; it is
+not in git and nothing done to it by hand is kept.
+
+| | |
+| --- | --- |
+| `Assets/Udurgh/Rooms/<Id>/` | One folder to a room. Two people in two rooms never touch the same file |
+| `Art/rooms/<Id>.py` | What most rooms are written in |
+| `Assets/Udurgh/Core/` | Behaviours, shaders and editor tools shared by all of them |
+| `Assets/ARC/`, `Assets/Scenes/Carre_Commons.unity` | Pixel's building |
+| [docs/RIG.md](docs/RIG.md) | Every word that gives a thing behaviour |
+| [docs/BAKING.md](docs/BAKING.md) | Light, the bake machine, uploading |
+| [docs/OTHER_PLATFORMS.md](docs/OTHER_PLATFORMS.md) | What carries over to BasisVR and what does not |
 
 ## Legal
 
-Copyright 2026 Cassidy Prather <cassidy@wirenook.net>
+Copyright 2026 Cassidy Prather and contributors. [AGPL-3.0](LICENSE) unless [CREDITS.md](CREDITS.md) says
+otherwise about a file, with an exception for linking with Unity and the VRChat SDK in
+[LICENSE_ADDENDUM](LICENSE_ADDENDUM).
 
-Everything in this repository henceforth is licensed under
-[AGPLv3](https://www.gnu.org/licenses/agpl-3.0.html) (See `LICENSE`) unless
-otherwise specified.
-
-As a special exception, the copyright holders give permission to link this
-Program with the VRChat SDK and with Unity Technologies' proprietary engine
-components, and to convey the resulting work under terms of your choice,
-provided that you also convey the Corresponding Source of this Program under
-the terms of the GNU Affero General Public License version 3 in all other
-respects. (This exception also in `LICENSE_ADDENDUM`.)
-
-## Credits
-
-Descended from https://github.com/vrchat-community/template-package
-([VRCHAT DISTRO LICENSE FILE](https://github.com/vrchat-community/template-package/blob/d9cf13fe9f56867cbf7315a4dbbf1901bc1537ec/Packages/com.vrchat.core.bootstrap/License.md))
-
-Vendored third-party material is inventoried in [CREDITS.md](CREDITS.md).
+AI was used: Claude wrote most of the code and made most of the rooms, on Pixel's building, from what the
+people it is for asked for.

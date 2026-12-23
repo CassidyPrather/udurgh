@@ -1,0 +1,85 @@
+# Making a room
+
+A room is a folder, `Assets/Udurgh/Rooms/<Id>/`, with a `room.json`:
+
+```json
+{
+  "title": "I just like rain",
+  "by": "Milane",
+  "door": "L1-07",
+  "about": "A porch, a tin roof, a pond, and rain on all of them."
+}
+```
+
+Pick a door nobody has: `scripts/check-rooms.py` complains if it is taken. L2-01 to L2-12 are free. Take L2-09
+last; somebody is rehearsing in there.
+
+## From a script
+
+Needs [uv](https://docs.astral.sh/uv/) or Blender 5.0. No Unity, so it works in a cloud session and on a Mac.
+
+```bash
+cp Art/rooms/_Vacant.py Art/rooms/MyRoom.py      # then change the id on its Room(...) line
+scripts/room.sh MyRoom --look                    # builds it, and renders dist/look/MyRoom.jpg
+```
+
+Metres, measured from the middle of the doorway at floor height: `+x` right as you walk in, `+y` up, `+z` further in.
+
+```python
+r = Room("MyRoom", seed=3)
+shell(r, plan, height, "ivory", "parquet", "ivory")     # walls round a plan, floor, ceiling
+r.doorframe("walnut", "brass")
+
+table = r.part("table", (1, 0, 3), (0, 20, 0), solid=True)      # one part is one object
+table.box((1.2, .05, .7), (0, .74, 0), "walnut")
+table.prop("furniture-bits/book_set", (0.2, .77, 0))            # from the CC0 library
+table.prop("Assets/Udurgh/Rooms/MyRoom/Models/spoon.glb", (0, .77, 0), fit=.3)
+
+bell = r.part("bell", (1.3, .77, 3.1), touch=dict(sounds=["ding"]))   # words make it answer: docs/RIG.md
+bell.lathe([(.05, 0), (.045, .03), (0, .05)], (0, 0, 0), "brass")
+
+r.light((0, 2.4, 3), "#ffd2a0", power=3, reach=7)       # baked
+r.spawn((0, 0, 1.3))
+r.air(ambient="#8f8a80", bounds=((0, 1.8, 3), (7, 4, 7)))
+r.save()
+```
+
+- Shapes are the methods of `Part` in [`Art/lib/kit.py`](../Art/lib/kit.py). Whole pieces of furniture are in
+  `furniture.py`, walls and windows in `shell.py`, plants in `flora.py`. Other rooms are the best examples.
+- `scripts/room.sh MyRoom --faults` lists pieces that touch nothing, faces that flicker and faces that are inside out.
+  `--look --part kettle`, `--look --view 0,1.6,2:1,1,4` and `--look --parts` look closer. Nothing is done until you
+  have looked at every part.
+- A part's rotation is baked into its shape unless it says `turned=True`. Say so if a word depends on which way the part faces:
+  `trace`, `pour`, `point`.
+- `prop("pack/model")` fetches from `cc0.cor.home`, which only answers on Cor's network; `UDURGH_CC0` names another
+  mirror. Anywhere else, use a model that is in the repository.
+
+Commit the script and what it wrote to `Generated/`. `Udurgh > Build the selected room` in Unity makes the
+prefab from those two files, and CI does not need it: whoever has Unity can do it for you.
+
+## In Unity
+
+1. Get a folder: run the script route once with `_Vacant`, or have someone do it for you.
+2. **Udurgh > Build the selected room**. This makes `<Id>.prefab`, which is yours. It is a variant of
+   `Generated/<Id>.prefab`, which is not: it is written over at every build.
+3. Open `<Id>.prefab` and dress it by hand. What you add survives rebuilding.
+   - Under `Visual`: what is only seen from inside. Hidden while nobody local is there.
+   - Under `Logic`: anything synced, and pickups.
+   - Mark still things **Contribute GI** and light with **baked** lights.
+4. **Udurgh > Preview the selected room** bakes it alone, in a minute or so.
+5. **Udurgh > Put the world together**, press Play, walk in.
+
+A building made elsewhere can come whole: put it in `Building/Building.prefab` and it stands in the room. The
+apartment does this.
+
+## Before the pull request
+
+```bash
+scripts/check-rooms.py MyRoom
+scripts/check-meta.sh          # if Unity has seen it
+```
+
+- It has a `home_mat`, somewhere to sit, and at least three things that answer.
+- No two walls are parallel, and nothing is quite level.
+- CREDITS.md has a line for every file you did not make.
+- There is a picture in the pull request.

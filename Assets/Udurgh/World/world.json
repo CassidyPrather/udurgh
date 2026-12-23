@@ -1,0 +1,22 @@
+{
+  "name": "los petit usagi",
+  "world": "wrld_6e04da1e-d7f2-45b5-96b2-68136d21bbd0",
+  "description": "A shared home. Rain, a kitchen, a cinema, and a dinner for a 2014 Honda Accord.",
+  "tags": [
+    "hangout",
+    "cozy",
+    "home"
+  ],
+  "ai": [
+    "ai_assets",
+    "ai_code",
+    "ai_other"
+  ],
+  "ai_says": "AI was used",
+  "capacity": 32,
+  "recommended": 12,
+  "centre": "Winter",
+  "walk": 2,
+  "run": 4,
+  "jump": 3
+}

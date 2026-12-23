@@ -1,0 +1,15 @@
+name: Something is broken
+description: Or too slow, or in the way, or makes you feel ill.
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Which room, and what you were doing. A screenshot helps.
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: You were in
+      options: [ VR on PC, Desktop, A standalone headset, A phone or tablet ]
