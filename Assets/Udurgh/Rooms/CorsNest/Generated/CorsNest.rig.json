@@ -1,6 +1,10 @@
 {
  "id": "CorsNest",
  "materials": {
+  "amber_gem": {
+   "gloss": 0.9,
+   "colour": "#d98a24"
+  },
   "amber_lamp": {
    "glow": "#ffb35a",
    "power": 1.05,
@@ -28,6 +32,12 @@
    "gloss": 0.9,
    "colour": "#a3202a"
   },
+  "clay": {
+   "tex": "plaster",
+   "tile": 0.6,
+   "gloss": 0.15,
+   "colour": "#b5714a"
+  },
   "cloth_": {
    "tex": "cloth",
    "tile": 0.5,
@@ -52,12 +62,26 @@
    "colour": "#ffffff"
   },
   "gourd": {
+   "tex": "plaster",
+   "tile": 0.8,
    "gloss": 0.45,
+   "relief": 0.4,
    "colour": "#d98a35"
   },
   "gourd_in": {
    "gloss": 0.2,
    "colour": "#f2c777"
+  },
+  "gourd_skin": {
+   "tex": "plaster",
+   "tile": 0.8,
+   "gloss": 0.5,
+   "relief": 0.4,
+   "colour": "#ffffff"
+  },
+  "green_gem": {
+   "gloss": 0.9,
+   "colour": "#2f8a5a"
   },
   "green_paint": {
    "tex": "planks",
@@ -65,10 +89,44 @@
    "gloss": 0.35,
    "colour": "#3c6b4c"
   },
+  "grip": {
+   "tex": "cloth",
+   "tile": 0.25,
+   "gloss": 0.35,
+   "colour": "#7a4a30"
+  },
+  "heart": {
+   "gloss": 0.05,
+   "wrap": 0.8,
+   "colour": "#ffffff"
+  },
   "map": {
    "tex": "treemap_x",
    "gloss": 0.12,
    "twosided": true,
+   "colour": "#ffffff"
+  },
+  "paper": {
+   "gloss": 0.1,
+   "colour": "#efe3c6"
+  },
+  "plank": {
+   "tex": "planks",
+   "tile": 1.4,
+   "gloss": 0.3,
+   "colour": "#c39a6c"
+  },
+  "rope": {
+   "tex": "cloth",
+   "tile": 0.2,
+   "gloss": 0.08,
+   "colour": "#b7a27c"
+  },
+  "shell_egg": {
+   "tex": "plaster",
+   "tile": 0.3,
+   "gloss": 0.4,
+   "relief": 0.3,
    "colour": "#ffffff"
   },
   "shingle": {
@@ -107,8 +165,8 @@
   "twig_pale": {
    "tex": "cedar",
    "tile": 0.8,
-   "gloss": 0.15,
-   "colour": "#c4a47a"
+   "gloss": 0.2,
+   "colour": "#f0cda0"
   },
   "valley": {
    "tex": "grass",
@@ -123,7 +181,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["boards_old"],
-   "tris": 612,
+   "tris": 632,
    "solid": true
   },
   {
@@ -139,60 +197,60 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["trunk", "twig_pale"],
-   "tris": 220
+   "tris": 1776
   },
   {
    "name": "roof",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["shingle"],
-   "tris": 1584
+   "tris": 3836
   },
   {
    "name": "branches",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["trunk"],
-   "tris": 4266,
+   "mats": ["trunk", "twig_pale", "twig", "plank"],
+   "tris": 9197,
    "solid": true
   },
   {
    "name": "old_tree",
    "at": [2.1, 0.0, 5.3],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["trunk", "ink"],
-   "tris": 3380,
+   "mats": ["trunk", "brass", "cherry", "copper", "twig_pale"],
+   "tris": 6652,
    "solid": true
   },
   {
-   "name": "overgrowth",
+   "name": "moss",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["twig", "foliage", "white", "gourd"],
-   "tris": 11626,
-   "lm": 0.25
+   "mats": ["moss", "trunk"],
+   "tris": 880,
+   "lm": 0.4
   },
   {
    "name": "nest",
    "at": [-1.95, 0.0, 5.35],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["twig_pale", "twig", "teddy", "cloth_"],
-   "tris": 6946,
+   "mats": ["twig", "twig_pale", "trunk", "teddy", "cloth_"],
+   "tris": 11114,
    "solid": true
   },
   {
    "name": "shed_feathers",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["feather", "white"],
-   "tris": 720
+   "mats": ["feather"],
+   "tris": 1830
   },
   {
    "name": "quill",
-   "at": [-1.7, 0.47, 5.15],
+   "at": [-1.7, 0.453, 4.93],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["feather", "white"],
-   "tris": 48,
+   "mats": ["feather"],
+   "tris": 122,
    "grab": {
     "name": "A very large feather",
     "mass": 0.1,
@@ -206,10 +264,10 @@
   },
   {
    "name": "quill_2",
-   "at": [-1.5, 0.47, 5.47],
+   "at": [-1.5, 0.453, 5.47],
    "rot": [0.0, 40.0, 0.0],
-   "mats": ["feather", "white"],
-   "tris": 48,
+   "mats": ["feather"],
+   "tris": 122,
    "grab": {
     "name": "A very large feather",
     "mass": 0.1,
@@ -223,10 +281,10 @@
   },
   {
    "name": "quill_3",
-   "at": [-1.85, 0.47, 5.65],
+   "at": [-1.85, 0.453, 5.65],
    "rot": [0.0, 80.0, 0.0],
-   "mats": ["feather", "white"],
-   "tris": 48,
+   "mats": ["feather"],
+   "tris": 122,
    "grab": {
     "name": "A very large feather",
     "mass": 0.1,
@@ -239,83 +297,76 @@
    }
   },
   {
-   "name": "sword",
-   "at": [4.5003, 1.42, 4.7353],
-   "rot": [0.0, -99.982, -24.0],
-   "mats": ["blade", "brass", "leather", "cherry"],
-   "tris": 454,
-   "grab": {
-    "name": "Sword",
-    "mass": 1.2,
-    "tags_out": ["Weapon", "DamageSharp"],
-    "sounds": ["metal_0", "metal_1", "metal_2"],
-    "tip": [0, 0.574, 0],
-    "radius": 0.2,
-    "home_after": 30
-   },
-   "turned": true
-  },
-  {
    "name": "pegs",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["twig_pale"],
-   "tris": 40
+   "mats": ["twig_pale", "twig"],
+   "tris": 1494
+  },
+  {
+   "name": "sword",
+   "at": [4.5211, 1.4, 4.6055],
+   "rot": [0.0, -99.982, -22.0],
+   "mats": ["blade", "brass", "grip", "brass_line", "cherry"],
+   "tris": 1558,
+   "grab": {
+    "name": "Sword",
+    "mass": 1.2,
+    "tags_out": ["Weapon", "DamageSharp"],
+    "sounds": ["metal_0", "metal_1", "metal_2"],
+    "tip": [0, 0.588, 0],
+    "radius": 0.2,
+    "home_after": 30
+   },
+   "turned": true
   },
   {
    "name": "sword_2",
-   "at": [4.3954, 1.4, 5.3311],
-   "rot": [0.0, -99.982, 6.0],
-   "mats": ["blade", "iron", "leather", "green_paint"],
-   "tris": 454,
+   "at": [4.4025, 1.42, 5.279],
+   "rot": [0.0, -99.982, 5.0],
+   "mats": ["blade", "iron", "leather", "ink", "green_gem"],
+   "tris": 1846,
    "grab": {
     "name": "Sword",
     "mass": 1.2,
     "tags_out": ["Weapon", "DamageSharp"],
     "sounds": ["metal_0", "metal_1", "metal_2"],
-    "tip": [0, 0.714, 0],
+    "tip": [0, 0.728, 0],
     "radius": 0.2,
     "home_after": 30
    },
    "turned": true
-  },
-  {
-   "name": "pegs_2",
-   "at": [0.0, 0.0, 0.0],
-   "rot": [0.0, 0.0, 0.0],
-   "mats": ["twig_pale"],
-   "tris": 40
   },
   {
    "name": "sword_3",
-   "at": [4.2905, 1.46, 5.9269],
-   "rot": [0.0, -99.982, 27.0],
-   "mats": ["blade", "brass_dull", "leather", "glass_amber"],
-   "tris": 454,
+   "at": [4.2886, 1.48, 5.9265],
+   "rot": [0.0, -99.982, 25.0],
+   "mats": ["blade", "brass_dull", "rope", "ink", "amber_gem"],
+   "tris": 2032,
    "grab": {
     "name": "Sword",
     "mass": 1.2,
     "tags_out": ["Weapon", "DamageSharp"],
     "sounds": ["metal_0", "metal_1", "metal_2"],
-    "tip": [0, 0.46199999999999997, 0],
+    "tip": [0, 0.476, 0],
     "radius": 0.2,
     "home_after": 30
    },
    "turned": true
   },
   {
-   "name": "pegs_3",
+   "name": "hangings",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["twig_pale"],
-   "tris": 40
+   "mats": ["rope"],
+   "tris": 1448
   },
   {
    "name": "gourd",
    "at": [1.55, 3.35, 7.55],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["twig_pale", "gourd", "gourd_in"],
-   "tris": 244,
+   "mats": ["rope", "gourd_skin", "twig", "gourd_in"],
+   "tris": 3768,
    "swing": {
     "sounds": ["wood_0", "wood_1"],
     "volume": 0.4,
@@ -331,23 +382,30 @@
    "name": "window_frames",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["twig_pale"],
-   "tris": 572
+   "mats": ["plank", "twig", "rope"],
+   "tris": 2464
   },
   {
    "name": "shelves",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["twig_pale", "twig", "book", "glass_amber", "brass", "glass_blue", "feather"],
-   "tris": 2812,
+   "mats": ["plank", "twig", "iron"],
+   "tris": 2340,
    "solid": true
   },
   {
-   "name": "trinket",
-   "at": [-4.4566, 1.09, 4.5876],
+   "name": "finds",
+   "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["glass_blue"],
-   "tris": 12,
+   "mats": ["book", "paper", "brass_dull", "twig", "twig_pale", "shell_egg", "glass_amber", "glass_blue", "brass", "brass_line", "copper"],
+   "tris": 7034
+  },
+  {
+   "name": "trinket",
+   "at": [-4.4884, 1.0154, 4.4641],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["brass", "brass_dull"],
+   "tris": 700,
    "grab": {
     "name": "Something shiny",
     "mass": 0.1,
@@ -360,10 +418,10 @@
   },
   {
    "name": "trinket_2",
-   "at": [-4.4873, 1.09, 4.4682],
+   "at": [-4.4854, 1.0134, 4.355],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["brass"],
-   "tris": 80,
+   "mats": ["cherry"],
+   "tris": 64,
    "grab": {
     "name": "Something shiny",
     "mass": 0.1,
@@ -376,10 +434,10 @@
   },
   {
    "name": "trinket_3",
-   "at": [-4.518, 1.09, 4.3488],
+   "at": [-4.5406, 1.0114, 4.2607],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["glass_amber"],
-   "tris": 12,
+   "mats": ["brass", "ink"],
+   "tris": 464,
    "grab": {
     "name": "Something shiny",
     "mass": 0.1,
@@ -392,10 +450,10 @@
   },
   {
    "name": "trinket_4",
-   "at": [-4.5486, 1.09, 4.2294],
+   "at": [-4.5377, 1.0094, 4.1516],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["brass"],
-   "tris": 80,
+   "mats": ["amber_gem"],
+   "tris": 320,
    "grab": {
     "name": "Something shiny",
     "mass": 0.1,
@@ -408,18 +466,18 @@
   },
   {
    "name": "dresser",
-   "at": [-3.8126, 0.0, 2.8632],
+   "at": [-3.8, 0.0, 2.8714],
    "rot": [0.0, 57.1176, 0.0],
-   "mats": ["green_paint", "twig_pale", "twig", "brass", "cloth_"],
-   "tris": 1082,
+   "mats": ["green_paint", "twig_pale", "plank", "brass", "cloth_", "mirror", "brass_dull", "cherry", "amber_gem"],
+   "tris": 6534,
    "solid": true
   },
   {
    "name": "dresser_lamp",
-   "at": [-4.008, 0.92, 3.1656],
+   "at": [-3.9954, 0.914, 3.1737],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["twig", "amber_lamp"],
-   "tris": 162,
+   "mats": ["twig_pale", "brass", "amber_lamp", "twig", "brass_line"],
+   "tris": 2340,
    "lamp": {
     "bulb": "amber_lamp",
     "light": {
@@ -434,23 +492,23 @@
    "name": "map_on_wall",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["map", "brass"],
-   "tris": 656
+   "mats": ["map", "twig", "iron", "rope"],
+   "tris": 1106
   },
   {
    "name": "balcony",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["boards_old", "trunk", "twig", "ink"],
-   "tris": 2084,
+   "mats": ["boards_old", "trunk", "rope", "twig"],
+   "tris": 8396,
    "solid": true
   },
   {
    "name": "hanging_perch",
    "at": [-1.6, 3.3, 8.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["twig_pale", "trunk"],
-   "tris": 236,
+   "mats": ["rope", "trunk"],
+   "tris": 3134,
    "swing": {
     "sounds": ["creak_0", "creak_1"],
     "volume": 0.3,
@@ -466,8 +524,8 @@
    "name": "bone_chime",
    "at": [2.35, 3.0, 8.35],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["twig_pale", "ink", "feather", "white"],
-   "tris": 312,
+   "mats": ["twig", "rope", "ivory", "feather", "glass_blue", "shell_egg", "copper"],
+   "tris": 2982,
    "swing": {
     "sounds": ["wood_0", "wood_1", "tink_0"],
     "volume": 0.5,
@@ -479,35 +537,11 @@
    }
   },
   {
-   "name": "canopy",
-   "at": [0.0, 0.0, 0.0],
-   "rot": [0.0, 0.0, 0.0],
-   "mats": ["foliage", "trunk"],
-   "tris": 36742,
-   "lm": 0.1
-  },
-  {
-   "name": "valley",
-   "at": [0.0, 0.0, 0.0],
-   "rot": [0.0, 0.0, 0.0],
-   "mats": ["valley"],
-   "tris": 1352,
-   "lm": 0.1
-  },
-  {
-   "name": "sky",
-   "at": [0.0, -4.0, 8.0],
-   "rot": [0.0, 0.0, 0.0],
-   "mats": ["sky_canopy"],
-   "tris": 960,
-   "sky": true
-  },
-  {
    "name": "lantern",
    "at": [-0.35, 4.6, 3.35],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["twig", "twig_pale", "amber_lamp"],
-   "tris": 744,
+   "mats": ["rope", "twig", "twig_pale", "amber_lamp"],
+   "tris": 3536,
    "swing": {
     "sounds": ["wood_0"],
     "volume": 0.3,
@@ -524,11 +558,51 @@
    }
   },
   {
+   "name": "overgrowth",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["twig", "foliage", "ivory", "paper", "gourd", "shell_egg"],
+   "tris": 11130,
+   "lm": 0.25
+  },
+  {
+   "name": "fern_pots",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["clay", "soil"],
+   "tris": 1824,
+   "solid": true
+  },
+  {
+   "name": "canopy",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["heart", "foliage", "trunk"],
+   "tris": 13246,
+   "lm": 0.1
+  },
+  {
+   "name": "valley",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["valley"],
+   "tris": 800,
+   "lm": 0.1
+  },
+  {
+   "name": "sky",
+   "at": [0.0, -4.0, 8.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["sky_canopy"],
+   "tris": 624,
+   "sky": true
+  },
+  {
    "name": "home_mat",
    "at": [0.0, 0.005, 1.3],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["twig_pale", "velvet_green"],
-   "tris": 88,
+   "tris": 84,
    "home": {
     "lit": "home_mat_lit",
     "yaw": 0
@@ -540,30 +614,30 @@
    "at": [0.0, 0.025, 1.3],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass_line"],
-   "tris": 272,
+   "tris": 948,
    "loose": true
   },
   {
    "name": "porch_books",
    "at": [-1.4, 0.0, -0.5],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["book"],
-   "tris": 264,
+   "mats": ["book", "paper", "brass_dull"],
+   "tris": 360,
    "porch": true,
    "solid": true
   },
   {
    "name": "porch_nest",
-   "at": [-1.4, 0.2256, -0.5],
+   "at": [-1.4, 0.2474, -0.5],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["twig_pale", "twig", "feather"],
-   "tris": 792,
+   "mats": ["twig", "twig_pale", "shell_egg"],
+   "tris": 3044,
    "porch": true
   }
  ],
  "lights": [
   {
-   "at": [-3.8400585651397705, 1.25, 3.274151086807251],
+   "at": [-3.8274619579315186, 1.25, 3.282294988632202],
    "colour": [1.0, 0.467783796112159, 0.0953074666309647],
    "power": 2.6,
    "reach": 6,
@@ -620,83 +694,83 @@
  ],
  "colliders": [
   {
-   "size": [0.6749065479720947, 2.4, 0.1],
-   "at": [3.0332917808732334, 1.0, 9.0],
+   "size": [0.6605338842727931, 2.4, 0.1],
+   "at": [2.9574594863514023, 1.0, 9.0],
    "rot": [0, -90.0, 0]
   },
   {
-   "size": [0.6777584400689076, 2.4, 0.1],
-   "at": [2.9670070777867257, 1.0, 9.568625004258577],
-   "rot": [0, -103.26497148704699, 0]
+   "size": [0.663314479067184, 2.4, 0.1],
+   "at": [2.892831900842057, 1.0, 9.554409379152112],
+   "rot": [0, -103.264971487047, 0]
   },
   {
-   "size": [0.685745886597728, 2.4, 0.1],
-   "at": [2.7710499281213776, 1.0, 10.112398367265552],
-   "rot": [0, -116.28011788203969, 0]
+   "size": [0.6711022394327846, 2.4, 0.1],
+   "at": [2.701773679918343, 1.0, 10.084588408083913],
+   "rot": [0, -116.28011788203972, 0]
   },
   {
-   "size": [0.697319769013899, 2.4, 0.1],
-   "at": [2.4539845996242953, 1.0, 10.607554583743429],
-   "rot": [0, -128.86192665450463, 0]
+   "size": [0.6823867747885524, 2.4, 0.1],
+   "at": [2.3926349846336876, 1.0, 10.567365719149844],
+   "rot": [0, -128.8619266545045, 0]
   },
   {
-   "size": [0.7103402474413265, 2.4, 0.1],
-   "at": [2.0296683685990478, 1.0, 11.032452951008983],
-   "rot": [0, -140.92893652168596, 0]
+   "size": [0.6950817412552933, 2.4, 0.1],
+   "at": [1.9789266593840715, 1.0, 10.98164162723376],
+   "rot": [0, -140.92893652168598, 0]
   },
   {
-   "size": [0.7225369876448766, 2.4, 0.1],
-   "at": [1.5166458904366167, 1.0, 11.36852337152413],
-   "rot": [0, -152.50024038457033, 0]
+   "size": [0.706973562953754, 2.4, 0.1],
+   "at": [1.4787297431757014, 1.0, 11.309310287236027],
+   "rot": [0, -152.50024038457047, 0]
   },
   {
-   "size": [0.7319035592204766, 2.4, 0.1],
-   "at": [0.9373387091876784, 1.0, 11.60107795526756],
-   "rot": [0, -163.67150600633616, 0]
+   "size": [0.7161059702399649, 2.4, 0.1],
+   "at": [0.9139052414579865, 1.0, 11.53605100638587],
+   "rot": [0, -163.67150600633607, 0]
   },
   {
-   "size": [0.7369717346571408, 2.4, 0.1],
-   "at": [0.31706532849708324, 1.0, 11.719952951008983],
+   "size": [0.7210474412907123, 2.4, 0.1],
+   "at": [0.30913869528465615, 1.0, 11.651954127233758],
    "rot": [0, -174.58646862831424, 0]
   },
   {
-   "size": [0.7369717346571409, 2.4, 0.1],
-   "at": [-0.31706532849708285, 1.0, 11.719952951008983],
+   "size": [0.7210474412907124, 2.4, 0.1],
+   "at": [-0.30913869528465576, 1.0, 11.651954127233758],
    "rot": [0, 174.58646862831424, 0]
   },
   {
-   "size": [0.731903559220477, 2.4, 0.1],
-   "at": [-0.9373387091876784, 1.0, 11.60107795526756],
-   "rot": [0, 163.67150600633616, 0]
+   "size": [0.7161059702399655, 2.4, 0.1],
+   "at": [-0.9139052414579864, 1.0, 11.53605100638587],
+   "rot": [0, 163.67150600633607, 0]
   },
   {
-   "size": [0.7225369876448762, 2.4, 0.1],
-   "at": [-1.5166458904366167, 1.0, 11.36852337152413],
-   "rot": [0, 152.50024038457033, 0]
+   "size": [0.7069735629537536, 2.4, 0.1],
+   "at": [-1.4787297431757014, 1.0, 11.309310287236027],
+   "rot": [0, 152.50024038457045, 0]
   },
   {
-   "size": [0.7103402474413263, 2.4, 0.1],
-   "at": [-2.0296683685990473, 1.0, 11.032452951008983],
-   "rot": [0, 140.92893652168593, 0]
+   "size": [0.6950817412552932, 2.4, 0.1],
+   "at": [-1.9789266593840713, 1.0, 10.98164162723376],
+   "rot": [0, 140.92893652168596, 0]
   },
   {
-   "size": [0.6973197690138992, 2.4, 0.1],
-   "at": [-2.453984599624295, 1.0, 10.607554583743429],
-   "rot": [0, 128.86192665450469, 0]
+   "size": [0.6823867747885527, 2.4, 0.1],
+   "at": [-2.3926349846336876, 1.0, 10.567365719149844],
+   "rot": [0, 128.86192665450454, 0]
   },
   {
-   "size": [0.685745886597728, 2.4, 0.1],
-   "at": [-2.7710499281213776, 1.0, 10.112398367265552],
-   "rot": [0, 116.28011788203969, 0]
+   "size": [0.6711022394327846, 2.4, 0.1],
+   "at": [-2.701773679918343, 1.0, 10.084588408083913],
+   "rot": [0, 116.28011788203972, 0]
   },
   {
-   "size": [0.6777584400689076, 2.4, 0.1],
-   "at": [-2.9670070777867257, 1.0, 9.568625004258577],
-   "rot": [0, 103.26497148704699, 0]
+   "size": [0.663314479067184, 2.4, 0.1],
+   "at": [-2.892831900842057, 1.0, 9.554409379152112],
+   "rot": [0, 103.264971487047, 0]
   },
   {
-   "size": [0.6749065479720947, 2.4, 0.1],
-   "at": [-3.0332917808732334, 1.0, 9.0],
+   "size": [0.6605338842727931, 2.4, 0.1],
+   "at": [-2.9574594863514023, 1.0, 9.0],
    "rot": [0, 90.0, 0]
   }
  ],
@@ -800,5 +874,5 @@
    [11, 9, 14]
   ]
  },
- "triangles": 80578
+ "triangles": 121943
 }
