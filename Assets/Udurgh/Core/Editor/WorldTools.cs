@@ -75,7 +75,8 @@ namespace Udurgh.Editor
                 in_.far = out_.transform;
                 out_.leadsTo = commons;
                 out_.far = in_.transform;
-                in_.director = out_.director = director;
+                in_.partner = out_;
+                out_.partner = in_;
                 Udon.Apply(in_);
                 Udon.Apply(out_);
 
@@ -106,6 +107,7 @@ namespace Udurgh.Editor
             }
             Udon.Apply(director);
             Sleepers(director);
+            OpenDoors(director);
 
             var arrival = new GameObject("Arrival").transform;
             arrival.SetPositionAndRotation(commons.spawn.position, commons.spawn.rotation);
@@ -327,6 +329,65 @@ namespace Udurgh.Editor
             var porch = room.transform.Find("Porch");
             return room.GetComponentsInChildren<T>(true).Where(c => c.GetComponentInParent<Relay>(true) == null
                 && !c.transform.IsChildOf(room.visual.transform) && (porch == null || !c.transform.IsChildOf(porch)));
+        }
+
+        /// <summary>The one real portal, which stands in whichever doorway somebody is at. See Portal.cs.</summary>
+        public static void OpenDoors(RoomDirector director)
+        {
+            foreach (Room room in director.rooms)
+            {
+                // Through a door you hear whatever that room's loudest loop is.
+                AudioSource loop = room.GetComponentsInChildren<AudioSource>(true).Where(a => a.loop && a.clip != null && a.GetComponentInParent<Relay>(true) == null)
+                    .OrderByDescending(a => a.volume * a.maxDistance).FirstOrDefault();
+                room.murmur = loop != null ? loop.clip : null;
+                room.murmurVolume = loop != null ? loop.volume * 0.6f : 0;
+                Udon.Apply(room);
+            }
+            const string path = "Assets/Udurgh/Shared/Materials/portal.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null) AssetDatabase.CreateAsset(material = new Material(Shader.Find("Udurgh/Portal")), path);
+            var go = new GameObject("Portal");
+            var pane = new GameObject("pane");
+            pane.transform.SetParent(go.transform, false);
+            pane.AddComponent<MeshFilter>().sharedMesh = RoomTools.Pane();
+            var seen = pane.AddComponent<MeshRenderer>();
+            seen.sharedMaterial = material;
+            seen.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            seen.receiveShadows = false;
+            seen.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+            seen.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+            seen.enabled = false;
+            Camera Eye(string name)
+            {
+                var eye = new GameObject(name).AddComponent<Camera>();
+                eye.transform.SetParent(go.transform, false);
+                eye.enabled = false;
+                eye.stereoTargetEye = StereoTargetEyeMask.None;
+                eye.clearFlags = CameraClearFlags.SolidColor;
+                eye.backgroundColor = Color.black;
+                eye.allowHDR = true;
+                eye.allowMSAA = true;
+                // The eye stands outside the room it looks into, where nothing was worked out about what hides what.
+                eye.useOcclusionCulling = false;
+                // Not menus, nor the local player's headless body.
+                eye.cullingMask = ~LayerMask.GetMask("UI", "UiMenu", "PlayerLocal", "InternalUI", "Walkthrough");
+                return eye;
+            }
+            var voice = new GameObject("murmur");
+            voice.transform.SetParent(go.transform, false);
+            AudioSource murmur = RoomRig.Voice(voice, 0, 7, 1);
+            murmur.loop = true;
+            Udon.Add<Portal>(pane, p =>
+            {
+                p.director = director;
+                p.ins = director.rooms.Select(r => Object.FindObjectsOfType<Doorway>(true).FirstOrDefault(d => d.leadsTo == r && r != director.rooms[0])).ToArray();
+                p.outs = p.ins.Select(d => d != null ? d.partner : null).ToArray();
+                p.pane = seen;
+                p.murmur = murmur;
+                p.left = Eye("left eye");
+                p.right = Eye("right eye");
+                p.both = Eye("both eyes");
+            });
         }
 
         [MenuItem("Udurgh/Bake the world (quick)", priority = 21)]

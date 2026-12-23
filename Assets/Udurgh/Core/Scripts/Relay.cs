@@ -67,9 +67,10 @@ public class Relay : UdonSharpBehaviour
     }
 
     /// <summary>From the RoomDirector, which goes round all of them.</summary>
-    public void Look(Vector3 from)
+    public void Look(Vector3 from, Vector3 through)
     {
-        bool near = (transform.position - from).sqrMagnitude < 900f;
+        Vector3 at = transform.position;
+        bool near = (at - from).sqrMagnitude < 900f || (at - through).sqrMagnitude < 900f;
         if (near == _awake) return;
         _awake = near;
         foreach (Renderer one in seen)

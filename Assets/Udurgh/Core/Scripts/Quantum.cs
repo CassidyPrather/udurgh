@@ -34,7 +34,7 @@ public class Quantum : UdonSharpBehaviour
     {
         if (Time.time < _next) return;
         _next = Time.time + 0.1f;
-        bool near = _room == director.here;
+        bool near = _room == director.here || _room == director.peek;
         if (shown.enabled != near) shown.enabled = near;
         bool drawn = near && shown.isVisible;
         float now = Time.time;

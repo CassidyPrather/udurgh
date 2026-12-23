@@ -55,8 +55,8 @@ each day. Everything else the world needs is in the world.
 
 ## What is in it
 
-A round commons with a winter tree, a kitchen, and twelve rooms behind twelve doors. Walk through a door
-and you are in the room; a doorway shows a little of what is behind it.
+A round commons with a winter tree, a kitchen, and twelve rooms behind twelve doors. The doors
+are open: look through one and you see the room, walk through and you are in it.
 
 ![The twelve rooms, in the order of their doors](docs/pictures/rooms.jpg)
 

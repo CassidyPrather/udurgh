@@ -34,9 +34,10 @@ Shader "Udurgh/Bits"
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 o.pos = UnityObjectToClipPos(v.vertex);
                 o.uv = v.uv * 2 - 1;
-                float3 light = max(0, LightVolumeSH_L0(mul(unity_ObjectToWorld, v.vertex).xyz));
+                float3 world = mul(unity_ObjectToWorld, v.vertex).xyz;
+                float3 light = max(0, LightVolumeSH_L0(world));
                 o.color = float4(v.color.rgb * _Color.rgb * lerp(1, light, _Lit), v.color.a * _Color.a);
-                UNITY_TRANSFER_FOG(o, o.pos);
+                UNITY_TRANSFER_FOG(o, UdurghFogFrom(world));
                 return o;
             }
             float4 frag (v2f i) : SV_Target

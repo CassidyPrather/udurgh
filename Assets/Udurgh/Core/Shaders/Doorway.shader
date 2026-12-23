@@ -9,13 +9,13 @@ Shader "Udurgh/Doorway"
         _BoxMax ("Far room, high corner from the threshold", Vector) = (5,4,10,0)
         _Eye ("Where the picture was taken", Vector) = (0,1.6,0.3,0)
         _Haze ("Haze", Color) = (0,0,0,0)
-        _Shimmer ("Shimmer", Range(0,1)) = 0.25
     }
     SubShader
     {
         Tags { "RenderType"="Opaque" "Queue"="Geometry+10" }
         Pass
         {
+            ZClip False
             CGPROGRAM
             #pragma target 3.0
             #pragma vertex vert
@@ -23,7 +23,7 @@ Shader "Udurgh/Doorway"
             #pragma multi_compile_instancing
             #include "UnityCG.cginc"
             samplerCUBE _Window; half4 _Window_HDR;
-            float4 _BoxMin, _BoxMax, _Eye, _Haze; float _Shimmer;
+            float4 _BoxMin, _BoxMax, _Eye, _Haze;
             struct v2f { float4 pos : SV_POSITION; float3 at : TEXCOORD0; float3 cam : TEXCOORD1; UNITY_VERTEX_OUTPUT_STEREO };
             v2f vert (appdata_base v)
             {
@@ -39,9 +39,6 @@ Shader "Udurgh/Doorway"
             float4 frag (v2f i) : SV_Target
             {
                 float3 dir = normalize(i.at - i.cam);
-                float edge = min(0.76 - abs(i.at.x), min(i.at.y, 3.1 - i.at.y));
-                float wave = _Shimmer * 0.02 * exp(-edge * 9);
-                dir.xy += wave * sin(float2(i.at.y * 17 + _Time.y * 2, i.at.x * 19 - _Time.y * 1.7));
                 float3 inverse = 1 / (dir + 1e-5 * (step(0, dir) * 2 - 1));
                 float3 a = (_BoxMin.xyz - i.at) * inverse, b = (_BoxMax.xyz - i.at) * inverse;
                 float3 far = max(a, b);

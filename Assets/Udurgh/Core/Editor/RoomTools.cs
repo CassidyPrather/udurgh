@@ -252,22 +252,21 @@ namespace Udurgh.Editor
             var door = Child(parent.gameObject, name);
             door.localPosition = at;
             door.localRotation = facing;
-            var pane = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            UnityEngine.Object.DestroyImmediate(pane.GetComponent<Collider>());
-            pane.name = "view";
-            pane.transform.SetParent(door, false);
-            pane.transform.localPosition = new Vector3(0, 0, 0.1f);
-            pane.GetComponent<MeshFilter>().sharedMesh = Pane();
-            RoomRig.Flat(pane.GetComponent<MeshRenderer>(), "doorway");
+            var pane = Child(door.gameObject, "view").gameObject;
+            pane.AddComponent<MeshFilter>().sharedMesh = Pane();
+            RoomRig.Flat(pane.AddComponent<MeshRenderer>(), "doorway");
+            // For what is thrown through. People are the Portal's business.
             var zone = door.gameObject.AddComponent<BoxCollider>();
             zone.isTrigger = true;
-            zone.center = new Vector3(0, 1.5f, 0.55f);
-            zone.size = new Vector3(1.5f, 3, 0.5f);
-            // Nobody walks on past the pane while the teleport is under way.
+            zone.center = new Vector3(0, 1.55f, 0.35f);
+            zone.size = new Vector3(1.5f, 3.1f, 1.3f);
+            // Heads go through before feet do, so there is a little floor behind every door, and an end to it.
+            var step = Child(door.gameObject, "step").gameObject.AddComponent<BoxCollider>();
+            step.center = new Vector3(0, -0.1f, 0.7f);
+            step.size = new Vector3(1.7f, 0.2f, 1.4f);
             var stop = Child(door.gameObject, "stop").gameObject.AddComponent<BoxCollider>();
-            stop.center = new Vector3(0, 1.5f, 1.1f);
-            stop.size = new Vector3(1.7f, 3.2f, 0.2f);
-            // Not Walkthrough, tempting as it sounds: players do not set off triggers on it.
+            stop.center = new Vector3(0, 1.5f, 1.4f);
+            stop.size = new Vector3(1.7f, 3.4f, 0.2f);
             door.gameObject.layer = LayerMask.NameToLayer("Ignore Raycast");
             var voice = RoomRig.Voice(door.gameObject, 0.35f, 7);
             voice.clip = RoomRig.Clip("doorway");
@@ -275,21 +274,36 @@ namespace Udurgh.Editor
         }
 
         /// <summary>The pane, in the doorway's own metres, so the shader can work from where it is looked at.</summary>
-        private static Mesh Pane()
+/// <summary>
+        /// What fills a doorway: the inside of a shallow box behind the threshold, so that an eye passing
+        /// through never finds an edge of it.
+        /// </summary>
+        public static Mesh Pane()
         {
             const string path = "Assets/Udurgh/Shared/Meshes/pane.asset";
+            const float w = 0.79f, h = 3.14f, y = 0.004f, d = 0.6f;
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (mesh != null) return mesh;
-            mesh = new Mesh
+            if (mesh != null && mesh.vertexCount == 20) return mesh;
+            bool made = mesh == null;
+            if (made) mesh = new Mesh { name = "pane" };
+            mesh.Clear();
+            Vector3 P(float px, float py, float pz) => new Vector3(px * w, py > 0 ? h : y, pz * d);
+            var sides = new[]
             {
-                name = "pane",
-                vertices = new[] { new Vector3(-.79f, 0), new Vector3(.79f, 0), new Vector3(.79f, 3.14f), new Vector3(-.79f, 3.14f) },
-                normals = Enumerable.Repeat(Vector3.back, 4).ToArray(),
-                uv = new[] { Vector2.zero, Vector2.right, Vector2.one, Vector2.up },
-                triangles = new[] { 0, 2, 1, 0, 3, 2 },
+                (P(-1, 0, 1), P(1, 0, 1), P(1, 1, 1), P(-1, 1, 1), Vector3.back),
+                (P(-1, 0, 0), P(-1, 0, 1), P(-1, 1, 1), P(-1, 1, 0), Vector3.right),
+                (P(1, 0, 1), P(1, 0, 0), P(1, 1, 0), P(1, 1, 1), Vector3.left),
+                (P(-1, 0, 0), P(1, 0, 0), P(1, 0, 1), P(-1, 0, 1), Vector3.up),
+                (P(-1, 1, 1), P(1, 1, 1), P(1, 1, 0), P(-1, 1, 0), Vector3.down),
             };
+            mesh.vertices = sides.SelectMany(s => new[] { s.Item1, s.Item2, s.Item3, s.Item4 }).ToArray();
+            mesh.normals = sides.SelectMany(s => Enumerable.Repeat(s.Item5, 4)).ToArray();
+            mesh.uv = sides.SelectMany(s => new[] { Vector2.zero, Vector2.right, Vector2.one, Vector2.up }).ToArray();
+            mesh.triangles = Enumerable.Range(0, 5).SelectMany(i => new[] { i * 4, i * 4 + 2, i * 4 + 1, i * 4, i * 4 + 3, i * 4 + 2 }).ToArray();
+            mesh.RecalculateBounds();
             Directory.CreateDirectory("Assets/Udurgh/Shared/Meshes");
-            AssetDatabase.CreateAsset(mesh, path);
+            if (made) AssetDatabase.CreateAsset(mesh, path);
+            EditorUtility.SetDirty(mesh);
             return mesh;
         }
     }

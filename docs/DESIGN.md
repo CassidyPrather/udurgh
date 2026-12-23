@@ -63,8 +63,16 @@ Lamp, Swinger, Shatter, Flame, Bloom...          does what that thing does, and 
 
 ## How rooms fit together
 
-Rooms stand 160 m apart. A doorway teleports you and shows a flat picture of what is behind it. The room you
-leave stops being drawn, but its floors stay solid, because somebody may have left a cup on one.
+Rooms stand 160 m apart, and no one can tell. From a distance a doorway shows a picture, made at the bake, of what is
+behind it. Within a few metres the room behind wakes, and `Portal.cs` draws it into the opening from where your
+eyes would be over there. As your head crosses the threshold you are moved to that very spot, so nothing jumps.
+
+- Only the nearest door is live. Two rooms are drawn at most, and the second only as large as its opening.
+- Mirrors, photographs and phones see the baked picture.
+- Keep 1.5 m clear on both sides of a door, and nothing of the room's in the doorway itself.
+- A shader of your own that has fog should take it from `UdurghFogFrom` in `Udurgh.cginc`: Unity's macro is wrong
+  through a doorway.
+- The room you leave stops being drawn, but its floors stay solid, because somebody may have left a cup on one.
 
 `Udurgh > Put the world together` makes the scene from every folder that has a `room.json`. That is what
 keeps two people from ever conflicting: the only place rooms meet is a file nobody writes.

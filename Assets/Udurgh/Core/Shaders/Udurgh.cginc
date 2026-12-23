@@ -8,6 +8,18 @@
 #include "UnityImageBasedLighting.cginc"
 #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
 
+// Unity takes fog from the clip-space depth, which a camera whose near plane lies in a doorway does not
+// have. This says how far away the point really is, in the form the fog macros expect.
+float4 UdurghFogFrom(float3 world)
+{
+    float away = -mul(UNITY_MATRIX_V, float4(world, 1)).z;
+#if defined(UNITY_REVERSED_Z) && !defined(SHADER_API_GLCORE) && !defined(SHADER_API_GLES) && !defined(SHADER_API_GLES3)
+    return float4(0, 0, _ProjectionParams.y * (1 - away / _ProjectionParams.z), 1);
+#else
+    return float4(0, 0, away, 1);
+#endif
+}
+
 struct UdurghLight
 {
     float3 diffuse;

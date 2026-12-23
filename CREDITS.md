@@ -50,6 +50,8 @@ The other sounds are made by [`Art/sound/synth.py`](Art/sound/synth.py), and the
 
 ## After somebody else's idea
 
+- **The doorways** (`Portal.cs`) handle VRChat's cameras and teleports the way [UdonPortals](https://github.com/aurycat/UdonPortals)
+  by aurycat (MIT) worked out. The code is our own.
 - **Alien bloom** is for Cor, after a post at `twitter.com/ljyjeffrey/status/2132903878593052937`. Its picture could not be
   opened while the room was made, so the room is a guess at it. No file from it is here.
 - **Thirty-nine** is a homage to Hatsune Miku, who is Crypton Future Media's. The room uses her colours and a leek, and no

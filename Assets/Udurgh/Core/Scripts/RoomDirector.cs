@@ -3,8 +3,8 @@ using UnityEngine;
 using VRC.SDKBase;
 
 /// <summary>
-/// Knows which room the local player is in, draws that one and no other, and moves them between
-/// rooms. rooms[0] is the commons, which is also the answer when nothing else fits.
+/// Knows which room the local player is in, and draws that one and at most one other: the room behind
+/// the door they stand at. rooms[0] is the commons, which is also the answer when nothing else fits.
 /// </summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
 public class RoomDirector : UdonSharpBehaviour
@@ -21,6 +21,9 @@ public class RoomDirector : UdonSharpBehaviour
     public float jump = 3f;
 
     [HideInInspector] public int here = -1;
+    [Tooltip("The room that can be seen through an open door, or -1. The Portal says so.")]
+    [HideInInspector] public int peek = -1;
+    private Vector3 _through;
     private float _next;
     private int _thing;
 
@@ -55,7 +58,7 @@ public class RoomDirector : UdonSharpBehaviour
         for (int i = 0; i < count; i++)
         {
             _thing = (_thing + 1) % things.Length;
-            if (things[_thing] != null) things[_thing].Look(from);
+            if (things[_thing] != null) things[_thing].Look(from, peek >= 0 ? _through : from);
         }
     }
 
@@ -80,9 +83,31 @@ public class RoomDirector : UdonSharpBehaviour
         if (index == here || index < 0 || index >= rooms.Length) return;
         int before = here;
         here = index;
-        rooms[index].Show(true);
+        if (index != peek) rooms[index].Show(true);
         rooms[index].Air();
-        if (before >= 0) rooms[before].Show(false);
+        if (before >= 0 && before != peek) rooms[before].Show(false);
+    }
+
+    /// <summary>Wakes the room behind an open door as well. at: that door's far side.</summary>
+    public void Peek(int index, Vector3 at)
+    {
+        _through = at;
+        if (index == peek) return;
+        int before = peek;
+        peek = index;
+        if (before >= 0 && before != here) rooms[before].Show(false);
+        if (index < 0) return;
+        if (index != here) rooms[index].Show(true);
+        Things(at, things.Length);
+    }
+
+    /// <summary>The local player has walked through an open door. Both rooms stay awake.</summary>
+    public void Step(int index)
+    {
+        peek = here;
+        here = index;
+        rooms[index].Air();
+        _next = Time.time + interval;
     }
 
     /// <summary>Puts the local player at a point of a room, which is drawn before they get there.</summary>

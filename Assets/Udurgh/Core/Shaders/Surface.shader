@@ -116,7 +116,7 @@ Shader "Udurgh/Surface"
                 o.uv.zw = v.uv1 * unity_LightmapST.xy + unity_LightmapST.zw;
                 #endif
                 o.color = v.color;
-                UNITY_TRANSFER_FOG(o, o.pos);
+                UNITY_TRANSFER_FOG(o, UdurghFogFrom(o.world));
                 return o;
             }
 

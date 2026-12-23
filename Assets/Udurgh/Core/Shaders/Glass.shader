@@ -37,7 +37,7 @@ Shader "Udurgh/Glass"
                 o.pos = UnityWorldToClipPos(o.world);
                 o.normal = UnityObjectToWorldNormal(v.normal);
                 o.uv = TRANSFORM_TEX(v.texcoord, _MainTex);
-                UNITY_TRANSFER_FOG(o, o.pos);
+                UNITY_TRANSFER_FOG(o, UdurghFogFrom(o.world));
                 return o;
             }
             float4 frag (v2f i) : SV_Target
