@@ -55,7 +55,7 @@ These change how a part is built and do nothing by themselves:
 | `spawn` | Where people arrive. `r.spawn(at, yaw)` | |
 | `touch` | An unseen thing that answers | touch settings |
 | `sender` | Tells others it is hot, wet, windy | `tags`, `radius` or `size` |
-| `sound` | A loop | `clip`, `volume` (0.4), `reach` metres (12), `near` (1.5), `pitch` |
+| `sound` | A loop | `clip`: from `Shared/Audio`, or `Id/name` from the room's own `Audio/` (name it `loop_…`), `volume` (0.4), `reach` metres (12), `near` (1.5), `pitch` |
 | `bits` | Something in the air: rain, snow, embers, motes, leaves, petals, bubbles, fireflies, stars, steam | `of`, `size` of the box, `rate`, `colour` |
 | `flame` | A flame. Fire lights it; water, wind and cold put it out | `size`, `light`, `out`: starts unlit, `relights` after seconds, `nouse` |
 | `glow` | A [light](#lights) with no switch | as below |

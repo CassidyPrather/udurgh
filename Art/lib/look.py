@@ -117,6 +117,12 @@ def dress(m, spec, folder):
     if spec.get("glow"):
         p.inputs["Emission Color"].default_value = (*linear(spec["glow"]), 1)
         p.inputs["Emission Strength"].default_value = float(spec.get("power", 1)) * bright(spec["glow"])
+        shape = texture(spec["glowtex"], folder) if spec.get("glowtex") else None
+        if shape:
+            t, both = n.new("ShaderNodeTexImage"), n.new("ShaderNodeMix")
+            t.image, both.data_type, both.blend_type = shape, "RGBA", "MULTIPLY"
+            both.inputs[0].default_value, both.inputs[6].default_value = 1, (*linear(spec["glow"]), 1)
+            link(t.outputs[0], both.inputs[7]); link(both.outputs[2], p.inputs["Emission Color"])
     if shader in ("Glass", "Fogged") or spec.get("alpha", 1) < 1:
         p.inputs["Alpha"].default_value = .18 if shader != "Surface" else spec["alpha"]
     if shader == "Water":
@@ -125,6 +131,17 @@ def dress(m, spec, folder):
         p.inputs["Base Color"].default_value, p.inputs["Roughness"].default_value = (*linear(deep), 1), .05
     if shader in ("Flame", "Bits", "Beam", "Static"):
         p.inputs["Alpha"].default_value = 0
+
+
+def turn(rig):
+    """The engine turns a part that says turned=True; its mesh is as it was built."""
+    for note in rig["nodes"]:
+        ob = bpy.data.objects.get(note["name"])
+        if note.get("turned") and note.get("rot") and ob:
+            x, y, z = (math.radians(a) for a in note["rot"])
+            spin = Matrix.Rotation(y, 3, "Y") @ Matrix.Rotation(x, 3, "X") @ Matrix.Rotation(z, 3, "Z")
+            at = Matrix.Translation(ob.matrix_world.translation)
+            ob.matrix_world = at @ (AXES @ spin @ AXES.inverted()).to_4x4() @ at.inverted() @ ob.matrix_world
 
 
 def building(id):
@@ -266,7 +283,9 @@ def main(id, *more):
     rig = json.loads((folder / "Generated" / f"{id}.rig.json").read_text(encoding="utf-8"))
     palette = json.loads((SHARED / "palette.json").read_text(encoding="utf-8"))
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.fbx(filepath=str(folder / "Generated" / f"{id}.fbx"))
+    # The kit writes its colours as linear light, which is not what the importer expects unless told.
+    bpy.ops.import_scene.fbx(filepath=str(folder / "Generated" / f"{id}.fbx"), colors_type="LINEAR")
+    turn(rig)
     for m in bpy.data.materials:
         name = re.sub(r"\.\d{3}$", "", m.name)
         dress(m, rig["materials"].get(name) or palette.get(name) or {}, folder)

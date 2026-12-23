@@ -1,239 +1,519 @@
 """A camp in the Hallowing Wood: rain, a fire that minds the rain, a lake that does not.
 
-Made from memory of the place, not from its files."""
+A piece of the real one, with its own trees, tent and boulders. HallowingWood/bring.py fetched them, HallowingWood/models.py
+puts them in, and Assets/Udurgh/Rooms/HallowingWood/CREDITS.md says whose they are."""
 import math
 import pathlib
 import sys
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parent / "lib"), str(HERE / "HallowingWood")]
 import flora
 import furniture as f
-from kit import Room, mix
+import bmesh
+from kit import Room, mix, place
+from mathutils import Vector
+from models import load, put
 
 r = Room("HallowingWood", seed=31)
 rng = r.random
-leafy = flora.foliage(r, sway=0.045)
+sin, cos = lambda a: math.sin(math.radians(a)), lambda a: math.cos(math.radians(a))
+
 r.mat("sky_dusk", shader="Sky", props={
     "_Top": "#33474c*0.9", "_Middle": "#5c7273*1.0", "_Low": "#8fa39a*1.05", "_Curve": 1.6, "_BakeBoost": 2.4,
     "_Clouds": "#8a9c9b*0.8@0.75", "_CloudScale": 1.7, "_CloudSpeed": 0.03})
-r.mat("ground", "#b9bca4", tex="forest", tile=3.2, gloss=0.3, relief=1.3)
-r.mat("mud", "#8d8474", tex="sand", tile=2.2, gloss=0.55)
-r.mat("stone", "#8b908c", tex="cobble", tile=1.4, gloss=0.35, relief=0.8)
 r.mat("lake", shader="Water", colour="#3d6a66", alpha=0.45, props={"_Deep": "#0a2222@0.92", "_WaveSize": 2.2, "_WaveHeight": 0.10})
-r.mat("canvas", "#c98b3f", tex="cloth", tile=0.9, gloss=0.2, wrap=1.0, twosided=True)
-r.mat("canvas_glow", "#ffb765", tex="cloth", tile=0.9, glow="#ff9a3d", power=0.55, twosided=True)
-r.mat("enamel", "#2f5f73", gloss=0.75)
-r.mat("cap_red", "#b2422f", gloss=0.6)
-r.mat("embers", "#1a0d08", glow="#ff5a1e", power=5)
-r.mat("wet_wood", "#8a6f5c", tex="planks", tile=1.6, gloss=0.55)
+r.mat("ground", "#c9c4b4", tex="hw_leaves", tile=2.6, gloss=0.3, relief=1.2)
+r.mat("mud", "#d8cdb8", tex="hw_mud_cut", cutout=0.5, gloss=0.45)
+r.mat("scorch", "#c8c4bc", tex="hw_scorch_cut", cutout=0.5, gloss=0.2)
+# Built of thin boards, or with gaps one can see the inside through.
+THIN = ("shed", "shed_roof", "trunk", "stump", "pier", "pier_poles", "hurricane")
+for name, tint, gloss in (
+        ("shed", "#c9c6bd", .3), ("shed_roof", "#c9ccc0", .35), ("shack_wall", "#d2d6d2", .3), ("shack_gable", "#c6cac6", .3), ("shack_window", "#d0d0c8", .4),
+        ("shack_trim", "#c4c2ba", .3), ("shack_roof", "#c2c0ba", .35), ("kiosk", "#d6ccbb", .35), ("notice_big_x", "#f2efe6", .25),
+        ("boulder_angular", "#d1d6d1", .35), ("boulder_mound", "#c2c9bd", .3), ("boulder_mossy", "#d1d6d1", .35), ("boulder_round", "#c4cac4", .35), ("boulder_slab", "#c6cbc6", .35),
+        ("rocks", "#c8ccc4", .35), ("moss", "#c4cdb4", .1), ("pit", "#cfcac2", .25), ("stump", "#cbc6bb", .25), ("trunk", "#cfc6b8", .3),
+        ("pier", "#cdc9c0", .4), ("pier_poles", "#c4c2b8", .35), ("table_top", "#dccfbf", .45), ("table_legs", "#cfc3b4", .35),
+        ("hurricane", "#e6e0d6", .5), ("fir_bark", "#c9c2b8", .15), ("wood_end", "#e0d8ca", .15), ("wood_split", "#dccfbc", .15)):
+    r.mat("hw_" + name, tint, tex="hw_" + name, gloss=gloss, twosided=name in THIN)
+r.mat("hw_bark", "#d2c8bc", tex="hw_bark", tile=.5, gloss=.15)
+r.mat("hw_kit", "#ffffff", tex="hw_kit_big", gloss=.4, twosided=True)
+r.mat("hw_coals", "#ffffff", tex="hw_coals", tile=.55, glowtex="hw_coals_glow", glow="#ff7a30", power=3.2, gloss=.1)
+r.mat("hw_tent", "#e8955a", tex="hw_tent", gloss=.25, wrap=1.0, twosided=True)
+r.mat("hw_bag", "#ffffff", tex="hw_bag", gloss=.1)
+r.mat("hw_bag_shell", "#ffffff", tex="cloth", tile=.12, gloss=.35, wrap=.6)
+r.mat("hw_tarp", "#8fa8b4", tex="hw_tarp", tile=.6, gloss=.4, wrap=1.0, twosided=True)
+r.mat("hw_lantern_glass", "#ffe2b0", glow="#ffb765", power=2.4, gloss=.8)
+r.mat("enamel", "#ffffff", gloss=.75)
+for name, gloss, sway in (("needles", .12, .05), ("fern", .25, .05), ("grass", .2, .07), ("shrub", .25, .05), ("oxalis", .2, .02)):
+    r.mat("hw_" + name, "#ffffff", tex=f"hw_{name}_cut", cutout=.4, twosided=True, wrap=.8, sway=sway, gloss=gloss)
+r.mat("hw_far", "#ffffff", tex="hw_fir_far_cut", cutout=.4, twosided=True, wrap=1.0, gloss=.05)
 
-LAKE = (6.5, 13.5)
+LAKE = (8, 14.5)
 FIRE = (-1.2, 7.2)
+KITCHEN, TENT, SHACK, KIOSK = (3.7, 6.0), (-6.3, 8.6), (-6.4, 17.0), (-3.2, 3.3)
+# Where the ground was trodden or dug flat: place, how far it is flat, how far till it is wild again, height
+FLAT = [(0, 0, 2.9, 4.6, 0), (0, -2, 3.0, 4.6, 0), (*FIRE, 3.0, 5.0, 0), (*KITCHEN, 1.9, 3.2, .02), (*TENT, 1.7, 2.8, .06), (*SHACK, 4.2, 5.6, .1), (*KIOSK, .8, 1.8, .03)]
+
+
+def hill(x, z):
+    h = 0.38 * flora.bumps(x, z, 0.17, 3) + 0.14 * flora.bumps(x, z, 0.6, 8)
+    for cx, cz, flat, wild, y in FLAT:
+        k = min(1, max(0, (math.hypot(x - cx, z - cz) - flat) / (wild - flat)))
+        h = y + (h - y) * k * k * (3 - 2 * k)
+    d = math.hypot((x - LAKE[0]) / 1.25, z - LAKE[1])
+    return h - 1.15 * max(0, 1 - (d / 7.2) ** 2) ** 0.8 + max(0, math.hypot(x, z - 9) - 15) * 0.16
+
+
+# The ground is a net of triangles, close where people walk. level() is the height of the net itself, so that what is
+# put on it neither floats nor sinks.
+NET = [-30, -24, -19.5, -16.5, *[-14.4 + .9 * i for i in range(33)], 16.5, 19.5, 24, 30]
+tops = [[hill(x, z + 9) for z in NET] for x in NET]
 
 
 def level(x, z):
-    h = 0.35 * flora.bumps(x, z, 0.17, 3) + 0.12 * flora.bumps(x, z, 0.6, 8)
-    # A trodden place round the fire and up to the door, and a bowl for the lake.
-    for cx, cz, rad in ((*FIRE, 4.2), (0, 1.2, 2.6), (0, 4, 2)):
-        h *= min(1, max(0, (math.hypot(x - cx, z - cz) - rad * 0.55) / rad))
-    d = math.hypot((x - LAKE[0] - 1.5) / 1.25, z - LAKE[1] - 1)
-    h -= 1.15 * max(0, 1 - (d / 7.2) ** 2) ** 0.8
-    edge = max(0, math.hypot(x, z - 9) - 15)
-    return h + edge * 0.16
+    find = lambda v: next(i for i in range(len(NET) - 1) if v <= NET[i + 1])
+    i, j = find(x), find(z - 9)
+    u, v = (x - NET[i]) / (NET[i + 1] - NET[i]), (z - 9 - NET[j]) / (NET[j + 1] - NET[j])
+    a, b, c, d = tops[i][j], tops[i + 1][j], tops[i][j + 1], tops[i + 1][j + 1]
+    return a + (b - a) * u + (d - b) * v if u >= v else a + (d - c) * u + (c - a) * v
+
+
+def net(near=None):
+    """The triangles of the ground, or those with a corner that near(x, z) takes."""
+    for i in range(len(NET) - 1):
+        for j in range(len(NET) - 1):
+            p, q, s, t = ((NET[a], tops[a][b], NET[b] + 9) for a, b in ((i, j), (i + 1, j), (i, j + 1), (i + 1, j + 1)))
+            for tri in ((p, t, q), (p, s, t)):
+                if near is None or any(near(c[0], c[2]) for c in tri) or near(sum(c[0] for c in tri) / 3, sum(c[2] for c in tri) / 3):
+                    yield tri
+
+
+def surface(part, mat, triangles, uv, **kw):
+    b = bmesh.new()
+    layer = b.loops.layers.uv.new("UVMap")
+    made = {}
+    for tri in triangles:
+        face = b.faces.new([made.setdefault(c, None) or made.__setitem__(c, b.verts.new(c)) or made[c] for c in tri])
+        for l, c in zip(face.loops, tri):
+            l[layer].uv = uv(*c)
+    return part._take(b, mat, place(), uv="keep", **kw)
+
+
+def trodden(c):
+    worn = max(0, 1 - math.hypot(c.x - FIRE[0], c.z - FIRE[1]) / 4.5)
+    wet = max(0, min(1, (-.05 - c.y) * 3))
+    return mix(mix("#ffffff", "#c8b79c", worn), "#6f6a5c", wet)
 
 
 g = r.part("ground", solid=True)
-flora.ground(g, (46, 46), "ground", level, 46, (0, 0, 9), colour=lambda c: mix("#ffffff", "#c9b490", max(0, 1 - math.hypot(c.x - FIRE[0], c.z - FIRE[1]) / 4)))
-r.sky(30, "sky_dusk", 0.7, (0, -2, 9))
+surface(g, "ground", net(), lambda x, y, z: (x / 2.6, z / 2.6), colour=trodden)
+
+# Paths of mud, laid on the same net a finger's breadth up.
+PATHS = [[(0, 1.0), (-.1, 3.0), (-.6, 5.0), (-1.2, 7.2)], [(-1.2, 7.2), (-.6, 9.8), (.4, 11.9)], [(-1.2, 7.2), (-3.6, 9.6), (-5.0, 12.4)]]
+
+
+def along(x, z, path):
+    """How far off a path a place is (left is less than 0), and how far along."""
+    best, gone = None, 0
+    for (ax, az), (bx, bz) in zip(path, path[1:]):
+        ln = math.hypot(bx - ax, bz - az)
+        dx, dz = (bx - ax) / ln, (bz - az) / ln
+        t = (x - ax) * dx + (z - az) * dz
+        # Past an end the strip runs straight on; at a bend the nearer piece has it.
+        k = min(ln, max(0, t))
+        off = math.hypot(x - ax - dx * k, z - az - dz * k)
+        side = (x - ax) * dz - (z - az) * dx
+        if best is None or off < best[0]:
+            best = (off, side, gone + t)
+        gone += ln
+    return best[1], best[2], best[0], gone
+
+
+mud = r.part("mud_path")
+WIDE = 1.15
+for n, path in enumerate(PATHS):
+    fine = []
+    for tri in net(lambda x, z: along(x, z, path)[2] < WIDE + .3):
+        a, b, c = (Vector(p) for p in tri)
+        d, e, g_ = (a + b) / 2, (b + c) / 2, (c + a) / 2
+        fine += [tuple((p.x, p.y + .006 + .003 * n, p.z) for p in t) for t in ((a, d, g_), (d, b, e), (g_, e, c), (d, e, g_))]
+    keep = [t for t in fine if min(along(p[0], p[2], path)[2] for p in t) < WIDE and all(-.1 < along(p[0], p[2], path)[1] < along(p[0], p[2], path)[3] + .1 for p in t)]
+    surface(mud, "mud", keep, lambda x, y, z: (.5 + along(x, z, path)[0] / WIDE / 2, along(x, z, path)[1] / WIDE / 2 + .3 * n))
+r.sky(48, "sky_dusk", 0.75, (0, -2, 9))
 
 # The lake, and rain on it.
-r.part("lake", (LAKE[0] + 1.5, -0.42, LAKE[1] + 1), water=dict(rain=9, deep=0.6, volume=0.5), loose=True).sheet(
+r.part("lake", (LAKE[0], -0.42, LAKE[1]), water=dict(rain=9, deep=0.6, volume=0.5), loose=True).sheet(
     lambda u, v: ((u - .5) * 17, 0, (v - .5) * 14), 2, 2, "lake", uv_scale=(1, 1))
 
-# The door is in the end of a woodshed.
+# The door is in the end of the old woodshed.
+S = 1.34
 shed = r.part("shed", solid=True)
-for s in (-1, 1):
-    shed.box((0.82, 3.5, 0.12), (s * 1.27, 1.75, -0.1), "wet_wood", (0, 0, s * 0.8))
-    shed.box((0.14, 3.7, 1.5), (s * 1.72, 1.8, -0.75), "wet_wood", (0, 0, s * -0.7))
-shed.box((3.5, 0.62, 0.12), (0, 3.45, -0.1), "wet_wood", (0, 0, 0.6))
-shed.box((4.3, 0.09, 2.6), (0.05, 3.98, -0.45), "wet_wood", (-9, 0, 1.4))
+opening = ((-.93, -.2, -3), (.93, 3.27, 1))
+put(shed, "shed/walls", (0, -.03, .10 - 1.47 * S), scale=S, hole=opening)
+put(shed, "shed/roof", (0, -.03, .10 - 1.47 * S), scale=S)
 moss = r.part("shed_moss")
-for i in range(16):
-    moss.rock(rng.uniform(.1, .26), (rng.uniform(-2, 2), 4.05, rng.uniform(-1.4, .6)), "moss", (1, 0.28, 1), 0.5, 1)
-for i in range(7):
-    flora.fern(moss, (rng.uniform(-1.9, 1.9), 4.05, rng.uniform(-1.2, .4)), 0.4, leafy)
+for i in range(5):
+    x = rng.uniform(.3, 1.6) * rng.choice((-1, 1))
+    put(moss, "plants/moss_" + "ac"[i % 2], (x, 4.36 - abs(x) * .768 - .03, rng.uniform(-3.1, -.4)), (0, 0, -37.5 if x > 0 else 37.5), rng.uniform(.5, .9))
 r.doorframe("cedar_wood", "iron")
-logs = r.part("woodpile", solid=True)
-for row in range(5):
-    for i in range(7 - row % 2):
-        rad = rng.uniform(.07, .1)
-        logs.cyl(rad, 0.62, (2.15 + rng.uniform(-.03, .03), 0.1 + row * 0.165, -1.2 + i * 0.2 + (row % 2) * 0.1), "bark", seg=9, rot=(rng.uniform(-3, 3), 0, -90 + rng.uniform(-2, 2)))
+
+# Split wood along the side of it, and where it is split.
+logs = r.part("woodpile", (2.52, 0, -1.9), solid=True)
+for row in range(3):
+    for i in range(9 - row):
+        kind = ("round", "half", "quarter_a", "round", "quarter_b")[(i * 2 + row) % 5]
+        z = -.86 + (i + row / 2) * .212
+        if kind == "round":
+            put(logs, "wood/round", (.22 + rng.uniform(-.03, .03), .10 + row * .178, z), (rng.uniform(0, 360), 0, 90), (1, 1.08, 1))
+        else:
+            # Bark down, split side up: the next row lies in the hollows.
+            turn, drop = {"half": (0, 0), "quarter_a": (45, .0), "quarter_b": (-45, .0)}[kind]
+            put(logs, "wood/" + kind, (.22 + rng.uniform(-.03, .03), .10 + row * .178, z), (180 + turn, 0, 90), (1, 1.08, 1))
+for z in (-1.02, 1.0):
+    logs.tube([(0, -.3, z), (.02, .78, z)], [.03, .024], "hw_bark", seg=7)
+x, z = 3.75, .15
+block = r.part("chopping_block", (x, level(x, z) - .05, z), solid=True)
+put(block, "wood/stump", scale=(.62, .8, .62))
+axe = r.part("axe", (x - .02, level(x, z) + .40, z + .02), (0, 30, 0), grab=dict(name="Axe", mass=1.2, sounds=["wood_0", "wood_1"]))
+put(axe, "camp/axe", (0, .41, -.387), (125, 0, 0))
 
 # Trees: close ones to stand under, then a wall of them going grey.
-near = [(-6.5, 3.5, 13), (-8, 9, 16), (-5.2, 14.5, 12), (4.6, 4.2, 15), (9.5, 5.5, 13), (-1.5, 17.5, 17), (-11, 14, 18), (12.5, 1.5, 16), (-10, -1, 15), (3.4, -4.5, 14), (-4.5, -4, 17)]
-for i, (x, z, h) in enumerate(near):
+near = [(-6.4, 4.2, "v4_1", .74), (6.9, 4.0, "v5_1", .74), (-1.0, 16.2, "v5_2", .76), (-10.2, 11.4, "v5_2", .72),
+        (7.2, -3.6, "v2_2", .7), (-6.6, -2.6, "v4_2", .74), (11.4, 2.6, "v5_2", .72), (-12.6, 7.4, "v2_2", .75), (-12.2, 15.6, "v4_2", .7),
+        (-1.2, 20.6, "v5_2", .74), (9.4, -1.0, "v4_2", .66), (-10.4, .8, "v5_2", .7), (1.2, -9.4, "v2_2", .72), (2.4, 18.2, "v5_2", .6)]
+for i, (x, z, kind, s) in enumerate(near):
     t = r.part("fir", (x, level(x, z), z), lm=0.35)
-    flora.conifer(t, (0, 0, 0), h, h * 0.19, leafy, tiers=17, boughs=9, bare=0.27)
-    r.collider((0.5, 6, 0.5), (x, 3, z))
-    for k in range(3):
-        a = rng.uniform(0, 6.28)
-        flora.fern(t, (math.sin(a) * .7, level(x + math.sin(a) * .7, z + math.cos(a) * .7) - level(x, z), math.cos(a) * .7), rng.uniform(.5, .8), leafy)
+    put(t, "firs/" + kind, (0, 0, 0), (0, 77 * i, 0), s, mat={"hw_needles": "hw_needles"}, colour="#dfe4d6", weld=False,
+        sway=lambda c: min(1, math.hypot(c.x, c.z) / 4) * .5)
+    r.collider((0.6, 6, 0.6), (x, 3, z))
 far = r.part("far_firs", lm=0.12)
-for i in range(46):
-    a = 2 * math.pi * i / 46 + rng.uniform(-.05, .05)
-    d = rng.uniform(16, 21.5)
-    x, z = math.sin(a) * d, 9 + math.cos(a) * d
-    if LAKE[0] - 3 < x < LAKE[0] + 9 and z > 20:
-        d += 4
-        x, z = math.sin(a) * d, 9 + math.cos(a) * d
-    flora.conifer(far, (x, level(x, z), z), rng.uniform(9, 17), rng.uniform(1.7, 2.6), leafy, tiers=8, boughs=6, bare=0.1, colour="#1d3b30", tip="#3b6350")
-under = r.part("undergrowth", lm=0.2)
-n = 0
-while n < 74:
-    x, z = rng.uniform(-13, 13), rng.uniform(-3, 21)
-    if math.hypot(x - FIRE[0], z - FIRE[1]) < 3.4 or (abs(x) < 1.7 and z < 6) or level(x, z) < -0.36 or (abs(x) < 2.6 and z < 0.6):
-        continue
-    n += 1
-    y = level(x, z)
-    if n % 3:
-        flora.fern(under, (x, y, z), rng.uniform(.45, .95), leafy, fronds=7)
-    else:
-        flora.tuft(under, (x, y, z), rng.uniform(.3, .5), leafy, blades=8)
-for i in range(26):
-    a = rng.uniform(0, 6.28)
-    x, z = LAKE[0] + 1.5 + math.sin(a) * 8.0, LAKE[1] + 1 + math.cos(a) * 6.5
-    flora.tuft(under, (x, level(x, z) - .05, z), rng.uniform(.6, 1.1), leafy, blades=7, colour="#5a6b35", tip="#b7b36b")
-stones = r.part("stones", solid=True)
-for i in range(30):
-    a = rng.uniform(0, 6.28)
-    x, z = LAKE[0] + 1.5 + math.sin(a) * rng.uniform(6.8, 8.6), LAKE[1] + 1 + math.cos(a) * rng.uniform(5.6, 7)
-    stones.rock(rng.uniform(.1, .42), (x, level(x, z), z), "stone", detail=2 if i < 12 else 1)
-# Mushrooms, which chime if you tap them.
-for i, (x, z) in enumerate([(-4.6, 4.6), (-4.2, 5.0), (-4.75, 5.2), (2.9, 5.7), (3.3, 5.4), (-3.4, 11.2)]):
-    m = r.part("mushroom", (x, level(x, z), z), swing=dict(stands=True, sounds=[f"chime_{i}"], stiffness=160, damping=5, push=90, burst="dust", volume=0.4, margin=.05))
-    flora.mushroom(m, (0, 0, 0), 0.2 + 0.05 * (i % 3), "cap_red", "white")
+for i in range(54):
+    a = 360 * i / 54 + rng.uniform(-2.5, 2.5)
+    d = rng.uniform(17.5, 25)
+    x, z = sin(a) * d, 9 + cos(a) * d
+    tall, cell, turn = rng.uniform(17, 25), rng.randrange(8), rng.uniform(0, 90)
+    box = ((cell % 4) / 4 + .002, (1 - cell // 4) / 2 + .001, (cell % 4 + 1) / 4 - .002, (2 - cell // 4) / 2 - .002)
+    for k in (0, 90):
+        far.card(tall / 2, tall, (x, level(x, z) - .55, z), "hw_far", (0, turn + k, 0), uv_box=box, base=True, colour=mix("#ffffff", "#b9c8c4", (d - 16) / 9))
 
-# The fire.
-fx, fz = FIRE
-pit = r.part("fire_pit", (fx, 0, fz), solid=True)
-for i in range(11):
-    a = 2 * math.pi * i / 11
-    pit.rock(rng.uniform(.13, .18), (math.sin(a) * .62, 0.05, math.cos(a) * .62), "stone", detail=2)
-pit.lathe([(0.55, 0.03), (0.3, 0.07), (0, 0.08)], (0, 0, 0), "embers", 14, wobble=0.4)
+# What grows under them.
+under = r.part("undergrowth", lm=0.2)
+
+
+def free(x, z, gap=0):
+    if math.hypot(x - FIRE[0], z - FIRE[1]) < 3.3 + gap or (abs(x) < 2.7 + gap and z < .5) or level(x, z) < -.36:
+        return False
+    if any(along(x, z, p)[2] < .8 + gap for p in PATHS):
+        return False
+    for cx, cz, reach in ((*KITCHEN, 2.1), (*TENT, 1.9), (SHACK[0], SHACK[1], 3.4), (*KIOSK, .9), (2.7, -1.9, 1.2), (3.75, .15, .8), *((n[0], n[1], .45) for n in near)):
+        if math.hypot(x - cx, z - cz) < reach + gap:
+            return False
+    return True
+
+
+def scatter(kinds, count, small, big, gap=0, sink=.01, colour="#ffffff", reach=13, **kw):
+    done = 0
+    while done < count:
+        x, z = rng.uniform(-reach, reach), rng.uniform(-3.5, 21)
+        if free(x, z, gap):
+            put(under, "plants/" + kinds[done % len(kinds)], (x, level(x, z) - sink, z), (0, rng.uniform(0, 360), 0), rng.uniform(small, big), colour=colour, **kw)
+            done += 1
+
+
+leafy = dict(weld=False, sway=lambda c: max(0, min(1, (c.y + .2) * .8)))
+scatter(("fern_b", "fern_c", "fern_d", "fern_b", "fern_a"), 9, 1.7, 2.5, .3, reach=9, **leafy)
+for x, z in ((-6.9, 4.6), (6.4, 4.6), (-1.9, 15.6), (-4.4, 2.6), (-2.75, .7)):
+    put(under, "plants/fern_" + rng.choice("bcd"), (x, level(x, z) - .01, z), (0, rng.uniform(0, 360), 0), rng.uniform(1.6, 2.2), **leafy)
+scatter(("grass_e", "grass_d", "grass_c"), 16, 1.3, 2.1, **leafy)
+scatter(("oxalis_c",), 9, 1.0, 1.6, .1, reach=8, weld=False)
+scatter(("moss_a", "moss_b", "moss_c"), 7, 1.0, 1.9, .2, sink=.02, reach=9)
+for i in range(12):
+    a = rng.uniform(150, 330)
+    x, z = LAKE[0] + sin(a) * 8.1, LAKE[1] + cos(a) * 6.4
+    put(under, "plants/grass_" + "ecd"[i % 3], (x, level(x, z) - .02, z), (0, rng.uniform(0, 360), 0), rng.uniform(1.6, 2.6), colour="#d9d2a4", **leafy)
+
+big = r.part("boulders", solid=True)
+for kind, x, z, s, yaw, sink in (("mound", -9.6, 6.6, .62, 60, .15), ("angular", 6.0, 1.6, .62, 200, .1), ("round", 1.0, 14.4, .62, 20, .1), ("slab", -3.2, 12.9, .62, 70, .16), ("mossy", 10.6, 6.4, .5, 250, .12)):
+    put(big, "boulders/" + kind, (x, level(x, z) - sink * (1 if kind != "round" else 1.4), z), (0, yaw, 0), s)
+stones = r.part("stones", solid=True)
 for i in range(6):
-    a = 60 * i + 11
-    pit.tube([(math.sin(math.radians(a)) * .5, .06, math.cos(math.radians(a)) * .5), (math.sin(math.radians(a)) * .06, .44, math.cos(math.radians(a)) * .06)], [.055, .035], "bark", seg=7)
+    a = 150 + 180 * i / 6 + rng.uniform(-6, 6)
+    x, z = LAKE[0] + sin(a) * rng.uniform(7.2, 8.4), LAKE[1] + cos(a) * rng.uniform(5.8, 6.8)
+    if abs((x - .4) * cos(68) - (z - 11.9) * sin(68)) > 1.4:
+        s = rng.uniform(.35, .8)
+        put(stones, "rocks/rock_0" + "78"[i % 2], (x, level(x, z) - .30 * s, z), (rng.uniform(-6, 6), rng.uniform(0, 360), rng.uniform(-6, 6)), s)
+
+# Mushrooms, which chime if you tap them.
+def mushroom(m, s, at=(0, 0, 0)):
+    m.lathe([(0, -.02), (.17, -.02), (.15, .1), (.10, .3), (.085, .52), (.1, .62)], at, "enamel", 12, scale=s, wobble=.06, colour="#e9dfc8", caps=False)
+    m.lathe([(.08, .56), (.30, .52), (.44, .50), (.47, .53), (.44, .64), (.33, .78), (.17, .87), (0, .89)], at, "enamel", 18, scale=s, wobble=.05, caps=False,
+            colour=lambda c: mix("#a8371f", "#cf6a35", max(0, min(1, ((c.y - at[1]) / s - .5) * 2.4))) if (c.y - at[1]) / s > .515 else "#d8c7a4")
+    for k in range(7):
+        a, d = k * 137.5 + 20, .04 + .055 * k
+        y = .888 - .12 * d - (d / .44) ** 2 * .2
+        w = (.034 + .014 * (k % 2)) * s
+        m.lathe([(w, -.012 * s), (w * .7, .014 * s), (0, .02 * s)], (at[0] + sin(a) * d * s, at[1] + y * s, at[2] + cos(a) * d * s), "enamel", 7, (d * 170, a, 0), colour="#efe6d2", caps=False)
+
+
+for i, (x, z) in enumerate([(-4.6, 4.6), (-4.2, 5.0), (-4.75, 5.2), (2.2, 4.3), (1.8, 4.0), (-4.4, 11.6)]):
+    m = r.part("mushroom", (x, level(x, z), z), swing=dict(stands=True, sounds=[f"chime_{i}"], stiffness=160, damping=5, push=90, burst="dust", volume=0.4, margin=.05))
+    mushroom(m, .17 + .05 * (i % 3))
+
+# The fire, in a ring of stones on scorched ground.
+fx, fz = FIRE
+scorch = r.part("scorch", (fx, 0, fz))
+b = bmesh.new()
+layer = b.loops.layers.uv.new("UVMap")
+rim = [(sin(a) * 1.75, .018, cos(a) * 1.75) for a in range(0, 360, 15)]
+for f_ in [b.faces.new([b.verts.new(p) for p in rim])]:
+    for l in f_.loops:
+        l[layer].uv = (.5 + l.vert.co.x / 3.5, .5 + l.vert.co.z / 3.5)
+scorch._take(b, "scorch", place(), uv="keep")
+pit = r.part("fire_pit", (fx, 0, fz), solid=True)
+put(pit, "wood/pit", (0, -.045, 0))
+pit.lathe([(.36, -.02), (.32, .03), (.14, .05), (0, .055)], (0, 0, 0), "hw_coals", 24, wobble=.12, caps=False)
+char = lambda c: mix("#1d1815", "#b8aca0", max(0, min(1, (math.hypot(c.x, c.z) - .16) * 5)))
+for i, kind in enumerate(("quarter_a", "quarter_b", "half", "quarter_a", "quarter_b", "quarter_a")):
+    a = 60 * i + 14 + 9 * (i % 2)
+    # Each leans on the others at the top, its foot in the coals.
+    put(pit, "wood/" + kind, (sin(a) * .33, .02, cos(a) * .33), (-37 + 3 * (i % 2), a, 0), (.68, 1.22, .68), colour=char, turn={"half": 180, "quarter_a": 135, "quarter_b": -135}[kind])
+for i, (kind, a) in enumerate((("stick_a", 40), ("stick_a", 170), ("stick_a", 285))):
+    put(pit, "wood/" + kind, (sin(a) * .42, .06, cos(a) * .42), (36, a + 180, 0), (1.3, 1.3, .95), colour=char)
 r.spot("flame", (fx, 0.12, fz), name="campfire", size=[0.62, 1.05, 0.62], relights=25,
        light=dict(colour="#ff8a3c", power=9, reach=11, bulb=0.35))
 r.spot("bits", (fx, 1.6, fz), of="embers", size=[.5, 1, .5])
 r.spot("sound", (fx, .4, fz), clip="loop_fire", volume=.6, reach=11)
 r.light((fx, 0.9, fz), "#ff8f45", 3.2, 11, bulb=0.3)
 
-# Somewhere to sit, all of it slightly downhill.
-for i, (a, dist, ln) in enumerate([(-70, 2.1, 1.7), (25, 2.3, 1.9), (150, 2.2, 1.6)]):
-    x, z = fx + math.sin(math.radians(a)) * dist, fz + math.cos(math.radians(a)) * dist
-    s = r.part("log_seat", (x, 0, z), (0, a, 0), solid=True)
-    s.cyl(0.23, ln, (-ln / 2, 0.2, 0), "bark", r2=0.2, seg=12, rot=(0, 0, -90 + rng.uniform(-2, 2)))
-    s.box((ln * 0.86, 0.05, 0.28), (0, 0.41, 0), "wet_wood", (0, 0, rng.uniform(-1.5, 1.5)), bevel=.015)
+# Somewhere to sit: two fallen logs, and two stools somebody brought.
+for i, (a, dist) in enumerate([(-70, 2.1), (25, 2.3), (150, 2.2)]):
+    x, z = fx + sin(a) * dist, fz + cos(a) * dist
+    s = r.part("log_seat", (x, level(x, z), z), (0, a, 0), solid=True)
+    if i < 2:
+        # The thick end was held up by nothing but its own broken bough; here it is let down till it lies.
+        put(s, "wood/trunk", (.05, -.19, .06 if i else -.06), (0, 8 if i else 184, 8.5), .66)
+    else:
+        for k, turn in ((-.42, 12), (.42, -20)):
+            put(s, "camp/stool", (k, 0, 0), (0, turn, 0))
     for k in (-.45, .45):
-        yaw = a + 180
-        ox, oz = math.cos(math.radians(a)) * k, -math.sin(math.radians(a)) * k
-        r.spot("seat", (x + ox, 0.45, z + oz), (0, yaw, 0), name="log")
+        r.spot("seat", (x + cos(a) * k, 0.45, z - sin(a) * k), (0, a + 180, 0), name="log")
 
 # The tent, lit from inside.
-tent = r.part("tent", (-6.3, level(-6.3, 8.6) + .02, 8.6), (0, 104, 0))
-W, H, D = 2.3, 1.75, 2.7
-sag = lambda u, v: 0.10 * math.sin(math.pi * u) * math.sin(math.pi * v)
-tent.sheet(lambda u, v: (-W / 2 * (1 - u), H * u - sag(u, v), (v - .5) * D), 5, 6, "canvas_glow", uv_scale=(2, 2.6))
-tent.sheet(lambda u, v: (W / 2 * u, H * (1 - u) - sag(u, v), (v - .5) * D), 5, 6, "canvas_glow", uv_scale=(2, 2.6))
-tent.plate([(-W / 2, 0), (W / 2, 0), (0, H)], .01, (0, 0, -D / 2), "canvas")
-tent.sheet(lambda u, v: (-W / 2 + u * W * .34, (H * (u * .68)) * v, D / 2 + .1 * math.sin(v * 3)), 3, 4, "canvas", uv_scale=(.6, 1.5))
-tent.tube([(0, 0, D / 2 + .02), (0, H + .1, D / 2 + .02)], .02, "wet_wood", seg=6)
-tent.tube([(0, H, D / 2), (0, 0, D / 2 + 1.1)], .006, "white", seg=4)
-tent.box((W * .84, .12, D * .8), (0, .07, 0), "teddy", bevel=.05, segments=2)
-tent.box((.62, .13, .4), (-.45, .19, -.85), "velvet_red", (4, 8, 0), bevel=.05, segments=2)
-r.light((-6.1, .9, 8.5), "#ffb060", 1.3, 4)
-r.spot("seat", (-6.2, level(-6.3, 8.6) + .25, 8.6), (0, 104, 0), name="tent", text="Get in out of the rain")
+ty = level(*TENT) + .005
+tent = r.part("tent", (TENT[0], ty, TENT[1]), (0, -74, 0))
+put(tent, "tent/body")
+put(tent, "tent/trim")
+put(tent, "tent/poles")
+tent.box((2.44, .02, 2.44), (0, .012, 0), "ink", bevel=0)
+for sx in (-1, 1):
+    for sz in (-1, 1):
+        put(tent, "tent/stake", (sx * 1.44, -.02, sz * 1.44), (sz * 18, 0, -sx * 18))
+        tent.tube([(sx * 1.27, .05, sz * 1.27), (sx * 1.44, .07, sz * 1.44)], .005, "ink", seg=5)
+bags = r.part("sleeping_bags", (TENT[0], ty + .02, TENT[1]), (0, -74, 0))
+put(bags, "bag/bag", (.55, .0, .12), (0, 183, 0), (.98, 1.1, 1), only=["hw_bag"])
+put(bags, "bag/bag", (.55, .0, .12), (0, 183, 0), (.98, 1.1, 1), only=["hw_bag_shell"], colour="#a03a2c")
+put(bags, "bag/bag", (-.52, .0, .15), (0, 176, 0), (.98, 1.1, 1), colour="#5f8aa8")
+put(bags, "camp/sack", (.55, .10, .98), (0, 4, 0), (1, .95, 1), colour="#b0503a")
+r.light((TENT[0], ty + .85, TENT[1]), "#ffb060", 1.3, 4)
+r.spot("seat", (TENT[0], ty + .2, TENT[1]), (0, 106, 0), name="tent", text="Get in out of the rain")
 
-# The camp kitchen: a stove whose rings light, a kettle, mugs that can be drunk from.
-kx, kz = 2.6, 8.6
-kit_ = r.part("camp_kitchen", (kx, 0, kz), (0, -62, 0), solid=True)
-f.table(kit_, (0, 0, 0), (1.7, .84, .7), "wet_wood", "iron")
-kit_.box((.72, .1, .42), (-.35, .89, 0), "iron", bevel=.02)
-kit_.box((.72, .4, .02), (-.35, 1.1, -.27), "enamel", (-12, 0, 0), bevel=.01)
-for sx in (-.53, -.17):
-    kit_.lathe([(.1, 0), (.11, .012), (.09, .018)], (sx, .94, .02), "steel", 16)
-kit_.box((.5, .34, .42), (.52, 1.01, -.05), "enamel", (0, 6, 0), bevel=.03, segments=2)
-kit_.box((.52, .05, .44), (.52, 1.2, -.05), "white", (0, 6, 0), bevel=.02)
-c, s_ = math.cos(math.radians(-62)), math.sin(math.radians(-62))
-at = lambda lx, y, lz: (kx + lx * c + lz * s_, y, kz - lx * s_ + lz * c)
-r.spot("flame", at(-.17, .955, .02), name="ring", size=[.15, .07, .15], material="flame_blue", out=True)
-r.spot("flame", at(-.53, .955, .02), name="ring2", size=[.15, .07, .15], material="flame_blue")
-kettle = r.part("kettle", at(-.53, 1.03, .02), grab=dict(name="Kettle", pour=dict(lip=[.18, .14, 0]), sounds=["metal_0", "metal_1"], home_after=60))
-kettle.lathe([(.09, 0), (.115, .02), (.11, .09), (.06, .14), (.02, .15), (.02, .165), (0, .17)], (0, 0, 0), "enamel", 18)
-kettle.curve([(.1, .06, 0), (.16, .09, 0), (.18, .14, 0)], [.016, .012, .01], "enamel", seg=7)
-kettle.curve([(-.07, .12, 0), (-.06, .23, 0), (.05, .23, 0), (.07, .12, 0)], .008, "ink", seg=5)
-r.spot("bits", at(-.53, 1.3, .02), of="steam", size=[.05, .1, .05])
+# The camp kitchen under its tarp: a stove whose rings light, a kettle, mugs that can be drunk from.
+TOP = .748
+kyaw = -78
+kx, ky, kz = KITCHEN[0], level(*KITCHEN), KITCHEN[1]
+frame = place((kx, ky, kz), (0, kyaw, 0))
+at = lambda *p: tuple(frame @ Vector(p))
+kit_ = r.part("camp_kitchen", (kx, ky, kz), (0, kyaw, 0), solid=True)
+put(kit_, "camp/picnic", rot=(0, 90, 0))
+BLUE, CREAM = "#2f5f73", "#e6dcc4"
+sx, sz = -.95, .02
+kit_.box((.60, .07, .34), (sx, TOP + .05, sz), "enamel", bevel=.014, segments=2, colour=BLUE)
+kit_.box((.55, .006, .29), (sx, TOP + .087, sz), "steel", bevel=.002)
+kit_.box((.60, .34, .012), (sx, TOP + .255, sz - .205), "enamel", (-10, 0, 0), bevel=.005, segments=2, colour=BLUE)
+for s in (-1, 1):
+    kit_.box((.008, .20, .26), (sx + s * .291, TOP + .185, sz - .055), "enamel", (0, s * 6, 0), bevel=.003, colour=BLUE)
+    kit_.tube([(sx + s * .22, TOP + .085, sz - .168), (sx + s * .22, TOP + .10, sz - .178)], .009, "steel", seg=8)
+    for fz_ in (-.13, .13):
+        kit_.cyl(.014, .018, (sx + s * .26, TOP, sz + fz_), "ink", seg=12)
+    # A burner in its bowl, the grate over it, and its tap.
+    bx = sx + s * .145
+    kit_.lathe([(.088, 0), (.092, .004), (.086, .006), (.06, .002)], (bx, TOP + .089, sz), "steel", 28, caps=False)
+    kit_.lathe([(.03, 0), (.034, .014), (.028, .022), (.010, .024), (0, .021)], (bx, TOP + .088, sz), "brass_dull", 24)
+    for k in range(4):
+        kit_.tube([(bx + sin(k * 90 + 45) * .115, TOP + .088, sz + cos(k * 90 + 45) * .115), (bx + sin(k * 90 + 45) * .11, TOP + .125, sz + cos(k * 90 + 45) * .11), (bx + sin(k * 90 + 45) * .035, TOP + .125, sz + cos(k * 90 + 45) * .035)], .0042, "iron", seg=6)
+    kit_.tube([(bx + sin(t) * .078, TOP + .1255, sz + cos(t) * .078) for t in range(0, 361, 20)], .0042, "iron", seg=6, caps=False)
+    kit_.cyl(.019, .022, (bx, TOP + .052, sz + .168), "ink", seg=20, rot=(90, 0, 0), bevel=.004)
+    kit_.box((.005, .024, .008), (bx, TOP + .052, sz + .193), "steel", (0, 0, 25 * s), bevel=.001)
+kit_.lathe([(0, .012), (.045, .004), (.054, .016), (.055, .17), (.047, .20), (.022, .215), (.018, .235), (0, .236)], (sx - .47, TOP - .004, sz - .08), "enamel", 28, colour="#8f3a24")
+kit_.curve([(sx - .47, TOP + .232, sz - .08), (sx - .465, TOP + .275, sz - .06), (sx - .40, TOP + .20, sz + .0), (sx - .345, TOP + .07, sz + .02), (sx - .29, TOP + .055, sz + .02)], .006, "ink", seg=8, steps=5)
+r.spot("flame", at(sx + .145, TOP + .112, sz), (0, 0, 0), name="ring", size=[.15, .07, .15], material="flame_blue", out=True)
+r.spot("flame", at(sx - .145, TOP + .112, sz), (0, 0, 0), name="ring2", size=[.15, .07, .15], material="flame_blue")
+kettle = r.part("kettle", at(sx - .145, TOP + .130, sz), (0, kyaw, 0), grab=dict(name="Kettle", pour=dict(lip=[.18, .14, 0]), sounds=["metal_0", "metal_1"], home_after=60))
+kettle.lathe([(0, .002), (.088, 0), (.104, .008), (.110, .03), (.106, .07), (.090, .108), (.066, .130), (.058, .134)], (0, 0, 0), "enamel", 32, colour=BLUE)
+kettle.lathe([(.064, .130), (.064, .137), (.05, .146), (.022, .154), (.008, .156), (.008, .164), (.017, .172), (.015, .184), (0, .188)], (0, 0, 0), "enamel", 28,
+             colour=lambda c: CREAM if c.y > .157 else BLUE)
+kettle.curve([(.092, .045, 0), (.125, .062, 0), (.150, .105, 0), (.176, .140, 0)], [.024, .020, .014, .011], "enamel", seg=14, steps=5, colour=BLUE)
+for s in (-1, 1):
+    kettle.cyl(.009, .010, (0, .118, s * .072), "steel", seg=12, rot=(s * 72, 0, 0), bevel=.002)
+kettle.curve([(0, .123, -.080), (0, .20, -.088), (0, .262, -.045), (0, .262, .045), (0, .20, .088), (0, .123, .080)], .0035, "steel", seg=8, steps=6)
+kettle.tube([(0, .266, -.042), (0, .270, 0), (0, .266, .042)], [.010, .012, .010], "walnut", seg=14)
+r.spot("bits", at(sx - .145 + .18, TOP + .30, sz), of="steam", size=[.05, .1, .05])
+put(kit_, "camp/pan", (-.30, TOP, .05), (0, 115, 0), 1.05)
 for i in range(3):
-    m = r.part("cocoa", at(.12 + i * .13, .85, .22 - .05 * i), edible=dict(drink=True, hot=True, stages=[f"cocoa_empty{'' if i == 0 else '_' + str(i + 1)}"], returns=20, name="Cocoa"))
-    f.mug(m, (0, 0, 0), ("enamel", "cap_red", "white")[i], yaw=40 * i, drink="walnut")
-    e = r.part("cocoa_empty", at(.12 + i * .13, .85, .22 - .05 * i), loose=True)
-    f.mug(e, (0, 0, 0), ("enamel", "cap_red", "white")[i], yaw=40 * i)
+    where, turn = at(.12 + i * .17, TOP + .001, .20 - .11 * (i % 2)), kyaw + 70 + 75 * i
+    tint = (BLUE, "#9c2f20", CREAM)[i]
+    m = r.part("cocoa", where, (0, turn, 0), edible=dict(drink=True, hot=True, stages=[f"cocoa_empty{'' if i == 0 else '_' + str(i + 1)}"], returns=20, name="Cocoa"))
+    e = r.part("cocoa_empty", where, (0, turn, 0), loose=True)
+    for cup in (m, e):
+        # Enamelled tin, white inside, with a rim of bare steel.
+        cup.lathe([(0, .003), (.034, .002), (.038, .005), (.040, .014), (.0415, .086)], (0, 0, 0), "enamel", 28, colour=tint, caps=False)
+        cup.lathe([(.0415, .086), (.0428, .0875), (.0425, .0895), (.0405, .0895), (.0398, .087)], (0, 0, 0), "steel", 28, caps=False)
+        cup.lathe([(.0398, .087), (.0378, .012), (.034, .007), (0, .0065)], (0, 0, 0), "enamel", 28, colour="#efeadd", caps=False)
+        cup.curve([(.0395, .072, 0), (.058, .074, 0), (.066, .056, 0), (.060, .032, 0), (.0385, .024, 0)], [.0048, .0045, .0045, .0045, .0048], "enamel", seg=8, steps=4, colour=tint)
+    m.lathe([(.0392, 0), (.03, .0008), (0, .001)], (0, .076, 0), "walnut", 28, caps=False)
+rain = r.part("tarp", at(0, 0, 0), (0, kyaw, 0), touch=dict(sounds=["cloth_0", "cloth_1"], burst="drops", count=14, volume=.5))
+W, D = 4.1, 2.9
+corner = lambda u, v: 2.42 - .42 * (1 - v) + .07 * u
+
+
+def cloth(u, v):
+    a, b = (u - .5) * 2, (v - .5) * 2
+    pull = 1 - .06 * (1 - b * b), 1 - .08 * (1 - a * a)
+    return (a * W / 2 * pull[0], corner(u, v) - .20 * (1 - a * a) * (1 - b * b) - .05 * (1 - (a * b) ** 2), b * D / 2 * pull[1])
+
+
+rain.sheet(cloth, 16, 12, "hw_tarp", uv_scale=(W / .6, D / .6))
+for u in (0, 1):
+    for v in (0, 1):
+        x, y, z = cloth(u, v)
+        px, pz = x * 1.03, z * 1.045
+        foot = lambda a, b: level(*at(a, 0, b)[::2]) - ky
+        rain.tube([(px * 1.012, foot(px * 1.012, pz * 1.02) - .25, pz * 1.02), (px, y + .10, pz)], [.036, .027], "hw_bark", seg=9)
+        rain.tube([(x, y, z), (px, y + .03, pz)], .005, "ink", seg=5)
+        gx, gz = px + (1 if u else -1) * .55, pz + (1 if v else -1) * .65
+        rain.tube([(px, y + .03, pz), (gx, foot(gx, gz) + .03, gz)], .004, "ink", seg=5)
+        put(rain, "tent/stake", (gx, foot(gx, gz) - .01, gz), ((1 if v else -1) * 16, 0, (-1 if u else 1) * 14), 1.1)
+
+# What people brought, some of it within reach of the stools.
+cx, cz = .62, 4.9
+crate = r.part("crate", (cx, level(cx, cz) - .005, cz), (0, 196, 0), solid=True)
+put(crate, "camp/crate")
+box_ = r.part("boombox", (cx, level(cx, cz) + .335, cz), (0, 192, 0), touch=dict(sounds=["click", "chime_1", "chime_3", "chime_4"], burst="notes", count=6, volume=.45))
+put(box_, "camp/boombox", (0, 0, 0), scale=.95)
+sides = [c.z for c in load("camp")["cassette"][0] if c.y > .028]
+thin = min(sides), max(sides)
+for i, (x, z, turn) in enumerate(((.98, .10, 30), (1.12, -.10, -50), (1.20, .16, 80), (.99, .105, 8))):
+    # Lying on the table, the last on top of the first.
+    t = r.part("tape", at(x, TOP + (.007 if i < 3 else .021), z), (-90, kyaw, 0), grab=dict(name="Tape", mass=.1, sounds=["click"]))
+    put(t, "camp/cassette", rot=(0, 0, turn))
+    for side in (0, 1):
+        t.card(.0865, .0165, tuple(place(rot=(0, 0, turn)) @ Vector((0, .0185, thin[side] + (.0014 if side else -.0014)))), "hw_kit", (0, 0 if side else 180, turn if side else -turn),
+               uv_box=(.752, .25 - (i + 1) * .0625 + .008, .998, .25 - i * .0625 - .002))
+# A cold box whose lid goes up, with something to drink in it.
+cool = at(1.95, 0, -.15)
+cool = (cool[0], level(cool[0], cool[2]) - .003, cool[2])
+cyaw = kyaw + 24
+box_ = r.part("cooler", cool, (0, cyaw, 0), solid=True, toggle=dict(shows=["cooler_lid_open"], hides=["cooler_lid"], text="Cold box", everyone=True, sound="creak_0"))
+put(box_, "camp/cooler")
+put(r.part("cooler_lid", cool, (0, cyaw, 0), loose=True), "camp/cooler_lid")
+hinge = Vector((0, .30, -.215))
+lid = r.part("cooler_lid_open", cool, (0, cyaw, 0), loose=True)
+turn = place(rot=(-104, 0, 0))
+put(lid, "camp/cooler_lid", tuple(hinge - turn @ hinge), (-104, 0, 0))
+for i in range(2):
+    where = tuple(place(cool, (0, cyaw, 0)) @ Vector((-.12 + i * .2, .022, .02 - i * .05)))
+    e = r.part("soda_empty", where, loose=True)
+    m = r.part("soda", where, edible=dict(drink=True, cold=True, stages=["soda_empty" + ("_2" if i else "")], returns=30, name="Root beer"))
+    for bottle in (m, e):
+        bottle.lathe([(0, .004), (.026, 0), (.030, .006), (.030, .115), (.026, .14), (.014, .175), (.0125, .205), (.0145, .208), (.0145, .216), (.010, .217)], (0, 0, 0), "glass_amber", 24, caps=False)
+        bottle.lathe([(.0302, .043), (.0315, .046), (.0315, .097), (.0302, .100)], (0, 0, 0), "enamel", 24, caps=False, colour=CREAM)
+    m.lathe([(.0155, .206), (.016, .214), (.012, .220), (0, .2205)], (0, 0, 0), "steel", 20, caps=False)
+
+# A pail of water that will put the fire out, and the spade for afterwards.
+bx, bz = 1.35, 8.1
+pail = r.part("bucket", (bx, level(bx, bz), bz), (0, 40, 0), grab=dict(name="Pail of water", mass=1.0, pour=dict(lip=[0, .31, .17]), sounds=["wood_0", "wood_1"], home_after=60))
+put(pail, "camp/bucket")
+pail.lathe([(.148, 0), (.07, .001), (0, 0)], (0, .245, 0), "water_clear", 24, caps=False)
+sx, sz = -2.75, 5.35
+spade = r.part("spade", (sx, level(sx, sz) - .15, sz), (0, 200, 0), grab=dict(name="Spade", mass=1.0, sounds=["metal_0", "metal_1"]))
+put(spade, "camp/spade", (0, .665, -.10), (82, 0, 0))
+
+# The caretaker's shack over the way. Nobody is in; there is no harm in knocking.
+sy = level(*SHACK) - .02
+shack = r.part("shack", (SHACK[0], sy, SHACK[1]), (0, 150, 0), solid=True)
+put(shack, "shack/shack")
+shack.box((.97, 1.2, .02), (.2, 3.61, 2.63), "ink", bevel=0)  # the loft is open, and dark
+knock = place((SHACK[0], sy, SHACK[1]), (0, 150, 0)) @ Vector((-.62, 1.2, 3.0))
+r.spot("touch", tuple(knock), (0, 150, 0), name="shack_door", size=[.9, 1.8, .3], sounds=["wood_0", "wood_1"], volume=.7, cooldown=.25)
+
+# The notice board, for those who made what is here.
+K = 1.2
+board = r.part("notice_board", (KIOSK[0], level(*KIOSK) - .03, KIOSK[1]), (0, 112, 0), solid=True)
+put(board, "kiosk/kiosk", scale=K)
+board.box((.664 * K, .83 * K, .004), (.19 * K, .815 * K, .054 * K), "white", bevel=0)
+board.card(.66 * K, .825 * K, (.19 * K, .815 * K, .054 * K + .0045), "hw_notice_big_x")
+for x in (-.31, .31):
+    for y in (-.39, .39):
+        board.ball(.008, ((.19 + x) * K, (.815 + y) * K, .054 * K + .005), "steel", seg=10)
 
 # A jetty that has settled at one corner.
-jet = r.part("jetty", (3.4, -.12, 13.1), (0, 68, 0), solid=True)
-for i in range(15):
-    jet.box((1.25 + rng.uniform(-.05, .05), .05, .24), (rng.uniform(-.02, .02), .0 - i * .004, i * .27), "wet_wood", (0, rng.uniform(-1.6, 1.6), 1.2 + rng.uniform(-.8, .8)), bevel=.012)
-for z in (0.1, 1.9, 3.7):
-    for s in (-1, 1):
-        jet.cyl(.06, 1.9, (s * .62, -1.35, z), "bark", seg=8, rot=(rng.uniform(-4, 4), 0, s * 3))
-r.spot("seat", (6.75, -.1, 14.4), (0, 68, 0), name="jetty_end", text="Dangle your feet")
+Q = .85
+jet = r.part("jetty", (.4, 0, 11.9), (0, 68, 0), solid=True)
+put(jet, "pier/deck", (0, -3.315 * Q, .9), (0, 0, 0), Q, above=-1.9)
+put(jet, "pier/landing", (.02, -3.215 * Q - .03, 4.52), (0, 0, 1.1), Q, above=-2.2)
+out = lambda *p: tuple(place((.4, 0, 11.9), (0, 68, 0)) @ Vector(p))
+r.spot("seat", out(0, -.01, 5.7), (0, 68, 0), name="jetty_end", text="Dangle your feet")
+# Toys for the water.
+toy = dict(floats=True, home_after=90)
+duck = r.part("duck", out(-.55, .0, 3.4), (0, 200, 0), grab=dict(name="Duck", mass=.1, sounds=["squeak"], **toy))
+put(duck, "camp/duck", scale=1.5)
+boat = r.part("sailboat", out(1.75, -.455, 3.0), (0, 30, 0), grab=dict(name="Sailing boat", mass=.2, sounds=["wood_0"], **toy))
+put(boat, "camp/sailboat", scale=1.25)
+bx, bz = 1.5, 10.0
+ball = r.part("ball", (bx, level(bx, bz) - .01, bz), (0, 30, 0), grab=dict(name="Ball", mass=.2, sounds=["pop"], **toy))
+put(ball, "camp/ball", scale=.75)
 
 # Lanterns between the trees; they swing and they switch.
-posts = [(-3.6, 2.0), (2.4, 2.6), (3.2, 6.1), (-5.0, 11.4), (2.2, 11.6)]
-for i, (x, z) in enumerate(posts):
+for i, (x, z) in enumerate([(-2.6, 1.7), (2.4, 2.6), (5.9, 7.95), (-5.4, 11.2), (1.2, 10.6)]):
     y = level(x, z)
     p = r.part("lantern_post", (x, y, z), solid=True)
-    p.curve([(0, -.2, 0), (.03, 1.3, 0), (.0, 2.05, 0), (.28, 2.2, .05)], [.05, .04, .035, .02], "bark", seg=7)
-    l = r.part("lantern", (x + .28, y + 2.17, z + .05), swing=dict(sounds=["metal_0", "metal_1"], volume=.35, stiffness=26),
-               lamp=dict(bulb="bulb_warm", light=dict(colour="#ffb765", power=5, reach=7, at=[0, -.3, 0])))
-    l.tube([(0, 0, 0), (0, -.14, 0)], .006, "iron", seg=5)
-    l.lathe([(.03, -.14), (.1, -.19), (.1, -.205)][::-1], (0, 0, 0), "iron", 8)
-    l.cyl(.062, .17, (0, -.385, 0), "bulb_warm", seg=8)
-    l.cyl(.09, .025, (0, -.41, 0), "iron", seg=8, bevel=.005)
-    for k in range(4):
-        a = math.pi / 2 * k + .4
-        l.tube([(math.sin(a) * .08, -.4, math.cos(a) * .08), (math.sin(a) * .08, -.19, math.cos(a) * .08)], .005, "iron", seg=4)
-    r.light((x + .28, y + 1.85, z + .05), "#ffb765", .8, 4.5)
+    p.tube([(0, -.3, 0), (.015, .8, .01), (0, 1.7, 0), (.01, 2.36, .01)], [.052, .047, .042, .036], "hw_bark", seg=10)
+    p.tube([(-.10, 2.13, -.02), (.12, 2.20, .02), (.36, 2.26, .05)], [.022, .021, .017], "hw_bark", seg=8)
+    p.curve([(.30, 2.27, .05), (.30, 2.20, .05), (.292, 2.172, .05), (.274, 2.168, .05), (.264, 2.186, .05)], .004, "iron", seg=6, steps=3)
+    l = r.part("lantern", (x + .282, y + 2.174, z + .05), (0, 90 + 40 * i, 0), swing=dict(sounds=["metal_0", "metal_1"], volume=.35, stiffness=26),
+               lamp=dict(bulb="hw_lantern_glass", light=dict(colour="#ffb765", power=5, reach=7, at=[0, -.3, 0])))
+    if i == 1:
+        put(l, "camp/hurricane", (0, -.288 * 1.2, 0), scale=1.2)
+    else:
+        put(l, "camp/lantern", scale=1.2)
+    r.light((x + .28, y + 1.95, z + .05), "#ffb765", .8, 4.5)
 
 f.home_mat(r, (0, 0.03, 2.1), 0, "velvet_green")
 r.spawn((0, 0.05, 2.1), 0)
 r.spot("bits", (0, 5.5, 8), of="rain", size=[20, 11, 22], rate=520)
 r.spot("sender", (3, 1.4, 10), name="rainfall", size=[4, 2.8, 5], tags=["Water", "Wet"])
 r.spot("sound", (2, 5, 8), clip="loop_rain", volume=.4, reach=40, near=18)
-r.spot("sound", (-9, 5, 12), clip="loop_leaves", volume=.25, reach=30, near=8)
+# The original's own night: wind in the spruces, frogs over the water, the lake at the pier.
+r.spot("sound", (-4, 7, 9), clip="HallowingWood/loop_night", volume=.4, reach=45, near=18)
+r.spot("sound", (LAKE[0] + 5, .4, LAKE[1] + 4), clip="HallowingWood/loop_frogs", volume=.22, reach=28, near=6)
+r.spot("sound", (LAKE[0], .1, LAKE[1] - 3), clip="HallowingWood/loop_lake", volume=.35, reach=13, near=3)
 r.spot("probe", (0, 2.2, 8), size=[44, 14, 44], open=True)
 # The edge of the wood.
 for i in range(16):
-    a = 2 * math.pi * (i + .5) / 16
-    r.collider((6.2, 9, .4), (math.sin(a) * 15, 4, 9 + math.cos(a) * 15), (0, math.degrees(a), 0))
+    a = 360 * (i + .5) / 16
+    r.collider((6.2, 9, .4), (sin(a) * 15, 4, 9 + cos(a) * 15), (0, a, 0))
 r.air(ambient="#46585a", fog="#5f7572", density=0.034, bounds=((0, 4, 9), (32, 14, 32)))
+
 # On the landing: a little of the wood has got out.
 p = r.part("porch_stump", (-1.38, 0, -.52), porch=True, solid=True)
-p.lathe([(.27, 0), (.21, .08), (.19, .34), (.18, .36), (0, .355)], (0, 0, 0), "bark", 14, wobble=.10)
-p.cyl(.165, .012, (0, .355, 0), "wet_wood", seg=14)
-for a in (.4, 1.9, 3.1, 4.6):
-    p.curve([(math.cos(a) * .17, .10, math.sin(a) * .17), (math.cos(a) * .30, .03, math.sin(a) * .30), (math.cos(a + .2) * .42, 0, math.sin(a + .2) * .42)], [.06, .04, .01], "bark", seg=6, steps=3)
-for x, z, s in ((.24, .16, .09), (.31, .07, .06), (-.22, .20, .075)):
-    flora.mushroom(p, (x, 0, z - .2), s, "cap_red", "white", rng)
-l = r.part("porch_lantern", (-1.38, .367, -.52), porch=True, lamp=dict(bulb="canvas_glow", light=dict(colour="#ffb866", power=1.6, reach=3, at=[0, .13, 0], bulb=.06)))
-l.lathe([(.075, 0), (.08, .02), (.06, .04)], (0, 0, 0), "enamel", 14)
-l.lathe([(.05, .04), (.065, .09), (.062, .15), (.045, .19)], (0, 0, 0), "canvas_glow", 14, caps=False)
-l.lathe([(.055, .19), (.07, .20), (.04, .25), (0, .26)], (0, 0, 0), "enamel", 14)
-l.tube([(-.07, .17, 0), (-.05, .32, 0), (.05, .32, 0), (.07, .17, 0)], .004, "steel", seg=4)
+put(p, "wood/block", scale=(1.72, .9, 1.72))
+for x, z, s in ((.25, -.04, .10), (.31, -.13, .07), (-.24, .02, .085)):
+    mushroom(p, s, (x, 0, z))
+l = r.part("porch_lantern", (-1.38, .36, -.52), (0, 30, 0), porch=True, lamp=dict(bulb="hw_lantern_glass", light=dict(colour="#ffb866", power=1.6, reach=3, at=[0, .13, 0], bulb=.06)))
+put(l, "camp/lantern", (0, .272, 0))
 g = r.part("porch_fern", (1.40, 0, -.50), porch=True)
-flora.fern(g, (0, .02, 0), .52, leafy, rng, fronds=9)
-flora.fern(g, (.14, .02, .18), .34, leafy, rng, fronds=7)
-r.spot("bunny", (-3.2, level(-3.2, 7.5) + .01, 7.5), (0, 120, 0))
-r.spot("bunny", (4.6, level(4.6, 12) + .01, 12), (0, -150, 0))
+put(g, "plants/fern_d", (0, 0, 0), scale=1.45, **leafy)
+r.spot("bunny", (-4.1, level(-4.1, 6.4) + .01, 6.4), (0, 120, 0))
+r.spot("bunny", (2.7, level(2.7, 9.2) + .01, 9.2), (0, -150, 0))
 r.save()

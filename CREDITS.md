@@ -18,7 +18,7 @@ the code and made the rooms.
 | `Assets/USharpVideo/` | [USharpVideo](https://github.com/MerlinVR/USharpVideo) 1.0.1, unmodified | Merlin | [MIT](Assets/USharpVideo/LICENSE.txt) |
 | `Assets/Udurgh/Rooms/Apartment/Building/` | [The apartment](https://github.com/CassidyPrather/apartment), reduced to one mesh and two atlases. Pictures made from photographs were replaced with new ones | Cassidy Prather | AGPL-3.0. Its brands are parodies; that repository has the list |
 | `Rooms/PinkHillZone`, `Rooms/TheKeelhouse` | Made again, after the worlds pink-hill-zone and the-keelhouse (AGPL-3.0) | Cassidy Prather | AGPL-3.0 |
-| `Rooms/HallowingWood` | Made again by eye, after the world Hallowing Wood. No file of it is here | | AGPL-3.0 |
+| `Rooms/HallowingWood`, `Art/rooms/HallowingWood/` | [Hallowing Wood](https://github.com/CorVous/Hallowing-Wood), "Camping With Hoshi!": a corner of it, with its models, pictures and sounds | Cor, and those in [its own list](Assets/Udurgh/Rooms/HallowingWood/CREDITS.md) | AGPL-3.0; other people's works in it are CC0 or CC BY 4.0 |
 | `Shared/Meshes/stanford-bunny.asset` | [The Stanford 3D Scanning Repository](https://graphics.stanford.edu/data/3Dscanrep/), reduced to 1,500 triangles | Stanford Computer Graphics Laboratory | **Not AGPL and not CC0.** Free to pass on with credit; no commercial use without permission |
 | `Shared/Meshes/manifold-*.asset`, `Shared/Audio/dial_tone.ogg`, the quantum bunny and winter cabbage | wirenook-world and wirenook-assets | Cassidy Prather | AGPL-3.0 |
 | `Shared/Textures/wirenook_*` | Pictures of [wirenook.net](https://wirenook.net) | Cassidy Prather | Cassidy's |

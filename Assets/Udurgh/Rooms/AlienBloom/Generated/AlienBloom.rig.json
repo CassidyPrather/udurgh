@@ -261,7 +261,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["basalt", "petal_edge"],
-   "tris": 220
+   "tris": 1776
   },
   {
    "name": "great_stem",
@@ -1706,7 +1706,7 @@
    "at": [0.0, 0.001, 1.5],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["petal_edge", "velvet_blue"],
-   "tris": 88,
+   "tris": 84,
    "home": {
     "lit": "home_mat_lit",
     "yaw": 0
@@ -1718,7 +1718,7 @@
    "at": [0.0, 0.021, 1.5],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass_line"],
-   "tris": 272,
+   "tris": 948,
    "loose": true
   },
   {
@@ -1726,7 +1726,7 @@
    "at": [-1.4, 0.0, -0.5],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["basalt", "soil", "bead"],
-   "tris": 784,
+   "tris": 1152,
    "porch": true,
    "solid": true
   },
@@ -2012,5 +2012,5 @@
    [20, 10, 20]
   ]
  },
- "triangles": 119856
+ "triangles": 122452
 }

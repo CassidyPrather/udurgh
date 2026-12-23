@@ -9,13 +9,15 @@ from PIL import Image, ImageDraw, ImageFilter
 OUT = pathlib.Path(__file__).resolve().parents[2] / "Assets/Udurgh/Shared/Textures"
 
 
-def noise(shape, cells, rng, wrap=True):
-    """Smooth value noise that tiles across."""
+def noise(shape, cells, rng, wrap=True, down=False):
+    """Smooth value noise that tiles across, and down too if asked."""
     h, w = shape
     cy, cx = cells
     g = rng.random((cy + 1, cx + 1))
     if wrap:
         g[:, -1] = g[:, 0]
+    if down:
+        g[-1] = g[0]
     y, x = np.linspace(0, cy, h, endpoint=False), np.linspace(0, cx, w, endpoint=False)
     yi, xi = y.astype(int), x.astype(int)
     fy, fx = y - yi, x - xi
@@ -26,10 +28,10 @@ def noise(shape, cells, rng, wrap=True):
     return a * (1 - fy) + b * fy
 
 
-def fbm(shape, cells, rng, octaves=6):
+def fbm(shape, cells, rng, octaves=6, down=False):
     out, amp, total = 0, 1, 0
     for o in range(octaves):
-        out = out + amp * noise(shape, (cells[0] * 2 ** o, cells[1] * 2 ** o), rng)
+        out = out + amp * noise(shape, (cells[0] * 2 ** o, cells[1] * 2 ** o), rng, down=down)
         total += amp
         amp *= 0.52
     return out / total
@@ -67,7 +69,7 @@ chev = np.abs(((u + np.abs((v * 2) % 2 - 1) * .5) % 1) - .5)
 stripe = np.clip((chev - .36) * 22, 0, 1)
 dots = np.clip((.09 - np.hypot((u % 1) - .5, ((v * 2 + .5) % 1 - .5) * .7)) * 40, 0, 1)
 base = lerp(np.ones((N, N, 3)) * C("#efe4c0"), C("#d9c791"), stripe * .75 + dots * .5)
-stain = fbm((N, N), (3, 3), np.random.default_rng(3), 6)
+stain = fbm((N, N), (3, 3), np.random.default_rng(3), 6, down=True)
 base = base * (0.90 + .2 * stain)[..., None]
 base = lerp(base, C("#b99e62"), (stain - .60) * 3.2)
 Image.fromarray((np.clip(base, 0, 1) * 255).astype("uint8")).save(OUT / "wallpaper_c.jpg", quality=88)

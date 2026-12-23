@@ -35,6 +35,10 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _Trace:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _BumpScale: 1
@@ -49,9 +53,14 @@ Material:
     - _TileMetres: 2
     - _UseCutout: 0
     - _UseSway: 0
+    - _UseTrace: 0
     - _WorldUV: 0
     - _Wrap: 0
     m_Colors:
-    - _Color: {r: 0.18431373, g: 0.37254903, b: 0.4509804, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _TraceColor: {r: 0.2, g: 1, b: 0.8, a: 1}
+    - _TraceOld: {r: 0.2, g: 0.2, b: 1, a: 1}
+    - _TraceU: {r: 0, g: 0, b: 0, a: 0.5}
+    - _TraceV: {r: 0, g: 0, b: 0, a: 0.5}
   m_BuildTextureStacks: []

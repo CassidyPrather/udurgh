@@ -272,7 +272,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["oxide", "bell_brass"],
-   "tris": 220
+   "tris": 1776
   },
   {
    "name": "lamp_post",
@@ -848,7 +848,7 @@
    "at": [0.0, 0.002, 1.7],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bell_brass", "velvet_blue"],
-   "tris": 88,
+   "tris": 84,
    "home": {
     "lit": "home_mat_lit",
     "yaw": 0
@@ -860,7 +860,7 @@
    "at": [0.0, 0.022, 1.7],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass_line"],
-   "tris": 272,
+   "tris": 948,
    "loose": true
   },
   {
@@ -1252,5 +1252,5 @@
    [16, 12, 24]
   ]
  },
- "triangles": 119188
+ "triangles": 121416
 }

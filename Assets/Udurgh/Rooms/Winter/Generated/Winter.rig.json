@@ -458,8 +458,8 @@
    "name": "ceri",
    "at": [0.0, 9.52, 0.0],
    "rot": [0.0, -90.0, 0.0],
-   "mats": ["brass", "star_gold", "skirt", "plush", "ceri_pink", "ink"],
-   "tris": 6312,
+   "mats": ["brass", "star_gold", "skirt", "plush", "ink", "ceri_pink"],
+   "tris": 5444,
    "idle": {
     "rock": [0, 7, 0],
     "period": 9
@@ -686,7 +686,7 @@
    "at": [0.0, 0.034, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "deco_blue_gloss", "steel", "velvet_red", "brass", "fairy_warm", "walnut", "verdigris_gloss", "ceri_pink", "plush", "wrap", "ribbon"],
-   "tris": 9142,
+   "tris": 8542,
    "idle": {
     "spin": [0, 13, 0]
    },
@@ -839,5 +839,5 @@
   ]
  },
  "dressing": true,
- "triangles": 120000
+ "triangles": 118532
 }

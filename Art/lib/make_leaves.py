@@ -24,27 +24,36 @@ def line(d, a, b, w, g):
 
 
 def fir():
+    """Twigs with air between them and needles wide enough to be there still when it is small."""
     im, d = cell()
-    line(d, (.5, 0), (.5, .93), .016, 95)
-    twigs = [((.5, 0.02), (.5, .985))]
-    for i in range(17):
-        y = .05 + i * .052
-        reach = .47 * (1 - y) ** .55 + .02
-        for s in (-1, 1):
-            r = reach * rng.uniform(.82, 1.02)
-            twigs.append(((.5, y), (.5 + s * r, y + r * rng.uniform(.52, .78))))
-    for a, b in twigs:
-        line(d, a, b, .008, 90)
-        ln = math.dist(a, b)
-        n = int(ln / .0085)
-        ang = math.atan2(b[1] - a[1], b[0] - a[0])
-        for k in range(n):
+
+    def needles(a, b, long, wide, first=0.0):
+        ln, ang = math.dist(a, b), math.atan2(b[1] - a[1], b[0] - a[0])
+        n = max(2, round(ln / .0165))
+        for k in range(n + 1):
             f = k / n
+            if f < first:
+                continue
             p = (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)
             for s in (-1, 1):
-                t = ang + s * rng.uniform(.75, 1.15)
-                q = .042 * rng.uniform(.8, 1.15) * (1 - .45 * f)
-                line(d, p, (p[0] + math.cos(t) * q, p[1] + math.sin(t) * q), .0062, rng.uniform(165, 245))
+                t = ang + s * (1.12 - .5 * f + rng.uniform(-.09, .09)) * (k < n)
+                q = long * (1 - .35 * f) * rng.uniform(.9, 1.08)
+                c, e = math.cos(t), math.sin(t)
+                g = 172 + 58 * f + rng.uniform(-9, 9)
+                out = [(p[0] - e * wide * .5, p[1] + c * wide * .5), (p[0] + c * q * .7 - e * wide * .45, p[1] + e * q * .7 + c * wide * .45), (p[0] + c * q, p[1] + e * q),
+                       (p[0] + c * q * .7 + e * wide * .45, p[1] + e * q * .7 - c * wide * .45), (p[0] + e * wide * .5, p[1] - c * wide * .5)]
+                d.polygon([(x * N, (1 - y) * N) for x, y in out], fill=(int(g), 255))
+                line(d, p, (p[0] + c * q * .8, p[1] + e * q * .8), .0022, g - 34)
+    twigs = []
+    for i in range(20):
+        s, y = (-1, 1)[i % 2], .07 + i * .041
+        r = .455 * math.sin(math.pi * min(1, .20 + .84 * (y - .07) / .9)) ** .75 * rng.uniform(.9, 1.0)
+        twigs.append(((.5, y), (.5 + s * r * .93, y + r * .62)))
+    for a, b in twigs[::-1]:
+        needles(a, b, .062, .0115, .1)
+        line(d, a, b, .0075, 118)
+    needles((.5, .05), (.5, .93), .062, .0115, .06)
+    line(d, (.5, 0), (.5, .93), .015, 105)
     return im
 
 

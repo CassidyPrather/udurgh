@@ -29,12 +29,24 @@ def say(v):
     return "(" + ", ".join(f"{x:.2f}" for x in v) + ")"
 
 
+def turn(rig):
+    """The engine turns a part that says turned=True; its mesh is as it was built."""
+    for note in rig["nodes"]:
+        ob = bpy.data.objects.get(note["name"])
+        if note.get("turned") and note.get("rot") and ob:
+            x, y, z = (math.radians(a) for a in note["rot"])
+            spin = Matrix.Rotation(y, 3, "Y") @ Matrix.Rotation(x, 3, "X") @ Matrix.Rotation(z, 3, "Z")
+            at = Matrix.Translation(ob.matrix_world.translation)
+            ob.matrix_world = at @ (AXES @ spin @ AXES.inverted()).to_4x4() @ at.inverted() @ ob.matrix_world
+
+
 def main(id):
     folder = REPO / "Assets/Udurgh/Rooms" / id
     rig = json.loads((folder / "Generated" / f"{id}.rig.json").read_text(encoding="utf-8"))
     palette = json.loads((REPO / "Assets/Udurgh/Shared/palette.json").read_text(encoding="utf-8"))
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.fbx(filepath=str(folder / "Generated" / f"{id}.fbx"))
+    bpy.ops.import_scene.fbx(filepath=str(folder / "Generated" / f"{id}.fbx"), colors_type="LINEAR")
+    turn(rig)
     path = REPO / "dist/building" / f"{id}.obj"
     if path.exists():
         # What no script made, written out by Unity: see look.py. Things may lean on it, but it is not judged.

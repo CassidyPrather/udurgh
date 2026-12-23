@@ -827,9 +827,11 @@ namespace Udurgh.Editor
             return a;
         }
 
+        /// <summary>A shared sound, or with "Id/name" one from that room's own Audio folder.</summary>
         public static AudioClip Clip(string name)
         {
-            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(Audio + name + ".ogg");
+            string path = name.Contains("/") ? RoomTools.Rooms + name.Replace("/", "/Audio/") : Audio + name;
+            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path + ".ogg");
             if (clip == null) Debug.LogWarning("[Udurgh] no sound called " + name);
             return clip;
         }

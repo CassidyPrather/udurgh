@@ -41,6 +41,18 @@ namespace Udurgh.Editor
                 .Where(id => !id.StartsWith("_") && File.Exists($"{Rooms}{id}/Generated/{id}.rig.json")).OrderBy(id => id);
 
         /// <summary>Shared/palette.json to Shared/Materials: the colours the whole building agrees on.</summary>
+        /// <summary>Deletes materials that the room's script no longer makes and the room no longer wears.</summary>
+        private static void Sweep(string folder, string prefab, JObject materials)
+        {
+            if (!Directory.Exists(folder + "/Materials")) return;
+            var worn = new HashSet<string>(AssetDatabase.GetDependencies(prefab, true));
+            foreach (string file in Directory.GetFiles(folder + "/Materials", "*.mat"))
+            {
+                string path = file.Replace('\\', '/');
+                if (materials[Path.GetFileNameWithoutExtension(path)] == null && !worn.Contains(path)) AssetDatabase.DeleteAsset(path);
+            }
+        }
+
         [MenuItem("Udurgh/Advanced/Refresh shared materials")]
         public static void Palette()
         {
@@ -111,6 +123,7 @@ namespace Udurgh.Editor
                     PrefabUtility.SaveAsPrefabAsset(instance, own);
                     UnityEngine.Object.DestroyImmediate(instance);
                 }
+                Sweep(folder, own, materials);
                 Debug.Log($"[Udurgh] built {id}: {(int)(rig["triangles"] ?? 0)} triangles, {rig["nodes"].Count()} parts");
                 return AssetDatabase.LoadAssetAtPath<GameObject>(own);
             }

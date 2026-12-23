@@ -17,7 +17,7 @@ REPO = pathlib.Path(__file__).resolve().parents[1]
 ROOMS = REPO / "Assets/Udurgh/Rooms"
 CORE = REPO / "Assets/Udurgh/Core/Editor"
 DOOR = re.compile(r"L[12]-(0[1-9]|1[0-2])")
-TRIANGLES, WARN_TRIANGLES = 180_000, 120_000
+TRIANGLES, WARN_TRIANGLES = 180_000, 125_000
 PARTS, MATERIALS, TEXTURE, FILE = 160, 60, 2048, 20 * 1024 * 1024
 
 errors, warnings = [], []

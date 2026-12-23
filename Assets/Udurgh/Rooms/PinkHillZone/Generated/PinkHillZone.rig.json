@@ -162,7 +162,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark_gold", "brass"],
-   "tris": 220
+   "tris": 1776
   },
   {
    "name": "loom_tree",
@@ -777,7 +777,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark_rose", "foliage"],
-   "tris": 6358,
+   "tris": 6426,
    "lm": 0.12
   },
   {
@@ -785,7 +785,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["blade"],
-   "tris": 2664,
+   "tris": 1998,
    "lm": 0.15
   },
   {
@@ -829,7 +829,7 @@
    "at": [0.0, 0.0, 2.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass_dull", "velvet_red"],
-   "tris": 88,
+   "tris": 84,
    "home": {
     "lit": "home_mat_lit",
     "yaw": 0
@@ -841,7 +841,7 @@
    "at": [0.0, 0.02, 2.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass_line"],
-   "tris": 272,
+   "tris": 948,
    "loose": true
   },
   {
@@ -867,7 +867,7 @@
    "at": [1.4, 0.0, -0.5],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["deco_blue_gloss", "soil", "cord_fine", "yarn"],
-   "tris": 3824,
+   "tris": 4192,
    "porch": true
   }
  ],
@@ -1058,5 +1058,5 @@
    [30, 14, 30]
   ]
  },
- "triangles": 119866
+ "triangles": 121864
 }

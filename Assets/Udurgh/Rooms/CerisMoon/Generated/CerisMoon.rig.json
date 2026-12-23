@@ -184,7 +184,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["moonstone", "gold"],
-   "tris": 220
+   "tris": 1776
   },
   {
    "name": "cloud_skirting",
@@ -701,7 +701,7 @@
    "at": [0.65, 0.3965, 6.84],
    "rot": [90.0, 62.0, 0.0],
    "mats": ["paint", "cedar_wood"],
-   "tris": 156,
+   "tris": 1100,
    "grab": {
     "name": "Fan",
     "mass": 0.08,
@@ -948,7 +948,7 @@
    "at": [0.0, 0.002, 1.2],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["gold", "ceri_pink"],
-   "tris": 88,
+   "tris": 84,
    "home": {
     "lit": "home_mat_lit",
     "yaw": 0
@@ -960,7 +960,7 @@
    "at": [0.0, 0.022, 1.2],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass_line"],
-   "tris": 272,
+   "tris": 948,
    "loose": true
   },
   {
@@ -1169,5 +1169,5 @@
    [10.4, 7.6, 10.4]
   ]
  },
- "triangles": 119407
+ "triangles": 122579
 }

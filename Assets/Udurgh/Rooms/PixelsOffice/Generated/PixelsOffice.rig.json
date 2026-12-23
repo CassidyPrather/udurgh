@@ -183,7 +183,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["trim", "carbon"],
-   "tris": 220
+   "tris": 1776
   },
   {
    "name": "partitions",
@@ -602,7 +602,7 @@
    "at": [0.0, 0.005, 1.3],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["carbon", "mustard"],
-   "tris": 88,
+   "tris": 84,
    "home": {
     "lit": "home_mat_lit",
     "yaw": 0
@@ -614,7 +614,7 @@
    "at": [0.0, 0.025, 1.3],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass_line"],
-   "tris": 272,
+   "tris": 948,
    "loose": true
   },
   {
@@ -1219,5 +1219,5 @@
    [16.4, 4.7, 20.8]
   ]
  },
- "triangles": 119715
+ "triangles": 121943
 }
