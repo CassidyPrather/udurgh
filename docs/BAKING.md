@@ -52,9 +52,10 @@ collaborators** on.
 Whoever owns the world on VRChat does this, with Unity open:
 
 1. Have a final bake: `scripts/world.sh --final --cpu`, or `scripts/light.sh pull`.
-2. **Udurgh > Send it to VRChat**. It opens the SDK's panel; sign in if it asks. It fills in the name, the
+2. **Udurgh > Check that it builds**, if you like. It needs no account and says how big the download is.
+3. **Udurgh > Send it to VRChat**. It opens the SDK's panel; sign in if it asks. It fills in the name, the
    description and the disclosure from `world.json` (AI assets, AI code, other AI; "AI was used") and uploads.
-3. The SDK asks you to confirm that you have the rights to what is in it.
+4. The SDK asks you to confirm that you have the rights to what is in it.
 
 `world` in [`world.json`](../Assets/Udurgh/World/world.json) is the world's id on VRChat. Change it and you have
 another world, and everybody's launch line stops working.
