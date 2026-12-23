@@ -37,6 +37,34 @@ namespace Udurgh.Editor
             }
         }
 
+        /// <summary>
+        /// Builds what would be sent, for whichever platform the editor is on, and says how big it is.
+        /// Needs no account, so anybody can find out whether their change still builds.
+        /// </summary>
+        [MenuItem("Udurgh/Check that it builds", priority = 39)]
+        public static void Check() => Debug.Log("[Udurgh] " + TryBuild());
+
+        // What VRCSdkControlPanelWorldBuilder.Build does, less the panel; after wirenook-world's WorldChecks.
+        public static string TryBuild()
+        {
+            if (EditorSceneManager.GetActiveScene().path != WorldTools.Scene) EditorSceneManager.OpenScene(WorldTools.Scene);
+            const System.Reflection.BindingFlags inside = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+            System.Reflection.MethodInfo Sdk(string name) => typeof(VRC.SDKBase.Editor.VRC_SdkBuilder).GetMethods(inside).First(m => m.Name == name);
+            string bundle = null, wrong = null;
+            if (!VRC.SDKBase.Editor.BuildPipeline.VRCBuildPipelineCallbacks.OnVRCSDKBuildRequested(VRC.SDKBase.Editor.BuildPipeline.VRCSDKRequestedBuildType.Scene))
+                throw new InvalidOperationException("The SDK refused to build; the console says why.");
+            var kind = AppDomain.CurrentDomain.GetAssemblies().Where(a => a.GetName().Name.StartsWith("VRC")).SelectMany(a => a.GetTypes()).First(t => t.Name == "ISDKWorldBuilder");
+            Sdk("SetCurrentBuilder").MakeGenericMethod(kind).Invoke(null, null);
+            Sdk("ClearCallbacks").Invoke(null, null);
+            Sdk("RegisterBuildSuccessCallback").Invoke(null, new object[] { new EventHandler<(string, string)>((_, made) => bundle = made.Item1) });
+            Sdk("RegisterBuildErrorCallback").Invoke(null, new object[] { new EventHandler<string>((_, error) => wrong = error) });
+            VRC.SDKBase.Editor.VRC_SdkBuilder.shouldBuildUnityPackage = false;
+            bool done = VRC.SDKBase.Editor.VRC_SdkBuilder.RunExportSceneResource();
+            Sdk("ClearCallbacks").Invoke(null, null);
+            if (!done || bundle == null) throw new InvalidOperationException("It does not build: " + (wrong ?? "the console says why."));
+            return $"It builds: {new FileInfo(bundle).Length / 1048576f:0.0} MB to download on {EditorUserBuildSettings.activeBuildTarget}. {bundle}";
+        }
+
         /// <summary>The same without a dialog at the end. The SDK still asks whoever sends it about their rights to it.</summary>
         public static async Task<string> Upload()
         {
