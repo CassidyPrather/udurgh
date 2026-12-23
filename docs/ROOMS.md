@@ -46,6 +46,9 @@ r.save()
 
 - Shapes are the methods of `Part` in [`Art/lib/kit.py`](../Art/lib/kit.py). Whole pieces of furniture are in
   `furniture.py`, walls and windows in `shell.py`, plants in `flora.py`. Other rooms are the best examples.
+- `scripts/room.sh MyRoom --faults` lists pieces that touch nothing, faces that flicker and faces that are inside out.
+  `--look --part kettle`, `--look --view 0,1.6,2:1,1,4` and `--look --parts` look closer. Nothing is done until you
+  have looked at every part.
 - A part's rotation is baked into its shape unless it says `turned=True`. Say so if a word depends on which way the part faces:
   `trace`, `pour`, `point`.
 - `prop("pack/model")` fetches from `cc0.cor.home`, which only answers on Cor's network; `UDURGH_CC0` names another
