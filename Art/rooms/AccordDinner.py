@@ -55,7 +55,7 @@ r.mat("herb", "#5c8a3a", gloss=.3)
 r.mat("herb_pale", "#86a85a", gloss=.3)
 r.mat("oil_ring", "#e2b010", gloss=.6)
 r.mat("ice", "#e8f6fa", shader="Glass", alpha=.22, gloss=.95)
-r.mat("dial", "#f6ecd2", tex="dial_x", gloss=.4)
+r.mat("dial", "#b9ae90", tex="dial_x", gloss=.4)
 r.mat("menu", "#ffffff", tex="menu_x", gloss=.3)
 
 

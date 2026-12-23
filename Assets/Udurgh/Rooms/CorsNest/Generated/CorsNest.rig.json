@@ -391,7 +391,8 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["plank", "twig", "iron"],
    "tris": 2340,
-   "solid": true
+   "solid": true,
+   "lm": 0
   },
   {
    "name": "finds",

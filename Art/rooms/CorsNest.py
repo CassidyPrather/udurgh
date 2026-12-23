@@ -767,7 +767,7 @@ lattice(wf, 9, holes[9][0], 2, 2)
 
 # -- and shelves for the things that were merely found ----------------------------------------------------------------
 
-sh = r.part("shelves", solid=True)
+sh = r.part("shelves", solid=True, lm=0)
 found = r.part("finds")
 F = []
 for k, (y, f0, f1, tilt) in enumerate(((1.05, .10, .92, -1.1), (1.52, .22, .87, .9), (1.98, .12, .70, -.7))):

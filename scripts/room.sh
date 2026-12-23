@@ -42,7 +42,12 @@ run() {
   if [ -n "${BLENDER:-}" ]; then
     "$BLENDER" -b --factory-startup --python-exit-code 1 -P "$script" -- "$@"
   else
-    uv run --no-project --python 3.11 --with "bpy==5.0.1" python "$script" -- "$@"
+    # bmesh and mathutils cannot be imported until bpy has been, so that comes first whatever a room says.
+    uv run --no-project --python 3.11 --with "bpy==5.0.1" python -c '
+import bpy, os, runpy, sys
+sys.argv = sys.argv[1:]
+sys.path[0] = os.path.dirname(os.path.abspath(sys.argv[0]))
+runpy.run_path(sys.argv[0], run_name="__main__")' "$script" -- "$@"
   fi
 }
 

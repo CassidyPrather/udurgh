@@ -922,7 +922,7 @@ for (x0, y0, z0), (x1, y1, z1), c in (((.02, .22, .02), (.24, .80, -.16), "bark_
     basket.ball(.022, (x1, y1, z1), c, seg=12)
 
 # A running stitch in thick blue-black cord, from the mat to the tree, for anyone who is lost.
-stitch = r.part("stitches", **ROUND)
+stitch = r.part("stitches", lm=0, **ROUND)
 way = smooth([(.35, 3.1), (.95, 4.3), (2.3, 6.2), (3.7, 7.1), (4.1, 8.5)], 14)
 walk = [0]
 for a, b in zip(way, way[1:]):
@@ -1019,6 +1019,9 @@ for i, (x, z) in enumerate([(-2.9, 3.0), (3.0, 2.3)]):
 f.home_mat(r, (0, 0, 2.0), 0, "velvet_red")
 r.spawn((0, .05, 2.0), 0)
 r.light((-11, 13, 1), "#ffcf96", 12, 48, bulb=1.2)
+# And some sky for the far side of the valley, which the sun is behind.
+r.light((6, 12, 21), "#ffd6cf", 6, 34, bulb=2.5)
+r.light((-9, 12, 20), "#cfe3ff", 5, 30, bulb=2.5)
 r.spot("bits", (0, 4, 9), of="petals", size=[18, 8, 18], rate=9)
 r.spot("sound", (tx, 5, tz), clip="loop_wind", volume=.35, reach=34, near=10)
 r.spot("probe", (0, 2.4, 9), size=[44, 14, 44], open=True)
