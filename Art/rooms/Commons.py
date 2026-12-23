@@ -1695,6 +1695,7 @@ STROKES = {"0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5
 SEGS = dict(a=((0, 2), (1, 2)), b=((1, 2), (1, 1)), c=((1, 1), (1, 0)), d=((0, 0), (1, 0)), e=((0, 1), (0, 0)), f=((0, 2), (0, 1)), g=((0, 1), (1, 1)))
 for i, no in enumerate((20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5)):
     a = math.radians(18 * i)
+    up = -1 if 90 < 18 * i < 270 else 1  # the lower ones stand on their heads, to be read
     s_ = str(no)
     for k, ch in enumerate(s_):
         for e in STROKES[ch]:
@@ -1709,7 +1710,8 @@ for i, no in enumerate((20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11,
             b = bmesh.new()
             vs = []
             for u, v in quad:
-                x, y = u * math.cos(a) + (v + .197) * math.sin(a), -u * math.sin(a) + (v + .197) * math.cos(a)
+                u, v = u * up, v * up + .197
+                x, y = u * math.cos(a) + v * math.sin(a), -u * math.sin(a) + v * math.cos(a)
                 vs.append(b.verts.new((-x, y, .0622)))
             b.faces.new(vs)
             b.normal_update()

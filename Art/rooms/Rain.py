@@ -508,7 +508,7 @@ for i in range(8):
     for j in range(7):
         a, b = .035 + i * .15, .04 + j * .15
         c = PATCH[(i * 3 + j * 5 + (i * j) % 3) % 7]
-        w2.sheet(lambda u, v: drape(a + .15 * u, b + .15 * v, .008 + .012 * (math.sin(math.pi * u) * math.sin(math.pi * v)) ** .6), 3, 3, "quilt", colour=c if (i + j) % 2 else mix(c, "#efe2c4", .62))
+        w2.sheet(lambda u, v: drape(a + .15 * u, b + .15 * v, .008 + .012 * (math.sin(math.pi * u) * math.sin(math.pi * v)) ** .6), 3, 9 if j == 4 else 3, "quilt", colour=c if (i + j) % 2 else mix(c, "#efe2c4", .62))
 for x, t in ((-1.05, 40), (.95, -44)):
     r.spot("seat", w.q(2.1 + x, .6, .4), (0, along(plan[2], plan[3], 0)[2] + t, 0), name="window_seat", lie=x < 0, text="Curl up")
 odds = r.part("ledge_things", lm=.5)
