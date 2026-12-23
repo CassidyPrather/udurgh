@@ -24,7 +24,7 @@ r.mat("sky_dusk", shader="Sky", props={
     "_Clouds": "#8a9c9b*0.8@0.75", "_CloudScale": 1.7, "_CloudSpeed": 0.03})
 r.mat("lake", shader="Water", colour="#3d6a66", alpha=0.45, props={"_Deep": "#0a2222@0.92", "_WaveSize": 2.2, "_WaveHeight": 0.10})
 r.mat("ground", "#c9c4b4", tex="hw_leaves", tile=2.6, gloss=0.3, relief=1.2)
-r.mat("mud", "#d8cdb8", tex="hw_mud_cut", cutout=0.5, gloss=0.45)
+r.mat("mud", (2.0, 1.8, 1.5), tex="hw_mud_cut", cutout=0.5, gloss=0.45)
 r.mat("scorch", "#c8c4bc", tex="hw_scorch_cut", cutout=0.5, gloss=0.2)
 # Built of thin boards, or with gaps one can see the inside through.
 THIN = ("shed", "shed_roof", "trunk", "stump", "pier", "pier_poles", "hurricane")
@@ -198,7 +198,7 @@ for i in range(54):
         far.card(tall / 2, tall, (x, level(x, z) - .55, z), "hw_far", (0, turn + k, 0), uv_box=box, base=True, colour=mix("#ffffff", "#b9c8c4", (d - 16) / 9))
 
 # What grows under them.
-under = r.part("undergrowth", lm=0.2)
+under = r.part("undergrowth", lm=0)
 
 
 def free(x, z, gap=0):
@@ -284,7 +284,7 @@ r.spot("flame", (fx, 0.12, fz), name="campfire", size=[0.62, 1.05, 0.62], religh
        light=dict(colour="#ff8a3c", power=9, reach=11, bulb=0.35))
 r.spot("bits", (fx, 1.6, fz), of="embers", size=[.5, 1, .5])
 r.spot("sound", (fx, .4, fz), clip="loop_fire", volume=.6, reach=11)
-r.light((fx, 0.9, fz), "#ff8f45", 3.2, 11, bulb=0.3)
+r.light((fx, 0.9, fz), "#ff8f45", 5.0, 13, bulb=0.3)
 
 # Somewhere to sit: two fallen logs, and two stools somebody brought.
 for i, (a, dist) in enumerate([(-70, 2.1), (25, 2.3), (150, 2.2)]):
@@ -487,7 +487,7 @@ for i, (x, z) in enumerate([(-2.6, 1.7), (2.4, 2.6), (5.9, 7.95), (-5.4, 11.2), 
         put(l, "camp/hurricane", (0, -.288 * 1.2, 0), scale=1.2)
     else:
         put(l, "camp/lantern", scale=1.2)
-    r.light((x + .28, y + 1.95, z + .05), "#ffb765", .8, 4.5)
+    r.light((x + .28, y + 1.95, z + .05), "#ffb765", 1.6, 6)
 
 f.home_mat(r, (0, 0.03, 2.1), 0, "velvet_green")
 r.spawn((0, 0.05, 2.1), 0)

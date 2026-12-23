@@ -639,7 +639,7 @@ for i in range(60):
         e = line[-1]
         n.lathe([(.004, .012), (.024, -.010), (.018, -.016)][::-1], e, "stalk", 8, colour="#7a5ab0", caps=False)
         n.lathe([(0, -.092), (.010, -.082), (.024, -.058), (.029, -.036), (.024, -.014), (.006, -.006)], e, "bead_pink" if pink else "bead", 8, caps=False)
-fr = r.part("fronds", lm=.25)
+fr = r.part("fronds", lm=0)
 grown = 0
 for i in range(400):
     a, d = rng.uniform(0, 6.283), rng.uniform(1.5, 8.4)
@@ -668,7 +668,7 @@ for i in range(400):
                 sw.append(v)
         mesh(fr, pts, [(j * 3 + s, j * 3 + s + 1, j * 3 + s + 4, j * 3 + s + 3) for j in range(7) for s in (0, 1)], "frond", cols=cols, sways=sw)
 # Anemones on the floor of the pools, and what has crept up the stones.
-an = r.part("anemones", lm=.3)
+an = r.part("anemones", lm=0)
 for (px, pz, pr, dp), (ax, az) in ((POOLS[a], b) for a in range(3) for b in ((.32, .1), (-.38, .22), (.02, -.42))):
     x, z = px + ax * pr, pz + az * pr
     y = level(x, z)

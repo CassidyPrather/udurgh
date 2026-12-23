@@ -563,7 +563,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["twig", "foliage", "ivory", "paper", "gourd", "shell_egg"],
    "tris": 11130,
-   "lm": 0.25
+   "lm": 0
   },
   {
    "name": "fern_pots",

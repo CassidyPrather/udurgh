@@ -8,6 +8,10 @@
 #include "UnityImageBasedLighting.cginc"
 #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
 
+// The baked light has a sample every half metre, and those inside a floor or a wall are dark. Asking this far
+// in front of a surface keeps a rug from being lit by what is under the floor.
+#define NEAR 0.28
+
 // Unity takes fog from the clip-space depth, which a camera whose near plane lies in a doorway does not
 // have. This says how far away the point really is, in the form the fog macros expect.
 float4 UdurghFogFrom(float3 world)
@@ -52,12 +56,12 @@ UdurghLight UdurghLighting(float3 worldPos, float3 normal, float3 view, float2 l
     o.occlusion = saturate(dot(o.diffuse, float3(0.3, 0.6, 0.1)) * 3.0 + 0.08);
     // The lamps people can switch are not in the lightmap.
     float3 L0, L1r, L1g, L1b;
-    LightVolumeAdditiveSH(worldPos, L0, L1r, L1g, L1b, normal * 0.02, normal);
+    LightVolumeAdditiveSH(worldPos, L0, L1r, L1g, L1b, normal * NEAR, normal);
     o.diffuse += LightVolumeEvaluate(normal, L0, L1r, L1g, L1b);
     o.specular += LightVolumeSpecular(f0, smoothness, normal, view, L0, L1r, L1g, L1b);
 #else
     float3 L0, L1r, L1g, L1b;
-    LightVolumeSH(worldPos, L0, L1r, L1g, L1b, normal * 0.02, normal);
+    LightVolumeSH(worldPos, L0, L1r, L1g, L1b, normal * NEAR, normal);
     o.diffuse = max(0, LightVolumeEvaluate(normal, L0, L1r, L1g, L1b));
     o.specular += LightVolumeSpecular(f0, smoothness, normal, view, L0, L1r, L1g, L1b);
 #endif

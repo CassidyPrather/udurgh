@@ -1209,7 +1209,6 @@ MeshRenderer:
   - {fileID: 2100000, guid: 02358ea256a0c4f439ae652d33ecb252, type: 2}
   - {fileID: 2100000, guid: 3f317f98d852bbf4d86981a4d2972e76, type: 2}
   - {fileID: 2100000, guid: bd9c7dd04cb7b894591405212d266eb5, type: 2}
-  - {fileID: 2100000, guid: 5668ee926d89e684e80cc3d62a86dadf, type: 2}
   - {fileID: 2100000, guid: 86f1de91ef182e0499f7d3e5e37548ea, type: 2}
   - {fileID: 2100000, guid: 63272a59e8cecd145802907192cc249b, type: 2}
   m_StaticBatchInfo:

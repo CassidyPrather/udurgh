@@ -750,7 +750,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["foliage", "quilt", "rubber", "leaf_dark", "gum", "bark"],
    "tris": 12643,
-   "lm": 0.25
+   "lm": 0
   },
   {
    "name": "sky",

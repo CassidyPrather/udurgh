@@ -1194,7 +1194,7 @@ for i in range(24):
 for i in range(6):  # a way round to it, one step at a time
     x, z = 7.85 + .14 * i, -.55 + .33 * i
     st_.lathe([(.20, -.12), (.235, -.01), (.22, .022), (.12, .028), (0, .029)], (x, low(x, z), z), "wet_stone", 14, (0, i * 50, 0), wobble=.3, caps=False)
-pl = r.part("planting", lm=.25)
+pl = r.part("planting", lm=0)
 for i in range(16):
     a, d = rng.uniform(-1.5, 1.5), rng.uniform(3, 9)
     x, z = 7.6 + math.cos(a) * d, 2.6 + math.sin(a) * d

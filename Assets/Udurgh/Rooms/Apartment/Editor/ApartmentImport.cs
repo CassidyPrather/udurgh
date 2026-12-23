@@ -133,7 +133,8 @@ namespace Udurgh.Editor
                 return AssetDatabase.LoadAssetAtPath<Material>("Assets/Udurgh/Shared/Materials/" + clear + ".mat");
             }
             var to = new Material(Shader.Find("Udurgh/Surface")) { name = name };
-            var picture = name == "prints" ? null : from.GetTexture("_MainTex") as Texture2D;
+            // The computer's picture has somebody's drawing on it, which is not ours to give away.
+            var picture = name == "prints" || name == "desk_computer" ? null : from.GetTexture("_MainTex") as Texture2D;
             int size = name == "atlas_1" || name == "atlas_2" ? 4096 : name == "atlas_0" ? 2048 : name.StartsWith("exterior_view") ? 1024 : 512;
             bool leaves = name.EndsWith("_leaves") || name.EndsWith("foliage");
             if (picture != null) to.SetTexture("_MainTex", Copy(picture, size, leaves));
@@ -208,8 +209,40 @@ namespace Udurgh.Editor
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
+        private static void Clear(string name, Part part)
+        {
+            Material[] materials = part.T.Keys.ToArray();
+            bool[] gone = Pieces.Replaced(Folder, name, materials.SelectMany(m => part.T[m]).Select(i => part.P[i]).ToList());
+            if (!gone.Any(g => g)) return;
+            int first = 0;
+            foreach (Material material in materials)
+            {
+                var list = part.T[material];
+                int at = first, count = list.Count / 3;
+                first += count;
+                part.T[material] = Enumerable.Range(0, count).Where(i => !gone[at + i]).SelectMany(i => list.GetRange(i * 3, 3)).ToList();
+                if (part.T[material].Count == 0) part.T.Remove(material);
+            }
+            // Corners nobody uses any more.
+            var kept = part.T.Values.SelectMany(t => t).Distinct().OrderBy(i => i).ToList();
+            var now = new Dictionary<int, int>();
+            for (int i = 0; i < kept.Count; i++) now[kept[i]] = i;
+            foreach (var list in part.T.Values) for (int i = 0; i < list.Count; i++) list[i] = now[list[i]];
+            Keep(part.P, kept);
+            Keep(part.N, kept);
+            Keep(part.U, kept);
+        }
+
+        private static void Keep<T>(List<T> all, List<int> kept)
+        {
+            var some = kept.Select(i => all[i]).ToList();
+            all.Clear();
+            all.AddRange(some);
+        }
+
         private static void Make(string name, Part part, Transform parent)
         {
+            Clear(name, part);
             var mesh = new Mesh { name = name, indexFormat = part.P.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
             mesh.SetVertices(part.P);
             mesh.SetNormals(part.N);
@@ -228,7 +261,8 @@ namespace Udurgh.Editor
             mesh.RecalculateTangents();
             mesh.RecalculateBounds();
             MeshUtility.Optimize(mesh);
-            MeshUtility.SetMeshCompression(mesh, ModelImporterMeshCompression.Medium);
+            // More than this smears the small print: everything shares three large pictures.
+            MeshUtility.SetMeshCompression(mesh, ModelImporterMeshCompression.Low);
             string path = $"{Folder}/{name}.asset";
             var old = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             if (old != null) { EditorUtility.CopySerialized(mesh, old); mesh = old; EditorUtility.SetDirty(mesh); }

@@ -1495,7 +1495,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["frond"],
    "tris": 4704,
-   "lm": 0.25
+   "lm": 0
   },
   {
    "name": "anemones",
@@ -1503,7 +1503,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["stalk", "frond"],
    "tris": 3222,
-   "lm": 0.3
+   "lm": 0
   },
   {
    "name": "far_growth",

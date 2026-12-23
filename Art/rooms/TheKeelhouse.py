@@ -952,7 +952,7 @@ for i, zz in enumerate((13.35, 13.66)):
             q.tube([c + V(math.cos(a) * math.sin(b), math.cos(b), math.sin(a) * math.sin(b)) * (rad + .003) for b, a in ((math.pi * m / 7, TAU * k / 5 + turn * m * .38) for m in range(8))], .0028, "rope", seg=3, caps=False)
 
 # Rocks the piles were driven between, and what grows on them.
-weed = r.part("seagrass", lm=.1)
+weed = r.part("seagrass", lm=0)
 for i in range(11):
     s = -1 if i % 2 else 1
     zz = -.6 + i * 1.8

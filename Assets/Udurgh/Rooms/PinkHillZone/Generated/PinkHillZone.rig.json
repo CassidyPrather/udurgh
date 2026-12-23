@@ -178,7 +178,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark_plum", "cord", "bark_gold", "bark_rose", "yarn", "strings", "thread"],
    "tris": 13452,
-   "lm": 0.25
+   "lm": 0
   },
   {
    "name": "weaving",
@@ -738,7 +738,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark_gold", "yarn", "strings"],
    "tris": 2116,
-   "lm": 0.2
+   "lm": 0
   },
   {
    "name": "yarn_tree_2",
@@ -754,7 +754,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark_plum", "yarn", "strings"],
    "tris": 2116,
-   "lm": 0.2
+   "lm": 0
   },
   {
    "name": "yarn_tree_3",
@@ -770,7 +770,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark_rose", "yarn", "strings"],
    "tris": 2116,
-   "lm": 0.2
+   "lm": 0
   },
   {
    "name": "pines",
@@ -786,7 +786,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["blade"],
    "tris": 1998,
-   "lm": 0.15
+   "lm": 0
   },
   {
    "name": "flowers",

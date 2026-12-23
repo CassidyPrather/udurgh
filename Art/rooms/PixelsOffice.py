@@ -562,7 +562,7 @@ for i in range(5):
         for c in cells(x, z):
             taken[c] = len(fixtures)
         fixtures.append((x, z))
-        r.light((x, HT - .12, z), "#fdf3cc", 2.1, 6, bulb=.35)
+        r.light((x, HT - .12, z), "#fdf3cc", 1.6, 6, bulb=.35)
 down = lambda x0, x1, z0, z1, y: [(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)]
 shades = {"#ffffff": [], "#f3ead2": [], "#e2cfa0": []}
 for i in range(-14, 13):

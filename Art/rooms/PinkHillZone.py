@@ -531,7 +531,7 @@ def trunk(i, h):
 
 
 t = r.part("loom_tree", (tx, ty, tz), solid=True, **ROUND)
-crown = r.part("crown", (tx, ty, tz), lm=.25, **ROUND)
+crown = r.part("crown", (tx, ty, tz), lm=0, **ROUND)
 polar = lambda deg, out, y: (math.sin(math.radians(deg)) * out, y, math.cos(math.radians(deg)) * out)
 boughs = []
 for i in range(5):
@@ -943,7 +943,7 @@ while s + .52 < walk[-1]:
     for k in range(9):
         x, z = along_way(s + .52 * k / 8)
         line.append((x, level(x, z) - .05 + .082 * math.sin(math.pi * k / 8) ** .6, z))
-    stitch.tube(line, .030, "cord_fine", seg=6, colour="#4d3a78")
+    stitch.tube(line, .030, "cord_fine", seg=6, colour="#7d62d6")
     s += .86
 
 # ---------------------------------------------------------------- what grows
@@ -965,7 +965,7 @@ def yarn_tree(x, z, tall, wide, bark, colour, tip, seed):
     hub = (.25 * math.sin(2.6 + seed), tall, .20 * math.sin(3 + seed * 2))
     for k in range(3):
         round_limb(p, (hub[0], tall - .22 + k * .075, hub[2]), (0, 1, 0), .135, .04, THREADS[(seed + k * 2) % 7], n=14)
-    leaves = r.part("yarn_leaves", (x, y, z), lm=.2, **ROUND)
+    leaves = r.part("yarn_leaves", (x, y, z), lm=0, **ROUND)
     for i in range(8):
         a = TAU * i / 8 + seed * .7 + rng.uniform(-.15, .15)
         ln = wide * rng.uniform(.8, 1.1)
@@ -989,7 +989,7 @@ for i in range(17):
     x, z = math.sin(a) * d, 10 + math.cos(a) * d
     flora.conifer(pines, (x, level(x, z), z), rng.uniform(6, 14), rng.uniform(1.7, 2.7), leafy, bark="bark_rose", tiers=7, boughs=4, colour="#4c7f64", tip="#a5cda0", bare=.24)
 # Pink muhly: green where it comes up and a haze where it stops.
-tufts = r.part("tufts", lm=.15)
+tufts = r.part("tufts", lm=0)
 clear = [(0, 1.6, 2.5), (*TREE, 2.4), (*HARP, 1.7), (*LOOP, 2.9), (-.4, 4.9, 1.6), (bx, bz, .6)] + [(*round_tree(l[0], 4.6), 2.0) for l in LOOMS] + [(x, z, rad + .45) for x, z, rad in POUFS]
 made = 0
 while made < 38:

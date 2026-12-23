@@ -841,7 +841,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cliff", "seagrass"],
    "tris": 1870,
-   "lm": 0.1
+   "lm": 0
   },
   {
    "name": "home_mat",

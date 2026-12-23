@@ -262,45 +262,19 @@ namespace Udurgh.Editor
             return "paint_gloss";
         }
 
-        /// <summary>
-        /// Furniture the room's script makes in better detail stands where Pixel's did. ours.json has a box
-        /// around each such place: any loose piece wholly inside one goes.
-        /// </summary>
         private static void Clear(string name, Zone zone)
         {
-            var boxes = JObject.Parse(File.ReadAllText(Folder + "/ours.json"))[name]?.Select(b => b.Select(v => (float)v).ToArray()).ToArray();
-            if (boxes == null) return;
-            var leader = new Dictionary<Vector3Int, Vector3Int>();
-            Vector3Int Find(Vector3Int a)
-            {
-                if (!leader.TryGetValue(a, out Vector3Int b)) return leader[a] = a;
-                while (b != leader[b]) b = leader[b] = leader[leader[b]];
-                return leader[a] = b;
-            }
-            Vector3Int Key(CombineVertex v) => Vector3Int.RoundToInt(v.P * 1000);
-            foreach (var part in zone.Parts.Values)
-                for (int i = 0; i < part.Count; i += 3)
-                {
-                    leader[Find(Key(part[i + 1]))] = Find(Key(part[i]));
-                    leader[Find(Key(part[i + 2]))] = Find(Key(part[i]));
-                }
-            var sizes = new Dictionary<Vector3Int, Bounds>();
-            foreach (CombineVertex v in zone.Parts.Values.SelectMany(p => p))
-            {
-                Vector3Int piece = Find(Key(v));
-                if (!sizes.TryGetValue(piece, out Bounds size)) size = new Bounds(v.P, Vector3.zero);
-                size.Encapsulate(v.P);
-                sizes[piece] = size;
-            }
-            var gone = new HashSet<Vector3Int>(sizes.Where(s => boxes.Any(b =>
-                s.Value.min.x >= b[0] && s.Value.min.y >= b[1] && s.Value.min.z >= b[2] && s.Value.max.x <= b[3] && s.Value.max.y <= b[4] && s.Value.max.z <= b[5])).Select(s => s.Key));
-            foreach (string material in zone.Parts.Keys.ToArray())
+            string[] materials = zone.Parts.Keys.ToArray();
+            bool[] gone = Pieces.Replaced(Folder, name, materials.SelectMany(m => zone.Parts[m]).Select(v => v.P).ToList());
+            int first = 0;
+            foreach (string material in materials)
             {
                 var part = zone.Parts[material];
-                zone.Parts[material] = Enumerable.Range(0, part.Count / 3).Where(i => !gone.Contains(Find(Key(part[i * 3])))).SelectMany(i => part.GetRange(i * 3, 3)).ToList();
+                int at = first, count = part.Count / 3;
+                first += count;
+                zone.Parts[material] = Enumerable.Range(0, count).Where(i => !gone[at + i]).SelectMany(i => part.GetRange(i * 3, 3)).ToList();
                 if (zone.Parts[material].Count == 0) zone.Parts.Remove(material);
             }
-            Debug.Log($"[Udurgh] {name}: {gone.Count} of {sizes.Count} pieces replaced with our own");
         }
 
         private static void Make(string name, Zone zone, Transform parent, JObject tiles)

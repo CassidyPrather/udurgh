@@ -1050,7 +1050,7 @@ ln_.lathe([(0, -1.655), (.030, -1.648), (.066, -1.618), (.092, -1.565), (.098, -
 
 # -- what has grown in since ---------------------------------------------------------------------------------------------
 
-over = r.part("overgrowth", lm=.25)
+over = r.part("overgrowth", lm=0)
 for i in range(2, N):
     n = ln(i)
     for k in range(3 if i in (4, 5, 6, 7) else 2):

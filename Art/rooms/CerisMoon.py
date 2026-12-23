@@ -40,7 +40,7 @@ r.mat("scent", shader="Glass", colour="#ff9ac0", alpha=.42, gloss=.95)
 r.mat("pearl", "#f3e6ff", gloss=.85, wrap=.4)
 r.mat("looking_glass", "#e8ecf6", metal=1, gloss=.97)
 r.mat("ribbon", "#ff91af", gloss=.45, twosided=True, wrap=.7)
-r.mat("dome_glass", shader="Glass", colour="#ffe6f6", alpha=.025, gloss=.96)
+r.mat("dome_glass", shader="Glass", colour="#ffe6f6", alpha=.025, gloss=.96, props={"_Shine": .3})
 ease = lambda t: (lambda t: t * t * (3 - 2 * t))(min(1, max(0, t)))
 
 # The Earth, traced by eye from memory: longitude and latitude, round the edge of each piece of land.

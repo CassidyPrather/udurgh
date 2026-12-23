@@ -48,6 +48,9 @@
    "shader": "Glass",
    "alpha": 0.025,
    "gloss": 0.96,
+   "props": {
+    "_Shine": 0.3
+   },
    "colour": "#ffe6f6"
   },
   "earth": {
