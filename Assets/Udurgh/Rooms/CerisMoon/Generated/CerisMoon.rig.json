@@ -1,0 +1,1050 @@
+{
+ "id": "CerisMoon",
+ "materials": {
+  "ceri_pink": {
+   "gloss": 0.12,
+   "wrap": 0.9,
+   "colour": "#ff91af"
+  },
+  "cloud": {
+   "gloss": 0.04,
+   "wrap": 1,
+   "glow": "#ffcfe2",
+   "power": 0.16,
+   "colour": "#fffafd"
+  },
+  "cloud_floor": {
+   "tex": "carpet",
+   "tile": 1.4,
+   "gloss": 0.05,
+   "relief": 0.5,
+   "colour": "#ffffff"
+  },
+  "cloud_soft": {
+   "gloss": 0.05,
+   "wrap": 1,
+   "colour": "#b3a2c9"
+  },
+  "cream": {
+   "gloss": 0.08,
+   "wrap": 0.9,
+   "colour": "#fff1d2"
+  },
+  "crystal": {
+   "gloss": 0.95,
+   "glow": "#7ad3ff",
+   "power": 0.35,
+   "colour": "#d9f4ff"
+  },
+  "earth": {
+   "shader": "Unlit/Texture",
+   "tex": "earth_x",
+   "colour": "#ffffff"
+  },
+  "fairy": {
+   "glow": "#ffc9e2",
+   "power": 1.4,
+   "colour": "#ffffff"
+  },
+  "gold": {
+   "metal": 0.9,
+   "gloss": 0.72,
+   "colour": "#f3cf8a"
+  },
+  "lilac": {
+   "gloss": 0.12,
+   "wrap": 0.9,
+   "colour": "#cdb8f2"
+  },
+  "mint": {
+   "gloss": 0.12,
+   "wrap": 0.9,
+   "colour": "#b9efdd"
+  },
+  "moon_glow": {
+   "glow": "#ffe2a8",
+   "power": 0.72,
+   "colour": "#7d6a48"
+  },
+  "moonstone": {
+   "tex": "plaster",
+   "tile": 2.4,
+   "gloss": 0.35,
+   "relief": 0.4,
+   "colour": "#f4e9f4"
+  },
+  "pink_wall": {
+   "tex": "plaster",
+   "tile": 2.6,
+   "gloss": 0.2,
+   "relief": 0.35,
+   "colour": "#ffc3d6"
+  },
+  "plush": {
+   "tex": "teddy",
+   "tile": 0.45,
+   "gloss": 0.05,
+   "wrap": 0.9,
+   "colour": "#ffffff"
+  },
+  "ribbon": {
+   "gloss": 0.35,
+   "twosided": true,
+   "wrap": 0.6,
+   "colour": "#ff91af"
+  },
+  "sky_dream": {
+   "shader": "Sky",
+   "props": {
+    "_Top": "#2a2456*1.0",
+    "_Middle": "#7a5fa8*1.0",
+    "_Low": "#ffb0cf*1.15",
+    "_Curve": 1.35,
+    "_BakeBoost": 0.85,
+    "_Stars": "#fff4e0*2.4",
+    "_StarSize": 120,
+    "_Clouds": "#ffc4dd*0.95@0.75",
+    "_CloudScale": 1.5,
+    "_CloudSpeed": 0.008
+   },
+   "colour": "#ffffff"
+  },
+  "star_glow": {
+   "glow": "#ffdc8c",
+   "power": 0.85,
+   "colour": "#8a7038"
+  },
+  "water_dream": {
+   "shader": "Water",
+   "alpha": 0.55,
+   "props": {
+    "_Deep": "#8d74d8@0.9",
+    "_WaveSize": 1.0,
+    "_WaveHeight": 0.05,
+    "_Glow": "#ffb3e0*0.4"
+   },
+   "colour": "#ffc6e6"
+  }
+ },
+ "nodes": [
+  {
+   "name": "walls",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["pink_wall"],
+   "tris": 592,
+   "solid": true
+  },
+  {
+   "name": "floor",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["cloud_floor"],
+   "tris": 68,
+   "solid": true
+  },
+  {
+   "name": "doorframe",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["moonstone", "gold"],
+   "tris": 220
+  },
+  {
+   "name": "cloud_skirting",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["cloud"],
+   "tris": 7200,
+   "solid": true
+  },
+  {
+   "name": "rim",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["moonstone", "gold"],
+   "tris": 6130
+  },
+  {
+   "name": "ribs",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["moonstone", "gold"],
+   "tris": 2766
+  },
+  {
+   "name": "earth",
+   "at": [5.5, 24.0, 22.5],
+   "rot": [12.0, 0.0, 18.0],
+   "mats": ["earth"],
+   "tris": 1520,
+   "loose": true,
+   "lm": 0
+  },
+  {
+   "name": "sky",
+   "at": [0.0, -5.0, 5.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["sky_dream"],
+   "tris": 960,
+   "sky": true
+  },
+  {
+   "name": "sea_of_clouds",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["cloud_soft"],
+   "tris": 8400,
+   "lm": 0.1
+  },
+  {
+   "name": "cloud_bed",
+   "at": [-2.05, 0.0, 6.0],
+   "rot": [0.0, 128.0, 0.0],
+   "mats": ["cloud", "cream", "ceri_pink", "lilac", "mint"],
+   "tris": 6944,
+   "solid": true
+  },
+  {
+   "name": "plush",
+   "at": [-2.6484, 0.63, 5.8838],
+   "rot": [0.0, 98.0, 0.0],
+   "mats": ["plush", "ceri_pink", "ink"],
+   "tris": 2688,
+   "grab": {
+    "name": "Usagi",
+    "mass": 0.3,
+    "sounds": ["cloth_0"]
+   },
+   "touch": {
+    "sounds": ["squeak"],
+    "volume": 0.35,
+    "burst": "notes",
+    "count": 2
+   }
+  },
+  {
+   "name": "plush_2",
+   "at": [-1.9993, 0.63, 6.7471],
+   "rot": [0.0, 154.0, 0.0],
+   "mats": ["plush", "ceri_pink", "ink"],
+   "tris": 2688,
+   "grab": {
+    "name": "Usagi",
+    "mass": 0.3,
+    "sounds": ["cloth_0"]
+   },
+   "touch": {
+    "sounds": ["squeak"],
+    "volume": 0.35,
+    "burst": "notes",
+    "count": 2
+   }
+  },
+  {
+   "name": "moon_swing",
+   "at": [1.95, 5.0, 6.2],
+   "rot": [0.0, 205.0, 0.0],
+   "mats": ["moon_glow", "ceri_pink", "gold", "star_glow"],
+   "tris": 1972,
+   "turned": true,
+   "swing": {
+    "sounds": ["creak_1"],
+    "volume": 0.12,
+    "stiffness": 5,
+    "damping": 0.3,
+    "push": 8,
+    "limit": 14,
+    "size": [1.7, 1.2, 0.6],
+    "at_local": [0, -3.9, 0]
+   }
+  },
+  {
+   "name": "star",
+   "at": [0.665, 6.3905, 4.7],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["gold", "star_glow"],
+   "tris": 366,
+   "swing": {
+    "sounds": ["chime_0"],
+    "volume": 0.45,
+    "stiffness": 14,
+    "damping": 0.9,
+    "push": 18,
+    "limit": 18,
+    "burst": "stars",
+    "count": 5,
+    "margin": 0.05
+   },
+   "lm": 0,
+   "thin": true
+  },
+  {
+   "name": "star_2",
+   "at": [-0.6585, 6.3665, 5.3032],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["gold", "ceri_pink"],
+   "tris": 366,
+   "swing": {
+    "sounds": ["chime_1"],
+    "volume": 0.45,
+    "stiffness": 14,
+    "damping": 0.9,
+    "push": 18,
+    "limit": 18,
+    "burst": "stars",
+    "count": 5,
+    "margin": 0.05
+   },
+   "lm": 0,
+   "thin": true
+  },
+  {
+   "name": "star_3",
+   "at": [0.0981, 6.3353, 3.5833],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["gold", "star_glow"],
+   "tris": 366,
+   "swing": {
+    "sounds": ["chime_2"],
+    "volume": 0.45,
+    "stiffness": 14,
+    "damping": 0.9,
+    "push": 18,
+    "limit": 18,
+    "burst": "stars",
+    "count": 5,
+    "margin": 0.05
+   },
+   "lm": 0,
+   "thin": true
+  },
+  {
+   "name": "star_4",
+   "at": [0.8207, 6.2965, 5.7707],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["gold", "lilac"],
+   "tris": 366,
+   "swing": {
+    "sounds": ["chime_3"],
+    "volume": 0.45,
+    "stiffness": 14,
+    "damping": 0.9,
+    "push": 18,
+    "limit": 18,
+    "burst": "stars",
+    "count": 5,
+    "margin": 0.05
+   },
+   "lm": 0,
+   "thin": true
+  },
+  {
+   "name": "star_5",
+   "at": [-1.5529, 6.2498, 4.4251],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["gold", "star_glow"],
+   "tris": 366,
+   "swing": {
+    "sounds": ["chime_4"],
+    "volume": 0.45,
+    "stiffness": 14,
+    "damping": 0.9,
+    "push": 18,
+    "limit": 18,
+    "burst": "stars",
+    "count": 5,
+    "margin": 0.05
+   },
+   "lm": 0,
+   "thin": true
+  },
+  {
+   "name": "star_6",
+   "at": [1.5232, 6.195, 3.7315],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["gold", "ceri_pink"],
+   "tris": 366,
+   "swing": {
+    "sounds": ["chime_5"],
+    "volume": 0.45,
+    "stiffness": 14,
+    "damping": 0.9,
+    "push": 18,
+    "limit": 18,
+    "burst": "stars",
+    "count": 5,
+    "margin": 0.05
+   },
+   "lm": 0,
+   "thin": true
+  },
+  {
+   "name": "star_7",
+   "at": [-0.5282, 6.1313, 6.6632],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["gold", "star_glow"],
+   "tris": 366,
+   "swing": {
+    "sounds": ["chime_0"],
+    "volume": 0.45,
+    "stiffness": 14,
+    "damping": 0.9,
+    "push": 18,
+    "limit": 18,
+    "burst": "stars",
+    "count": 5,
+    "margin": 0.05
+   },
+   "lm": 0,
+   "thin": true
+  },
+  {
+   "name": "star_8",
+   "at": [-1.0416, 6.0583, 2.6932],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["gold", "lilac"],
+   "tris": 366,
+   "swing": {
+    "sounds": ["chime_1"],
+    "volume": 0.45,
+    "stiffness": 14,
+    "damping": 0.9,
+    "push": 18,
+    "limit": 18,
+    "burst": "stars",
+    "count": 5,
+    "margin": 0.05
+   },
+   "lm": 0,
+   "thin": true
+  },
+  {
+   "name": "star_9",
+   "at": [-2.5118, 5.8808, 5.7359],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["gold", "ceri_pink"],
+   "tris": 366,
+   "swing": {
+    "sounds": ["chime_3"],
+    "volume": 0.45,
+    "stiffness": 14,
+    "damping": 0.9,
+    "push": 18,
+    "limit": 18,
+    "burst": "stars",
+    "count": 5,
+    "margin": 0.05
+   },
+   "lm": 0,
+   "thin": true
+  },
+  {
+   "name": "star_10",
+   "at": [1.2492, 5.7738, 2.0331],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["gold", "star_glow"],
+   "tris": 366,
+   "swing": {
+    "sounds": ["chime_4"],
+    "volume": 0.45,
+    "stiffness": 14,
+    "damping": 0.9,
+    "push": 18,
+    "limit": 18,
+    "burst": "stars",
+    "count": 5,
+    "margin": 0.05
+   },
+   "lm": 0,
+   "thin": true
+  },
+  {
+   "name": "star_11",
+   "at": [0.9484, 5.6525, 7.7279],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["gold", "lilac"],
+   "tris": 366,
+   "swing": {
+    "sounds": ["chime_5"],
+    "volume": 0.45,
+    "stiffness": 14,
+    "damping": 0.9,
+    "push": 18,
+    "limit": 18,
+    "burst": "stars",
+    "count": 5,
+    "margin": 0.05
+   },
+   "lm": 0,
+   "thin": true
+  },
+  {
+   "name": "star_12",
+   "at": [-2.9418, 5.5143, 2.9934],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["gold", "star_glow"],
+   "tris": 366,
+   "swing": {
+    "sounds": ["chime_0"],
+    "volume": 0.45,
+    "stiffness": 14,
+    "damping": 0.9,
+    "push": 18,
+    "limit": 18,
+    "burst": "stars",
+    "count": 5,
+    "margin": 0.05
+   },
+   "lm": 0,
+   "thin": true
+  },
+  {
+   "name": "fairy_lights",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["gold", "fairy"],
+   "tris": 5950,
+   "lamp": {
+    "bulb": "fairy",
+    "handle": 0.12,
+    "notap": true,
+    "light": {
+     "colour": "#ffb8d8",
+     "power": 5,
+     "reach": 8,
+     "at": [0, 3.0, 4.7],
+     "bulb": 0.4
+    }
+   }
+  },
+  {
+   "name": "vanity",
+   "at": [-3.7591, 0.0, 2.5353],
+   "rot": [0.0, 60.0, 0.0],
+   "mats": ["moonstone", "pink_wall", "gold", "star_glow", "glass_blue", "crystal"],
+   "tris": 2282,
+   "solid": true
+  },
+  {
+   "name": "pouf",
+   "at": [-3.2222, 0.0, 2.8453],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ceri_pink", "gold"],
+   "tris": 262,
+   "solid": true
+  },
+  {
+   "name": "dream_pool",
+   "at": [2.95, 0.0, 3.25],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["cloud"],
+   "tris": 1800,
+   "solid": true
+  },
+  {
+   "name": "dream_water",
+   "at": [2.95, 0.19, 3.25],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["water_dream"],
+   "tris": 26,
+   "water": {
+    "deep": 0.2,
+    "sounds": ["chime_0", "splash_1", "chime_3"]
+   },
+   "loose": true
+  },
+  {
+   "name": "float_star",
+   "at": [3.25, 0.22, 3.25],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["star_glow"],
+   "tris": 360,
+   "idle": {
+    "bob": [0.02, 0.02, 0.02],
+    "spin": [0, 9, 0],
+    "period": 4
+   },
+   "touch": {
+    "sounds": ["chime_2"],
+    "volume": 0.3,
+    "burst": "stars",
+    "count": 4
+   }
+  },
+  {
+   "name": "float_star_2",
+   "at": [2.7985, 0.22, 3.509],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["star_glow"],
+   "tris": 360,
+   "idle": {
+    "bob": [0.02, 0.02, 0.02],
+    "spin": [0, 9, 0],
+    "period": 5
+   },
+   "touch": {
+    "sounds": ["chime_3"],
+    "volume": 0.3,
+    "burst": "stars",
+    "count": 4
+   }
+  },
+  {
+   "name": "float_star_3",
+   "at": [2.8029, 0.22, 2.9885],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["star_glow"],
+   "tris": 360,
+   "idle": {
+    "bob": [0.02, 0.02, 0.02],
+    "spin": [0, 9, 0],
+    "period": 6
+   },
+   "touch": {
+    "sounds": ["chime_4"],
+    "volume": 0.3,
+    "burst": "stars",
+    "count": 4
+   }
+  },
+  {
+   "name": "tea_table",
+   "at": [0.35, 0.0, 7.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["moonstone", "gold"],
+   "tris": 578,
+   "solid": true
+  },
+  {
+   "name": "cake",
+   "at": [0.2, 0.408, 6.92],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["white", "gold", "cream", "ceri_pink"],
+   "tris": 948,
+   "edible": {
+    "stages": ["cake_half", "cake_gone"],
+    "returns": 30,
+    "name": "Cake",
+    "bite": "bite"
+   }
+  },
+  {
+   "name": "cake_half",
+   "at": [0.2, 0.408, 6.92],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["white", "gold", "cream", "ceri_pink"],
+   "tris": 690,
+   "loose": true
+  },
+  {
+   "name": "cake_gone",
+   "at": [0.2, 0.408, 6.92],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["white", "gold"],
+   "tris": 446,
+   "loose": true
+  },
+  {
+   "name": "milk_tea",
+   "at": [0.52, 0.408, 6.85],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ceri_pink", "cream"],
+   "tris": 312,
+   "edible": {
+    "drink": true,
+    "hot": true,
+    "stages": ["milk_tea_dry"],
+    "returns": 25,
+    "name": "Milk tea"
+   }
+  },
+  {
+   "name": "milk_tea_dry",
+   "at": [0.52, 0.408, 6.85],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ceri_pink", "ink"],
+   "tris": 312,
+   "loose": true
+  },
+  {
+   "name": "milk_tea_2",
+   "at": [0.6, 0.408, 7.15],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["lilac", "cream"],
+   "tris": 312,
+   "edible": {
+    "drink": true,
+    "hot": true,
+    "stages": ["milk_tea_dry_2"],
+    "returns": 25,
+    "name": "Milk tea"
+   }
+  },
+  {
+   "name": "milk_tea_dry_2",
+   "at": [0.6, 0.408, 7.15],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["lilac", "ink"],
+   "tris": 312,
+   "loose": true
+  },
+  {
+   "name": "floor_cushion",
+   "at": [-0.35, 0.0, 7.55],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["lilac", "gold"],
+   "tris": 222,
+   "solid": true
+  },
+  {
+   "name": "floor_cushion_2",
+   "at": [1.05, 0.0, 7.65],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["mint", "gold"],
+   "tris": 222,
+   "solid": true
+  },
+  {
+   "name": "floor_cushion_3",
+   "at": [0.35, 0.0, 6.05],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["cream", "gold"],
+   "tris": 222,
+   "solid": true
+  },
+  {
+   "name": "cloud_step",
+   "at": [-0.5, 0.01, 3.2],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["cloud"],
+   "tris": 1008,
+   "flash": {
+    "colour": "#ff91af",
+    "power": 0.7,
+    "fade": 2.4,
+    "sounds": ["chime_0"],
+    "volume": 0.3,
+    "tags": ["Foot", "Hand", "Finger"],
+    "size": [1.054, 0.3, 0.9299999999999999]
+   },
+   "loose": true
+  },
+  {
+   "name": "cloud_step_2",
+   "at": [0.55, 0.01, 3.55],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["cloud"],
+   "tris": 1008,
+   "flash": {
+    "colour": "#c9b2f0",
+    "power": 0.7,
+    "fade": 2.4,
+    "sounds": ["chime_1"],
+    "volume": 0.3,
+    "tags": ["Foot", "Hand", "Finger"],
+    "size": [1.19, 0.3, 1.0499999999999998]
+   },
+   "loose": true
+  },
+  {
+   "name": "cloud_step_3",
+   "at": [-0.15, 0.01, 4.3],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["cloud"],
+   "tris": 1008,
+   "flash": {
+    "colour": "#a9dcff",
+    "power": 0.7,
+    "fade": 2.4,
+    "sounds": ["chime_2"],
+    "volume": 0.3,
+    "tags": ["Foot", "Hand", "Finger"],
+    "size": [1.258, 0.3, 1.1099999999999999]
+   },
+   "loose": true
+  },
+  {
+   "name": "cloud_step_4",
+   "at": [0.85, 0.01, 4.6],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["cloud"],
+   "tris": 1008,
+   "flash": {
+    "colour": "#ffd9a0",
+    "power": 0.7,
+    "fade": 2.4,
+    "sounds": ["chime_3"],
+    "volume": 0.3,
+    "tags": ["Foot", "Hand", "Finger"],
+    "size": [0.935, 0.3, 0.8250000000000001]
+   },
+   "loose": true
+  },
+  {
+   "name": "cloud_step_5",
+   "at": [-1.15, 0.01, 4.05],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["cloud"],
+   "tris": 1008,
+   "flash": {
+    "colour": "#b4ecd9",
+    "power": 0.7,
+    "fade": 2.4,
+    "sounds": ["chime_4"],
+    "volume": 0.3,
+    "tags": ["Foot", "Hand", "Finger"],
+    "size": [0.85, 0.3, 0.75]
+   },
+   "loose": true
+  },
+  {
+   "name": "cloud_shelf",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["cloud", "moonstone", "plush", "ceri_pink", "ink"],
+   "tris": 11516
+  },
+  {
+   "name": "cloud_shelf_2",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["cloud", "moonstone", "plush", "ceri_pink", "ink"],
+   "tris": 11516
+  },
+  {
+   "name": "cloud_shelf_3",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["cloud", "moonstone", "plush", "ceri_pink", "ink"],
+   "tris": 11516
+  },
+  {
+   "name": "bow",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ribbon"],
+   "tris": 1080
+  },
+  {
+   "name": "home_mat",
+   "at": [0.0, 0.005, 1.2],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["gold", "ceri_pink"],
+   "tris": 88,
+   "home": {
+    "lit": "home_mat_lit",
+    "yaw": 0
+   },
+   "loose": true
+  },
+  {
+   "name": "home_mat_lit",
+   "at": [0.0, 0.025, 1.2],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["brass_line"],
+   "tris": 272,
+   "loose": true
+  },
+  {
+   "name": "porch_moon",
+   "at": [-1.38, 0.0, -0.5],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["cloud", "gold", "moon_glow", "star_glow"],
+   "tris": 1492,
+   "porch": true,
+   "swing": {
+    "stands": true,
+    "stiffness": 12,
+    "damping": 1.2,
+    "push": 9,
+    "limit": 10,
+    "sounds": ["chime_4"],
+    "volume": 0.4
+   }
+  },
+  {
+   "name": "porch_rabbit",
+   "at": [1.38, 0.0, -0.46],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["plush", "ceri_pink", "ink"],
+   "tris": 1280,
+   "porch": true
+  }
+ ],
+ "lights": [
+  {
+   "at": [1.9, 1.7, 5.7],
+   "colour": [1.0, 0.7605245046752924, 0.43415363617474895],
+   "power": 1.8,
+   "reach": 5,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 0.3
+  },
+  {
+   "at": [0, 3.1, 4.7],
+   "colour": [1.0, 0.7083757798916868, 0.7912979403326302],
+   "power": 4.2,
+   "reach": 9,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 0.6
+  },
+  {
+   "at": [-2.4, 2.0, 3.0],
+   "colour": [0.8069522576692516, 0.5775804404296506, 1.0],
+   "power": 2.5,
+   "reach": 7,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 0.5
+  },
+  {
+   "at": [-1.38, 1.0, -0.95],
+   "colour": [1.0, 0.6938717612919899, 0.39157247774972326],
+   "power": 0.7,
+   "reach": 2.4,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 0.15,
+   "porch": true
+  }
+ ],
+ "colliders": [],
+ "spots": [
+  {
+   "kind": "seat",
+   "name": "cloud_bed",
+   "at": [-1.8948496580123901, 0.6000000238418579, 6.3610100746154785],
+   "rot": [0, 128, 0],
+   "lie": true,
+   "text": "Lie in the cloud"
+  },
+  {
+   "kind": "seat",
+   "name": "cloud_bed",
+   "at": [-2.3627524375915527, 0.6000000238418579, 5.76212215423584],
+   "rot": [0, 128, 0],
+   "lie": true,
+   "text": "Lie in the cloud"
+  },
+  {
+   "kind": "seat",
+   "name": "moon_swing",
+   "at": [1.95, 0.92, 6.2],
+   "rot": [0, 205, 0],
+   "on": "moon_swing",
+   "text": "Sit in the moon"
+  },
+  {
+   "kind": "glow",
+   "name": "glow",
+   "at": [1.8, 1.8, 5.7],
+   "rot": [0, 0, 0],
+   "colour": "#ffe2b0",
+   "power": 1.6,
+   "reach": 3.6,
+   "bulb": 0.3
+  },
+  {
+   "kind": "mirror",
+   "name": "vanity_mirror",
+   "at": [-3.884665012359619, 1.2699999809265137, 2.462763547897339],
+   "rot": [0, 59.999999999999986, 0],
+   "size": [0.8, 0.8],
+   "round": true,
+   "off": true
+  },
+  {
+   "kind": "seat",
+   "name": "vanity_pouf",
+   "at": [-3.2221555709838867, 0.44999998807907104, 2.8452634811401367],
+   "rot": [0, 240.0, 0]
+  },
+  {
+   "kind": "bits",
+   "name": "bits",
+   "at": [2.95, 0.5, 3.25],
+   "rot": [0, 0, 0],
+   "of": "bubbles",
+   "size": [1, 0.5, 1],
+   "rate": 2
+  },
+  {
+   "kind": "seat",
+   "name": "floor_cushion",
+   "at": [-0.35, 0.16, 7.55],
+   "rot": [0, 140, 0]
+  },
+  {
+   "kind": "seat",
+   "name": "floor_cushion",
+   "at": [1.05, 0.16, 7.65],
+   "rot": [0, 215, 0]
+  },
+  {
+   "kind": "seat",
+   "name": "floor_cushion",
+   "at": [0.35, 0.16, 6.05],
+   "rot": [0, 0, 0]
+  },
+  {
+   "kind": "spawn",
+   "name": "spawn",
+   "at": [0, 0.03, 1.2],
+   "rot": [0, 0, 0]
+  },
+  {
+   "kind": "bits",
+   "name": "bits",
+   "at": [0, 3.5, 4.8],
+   "rot": [0, 0, 0],
+   "of": "stars",
+   "size": [7, 5, 7],
+   "rate": 9
+  },
+  {
+   "kind": "sound",
+   "name": "sound",
+   "at": [0, 5, 5],
+   "rot": [0, 0, 0],
+   "clip": "loop_night",
+   "volume": 0.13,
+   "reach": 18,
+   "near": 6
+  },
+  {
+   "kind": "probe",
+   "name": "probe",
+   "at": [0, 1.9, 4.7],
+   "rot": [0, 0, 0],
+   "size": [9.6, 10, 9.6],
+   "centre": [0, 2, 0]
+  },
+  {
+   "kind": "bunny",
+   "name": "bunny",
+   "at": [2.4, 0.02, 3.2],
+   "rot": [0, -130, 0]
+  }
+ ],
+ "air": {
+  "ambient": [0.5457244613701866, 0.32314320911295075, 0.5271151257058131],
+  "fog": [0.7912979403326302, 0.45641102318040466, 0.6724431569576875],
+  "density": 0.006,
+  "bounds": [
+   [0, 3, 4.7],
+   [10.4, 7.6, 10.4]
+  ]
+ },
+ "triangles": 106316
+}

@@ -1,0 +1,261 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Newtonsoft.Json.Linq;
+using UnityEditor;
+using UnityEngine;
+
+namespace Udurgh.Editor
+{
+    /// <summary>
+    /// Turns Rooms/&lt;Id&gt;/Generated/&lt;Id&gt;.fbx and .rig.json into Generated/&lt;Id&gt;.prefab, and keeps
+    /// Rooms/&lt;Id&gt;/&lt;Id&gt;.prefab, a variant of it, for people. The first is overwritten every time; the
+    /// second is made once and then belongs to whoever edits it.
+    /// </summary>
+    public static class RoomTools
+    {
+        public const string Rooms = "Assets/Udurgh/Rooms/";
+        private const StaticEditorFlags Still = StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic
+            | StaticEditorFlags.OccluderStatic | StaticEditorFlags.ReflectionProbeStatic;
+
+        [MenuItem("Udurgh/Build all rooms", priority = 1)]
+        public static void BuildAll()
+        {
+            Udon.MakePrograms();
+            Palette();
+            foreach (string id in Ids()) Build(id);
+        }
+
+        [MenuItem("Udurgh/Build the selected room", priority = 2)]
+        public static void BuildSelected()
+        {
+            string path = AssetDatabase.GetAssetPath(Selection.activeObject);
+            if (!path.StartsWith(Rooms)) throw new Exception("Select a room's folder, or anything in it.");
+            Udon.MakePrograms();
+            Build(path.Substring(Rooms.Length).Split('/')[0]);
+        }
+
+        public static IEnumerable<string> Ids() =>
+            Directory.GetDirectories(Rooms).Select(Path.GetFileName)
+                .Where(id => !id.StartsWith("_") && File.Exists($"{Rooms}{id}/Generated/{id}.rig.json")).OrderBy(id => id);
+
+        /// <summary>Shared/palette.json to Shared/Materials: the colours the whole building agrees on.</summary>
+        [MenuItem("Udurgh/Advanced/Refresh shared materials")]
+        public static void Palette()
+        {
+            var palette = JObject.Parse(File.ReadAllText("Assets/Udurgh/Shared/palette.json"));
+            foreach (var one in palette) RigMaterials.Get(one.Key, (JObject)one.Value, "Assets/Udurgh/Shared");
+        }
+
+        public static GameObject Build(string id)
+        {
+            string folder = Rooms + id + "/Generated";
+            var rig = JObject.Parse(File.ReadAllText($"{folder}/{id}.rig.json"));
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{folder}/{id}.fbx");
+            var meshes = new Dictionary<string, MeshFilter>();
+            if (model != null) foreach (var f in model.GetComponentsInChildren<MeshFilter>(true)) meshes[f.name] = f;
+
+            var root = new GameObject(id);
+            try
+            {
+                var c = new RoomRig { Root = root, Visual = Child(root, "Visual"), Logic = Child(root, "Logic") };
+                c.Room = Udon.Add<Room>(root);
+                c.Porch = Child(root, "Porch");
+                var materials = (JObject)rig["materials"];
+                foreach (JObject n in rig["nodes"].OfType<JObject>()) Part(c, n, meshes, materials, folder);
+                foreach (JObject n in rig["nodes"].OfType<JObject>())
+                    if (n["parent"] != null) c.Made[(string)n["name"]].transform.SetParent(c.Made[(string)n["parent"]].transform, true);
+                foreach (JObject n in rig["nodes"].OfType<JObject>()) c.Dress(c.Made[(string)n["name"]], n);
+
+                var spots = Child(c.Visual.gameObject, "Spots");
+                foreach (JObject s in rig["spots"].OfType<JObject>())
+                {
+                    var go = new GameObject((string)s["name"]);
+                    go.transform.SetParent(s["porch"] != null ? c.Porch : RoomRig.NeedsNetwork(s) || (string)s["kind"] == "spawn" ? c.Logic : spots, false);
+                    if (s["on"] != null) go.transform.SetParent(c.Made[(string)s["on"]].transform, false);
+                    go.transform.position = RoomRig.V(s["at"], Vector3.zero);
+                    go.transform.rotation = Quaternion.Euler(RoomRig.V(s["rot"], Vector3.zero));
+                    c.Made[go.name] = go;
+                    c.Spot(go, s);
+                }
+                var lights = Child(c.Visual.gameObject, "Baked lights");
+                foreach (JObject l in rig["lights"].OfType<JObject>()) Light(l["porch"] != null ? c.Porch : lights, l);
+                var solid = Child(c.Visual.gameObject, "Colliders");
+                foreach (JObject b in rig["colliders"].OfType<JObject>())
+                {
+                    var go = new GameObject("box");
+                    go.transform.SetParent(solid, false);
+                    go.transform.localPosition = RoomRig.V(b["at"], Vector3.zero);
+                    go.transform.localRotation = Quaternion.Euler(RoomRig.V(b["rot"], Vector3.zero));
+                    go.AddComponent<BoxCollider>().size = RoomRig.V(b["size"], Vector3.one);
+                }
+                if (c.Room.spawn == null)
+                {
+                    c.Room.spawn = Child(c.Logic.gameObject, "spawn");
+                    c.Room.spawn.localPosition = new Vector3(0, 0, 2);
+                }
+                Air(c.Room, id, c.Visual.gameObject, (JObject)rig["air"]);
+                if (rig["dressing"] == null) Exit(c.Visual);
+                // Geometry that came from somewhere else than Blender: Rooms/<Id>/Building/Building.prefab.
+                var building = AssetDatabase.LoadAssetAtPath<GameObject>($"{Rooms}{id}/Building/Building.prefab");
+                if (building != null) ((GameObject)PrefabUtility.InstantiatePrefab(building)).transform.SetParent(c.Visual, false);
+                Udon.Apply(c.Room);
+
+                var prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{folder}/{id}.prefab");
+                string own = $"{Rooms}{id}/{id}.prefab";
+                if (!File.Exists(own))
+                {
+                    var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                    PrefabUtility.SaveAsPrefabAsset(instance, own);
+                    UnityEngine.Object.DestroyImmediate(instance);
+                }
+                Debug.Log($"[Udurgh] built {id}: {(int)(rig["triangles"] ?? 0)} triangles, {rig["nodes"].Count()} parts");
+                return AssetDatabase.LoadAssetAtPath<GameObject>(own);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+
+        private static Transform Child(GameObject parent, string name)
+        {
+            var t = new GameObject(name).transform;
+            t.SetParent(parent.transform, false);
+            return t;
+        }
+
+        private static void Part(RoomRig c, JObject n, Dictionary<string, MeshFilter> meshes, JObject materials, string folder)
+        {
+            string name = (string)n["name"];
+            var go = new GameObject(name);
+            bool logic = RoomRig.NeedsNetwork(n);
+            go.transform.SetParent(n["porch"] != null ? c.Porch : logic ? c.Logic : c.Visual, false);
+            go.transform.localPosition = RoomRig.V(n["at"], Vector3.zero);
+            if (n["turned"] != null) go.transform.localRotation = Quaternion.Euler(RoomRig.V(n["rot"], Vector3.zero));
+            c.Made[name] = go;
+            if (!meshes.TryGetValue(name, out MeshFilter source))
+            {
+                Debug.LogWarning($"[Udurgh] {c.Root.name}: {name} is in the rig but not in the model");
+                return;
+            }
+            go.AddComponent<MeshFilter>().sharedMesh = source.sharedMesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterials = source.GetComponent<MeshRenderer>().sharedMaterials
+                .Select(m => RigMaterials.Get(Clean(m.name), materials[Clean(m.name)] as JObject, folder)).ToArray();
+            bool transparent = r.sharedMaterials.All(m => m != null && m.renderQueue >= 2900);
+            bool moves = RoomRig.Moves(n);
+            bool sky = n["sky"] != null;
+            r.shadowCastingMode = transparent || sky ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
+            var gi = new SerializedObject(r);
+            if (moves || transparent || n["loose"] != null)
+            {
+                r.receiveGI = ReceiveGI.LightProbes;
+                if (!moves) GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccludeeStatic);
+            }
+            else
+            {
+                var flags = Still | StaticEditorFlags.ContributeGI;
+                if (sky) flags = StaticEditorFlags.ContributeGI | StaticEditorFlags.ReflectionProbeStatic;
+                if (n["thin"] != null) flags &= ~StaticEditorFlags.OccluderStatic;
+                GameObjectUtility.SetStaticEditorFlags(go, flags);
+                float scale = RoomRig.F(n, "lm", sky ? 0.03f : 1);
+                r.receiveGI = scale > 0 ? ReceiveGI.Lightmaps : ReceiveGI.LightProbes;
+                gi.FindProperty("m_ScaleInLightmap").floatValue = Mathf.Max(0.001f, scale);
+                gi.FindProperty("m_StitchLightmapSeams").boolValue = true;
+                gi.ApplyModifiedPropertiesWithoutUndo();
+            }
+            if (n["solid"] != null)
+            {
+                var collider = go.AddComponent<MeshCollider>();
+                collider.sharedMesh = source.sharedMesh;
+            }
+        }
+
+        private static string Clean(string name) => name.Replace(" (Instance)", "");
+
+        private static void Light(Transform parent, JObject l)
+        {
+            var go = new GameObject("light");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = RoomRig.V(l["at"], Vector3.zero);
+            go.transform.localRotation = Quaternion.Euler(RoomRig.V(l["rot"], Vector3.zero));
+            var light = go.AddComponent<Light>();
+            string kind = (string)l["kind"];
+            light.type = kind == "spot" ? LightType.Spot : kind == "area" ? LightType.Area : LightType.Point;
+            light.lightmapBakeType = LightmapBakeType.Baked;
+            light.color = RigMaterials.Colour(l["colour"]);
+            light.intensity = (float)l["power"];
+            light.range = (float)l["reach"];
+            light.spotAngle = (float)l["angle"];
+            light.shadows = LightShadows.Soft;
+            if (kind == "area") light.areaSize = new Vector2((float)l["size"][0], (float)l["size"][1]);
+            else light.shadowRadius = RoomRig.F(l, "bulb", 0.12f);
+            light.bounceIntensity = RoomRig.F(l, "bounce", 1.2f);
+            if (l["cookie"] != null) light.cookie = AssetDatabase.LoadAssetAtPath<Texture>("Assets/Udurgh/Shared/Textures/" + (string)l["cookie"]);
+        }
+
+        private static void Air(Room room, string id, GameObject visual, JObject air)
+        {
+            room.id = id;
+            room.visual = visual;
+            if (air["ambient"] != null) room.ambient = RigMaterials.Colour(air["ambient"]);
+            room.fog = air["fog"] != null;
+            if (room.fog) room.fogColor = RigMaterials.Colour(air["fog"]);
+            room.fogDensity = RoomRig.F(air, "density", 0.02f);
+            if (air["bounds"] != null)
+            {
+                room.boundsCenter = RoomRig.V(air["bounds"][0], Vector3.zero);
+                room.boundsSize = RoomRig.V(air["bounds"][1], Vector3.one);
+            }
+            EditorUtility.SetDirty(room);
+        }
+
+        /// <summary>The way back out. Where it leads is filled in when the world is put together.</summary>
+        private static void Exit(Transform parent) => MakeDoorway(parent, "Way out", Quaternion.Euler(0, 180, 0), Vector3.zero);
+
+        /// <summary>A door you can see and walk through. +Z of the result is the way through.</summary>
+        public static Doorway MakeDoorway(Transform parent, string name, Quaternion facing, Vector3 at)
+        {
+            var door = Child(parent.gameObject, name);
+            door.localPosition = at;
+            door.localRotation = facing;
+            var pane = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            UnityEngine.Object.DestroyImmediate(pane.GetComponent<Collider>());
+            pane.name = "view";
+            pane.transform.SetParent(door, false);
+            pane.transform.localPosition = new Vector3(0, 0, 0.1f);
+            pane.GetComponent<MeshFilter>().sharedMesh = Pane();
+            RoomRig.Flat(pane.GetComponent<MeshRenderer>(), "doorway");
+            var zone = door.gameObject.AddComponent<BoxCollider>();
+            zone.isTrigger = true;
+            zone.center = new Vector3(0, 1.5f, 0.55f);
+            zone.size = new Vector3(1.5f, 3, 0.5f);
+            // Nobody walks on past the pane while the teleport is under way.
+            var stop = Child(door.gameObject, "stop").gameObject.AddComponent<BoxCollider>();
+            stop.center = new Vector3(0, 1.5f, 1.1f);
+            stop.size = new Vector3(1.7f, 3.2f, 0.2f);
+            door.gameObject.layer = LayerMask.NameToLayer("Walkthrough");
+            var voice = RoomRig.Voice(door.gameObject, 0.35f, 7);
+            voice.clip = RoomRig.Clip("doorway");
+            return Udon.Add<Doorway>(door.gameObject, d => d.voice = voice);
+        }
+
+        /// <summary>The pane, in the doorway's own metres, so the shader can work from where it is looked at.</summary>
+        private static Mesh Pane()
+        {
+            const string path = "Assets/Udurgh/Shared/Meshes/pane.asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh != null) return mesh;
+            mesh = new Mesh
+            {
+                name = "pane",
+                vertices = new[] { new Vector3(-.79f, 0), new Vector3(.79f, 0), new Vector3(.79f, 3.14f), new Vector3(-.79f, 3.14f) },
+                normals = Enumerable.Repeat(Vector3.back, 4).ToArray(),
+                uv = new[] { Vector2.zero, Vector2.right, Vector2.one, Vector2.up },
+                triangles = new[] { 0, 2, 1, 0, 3, 2 },
+            };
+            Directory.CreateDirectory("Assets/Udurgh/Shared/Meshes");
+            AssetDatabase.CreateAsset(mesh, path);
+            return mesh;
+        }
+    }
+}

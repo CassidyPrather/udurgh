@@ -1,0 +1,79 @@
+using UdonSharp;
+using UnityEngine;
+using VRC.SDKBase;
+
+/// <summary>
+/// Something to eat or drink. It carries ConsumableFood or ConsumableDrink, so avatars that react
+/// to those do; held to a head it is bitten, a stage at a time, and comes back whole later.
+/// </summary>
+[UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
+public class Edible : UdonSharpBehaviour
+{
+    public Reactor reactor;
+    [Tooltip("Whole first, crumbs last. One is shown at a time.")]
+    public GameObject[] stages;
+    public ParticleSystem crumbs;
+    public AudioSource voice;
+    public AudioClip bite;
+    public float returns = 30f;
+
+    [UdonSynced] private byte _eaten;
+    private byte _shown = 255;
+
+    private void Start()
+    {
+        Look();
+    }
+
+    public void _Mine()
+    {
+        if (reactor.Had("Head")) Bite();
+    }
+
+    /// <summary>From the Relay on the pickup.</summary>
+    public void _Use()
+    {
+        Bite();
+    }
+
+    private void Bite()
+    {
+        if (_eaten >= stages.Length - 1) return;
+        Networking.SetOwner(Networking.LocalPlayer, gameObject);
+        _eaten++;
+        RequestSerialization();
+        Look();
+        if (_eaten == stages.Length - 1) SendCustomEventDelayedSeconds(nameof(_Return), returns);
+    }
+
+    public void _Return()
+    {
+        if (!Networking.IsOwner(gameObject)) return;
+        _eaten = 0;
+        RequestSerialization();
+        Look();
+    }
+
+    public override void OnOwnershipTransferred(VRCPlayerApi player)
+    {
+        if (Utilities.IsValid(player) && player.isLocal && _eaten >= stages.Length - 1)
+            SendCustomEventDelayedSeconds(nameof(_Return), returns);
+    }
+
+    public override void OnDeserialization()
+    {
+        Look();
+    }
+
+    private void Look()
+    {
+        if (_eaten == _shown) return;
+        bool bitten = _shown != 255 && _eaten > _shown;
+        _shown = _eaten;
+        for (int i = 0; i < stages.Length; i++)
+            if (stages[i] != null) stages[i].SetActive(i == _eaten);
+        if (!bitten) return;
+        if (voice != null && bite != null) voice.PlayOneShot(bite);
+        if (crumbs != null) crumbs.Emit(8);
+    }
+}

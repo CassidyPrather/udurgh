@@ -1,0 +1,78 @@
+using UdonSharp;
+using UnityEngine;
+using VRC.Dynamics;
+using VRC.SDKBase;
+
+/// <summary>
+/// Listens to the VRC Contact Receivers on its object and says what touched it, in VRChat's
+/// standard tags, to whatever wants to know. Every client feels every avatar's contacts by itself,
+/// so nothing cosmetic needs the network. For things that must agree, listen to
+/// <see cref="mineEvent"/>: it is only sent on the client of whoever did it.
+/// </summary>
+[UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+public class Reactor : UdonSharpBehaviour
+{
+    [Tooltip("Gets anyEvent and mineEvent. It can read at, velocity, speed, kind, tags and byPlayer from here first.")]
+    public UdonSharpBehaviour target;
+    public string anyEvent = "_Touched";
+    public string mineEvent = "";
+    public float cooldown = 0.08f;
+
+    [Header("Sound")]
+    public AudioSource voice;
+    public AudioClip[] clips;
+    public float quietest = 0.15f;
+    public float pitchSpread = 0.08f;
+
+    [Header("Bits")]
+    public ParticleSystem burst;
+    public int burstCount = 8;
+
+    [HideInInspector] public Vector3 at;
+    [HideInInspector] public Vector3 velocity;
+    [HideInInspector] public float speed;
+    [HideInInspector] public string kind;
+    [HideInInspector] public string[] tags;
+    [HideInInspector] public bool byPlayer;
+
+    private float _again;
+
+    public override void OnContactEnter(ContactEnterInfo contactInfo)
+    {
+        if (Time.time < _again) return;
+        _again = Time.time + cooldown;
+        at = contactInfo.contactPoint;
+        velocity = contactInfo.enterVelocity;
+        speed = velocity.magnitude;
+        tags = contactInfo.matchingTags;
+        kind = tags != null && tags.Length > 0 ? tags[0] : "";
+        VRCPlayerApi player = contactInfo.contactSender.player;
+        byPlayer = Utilities.IsValid(player);
+        // A thing with no player behind it (a pickup, the rain) is the instance master's to report.
+        bool mine = byPlayer ? player.isLocal : Networking.IsMaster;
+
+        float strength = Mathf.Clamp01(speed / 3f);
+        if (voice != null && clips != null && clips.Length > 0)
+        {
+            voice.pitch = 1f + Random.Range(-pitchSpread, pitchSpread);
+            voice.PlayOneShot(clips[Random.Range(0, clips.Length)], Mathf.Lerp(quietest, 1f, strength));
+        }
+        if (burst != null)
+        {
+            burst.transform.position = at;
+            burst.Emit(Mathf.CeilToInt(burstCount * (0.4f + strength)));
+        }
+        if (target == null) return;
+        if (!string.IsNullOrEmpty(anyEvent)) target.SendCustomEvent(anyEvent);
+        if (mine && !string.IsNullOrEmpty(mineEvent)) target.SendCustomEvent(mineEvent);
+    }
+
+    /// <summary>Whether what touched it carried a tag.</summary>
+    public bool Had(string wanted)
+    {
+        if (tags == null) return false;
+        foreach (string one in tags)
+            if (one == wanted) return true;
+        return false;
+    }
+}
