@@ -78,7 +78,7 @@ namespace Udurgh.Editor
             var settings = JObject.Parse(File.ReadAllText(WorldTools.Settings));
             string id = (string)settings["world"];
             var pipeline = UnityEngine.Object.FindObjectOfType<PipelineManager>();
-            if (string.IsNullOrEmpty(id) || pipeline == null || pipeline.blueprintId != id)
+            if (string.IsNullOrEmpty(id) || pipeline == null || (!string.IsNullOrEmpty(pipeline.blueprintId) && pipeline.blueprintId != id))
                 throw new InvalidOperationException("The scene and world.json disagree about the world's id. Put the world together again.");
 
             EditorApplication.ExecuteMenuItem("VRChat SDK/Show Control Panel");
@@ -86,6 +86,15 @@ namespace Udurgh.Editor
             for (int i = 0; i < 60 && !(APIUser.IsLoggedIn && VRCSdkControlPanel.TryGetBuilder(out builder)); i++) await Task.Delay(500);
             if (!APIUser.IsLoggedIn) throw new InvalidOperationException("Sign in to VRChat in the SDK's panel, which is open now, and send it again.");
             if (builder == null) throw new InvalidOperationException("Open the Builder tab of the SDK's panel and send it again.");
+
+            // The panel blanks an id it does not find among the account's worlds, and again when one appears that it
+            // has not looked up. So put ours back and tell the panel it knows.
+            if (pipeline.blueprintId != id)
+            {
+                pipeline.blueprintId = id;
+                EditorUtility.SetDirty(pipeline);
+                builder.GetType().GetField("_lastBlueprintId", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.SetValue(builder, id);
+            }
 
             var world = new VRCWorld();
             bool there = false;
