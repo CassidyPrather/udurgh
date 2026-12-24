@@ -64,13 +64,28 @@ namespace Udurgh.Editor
         }
 
         /// <summary>Packs the baked volumes for the shaders. Light Volumes does this from its inspector, not after a scripted bake.</summary>
-        public static void Atlas()
+        /// <remarks>It works a little each editor update and saves later still, so what needs the atlas goes in `then`.</remarks>
+        public static void Atlas(System.Action<bool> then)
         {
-            foreach (var manager in Object.FindObjectsOfType<LightVolumeManager>())
+            var manager = Object.FindObjectOfType<LightVolumeManager>();
+            if (manager == null)
             {
-                manager.GenerateAtlas();
-                Udon.Apply(manager);
+                then(false);
+                return;
             }
+            manager.LightVolumeAtlasBase = null; // or the last bake's would pass for this one's
+            manager.LightVolumeAtlas = null;
+            manager.GenerateAtlas();
+            double late = EditorApplication.timeSinceStartup + 600;
+            void Wait()
+            {
+                bool packed = manager != null && manager.LightVolumeAtlasBase != null && AssetDatabase.Contains(manager.LightVolumeAtlasBase);
+                if (!packed && manager != null && EditorApplication.timeSinceStartup < late) return;
+                EditorApplication.update -= Wait;
+                if (packed) Udon.Apply(manager);
+                then(packed);
+            }
+            EditorApplication.update += Wait;
         }
 
         /// <summary>Has Light Volumes find everything of its own under an object, as its menu does.</summary>

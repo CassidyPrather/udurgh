@@ -881,7 +881,7 @@ wires.lathe([(.055, 0), (.053, .004), (.046, .006), (0, .006)], (box_.x, 0, box_
 bar(wires, (.028, .024, .028), (box_.x, .017, box_.z), "carbon", (0, 188, 0), .005)
 flex(wires, [tuple(back + Vector((0, 0, -.006))), tuple(scr @ Vector((-.2, .30, -.40))), tuple(scr @ Vector((-.12, .006, -.46))), tuple(scr @ Vector((.05, .006, -.55))), tuple(scr @ Vector((.18, .010, -.60))), (box_.x, .028, box_.z)])
 
-lamp = r.part("floor_lamp", (-4.1, 0, 2.6), solid=True, lamp=dict(bulb="bulb_warm", light=dict(colour="#ffc37a", power=5, reach=5, at=[0, 1.35, 0], bulb=.16)))
+lamp = r.part("floor_lamp", (-4.1, 0, 2.6), solid=True, lm=0, lamp=dict(bulb="bulb_warm", light=dict(colour="#ffc37a", power=5, reach=5, at=[0, 1.35, 0], bulb=.16)))
 lamp.lathe([(.145, 0), (.15, .006), (.148, .014), (.06, .026), (.02, .034), (.014, .05)], (0, 0, 0), "carbon", 32)
 lamp.tube([(0, .03, 0), (0, 1.30, 0)], .009, "carbon", seg=12)
 for y in (.55, 1.0):

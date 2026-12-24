@@ -16,7 +16,7 @@ from kit import Room, mix, place
 from usagi import bunny, star
 from mathutils import Matrix, Vector
 
-r = Room("Commons", seed=9)
+r = Room("Commons", seed=9, finest=.022, tidy=True)
 r.rig["dressing"] = True
 rng = r.random
 G, L1, L2 = .4475, 4.9475, 9.4475
@@ -110,10 +110,10 @@ def piping(p, size, at, mat, rot=(0, 0, 0), r=.05, y=1, thick=.006, **kw):
     m = place(at, rot)
     pts = [(sx * (w - e) + e * math.cos(a), y * (size[1] / 2 - r * .29), sz * (d - e) + e * math.sin(a))
            for sx, sz, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)) for a in (math.radians(a0 + k) for k in (0, 45, 90))]
-    p.tube([tuple(m @ Vector(q)) for q in pts + pts[:1]], thick, mat, seg=4, caps=False, **kw)
+    p.tube([tuple(m @ Vector(q)) for q in pts + pts[:1]], thick, mat, seg=3, caps=False, **kw)
 
 
-def pillow(p, at, size, mat, rot=(0, 0, 0), fat=.36, n=8, **kw):
+def pillow(p, at, size, mat, rot=(0, 0, 0), fat=.36, n=6, **kw):
     """A square cushion: four pinched corners and a full middle."""
     m = place(at, rot)
     ease = lambda t: math.sin((t - .5) * math.pi)
@@ -254,8 +254,8 @@ def chandelier(at, drop):
     tiers = ((.62, .17), (.46, .17), (.30, .17), (.15, .2))
     for k, (rad, h) in enumerate(tiers):
         under = tiers[k + 1][0] * .98 if k < 3 else 0
-        c.lathe([(under, y - h), (rad * .92, y - h), (rad * .985, y - h * .25), (rad, y - .006)], (0, 0, 0), "deco_glass" if k % 2 else "lamp_glass", (24, 20, 16, 12)[k], caps=False)
-        c.lathe([(rad * .995, y - .02), (rad + .024, y - .008), (rad * .97, y + .012)], (0, 0, 0), "brass", (24, 20, 16, 12)[k], caps=False)
+        c.lathe([(under, y - h), (rad * .92, y - h), (rad * .985, y - h * .25), (rad, y - .006)], (0, 0, 0), "deco_glass" if k % 2 else "lamp_glass", (20, 17, 14, 10)[k], caps=False)
+        c.lathe([(rad * .995, y - .02), (rad + .024, y - .008), (rad * .97, y + .012)], (0, 0, 0), "brass", (20, 17, 14, 10)[k], caps=False)
         ribs = (10, 8, 6, 4)[k]
         for i in range(ribs):
             a = math.degrees(2 * math.pi * i / ribs)
@@ -278,8 +278,8 @@ for y, lid in ((G, 4.70), (L1, 9.155), (L2, 13.655)):
                 a = i * 2.0944
                 b.tube([(math.sin(a) * .05, -.03, math.cos(a) * .05), (math.sin(a) * .325, -.30, math.cos(a) * .325)], .006, "brass", seg=4, caps=False)
             b.lathe([(0, -.468), (.02, -.45), (.03, -.43)], (0, 0, 0), "brass", 8, caps=False)
-            b.lathe([(0, -.435), (.15, -.42), (.27, -.375), (.335, -.30)], (0, 0, 0), "lamp_glass", 16, caps=False)
-            b.lathe([(.326, -.315), (.348, -.300), (.05, -.294)], (0, 0, 0), "brass", 16, caps=False)
+            b.lathe([(0, -.435), (.15, -.42), (.27, -.375), (.335, -.30)], (0, 0, 0), "lamp_glass", 13, caps=False)
+            b.lathe([(.326, -.315), (.348, -.300), (.05, -.294)], (0, 0, 0), "brass", 13, caps=False)
         into(bw, place((x, 0, z)), bowl)
         r.light((x, lid - .85, z), "#ffdfb8", 3.0, 9, bulb=.3)
 # The ends of the ground floor's arms, which nothing else reaches.
@@ -291,8 +291,8 @@ def pendant(p):
     """Hangs from the ceiling at its own origin."""
     p.lathe([(.012, -.07), (.06, -.045), (.078, 0)], (0, 0, 0), "brass", 8, caps=False)
     p.tube([(0, -.06, 0), (0, -1.02, 0)], .012, "ink", seg=5, caps=False)
-    p.lathe([(.29, -1.20), (.358, -1.20), (.350, -1.11), (.012, -1.0)], (0, 0, 0), "brass", 14, caps=False)
-    p.lathe([(0, -1.355), (.18, -1.345), (.27, -1.318), (.295, -1.198)], (0, 0, 0), "lamp_glass", 14, caps=False)
+    p.lathe([(.29, -1.20), (.358, -1.20), (.350, -1.11), (.012, -1.0)], (0, 0, 0), "brass", 12, caps=False)
+    p.lathe([(0, -1.355), (.18, -1.345), (.27, -1.318), (.295, -1.198)], (0, 0, 0), "lamp_glass", 12, caps=False)
 
 
 # One pendant over the middle of each bay, and the light each gives.
@@ -340,7 +340,7 @@ def leaf(p, x0, colour):
     # a knocker on the middle rail
     p.lathe([(.034, 0), (.026, .018), (0, .028)], (c, 1.60, -.025), "brass", 7, (-90, 0, 0), caps=False)
     ring = [(c + math.sin(a) * .058, 1.542 + math.cos(a) * .058, -.047 + .006 * math.cos(a)) for a in (2 * math.pi * i / 8 for i in range(9))]
-    p.tube(ring, .0075, "brass", seg=4, caps=False)
+    p.tube(ring, .0085, "brass", seg=3, caps=False)
     p.lathe([(.014, 0), (0, .013)], (c, 1.484, -.025), "brass", 6, (-90, 0, 0), caps=False)
     p.box((.24, .055, .010), (c, 1.095, -.030), "brass", bevel=0)
     p.box((.17, .012, .004), (c, 1.095, -.036), "ink", bevel=0)
@@ -356,8 +356,8 @@ def sconce(p):
     """Its back is on the wall, which is 10 cm out from the middle of the doorway."""
     slab(p, [(-.035, -.20, 0), (.035, -.20, 0), (.035, .16, 0), (0, .25, 0), (-.035, .16, 0)], (0, 0, -.016), "brass")
     p.tube([(0, -.10, -.012), (0, -.10, -.075)], .009, "brass", seg=4, caps=False)
-    p.lathe([(0, -.150), (.026, -.115), (.037, -.088)], (0, 0, -.085), "brass", 9, caps=False)
-    p.lathe([(.030, -.096), (.058, .05), (.072, .145), (0, .12)], (0, 0, -.085), "lamp_glass", 9, caps=False)
+    p.lathe([(0, -.150), (.026, -.115), (.037, -.088)], (0, 0, -.085), "brass", 8, caps=False)
+    p.lathe([(.030, -.096), (.058, .05), (.072, .145), (0, .12)], (0, 0, -.085), "lamp_glass", 8, caps=False)
 
 
 for name, (at, yaw) in DOORS.items():
@@ -402,8 +402,8 @@ for i in range(4):
         k = i * 2 + j
         x, z = turn(*spot, i)
         t = r.part("planter", (x, G, z), solid=True)
-        wide = tub(t, (0, .03, 0), .33, .54, ("deco_blue_gloss", "verdigris_gloss", "enamel")[k % 3], seg=18)
-        t.lathe([(.285, 0), (.285, .026), (.20, .032)], (0, 0, 0), "brass_dull", 18, caps=False)
+        wide = tub(t, (0, .03, 0), .33, .54, ("deco_blue_gloss", "verdigris_gloss", "enamel")[k % 3], seg=16)
+        t.lathe([(.285, 0), (.285, .026), (.20, .032)], (0, 0, 0), "brass_dull", 16, caps=False)
         for y in (.37,):
             t.lathe([(wide(y - .007) - .002, y - .007), (wide(y) + .005, y), (wide(y + .007) - .002, y + .007)], (0, .03, 0), "brass", 18, caps=False)
         g = r.part("plant", (x, G + .50, z), swing=dict(stands=True, sounds=["rustle_0", "rustle_1"], volume=.35, stiffness=16, damping=2, push=9, limit=7), loose=True)
@@ -425,7 +425,7 @@ def crown(p, at, rad, count, colour, tip):
         c = (at[0] + e * math.sin(math.radians(a)) * k, at[1] + y * k * .8, at[2] + e * math.cos(math.radians(a)) * k)
         s = rad * rng.uniform(.62, .92)
         flora.leaf(p, c, (-math.degrees(math.asin(y)) * .7 + rng.uniform(-12, 34), a, rng.uniform(-30, 30)), s * 1.25, s * .92, foliage, mix(colour, tip, .12 + .5 * rng.random() * (1 + y) / 2 + (.15 if i % 3 else 0)),
-                   bend=.35, fold=.18, tip=tip, sway=.5, nu=2, nv=1, cell=flora.BROAD)
+                   bend=.35, fold=.18, tip=tip, sway=.5, nu=1, nv=1, cell=flora.BROAD)
 
 
 # Tall ones where the arms meet the middle, so that you never quite see all of it at once.
@@ -436,7 +436,7 @@ for i in range(4):
     def tub4(t):
         for sx in (-1, 1):
             for sz in (-1, 1):
-                t.lathe([(.035, 0), (.05, .025), (.03, .07)], (sx * .40, 0, sz * .40), "brass", 8, caps=False)
+                t.lathe([(.035, 0), (.05, .025), (.03, .07)], (sx * .40, 0, sz * .40), "brass", 7, caps=False)
                 t.box((.07, .555, .07), (sx * .46, .335, sz * .46), "deco_blue_gloss", bevel=0)
         t.box((.94, .53, .94), (0, .33, 0), "deco_blue_gloss", bevel=0)
         for a in range(4):
@@ -455,7 +455,7 @@ for i in range(4):
     for a in range(5):
         b = a * 2.51
         g.curve([(-.05, 1.75, -.05), (math.cos(b) * .4, 2.2, math.sin(b) * .4), (math.cos(b) * .72, 2.42 + .08 * a, math.sin(b) * .72)], [.03, .02, .010], "bark", seg=4, steps=2, caps=False)
-        crown(g, (math.cos(b) * .72, 2.42 + .08 * a, math.sin(b) * .72), .55, 40, "#2d6b3c", "#7fb45a")
+        crown(g, (math.cos(b) * .72, 2.42 + .08 * a, math.sin(b) * .72), .55, 36, "#2d6b3c", "#7fb45a")
     crown(g, (0, 2.90, 0), .58, 46, "#2d6b3c", "#8fc466")
     for a in range(3):
         b = a * 2.094 + i
@@ -463,49 +463,49 @@ for i in range(4):
 
 
 # -- tables and stools, where Pixel put them -----------------------------------------------------------------
-def stool(p, seat="soft", colour="#dd8651", seg=34):
+def stool(p, seat="soft", colour="#dd8651", seg=28):
     """0.555 high, on one leg."""
-    p.lathe([(.190, 0), (.180, .020), (.055, .050), (.036, .12), (.036, .37), (.12, .425)], (0, 0, 0), "ink", 20, caps=False)
-    p.lathe([(.11, .422), (.274, .430), (.274, .474)], (0, 0, 0), "brass", 28, caps=False)
+    p.lathe([(.190, 0), (.180, .020), (.045, .055), (.036, .37), (.272, .431)], (0, 0, 0), "ink", 16, caps=False)
+    p.lathe([(.274, .430), (.274, .474)], (0, 0, 0), "brass", 21, caps=False)
     if seat == "oak":
-        p.lathe([(.25, .47), (.306, .480), (.310, .538), (.298, .5545), (0, .5545)], (0, 0, 0), "oak", seg, caps=False, uv="box")
+        p.lathe([(.26, .474), (.310, .490), (.306, .5545), (0, .5545)], (0, 0, 0), "oak", seg, caps=False, uv="box")
         return
-    p.lathe([(.262, .472), (.306, .486), (.306, .524), (.26, .547), (0, .554)], (0, 0, 0), seat, seg, caps=False, colour=colour)
-    p.lathe([(.022, .5535), (.012, .558), (0, .559)], (0, 0, 0), "brass", 12, caps=False)
+    p.lathe([(.268, .474), (.308, .505), (.268, .546), (0, .554)], (0, 0, 0), seat, seg, caps=False, colour=colour)
+    p.lathe([(.022, .5535), (0, .559)], (0, 0, 0), "brass", 10, caps=False)
 
 
-def pedestal(p, rad, h, top="oak", foot=.32, seg=60):
+def pedestal(p, rad, h, top="oak", foot=.32, seg=44):
     """A round table: a weighted foot, a brass column, a spider to screw the top to, and the top."""
-    p.lathe([(foot, 0), (foot * .97, .022), (foot * .62, .040), (.070, .070)], (0, 0, 0), "ink", 34, caps=False)
-    p.lathe([(.078, .06), (.050, .13), (.050, h - .16), (.09, h - .085)], (0, 0, 0), "brass", 22, caps=False)
-    p.lathe([(.085, h - .088), (rad * .5, h - .046), (rad * .5, h - .031)], (0, 0, 0), "ink", 16, caps=False)
-    p.lathe([(0, h - .032), (rad * .97, h - .032), (rad, h - .018), (rad * .985, h), (0, h)], (0, 0, 0), top, seg, caps=False, uv="box")
+    p.lathe([(foot, 0), (foot * .97, .022), (.070, .070)], (0, 0, 0), "ink", 28, caps=False)
+    p.lathe([(.078, .06), (.050, .13), (.050, h - .16), (.09, h - .085)], (0, 0, 0), "brass", 14, caps=False)
+    p.lathe([(.085, h - .088), (rad * .5, h - .046), (rad * .5, h - .031)], (0, 0, 0), "ink", 14, caps=False)
+    p.lathe([(0, h - .032), (rad * .985, h - .032), (rad, h - .016), (rad * .985, h), (0, h)], (0, 0, 0), top, seg, caps=False, uv="box")
 
 
 def posy(p, y, k):
     """Three stalks in a jug, for a cafe table."""
-    p.lathe([(.034, 0), (.050, .014), (.056, .036), (.052, .062), (.037, .092), (.031, .108), (.034, .124), (.041, .136), (.036, .135), (.028, .112), (0, .10)], (0, y, 0), "enamel", 20, caps=False, colour=CREAM)
+    p.lathe([(.036, 0), (.054, .018), (.054, .054), (.037, .092), (.032, .112), (.041, .136), (.030, .118), (0, .10)], (0, y, 0), "enamel", 18, caps=False, colour=CREAM)
     for i in range(3):
         a = k * 1.7 + i * 2.2
         x, z, h = math.sin(a) * .045, math.cos(a) * .045, .235 + .03 * ((i + k) % 3)
-        p.tube([(x * .2, y + .10, z * .2), (x * .5, y + .18, z * .5), (x, y + h, z)], .0022, "leaf_dark", seg=5, caps=False)
+        p.tube([(x * .2, y + .10, z * .2), (x * .5, y + .18, z * .5), (x, y + h, z)], .0022, "leaf_dark", seg=3, caps=False)
         c = (CORAL, GOLD, "#f3e6d6", PINK)[(i + k) % 4]
         def flower(p):
-            n = 7 + (i + k) % 3
+            n = 5 + (i + k) % 2
             for j in range(2 * n):
                 # Two rounds of petals, the inner one shorter and standing up more.
                 b, inner = math.pi * (j + .3 * math.sin(j * 5)) / n, j % 2
                 long, up = (.023, .014) if inner else (.032, .006)
                 def petal(u, v):
-                    s, q = (2 * u - 1) * .0078 * math.sin(math.pi * (.10 + .84 * v)) ** .7, .005 + long * v
+                    s, q = (2 * u - 1) * .0090 * math.sin(math.pi * (.10 + .84 * v)) ** .7, .005 + long * v
                     y = up * math.sin(1.9 * v) + .003 * (2 * u - 1) ** 2 * v
                     return math.cos(b) * q - math.sin(b) * s, y, math.sin(b) * q + math.cos(b) * s
-                p.sheet(petal, 2, 3, "lacquer", both=True, colour=mix(c, "#ffffff", .12) if inner else c)
+                p.sheet(petal, 1 if inner else 2, 2, "lacquer", both=not inner, colour=mix(c, "#ffffff", .12) if inner else c)
             p.lathe([(.0095, .001), (.008, .008), (0, .011)], (0, 0, 0), "lacquer", 10, caps=False, colour="#8a5a1c")
         into(p, place((x, y + h, z), (30 * math.cos(a), 0, -30 * math.sin(a))), flower)
 
 
-def seats(name, q, spots, seat="soft", colour="#dd8651", seg=34):
+def seats(name, q, spots, seat="soft", colour="#dd8651", seg=28):
     p = r.part(name, (0, RUG, 0), smooth_angle=50)
     for x, z in spots:
         into(p, corner(q, (x, 0, z)), lambda p: stool(p, seat, colour, seg))
@@ -671,12 +671,12 @@ def cup(p, x, y, z, c, yaw=0, seg=9):
 
 def bowls(p, x, y, z, c, n=3):
     for i in range(n):
-        p.lathe([(.035, 0), (.066, .015), (.084, .046), (0, .016)], (x, y + .020 * i, z), "enamel", 12, caps=False, colour=c)
+        p.lathe([(.035, 0), (.066, .015), (.084, .046), (0, .016)][i > 0:4 if i == n - 1 else 3], (x, y + .020 * i, z), "enamel", 12, caps=False, colour=c)
 
 
 def plates(p, x, y, z, c, n=4, rad=.12):
     for i in range(n):
-        p.lathe([(rad * .55, 0), (rad, .015), (0, .006)], (x, y + .0095 * i, z), "enamel", 16, caps=False, colour=c)
+        p.lathe([(rad * .55, 0), (rad, .015), (0, .006)][:3 if i == n - 1 else 2], (x, y + .0095 * i, z), "enamel", 16, caps=False, colour=c)
 
 
 def jar(p, x, y, z, rad, h, c):
@@ -1060,15 +1060,15 @@ def saucer(p, k):
     if k == 0:
         for i in range(5):
             a = i * 1.2566
-            p.ball(.028, (math.sin(a) * .06, .480, math.cos(a) * .06), "bread", (1, .9, 1.25), 8, (0, 70 * i, 0), colour="#9a6234")
-        p.ball(.028, (0, .499, 0), "bread", (1.2, .9, 1), 8, colour="#a86e3c")
+            p.ball(.028, (math.sin(a) * .06, .480, math.cos(a) * .06), "bread", (1, .9, 1.25), 14, (0, 70 * i, 0), colour="#9a6234")
+        p.ball(.028, (0, .499, 0), "bread", (1.2, .9, 1), 14, colour="#a86e3c")
     elif k == 1:
         for i, (rad, hh) in enumerate(((.034, .15), (.028, .09))):
             p.lathe([(rad, .452), (rad * .98, .45 + hh), (0, .447 + hh)], (.05 - .09 * i, 0, .02 - .05 * i), "cream", 14, caps=False)
             p.tube([(.05 - .09 * i, .445 + hh, .02 - .05 * i), (.051 - .09 * i, .465 + hh, .02 - .05 * i)], .0015, "ink", seg=4)
     else:
         for i in range(5):
-            p.ball(.034, (math.sin(i * 1.2566) * .072, .487, math.cos(i * 1.2566) * .072), "lacquer", (1, .95, 1), 9, colour=("#e08a3c", "#d9762e")[i % 2])
+            p.ball(.034, (math.sin(i * 1.2566) * .072, .487, math.cos(i * 1.2566) * .072), "lacquer", (1, .95, 1), 16, colour=("#e08a3c", "#d9762e")[i % 2])
     for i, (w, d_, hh, c) in enumerate(((.27, .20, .030, "#1f5f86"), (.24, .17, .024, "#d9a64e"), (.21, .15, .026, "#8e3b36"))[:3 - k % 2]):
         book(p, place((-.36, .438 + (0, .030, .054)[i], .10), (0, 18 + 23 * i, 0)) @ place((0, 0, 0), (0, 0, -90)) @ place((-hh / 2, 0, 0)), hh, d_, w, c, True)
 
@@ -1076,7 +1076,7 @@ def saucer(p, k):
 BOOKS = ("#8e3b36", "#c9a24b", "#2f5d73", "#e6dcc3", "#4f6f4a", "#6b4a6e", "#c4703f", "#1f2f46", "#b9b09a")
 
 
-def book(p, m_, t, hh, d, c, foot=False):
+def book(p, m_, t, hh, d, c, foot=False, shelved=False):
     """Stands on its end with its spine towards +z: t thick, hh high, d deep. Two boards round a block of paper."""
     s = t / 2
     b = bmesh.new()
@@ -1092,7 +1092,8 @@ def book(p, m_, t, hh, d, c, foot=False):
     b = bmesh.new()
     v = [b.verts.new(q) for q in ((-s, hh, -d), (-s, hh, -.004), (s, hh, -.004), (s, hh, -d), (-s, 0, -d), (s, 0, -d))]
     b.faces.new([v[0], v[1], v[2], v[3]])
-    b.faces.new([v[0], v[3], v[5], v[4]])
+    if not shelved:                         # in a bookcase, that end is against the back of it
+        b.faces.new([v[0], v[3], v[5], v[4]])
     b.normal_update()
     for f_, want in zip(b.faces[:], ((0, 1, 0), (0, 0, -1))):
         if f_.normal.dot(Vector(want)) < 0:
@@ -1151,7 +1152,7 @@ def bookcase(p, w, rows, kinds):
             hh = min(room_, rng.uniform(.19, .29))
             lean = 0
             last = x + t > stop - .06
-            book(p, place((x + t / 2, y, U - rng.uniform(.025, .05)), (0, 0, 0)), t - .0015, hh, rng.uniform(.15, .20), mix(rng.choice(BOOKS), "#14161c", rng.uniform(.02, .24)))
+            book(p, place((x + t / 2, y, U - rng.uniform(.025, .05)), (0, 0, 0)), t - .0015, hh, rng.uniform(.15, .20), mix(rng.choice(BOOKS), "#14161c", rng.uniform(.02, .24)), shelved=True)
             x += t
 
 
@@ -1322,10 +1323,10 @@ def cabinet(p, accent, what, k):
             out_, in_ = c_ + o, c_ - o * 2
             strip.append([b.verts.new(q) for q in ((s * (W2 - .002), in_.y, in_.x), (s * (W2 - .002), out_.y, out_.x), (s * (W2 + .032), out_.y, out_.x), (s * (W2 + .032), in_.y, in_.x))])
         for i in range(n_ - 1):
-            for k_ in range(3):
+            for k_ in (1, 2):               # what laps inside, nobody sees
                 b.faces.new([strip[i][k_], strip[i][k_ + 1], strip[i + 1][k_ + 1], strip[i + 1][k_]])
         b.normal_update()
-        if (b.faces[:][1].normal.y > 0) == True:
+        if b.faces[:][0].normal.y > 0:
             bmesh.ops.reverse_faces(b, faces=b.faces[:])
         p._take(b, "lacquer", Matrix(), colour=accent)
     p.box((.98, 2.05, .02), (0, 1.045, -.375), "ink", bevel=0)
@@ -1354,7 +1355,7 @@ def cabinet(p, accent, what, k):
     for i in range(6):
         x, z = -.03 - .072 * (i % 3), .032 - .072 * (i // 3) - (.012 if i % 3 else 0)
         c = (CORAL, CREAM, CREAM, accent, CREAM, CORAL)[i]
-        p.lathe([(.024, .014), (.019, .023), (0, .027)], q_(x, 0, z), "lacquer", 8, (17, 0, 0), caps=False, colour=c)
+        p.lathe([(.024, .014), (.019, .023), (0, .027)], q_(x, 0, z), "lacquer", 6, (17, 0, 0), caps=False, colour=c)
     # screen: a dark surround, falling back to the glass
     tilt = -math.degrees(math.atan2(.165, .705))
     m_ = place((0, 1.385, .268), (tilt, 0, 0))
@@ -1525,7 +1526,7 @@ def chessman(p, x, y, z, kind, c, face):
     h_ = dict(P=.066, R=.078, N=.05, B=.098, Q=.118, K=.122)[kind]
     base = [(.029, 0), (.029, .008), (.021, .016)]
     if kind == "P":
-        p.lathe(base + [(.009, .040), (.017, .048), (.0185, .055), (.014, .064), (.007, .069), (0, .070)], (x, y, z), "lacquer", 16, **k)
+        p.lathe(base + [(.009, .042), (.018, .051), (.014, .064), (0, .070)], (x, y, z), "lacquer", 14, **k)
     elif kind == "R":
         p.lathe(base + [(.015, .055), (.022, .062), (.022, .080), (.013, .080), (.013, .073), (0, .073)], (x, y, z), "lacquer", 18, **k)
     elif kind == "N":
@@ -1564,7 +1565,7 @@ def draughts(p):
     men = [(i, j, 0 if i < 3 else 1) for i in (0, 1, 2, 5, 6, 7) for j in range(8) if (i + j) % 2 and (i, j) not in skip] + more
     for i, j, side in men:
         x, z = at(i, j)
-        p.lathe([(.034, 0), (.034, .012), (.025, .012), (0, .008)], (x, y, z), "lacquer", 22, caps=False, colour=CREAM if side == 0 else CORAL)
+        p.lathe([(.034, 0), (.034, .012), (0, .009)], (x, y, z), "lacquer", 16, caps=False, colour=CREAM if side == 0 else CORAL)
 
 
 p = r.part("game_tables", (0, RUG, 0), smooth_angle=48)
@@ -1814,14 +1815,14 @@ def peacock(name, at, yaw, R_, seed, feathers=11):
         ln = R_ * (.86 + .14 * math.cos(a) + .035 * w(k + 9))
         d_ = Vector((math.sin(a), math.cos(a), 0))
         side = Vector((math.cos(a), -math.sin(a), 0))
-        p.tube([tuple(d_ * t * ln + side * .02 * math.sin(t * 5 + seed) + Vector((0, 0, .016 + .006 * t))) for t in (.14, .4, .7, .86)], [.007, .009, .008, .005], "brass", seg=5, caps=False)
+        p.tube([tuple(d_ * t * ln + side * .02 * math.sin(t * 5 + seed) + Vector((0, 0, .016 + .006 * t))) for t in (.14, .45, .86)], [.007, .010, .005], "brass", seg=4, caps=False)
         c_ = d_ * ln * .92
         # an eye: a brass rim with the colour let into it
         e = R_ / 1.25 * (1 + .12 * w(k + 4))
-        p.lathe([(.110 * e, 0), (.104 * e, .022), (.086 * e, .016)], (c_.x, c_.y, 0), "brass", 16, (90, 0, 0), caps=False)
-        p.lathe([(.088 * e, .016), (.046 * e, .024)], (c_.x, c_.y, 0), "deco_blue_gloss" if k % 2 else "verdigris_gloss", 16, (90, 0, 0), caps=False)
-        p.lathe([(.046 * e, .022), (.024 * e, .038)], (c_.x, c_.y, 0), "brass", 12, (90, 0, 0), caps=False)
-        p.lathe([(.024 * e, .038), (0, .042)], (c_.x, c_.y, 0), "ink", 10, (90, 0, 0), caps=False)
+        p.lathe([(.110 * e, 0), (.102 * e, .022), (.086 * e, .016)], (c_.x, c_.y, 0), "brass", 14, (90, 0, 0), caps=False)
+        p.lathe([(.088 * e, .016), (.046 * e, .024)], (c_.x, c_.y, 0), "deco_blue_gloss" if k % 2 else "verdigris_gloss", 14, (90, 0, 0), caps=False)
+        p.lathe([(.048 * e, .022), (.024 * e, .038)], (c_.x, c_.y, 0), "brass", 10, (90, 0, 0), caps=False)
+        p.lathe([(.025 * e, .037), (0, .042)], (c_.x, c_.y, 0), "ink", 7, (90, 0, 0), caps=False)
         if k:
             b = math.radians(-74 + 148 * (k - .5) / (feathers - 1))
             e_ = Vector((math.sin(b), math.cos(b), 0)) * R_ * (.60 + .03 * w(k))
@@ -1833,4 +1834,196 @@ def peacock(name, at, yaw, R_, seed, feathers=11):
 
 for z, R_, sd in ((3.62, .98, 1), (-3.58, 1.04, 2)):
     peacock("peacock", (22.458, G + 1.55, z), -90, R_, sd)
+
+
+# -- the two halls with the stairs -------------------------------------------------------------------------------
+def rounded(points, n=4):
+    """A closed line drawn smoothly through a few points."""
+    out, m = [], len(points)
+    for i in range(m):
+        a, b, c, d = (Vector(points[(i + k) % m]) for k in (-1, 0, 1, 2))
+        for k in range(n):
+            t = k / n
+            out.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return out
+
+
+# Noses to the right, one long from nose to heel. Stretched out, and gathered up.
+HARES = ([(1.0, .44), (.965, .50), (.90, .545), (.84, .555), (.72, .565), (.60, .52), (.46, .545), (.30, .575), (.14, .53), (.045, .43), (-.02, .33), (-.14, .215), (-.30, .125), (-.36, .075), (-.33, .045), (-.20, .085),
+          (-.05, .15), (.10, .205), (.24, .25), (.42, .265), (.58, .245), (.70, .165), (.86, .075), (1.0, .035), (1.05, .055), (1.0, .095), (.87, .165), (.77, .26), (.75, .335), (.83, .375), (.94, .385)],
+         [(.93, .52), (.895, .58), (.83, .625), (.77, .635), (.67, .63), (.57, .625), (.45, .665), (.30, .655), (.16, .56), (.09, .42), (.10, .30), (.20, .20), (.33, .105), (.46, .035), (.56, .02), (.565, .055), (.47, .11), (.40, .20),
+          (.42, .275), (.50, .30), (.56, .235), (.55, .135), (.60, .075), (.66, .085), (.655, .16), (.68, .27), (.70, .37), (.77, .425), (.87, .455)])
+EARS = (((.80, .545), (.70, .60), (.53, .66), (.40, .675), (.44, .635), (.58, .585), (.72, .535)), ((.845, .55), (.79, .625), (.66, .72), (.535, .765), (.55, .72), (.66, .645), (.755, .55)))
+
+
+def hare(p, at, size, lean, pose, mat):
+    m = place(at, (0, 0, lean), size)
+    lift = m.to_3x3() @ Vector((0, 0, 1)) / size
+    up = Vector((0, .075 if pose else 0, 0))
+    for k, line in enumerate((HARES[pose], [Vector((x, y)) + up.xy for x, y in EARS[0]], [Vector((x, y)) + up.xy for x, y in EARS[1]])):
+        # A face and the edge it was cut with. The wall has the back of it.
+        rim = [m @ Vector((q.x, q.y, -.002)) for q in rounded(line, 3 if k == 0 else 1)]
+        n_, mid = len(rim), .036 if k == 0 else .022 + .008 * (2 - k)
+        ins = [((rim[(i + 1) % n_] - rim[i - 1]).normalized().cross(lift)) * .006 for i in range(n_)]
+        face = [a + b - lift * mid for a, b in zip(rim, ins)]
+        if sum((a.x * b.y - b.x * a.y) for a, b in zip(face, face[1:] + face[:1])) ** 2 > sum((a.x * b.y - b.x * a.y) for a, b in zip(rim, rim[1:] + rim[:1])) ** 2:
+            face = [a - b - lift * mid for a, b in zip(rim, ins)]
+        b_ = bmesh.new()
+        out, in_ = [b_.verts.new(q) for q in rim], [b_.verts.new(q) for q in face]
+        for i in range(n_):
+            b_.faces.new([out[i], out[(i + 1) % n_], in_[(i + 1) % n_], in_[i]])
+        b_.faces.new(in_)
+        b_.normal_update()
+        if b_.faces[:][-1].normal.dot(lift) > 0:
+            bmesh.ops.reverse_faces(b_, faces=b_.faces[:])
+        bmesh.ops.triangulate(b_, faces=[f_ for f_ in b_.faces if len(f_.verts) > 4])
+        p._take(b_, mat if k != 1 else "brass_dull", Matrix())
+    x, y = (.885, .485) if pose == 0 else (.83, .56)
+    p.lathe([(.013 * size, 0), (.010 * size, .006), (0, .008)], tuple(m @ Vector((x, y, -.036))), "ink", 10, (-90, 0, 0), caps=False)
+    c = m @ Vector((.03, .475, -.02) if pose == 0 else (.10, .535, -.02))
+    p.ball(.052 * size, tuple(c), "enamel", (1, 1, .45), 12, colour=CREAM)      # the tail
+
+
+for name, yaw, lay in (("up", 0, ((-4.36, .42, 1.42, 8, 0, "brass"), (-3.02, 1.06, 1.18, 16, 1, "brass"), (-1.66, 1.42, 1.44, 13, 0, "brass"), (2.86, 1.56, 1.26, 6, 1, "brass"))),
+                       ("down", 180, ((-4.82, .30, .88, 12, 1, "brass"), (-3.44, 1.06, 1.34, 11, 0, "brass"), (-1.62, 1.58, 1.24, 18, 1, "brass"), (2.80, 1.70, 1.26, -4, 0, "brass")))):
+    p = r.part("hares_" + name, (0, G, 0), (0, yaw, 0), smooth_angle=30)
+    for x, y, s, lean, pose, mat in lay:
+        hare(p, (x, y, 22.478 if x < -2.3 or x > 2.4 else 22.598), s, lean, pose, mat)
+    # A moon for the last one to be in front of, and what stars there was brass for.
+    mx, my, mr_ = 3.42, 2.02 if yaw else 1.98, .98
+    p.lathe([(mr_, 0), (mr_ - .006, .010), (mr_ - .035, .012), (mr_ - .045, .004)], (mx, my, 22.478), "brass", 60, (-90, 0, 0), caps=False)
+    p.lathe([(mr_ - .044, .004), (0, .005)], (mx, my, 22.478), "enamel", 60, (-90, 0, 0), caps=False, colour="#f6e3b4")
+    for i in range(9):
+        a, d = i * 2.4 + yaw, .16 + .07 * i
+        q = .05 + .045 * ((i * 5) % 3)
+        p.lathe([(q, 0), (0, .0010)], (mx + math.cos(a) * d, my + math.sin(a) * d, 22.4728), "enamel", 14, (-90, 0, 0), caps=False, colour=("#e6cd94", "#ecd6a2", "#dfc386")[i % 3])
+    for i, (x, y) in enumerate(((-4.45, 2.75), (-3.55, 2.36), (-2.62, 2.92), (-1.95, 2.55), (-1.12, 2.98), (-.50, 2.62), (-3.1, 3.12), (2.75, 3.12), (4.62, 1.02), (4.52, 3.02))):
+        q, z_ = .062 + .026 * (i * 7 % 3), 22.598 if -2.3 < x < 2.4 else 22.478
+        tips = [(x + .1 * (yaw > 0) + math.sin(a) * q * (1, .44)[k % 2], y + math.cos(a) * q * (1, .44)[k % 2], z_) for k in range(10) for a in (math.radians(36 * k + 11 * i),)]
+        p.mesh([(x + .1 * (yaw > 0), y, z_ - .020), *tips], [(0, 1 + k, 1 + (k + 1) % 10) for k in range(10)], "brass", closed=False, smooth=False)
+
+
+def medallion(at, yaw, rad, points, one, two):
+    """Let into the floor, brass between the colours."""
+    p = r.part("medallion", (at[0], G, at[1]), (0, yaw, 0))
+    ring = lambda a, b, mat, y, seg=72: p.lathe([(a, y), (b, y)], (0, 0, 0), mat, seg, caps=False)
+    ring(rad, rad - .04, "brass_dull", .0040)
+    ring(rad - .04, rad - .26, one, .0036)
+    ring(rad - .26, rad - .285, "brass_dull", .0040)
+    for i in range(points):
+        for long, wide, mat, turn_, y in ((rad - .30, .50, two, .5, .0036), (rad - .30, .62, one, 0, .0044)):
+            a, half = 2 * math.pi * (i + turn_) / points, math.pi / points * wide
+            tip = [(math.sin(a + d) * q, y, math.cos(a + d) * q) for d, q in ((0, long), (half, long * .56), (0, long * .34), (-half, long * .56))]
+            for s in (0, 2):                    # each point is two halves, one of them brass
+                trio = [tip[0], tip[1 + s], tip[2]]
+                p.mesh(trio, [(0, 1, 2) if s == 0 else (0, 2, 1)], mat if s == 0 else "brass_dull")
+    return p
+
+
+medallion((.3, 16.75), 9, 2.35, 9, "velvet_blue", "verdigris_gloss")
+medallion((-.35, -16.6), 0, 2.30, 11, "verdigris_gloss", "velvet_blue")
+
+# North: a settee that goes all the way round, with a palm in the middle of it.
+bx, bz = .3, 16.75
+s_ = r.part("round_settee", (bx, G, bz), (0, 14, 0), solid=True, lm=0, smooth_angle=62)
+s_.lathe([(1.03, .075), (1.05, .10), (1.05, .235), (1.02, .27)], (0, 0, 0), "oak", 60, caps=False, uv="box")
+s_.lathe([(1.050, .128), (1.062, .135), (1.050, .142)], (0, 0, 0), "brass", 60, caps=False)
+for i in range(9):
+    a = 2 * math.pi * i / 9
+    s_.lathe([(.022, 0), (.040, .030), (.024, .085)], (math.sin(a) * .95, 0, math.cos(a) * .95), "brass", 14, caps=False)
+
+
+def stuffed(line, n, deep, mat, colour, per=7, sink=1.0):
+    """A ring of n cushions sewn together. line: the section, as (radius, height, how much it swells)."""
+    total = n * per
+    def point(u, v):
+        a = -2 * math.pi * u
+        full = abs(math.sin(a * n / 2)) ** .45
+        k = v * (len(line) - 1)
+        i = min(len(line) - 2, int(k))
+        q, w = line[i], line[i + 1]
+        t = k - i
+        rad_, y, fat = (q[j] + (w[j] - q[j]) * t for j in range(3))
+        d = Vector((w[0] - q[0], w[1] - q[1])).normalized()
+        out = Vector((d.y, -d.x)) if sink > 0 else Vector((-d.y, d.x))
+        rad_, y = rad_ - out.x * fat * deep * (1 - full), y - out.y * fat * deep * (1 - full)
+        return math.sin(a) * rad_, y, math.cos(a) * rad_
+    s_.sheet(point, total, len(line) - 1, mat, colour=colour)
+
+
+SEAT = [(1.06, .262, .1), (1.135, .295, .6), (1.150, .365, 1), (1.095, .438, 1), (1.0, .462, 1), (.80, .462, 1), (.62, .440, .5), (.56, .425, .1)]
+BACK = [(.60, .40, .1), (.600, .52, 1), (.560, .68, 1), (.505, .83, 1), (.455, .895, .9), (.385, .885, .1)]
+stuffed(SEAT, 9, .052, "soft", CORAL, per=7)
+stuffed(BACK, 18, .034, "soft", CORAL, per=4)
+s_.tube([(math.sin(a) * 1.118, .425, math.cos(a) * 1.118) for a in (2 * math.pi * i / 54 for i in range(55))], .0075, "soft", seg=4, caps=False, colour=CREAM)
+for i in range(18):
+    a = 2 * math.pi * i / 18
+    s_.lathe([(.015, 0), (0, .010)], (math.sin(a) * .553, .66, math.cos(a) * .553), "brass", 8, (78, math.degrees(a), 0), caps=False)
+s_.lathe([(.392, .87), (.396, .915), (.365, .930), (.348, .890)], (0, 0, 0), "brass", 40, caps=False)
+s_.sheet(lambda u, v: (math.sin(2 * math.pi * u) * .35 * (1 - v), .895 + .03 * v, math.cos(2 * math.pi * u) * .35 * (1 - v)), 24, 2, "soil")
+g = r.part("plant", (bx, G + .91, bz), swing=dict(stands=True, sounds=["rustle_0", "rustle_1"], volume=.35, stiffness=16, damping=2, push=9, limit=7), loose=True)
+flora.palm(g, (0, 0, 0), 1.75, foliage, fronds=11)
+for a in range(5):
+    flora.fern(g, (math.cos(a * 1.257) * .20, .01, math.sin(a * 1.257) * .20), .30, foliage, fronds=6)
+for i in range(6):
+    a = 14 + 60 * i
+    r.spot("seat", (bx + math.sin(math.radians(a)) * .84, G + .50, bz + math.cos(math.radians(a)) * .84), (0, a, 0), name="round_settee")
+
+# South: somebody clips this one, and dressed it for the season.
+tx, tz, TALL = -.35, -16.6, 1.62
+t = r.part("topiary_tub", (tx, G, tz), solid=True, smooth_angle=50)
+wide = tub(t, (0, .035, 0), .62, .60, "deco_blue_gloss", seg=40)
+t.lathe([(.50, 0), (.52, .02), (.44, .045)], (0, 0, 0), "brass", 40, caps=False)
+for y in (.16, .47):
+    t.lathe([(wide(y - .010) - .002, y - .010), (wide(y) + .008, y), (wide(y + .010) - .002, y + .010)], (0, .035, 0), "brass", 40, caps=False)
+from usagi import _skin
+pts, faces = _skin(900)
+pts = [Vector((v.x * (1 + .25 * max(0, v.y - .98)), v.y + max(0, v.y - .98) * .30, v.z)) for v in pts]
+hill = Matrix.Translation((0, .585, 0)) @ Matrix.Rotation(math.radians(24), 4, "Y") @ Matrix.Scale(TALL, 4)
+b_ = r.part("topiary", (tx, G, tz), thin=True, loose=True, floats=True)
+b_.mesh([hill @ (v * .985) for v in pts], faces, "plush", colour="#3a7c42", _round=True)
+areas, total = [], 0
+for q in faces:
+    a, b, c = (hill @ pts[i] for i in q[:3])
+    total += (b - a).cross(c - a).length
+    areas.append(total)
+import bisect
+for i in range(1150):
+    q = faces[min(len(faces) - 1, bisect.bisect(areas, total * (i + rng.random()) / 1150))]
+    a, b, c = (hill @ pts[k] for k in q[:3])
+    u, v = rng.random(), rng.random()
+    if u + v > 1:
+        u, v = 1 - u, 1 - v
+    n = (b - a).cross(c - a).normalized()
+    at = a + (b - a) * u + (c - a) * v - n * .012
+    if at.y < .62 and n.y < -.2:
+        continue
+    # Clipped close: they lie along it, and hardly stand out.
+    flat = Vector((rng.uniform(-1, 1), rng.uniform(-.6, 1), rng.uniform(-1, 1)))
+    d = ((flat - n * flat.dot(n)).normalized() + n * .30).normalized()
+    here = hill.inverted() @ at
+    long = rng.uniform(.058, .086) * (.72 if here.y > .98 else 1)
+    pale = here.z > .14 and (here.y < .45 or .62 < here.y < .82) or here.y > 1.0 and n.dot(hill.to_3x3() @ Vector((0, 0, 1))) > .8
+    lit = max(0, min(1, (.70 if pale else .22) + .20 * n.y + rng.uniform(-.14, .16)))
+    flora.leaf(b_, tuple(at), (-math.degrees(math.asin(d.y)), math.degrees(math.atan2(d.x, d.z)), rng.uniform(-40, 40)), long, long * .66, foliage, mix("#2a6636", "#a2cf66", lit), bend=.25, fold=.12, sway=.08, nu=1, nv=1, cell=flora.BROAD)
+# The bow.
+neck = lambda q: tuple(hill @ Vector(q))
+for wide_, y0 in ((.252, .575),):
+    band = [(math.sin(a) * wide_, y0 - .030 * math.cos(a), .055 + math.cos(a) * wide_ * .93) for a in (2 * math.pi * i / 36 for i in range(37))]
+    b_.sheet(lambda u, v: neck((lambda c, k: (c[0] * k, c[1] + (v - .5) * .075, .055 + (c[2] - .055) * k))(band[round(u * 36)], 1 + .03 * math.sin(math.pi * v))), 36, 2, "ribbon_")
+knot = Vector((0, .545, .315))
+for s in (-1, 1):
+    def loop(u, v, s=s):
+        a = 2 * math.pi * u
+        out, fat = .5 - .5 * math.cos(a), math.sin(a)
+        w = (v - .5) * (.055 + .075 * out)
+        return neck(knot + Vector((s * (.012 + .185 * out), .035 * fat * (1 + out) + w * .9 + .03 * out, .020 + .028 * abs(fat) - .10 * out)))
+    b_.sheet(loop, 18, 3, "ribbon_")
+    b_.sheet(lambda u, v, s=s: neck(knot + Vector((s * (.010 + .11 * u + (v - .5) * .060), -.27 * u - .018 * u * math.cos(2 * math.pi * v), .012 + .03 * math.sin(5 * u) - .02 * u))), 8, 4, "ribbon_")
+b_.ball(.036 * TALL, neck(knot + Vector((0, 0, .030))), "ribbon_", (1, 1.1, .8), 14)
+for s in (-1, 1):
+    b_.ball(.038 * TALL, neck((s * .130, .845, .268)), "ink", (1, 1.2, .8), 12)
+b_.ball(.032 * TALL, neck((0, .778, .318)), "ceri_pink", (1.25, .85, .7), 14)
+b_.ball(.105 * TALL, neck((0, .19, -.33)), "plush", (1, 1, .9), 12, colour="#f3f6ea")
+r.spot("touch", (tx, G + 1.6, tz), name="topiary", size=[.8, 1.5, .8], sounds=["rustle_0", "rustle_1"], burst="petals", count=4, volume=.35)
 r.save()

@@ -39,6 +39,8 @@ Only the room you are in is drawn, and as much of one other as shows through the
 - **Nothing runs while nobody is near.** Behaviours come from `Core/`, which already sees to it. A new `Update()`
   needs a reason.
 - Join what never moves into one part. Everything that shares a material is then drawn at once.
+- A room full of small things can say `Room(id, finest=.02, tidy=True)`: no facet shorter than 2 cm on anything
+  turned, and none of the faces that a part hides from itself. The commons does.
 
 Measured on an RTX 3080 at 1440p with 4x MSAA: a room renders in 2.3 to 3.1 ms, limited by the processor. A
 whole editor frame, with 3.5 ms of editor in it, is 5 to 10 ms.

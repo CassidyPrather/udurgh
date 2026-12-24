@@ -415,15 +415,13 @@ namespace Udurgh.Editor
                 Lightmapping.lightingSettings = how;
                 Lightmapping.bakeCompleted -= Finish;
                 if (!Lightmapping.Bake()) throw new System.Exception("the bake did not finish");
-                Finish();
+                Finish(done => EditorApplication.Exit(done ? 0 : 1));
             }
             catch (System.Exception e)
             {
                 Debug.LogException(e);
                 EditorApplication.Exit(1);
-                return;
             }
-            EditorApplication.Exit(0);
         }
 
         /// <summary>Starts the bake and returns. Finish() has to run once it is done, and does so by itself if the editor stays open.</summary>
@@ -442,7 +440,29 @@ namespace Udurgh.Editor
         public static void Finish()
         {
             Lightmapping.bakeCompleted -= Finish;
-            RoomPreview.Atlas();
+            Finish(null);
+        }
+
+        private static void Finish(System.Action<bool> then)
+        {
+            RoomPreview.Atlas(packed =>
+            {
+                try
+                {
+                    if (!packed) throw new System.Exception("the light volumes were not packed");
+                    Rest();
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogException(e);
+                    packed = false;
+                }
+                then?.Invoke(packed);
+            });
+        }
+
+        private static void Rest()
+        {
             Photograph();
             StaticOcclusionCulling.smallestOccluder = 2;
             StaticOcclusionCulling.smallestHole = 0.3f;

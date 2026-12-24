@@ -322,6 +322,7 @@
    "mats": ["carbon", "brass_dull", "bulb_warm", "shade", "mustard"],
    "tris": 2666,
    "solid": true,
+   "lm": 0,
    "lamp": {
     "bulb": "bulb_warm",
     "light": {

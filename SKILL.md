@@ -53,7 +53,8 @@ palette materials, drop faces nobody can see, halve textures. Keep the look; com
 - `VRCObjectSync` cannot share an object with a script whose sync is Manual. `Relay` on the pickup, brain on a child.
 - Players do not set off triggers on the `Walkthrough` layer. Doorways are on `Ignore Raycast`.
 - Still parts are batched, so their object space is world space. Give shaders world axes.
-- Light Volumes needs its atlas made after a bake from code. `WorldTools.Finish` does it.
+- Light Volumes needs its atlas made after a bake from code, over many editor updates. `WorldTools.Finish` does it
+  and waits. If everything that moves looks grey, the atlas is missing.
 - A contact is at most 3 m in radius and has at most 16 tags.
 - Bake on the processor (`--cpu`). The GPU lightmapper usually never ends here.
 - Nothing is tonemapped: emission above about 1 clips.
