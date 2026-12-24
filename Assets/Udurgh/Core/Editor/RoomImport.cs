@@ -68,7 +68,7 @@ namespace Udurgh.Editor
                 texture.SetPlatformTextureSettings(new TextureImporterPlatformSettings
                 {
                     name = platform, overridden = true, maxTextureSize = size > 1024 ? 1024 : 512,
-                    format = normal ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_6x6,
+                    format = normal ? TextureImporterFormat.ASTC_8x8 : TextureImporterFormat.ASTC_6x6,
                 });
         }
 
