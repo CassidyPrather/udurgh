@@ -42,7 +42,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _BumpScale: 1
-    - _Cull: 2
+    - _Cull: 0
     - _Cutoff: 0.5
     - _GlossFromTexture: 0
     - _Glossiness: 0.86

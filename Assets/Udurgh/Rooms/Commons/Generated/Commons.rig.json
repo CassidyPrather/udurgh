@@ -1780,7 +1780,7 @@
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "brass", "oak", "walnut", "lacquer"],
-   "tris": 6600
+   "tris": 7320
   },
   {
    "name": "pool_table",
@@ -2097,7 +2097,7 @@
    "at": [0.3, 0.4475, 16.75],
    "rot": [0.0, 14.0, 0.0],
    "mats": ["oak", "brass", "soft", "soil"],
-   "tris": 5664,
+   "tris": 5658,
    "solid": true,
    "lm": 0
   },
@@ -3844,5 +3844,5 @@
   ]
  },
  "dressing": true,
- "triangles": 267938
+ "triangles": 268652
 }

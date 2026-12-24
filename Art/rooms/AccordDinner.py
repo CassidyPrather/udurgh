@@ -24,7 +24,7 @@ r.mat("drape", "#8e2f37", tex="cloth", tile=.7, gloss=.12, wrap=.8, twosided=Tru
 r.mat("alabaster", "#ffe9c8", glow="#ffcf96", power=.75, gloss=.5)
 r.mat("panel_dark", "#0f221f", gloss=.55)
 r.mat("ceiling", "#d8cbb2", tex="skim", tile=3, gloss=.1)
-r.mat("car_paint", "#9ba6b0", metal=.72, gloss=.86)
+r.mat("car_paint", "#9ba6b0", metal=.72, gloss=.86, twosided=True)
 r.mat("car_glass", "#0c1512", shader="Glass", alpha=.42, gloss=.96)
 r.mat("lens_clear", "#e6eef2", shader="Glass", alpha=.05, gloss=.97)
 r.mat("lens_red", "#8e0a10", shader="Glass", alpha=.55, gloss=.97)
@@ -36,8 +36,8 @@ r.mat("alloy", "#c3c8cd", metal=.9, gloss=.7)
 r.mat("alloy_dark", "#33383d", metal=.7, gloss=.55)
 r.mat("mirror_glass", "#aeb8bd", metal=1, gloss=1)
 r.mat("screen_dark", "#05080a", gloss=.9, glow="#0c2a30", power=.6)
-r.mat("cabin", "#26282b", tex="cloth", tile=.35, gloss=.15)
-r.mat("cabin_light", "#a59c8c", tex="cloth", tile=.35, gloss=.1)
+r.mat("cabin", "#26282b", tex="cloth", tile=.35, gloss=.15, twosided=True)
+r.mat("cabin_light", "#a59c8c", tex="cloth", tile=.35, gloss=.1, twosided=True)
 r.mat("tyre", "#17181a", tex="cloth", tile=.3, gloss=.2)
 r.mat("chrome", "#e4e8ec", metal=1, gloss=.92)
 r.mat("headlight", "#ffffff", glow="#fff3d8", power=1.6)
@@ -1300,6 +1300,16 @@ for z in (AXLE_F, AXLE_R):
         if b.faces[:][0].normal.x * sx < 0:
             bmesh.ops.reverse_faces(b, faces=b.faces[:])
         car._take(b, "ink", Matrix())
+        if z < 0:
+            # Its other side, which is in the way of the back seat as it is in any car.
+            over = [(zz + .012 * math.cos(a), y + .012 * math.sin(a)) for (zz, y), a in zip(ring, [math.radians(-21 + 222 * k / 20) for k in range(21)])]
+            car.sheet(lambda u, v: (lambda k: (sx * (.550 + .252 * (v if sx > 0 else 1 - v)), over[k][1], over[k][0]))(round(u * 20)), 20, 1, "cabin")
+            b = bmesh.new()
+            b.faces.new([b.verts.new((sx * .550, y, zz)) for zz, y in over])
+            b.normal_update()
+            if b.faces[:][0].normal.x * sx > 0:
+                bmesh.ops.reverse_faces(b, faces=b.faces[:])
+            car._take(b, "cabin", Matrix())
         car.tube([(sx * .30, .235, z), (sx * .70, .27, z)], .022, "alloy_dark", seg=8)
         car.tube([(sx * .585, .66, z - back * .02), (sx * .655, .34, z)], .026, "alloy_dark", seg=8)
 
@@ -1410,19 +1420,21 @@ panel(car, GLASS_SIDE, beside(tidy(cut(DLO, -.245, -.085), .04, 0)), "cabin_ligh
 panel(car, HIP, join(above([(.755, -1.24), (.785, -1.36), (.78, -1.56), (.75, -1.78), (.57, -1.78), (.55, -1.62), (.60, -1.44), (.62, -1.24)], 1)), "cabin", off=-.018, turn=0, back=True, sides=BOTH, cell=.16, gap=0)  # Under the shoulder, behind the back seat.
 # And across, from the back seat out to the skin, so that nobody sees through into the boot.
 wall_ = bmesh.new()
-row_ = [(wall_.verts.new((x, .58, -1.52)), wall_.verts.new((x, TOP.solid((-x, -1.52))[0].y - .006, -1.52))) for x in (.55, .66, .72, .775, .83)]
+row_ = [(wall_.verts.new((x, .72, -1.52)), wall_.verts.new((x, TOP.solid((-x, -1.52))[0].y - .006, -1.52))) for x in (.55, .66, .72, .775, .83)]
 for (a, b_), (c_, d_) in zip(row_, row_[1:]):
     wall_.faces.new([a, c_, d_, b_])
 for sx in BOTH:
     car._take(wall_.copy(), "cabin", Matrix.Diagonal((sx, 1, 1, 1)))
-panel(car, SIDE, side([(.98, .28), (.98, .60), (.93, .93), (.40, .958), (-.4, .968), (-1.41, .985), (-1.41, .28)], 1), "cabin", off=-.095, turn=0, back=True, sides=BOTH, cell=.2, gap=0)
+house = [(AXLE_R + .398 * math.cos(a), .345 + .398 * math.sin(a)) for a in [math.radians(104 - 114 * k / 9) for k in range(10)]]  # round the wheel
+panel(car, SIDE, side([(.98, .28), (.98, .60), (.93, .93), (.40, .958), (-.4, .968), (-1.41, .985)] + house, 1), "cabin", off=-.095, turn=0, back=True, sides=BOTH, cell=.2, gap=0)
 for sx in BOTH:
     loft(car, [[(sx * x, y, z) for x, y in ((.748, .955), (.752, .925), (.772, .830))][:: (-1 if sx > 0 else 1)] for z in (.86, 0, -1.42)], "cabin", ends=(False, False), closed=False)
     loft(car, [[(sx * (.80 - .06 * k), y, z) for z, y in ((.80, .970 - .018 * k), (.0, .985 - .018 * k), (-1.42, 1.005 - .018 * k))][:: (1 if sx > 0 else -1)] for k in (0, 1)], "cabin", ends=(False, False), closed=False)
-    for z0 in (.12, -.88):
+    for z0 in (.12, -.84):
         car.box((.07, .05, .46), (sx * .800, .70, z0), "cabin", bevel=.016)
         car.tube([(sx * .825, .775, z0 + .14), (sx * .795, .785, z0 + .10), (sx * .795, .785, z0 + .02), (sx * .825, .775, z0 - .02)], .007, "chrome", seg=6)
-car.box((1.66, .02, 2.62), (0, .30, -.22), "cabin", bevel=0)
+car.box((1.66, .02, 2.01), (0, .30, .085), "cabin", bevel=0)
+car.box((1.10, .02, .61), (0, .30, -1.225), "cabin", bevel=0)
 car.box((1.50, .60, .02), (0, .61, 1.02), "cabin", bevel=0)
 car.box((.22, .22, 1.10), (0, .42, .28), "cabin", bevel=.03, segments=2)
 car.box((.17, .02, .34), (0, .54, .32), "alloy_dark", bevel=.006)
@@ -1435,11 +1447,14 @@ for x in (-.37, .37):
     for s in (-1, 1):
         car.tube([(x + s * .06, 1.05, -.475), (x + s * .06, 1.16, -.51)], .006, "chrome", seg=6)
     car.box((.40, .10, .42), (x, .345, -.05), "cabin", bevel=.01)
-for x in (-.42, 0, .42):
-    pad(car, (.45, .20, .52), (x, .49, -1.00), "cabin_light", (-5, 0, 0), .4, 10)
-    pad(car, (.45, .62, .18), (x, .77, -1.32), "cabin_light", (-22, 0, 0), .4, 10)
+for x, w in ((-.335, .42), (0, .27), (.335, .42)):  # between the wheels
+    pad(car, (w, .20, .52), (x, .49, -1.00), "cabin_light", (-5, 0, 0), .4, 10)
+    pad(car, (w, .62, .18), (x, .77, -1.32), "cabin_light", (-22, 0, 0), .4, 10)
+for sx in BOTH:  # and over them, what is left of the back of the seat
+    pad(car, (.20, .24, .16), (sx * .645, .885, -1.385), "cabin_light", (-22, 0, 0), .4, 10)
 car.box((1.36, .02, .50), (0, 1.000, -1.60), "cabin", bevel=.006)
-car.box((1.44, .72, .02), (0, .64, -1.44), "cabin", (-16, 0, 0), bevel=0)
+car.box((1.10, .72, .02), (0, .64, -1.44), "cabin", (-16, 0, 0), bevel=0)
+car.box((1.44, .24, .02), (0, .871, -1.506), "cabin", (-16, 0, 0), bevel=0)
 dash = [(1.02, .952), (.80, .958), (.56, .945), (.475, .915), (.455, .86), (.50, .74), (.52, .60), (1.02, .60)]
 loft(car, [[(x * k, y - .012 * abs(x / .74) ** 3, z) for z, y in dash] for x, k in ((.74, 1), (.40, 1), (.12, 1), (-.12, 1), (-.40, 1), (-.74, 1))], "cabin", closed=True)
 loft(car, [[(x, y + .042 * math.exp(-((x + .37) / .14) ** 2), z) for z, y in ((.62, .935), (.50, .945), (.455, .925), (.50, .90))] for x in [-.14 - .046 * k for k in range(11)]], "cabin")

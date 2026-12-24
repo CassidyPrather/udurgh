@@ -721,7 +721,7 @@ for i, (deg, d, y, w) in enumerate(((78, 17, 7.6, 7), (118, 19, 9.6, 6), (158, 1
 # -- the bed is a cloud that agreed to it ---------------------------------------------------------------------------------
 
 bx, bz = BED
-bed = r.part("cloud_bed", (bx, 0, bz), (0, 128, 0), solid=True, lm=0)
+bed = r.part("cloud_bed", (bx, 0, bz), (0, 128, 0), solid=True, lm=0, smooth_angle=70)
 balls = [(0, .10, 0, .5, (1.7, .4, 2.1))]
 for i in range(20):
     a = i / 20 * 6.283
@@ -743,7 +743,7 @@ def over(a, b, off):
     d = math.hypot(a - cx, b - cz)
     if d < 1e-6:
         return Vector((a, TOP + off, b))
-    ux, uz, e = (a - cx) / d, (b - cz) / d, .07
+    ux, uz, e = (a - cx) / d, (b - cz) / d, .10
     s = max(0, d - core + e * .4)
     if s <= 0:
         return Vector((a, TOP + off, b))
@@ -763,14 +763,19 @@ def quilt(a, b):
 
 
 # The weave of the mesh is that of the stitching, so that the creases are true.
-unit = .335 / 6
-nu, nv = 38, 25
+FINE = 12
+unit = .335 / FINE
+nu, nv = 76, 50
+hang = nu / 2 * unit - HX + .10
 pts, cols = [], []
 for i in range(nu + 1):
     for j in range(nv + 1):
         a, b = (i - nu / 2) * unit, 1.275 - (nv - j) * unit / .9
         fat, puff = quilt(a, b)
-        pts.append(over(a, b, max(.006, fat)))
+        # Its corners are round, or they would hang to the floor.
+        da, db = a - max(-HX + .10, min(HX - .10, a)), b - min(FOOT - .10, b)
+        k = min(1, hang / max(1e-6, math.hypot(da, db)))
+        pts.append(over(a - da * (1 - k), b - db * (1 - k), max(.006, fat)))
         cols.append(mix("#e0608e", "#ff9dbb", ease(puff * 1.2 - .05)))
 w = nv + 1
 faces = []
@@ -779,7 +784,7 @@ for i in range(nu):
         q = (i * w + j, i * w + j + 1, (i + 1) * w + j + 1, (i + 1) * w + j)
         # Cut across the way that a line of stitching goes, if one does.
         u, v = i - nu // 2, j - nv
-        faces += [(q[0], q[1], q[2]), (q[0], q[2], q[3])] if (u - v) % 6 == 0 or ((u + v + 1) % 6 != 0 and (i + j) % 2) else [(q[0], q[1], q[3]), (q[1], q[2], q[3])]
+        faces += [(q[0], q[1], q[2]), (q[0], q[2], q[3])] if (u - v) % FINE == 0 or ((u + v + 1) % FINE != 0 and (i + j) % 2) else [(q[0], q[1], q[3]), (q[1], q[2], q[3])]
 mesh(bed, pts, faces, "cotton", cols=cols)
 # The top of it turned down, with its lining showing and a scalloped hem.
 turn_ = [(-.20, .004), (-.275, .010), (-.315, .028), (-.325, .052), (-.300, .076), (-.24, .088), (-.16, .092), (-.08, .090), (-.02, .082), (0, .062), (-.02, .046)]

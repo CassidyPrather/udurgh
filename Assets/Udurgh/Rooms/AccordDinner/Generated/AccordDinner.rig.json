@@ -21,12 +21,14 @@
    "tex": "cloth",
    "tile": 0.35,
    "gloss": 0.15,
+   "twosided": true,
    "colour": "#26282b"
   },
   "cabin_light": {
    "tex": "cloth",
    "tile": 0.35,
    "gloss": 0.1,
+   "twosided": true,
    "colour": "#a59c8c"
   },
   "car_glass": {
@@ -38,6 +40,7 @@
   "car_paint": {
    "metal": 0.72,
    "gloss": 0.86,
+   "twosided": true,
    "colour": "#9ba6b0"
   },
   "cast": {
@@ -288,8 +291,8 @@
    "name": "guest",
    "at": [0.0, 0.0, 9.35],
    "rot": [0.0, 180.0, 0.0],
-   "mats": ["car_paint", "ink", "chrome", "alloy_dark", "car_glass", "lens_clear", "lens_red", "lens_red_back", "lamp_bezel", "headlight", "lens_amber", "lens_clear_lit", "taillight", "white", "alloy", "tyre", "cast", "mirror_glass", "velvet_green", "cabin_light", "cabin", "screen_dark"],
-   "tris": 51204,
+   "mats": ["car_paint", "ink", "chrome", "alloy_dark", "car_glass", "lens_clear", "lens_red", "lens_red_back", "lamp_bezel", "headlight", "lens_amber", "lens_clear_lit", "taillight", "white", "alloy", "tyre", "cast", "cabin", "mirror_glass", "velvet_green", "cabin_light", "screen_dark"],
+   "tris": 48260,
    "guest": {
     "mouth": [0, 0.62, -2.5],
     "needle": "needle",
@@ -851,5 +854,5 @@
    [10.0, 5, 13.799999999999999]
   ]
  },
- "triangles": 136566
+ "triangles": 133622
 }

@@ -1678,9 +1678,11 @@ def draughts(p):
     skip = {(2, 3), (5, 4), (2, 5)}
     more = [(3, 4, 0), (4, 5, 1), (3, 6, 0)]
     men = [(i, j, 0 if i < 3 else 1) for i in (0, 1, 2, 5, 6, 7) for j in range(8) if (i + j) % 2 and (i, j) not in skip] + more
+    coarse, p.finest = p.finest, .010
     for i, j, side in men:
         x, z = at(i, j)
-        p.lathe([(.034, 0), (.034, .012), (0, .009)], (x, y, z), "lacquer", 16, caps=False, colour=CREAM if side == 0 else CORAL)
+        p.lathe([(.034, 0), (.034, .012), (0, .009)], (x, y, z), "lacquer", 20, caps=False, colour=CREAM if side == 0 else CORAL)
+    p.finest = coarse
 
 
 p = r.part("game_tables", (0, RUG, 0), smooth_angle=48)
