@@ -359,7 +359,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["hw_moss"],
-   "tris": 910
+   "tris": 970
   },
   {
    "name": "doorframe",
@@ -401,7 +401,7 @@
    "at": [-6.4, 0.0306, 4.2],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["hw_fir_bark", "hw_needles"],
-   "tris": 2832,
+   "tris": 2838,
    "lm": 0.35
   },
   {
@@ -409,7 +409,7 @@
    "at": [6.9, -0.0811, 4.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["hw_fir_bark", "hw_needles"],
-   "tris": 3100,
+   "tris": 3101,
    "lm": 0.35
   },
   {
@@ -529,7 +529,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["hw_boulder_mound", "hw_boulder_angular", "hw_boulder_round", "hw_boulder_slab", "hw_boulder_mossy"],
-   "tris": 5597,
+   "tris": 5601,
    "solid": true
   },
   {
@@ -537,7 +537,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["hw_rocks"],
-   "tris": 2100,
+   "tris": 2125,
    "solid": true
   },
   {
@@ -545,7 +545,7 @@
    "at": [-4.6, 0.0072, 4.6],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["enamel"],
-   "tris": 489,
+   "tris": 534,
    "swing": {
     "stands": true,
     "sounds": ["chime_0"],
@@ -562,7 +562,7 @@
    "at": [-4.2, 0.0053, 5.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["enamel"],
-   "tris": 489,
+   "tris": 524,
    "swing": {
     "stands": true,
     "sounds": ["chime_1"],
@@ -579,7 +579,7 @@
    "at": [-4.75, 0.0166, 5.2],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["enamel"],
-   "tris": 489,
+   "tris": 524,
    "swing": {
     "stands": true,
     "sounds": ["chime_2"],
@@ -596,7 +596,7 @@
    "at": [2.2, 0.0257, 4.3],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["enamel"],
-   "tris": 489,
+   "tris": 534,
    "swing": {
     "stands": true,
     "sounds": ["chime_3"],
@@ -613,7 +613,7 @@
    "at": [1.8, 0.0361, 4.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["enamel"],
-   "tris": 489,
+   "tris": 524,
    "swing": {
     "stands": true,
     "sounds": ["chime_4"],
@@ -630,7 +630,7 @@
    "at": [-4.4, 0.1744, 11.6],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["enamel"],
-   "tris": 489,
+   "tris": 524,
    "swing": {
     "stands": true,
     "sounds": ["chime_5"],
@@ -654,7 +654,7 @@
    "at": [-1.2, 0.0, 7.2],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["hw_pit", "hw_coals", "hw_bark", "hw_wood_end", "hw_wood_split"],
-   "tris": 2950,
+   "tris": 4547,
    "solid": true
   },
   {
@@ -686,7 +686,7 @@
    "at": [-6.3, 0.065, 8.6],
    "rot": [0.0, -74.0, 0.0],
    "mats": ["hw_tent", "ink", "steel"],
-   "tris": 5833
+   "tris": 5981
   },
   {
    "name": "sleeping_bags",
@@ -700,7 +700,7 @@
    "at": [3.7, 0.02, 6.0],
    "rot": [0.0, -78.0, 0.0],
    "mats": ["hw_table_legs", "hw_table_top", "enamel", "steel", "ink", "brass_dull", "iron", "hw_kit"],
-   "tris": 5691,
+   "tris": 6074,
    "solid": true
   },
   {
@@ -910,7 +910,7 @@
    "at": [4.1654, -0.0644, 7.7909],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["glass_amber", "enamel", "steel"],
-   "tris": 652,
+   "tris": 670,
    "edible": {
     "drink": true,
     "cold": true,
@@ -932,7 +932,7 @@
    "at": [4.3234, -0.0644, 7.9233],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["glass_amber", "enamel", "steel"],
-   "tris": 652,
+   "tris": 670,
    "edible": {
     "drink": true,
     "cold": true,
@@ -974,7 +974,7 @@
    "at": [-6.4, 0.08, 17.0],
    "rot": [0.0, 150.0, 0.0],
    "mats": ["hw_shack_wall", "hw_shack_gable", "hw_shack_window", "hw_shack_trim", "hw_shack_roof", "ink"],
-   "tris": 1559,
+   "tris": 1748,
    "solid": true
   },
   {
@@ -1106,7 +1106,7 @@
    "at": [6.182, 1.9887, 8.0],
    "rot": [0.0, 170.0, 0.0],
    "mats": ["hw_kit", "hw_lantern_glass"],
-   "tris": 1000,
+   "tris": 1002,
    "swing": {
     "sounds": ["metal_0", "metal_1"],
     "volume": 0.35,
@@ -1135,7 +1135,7 @@
    "at": [-5.118, 2.2778, 11.25],
    "rot": [0.0, 210.0, 0.0],
    "mats": ["hw_kit", "hw_lantern_glass"],
-   "tris": 1000,
+   "tris": 1002,
    "swing": {
     "sounds": ["metal_0", "metal_1"],
     "volume": 0.35,
@@ -1205,7 +1205,7 @@
    "at": [-1.38, 0.0, -0.52],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["hw_bark", "hw_wood_end", "hw_wood_split", "enamel"],
-   "tris": 2166,
+   "tris": 2301,
    "porch": true,
    "solid": true
   },
@@ -1671,5 +1671,5 @@
    [32, 14, 32]
   ]
  },
- "triangles": 118458
+ "triangles": 121276
 }

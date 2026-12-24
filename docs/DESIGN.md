@@ -26,7 +26,7 @@ Only the room you are in is drawn, and as much of one other as shows through the
 
 | One room | Aim | Stops a merge |
 | --- | --- | --- |
-| Triangles | 125,000 | 180,000 |
+| Triangles | 125,000 | 180,000 (the commons 240,000) |
 | Parts (separate objects) | 160 | |
 | Materials of its own | 60 | |
 | Texture side | 1024 | (warns over 2048) |

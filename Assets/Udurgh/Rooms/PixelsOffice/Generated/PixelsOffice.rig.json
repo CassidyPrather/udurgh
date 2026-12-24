@@ -206,7 +206,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["office_ceiling", "grid", "trim", "putty", "void"],
-   "tris": 3208
+   "tris": 3234
   },
   {
    "name": "tubes",
@@ -266,7 +266,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["rug", "mustard"],
-   "tris": 1948
+   "tris": 1996
   },
   {
    "name": "sofa",
@@ -339,7 +339,7 @@
    "at": [-7.3069, 0.0, 7.6003],
    "rot": [0.0, 92.2457, 0.0],
    "mats": ["veneer", "void", "carbon", "brass_dull", "putty", "key", "screen_glow", "screen_dark", "ecru_wall", "book", "stock", "mustard", "ink", "white"],
-   "tris": 6862,
+   "tris": 6880,
    "solid": true
   },
   {
@@ -413,7 +413,7 @@
    "at": [1.0941, 2.62, 10.3957],
    "rot": [0.0, 173.211, 0.0],
    "mats": ["carbon", "white"],
-   "tris": 1398,
+   "tris": 1444,
    "touch": {
     "sounds": ["tink_1"],
     "volume": 0.25
@@ -424,7 +424,7 @@
    "at": [1.3357, 0.0, 19.0075],
    "rot": [0.0, -177.9174, 0.0],
    "mats": ["carbon", "steel", "ink", "putty", "machine_glow", "white", "can", "mustard", "screen_glow", "key", "void"],
-   "tris": 15070,
+   "tris": 15564,
    "solid": true
   },
   {
@@ -540,7 +540,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["pool_tile", "steel", "moon", "copper", "brass_dull", "rubber_pink"],
-   "tris": 3018,
+   "tris": 3118,
    "solid": true
   },
   {
@@ -548,7 +548,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["pool_tile", "steel", "pool_band", "void", "moon"],
-   "tris": 4520,
+   "tris": 4598,
    "solid": true
   },
   {
@@ -585,7 +585,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["trim", "carbon"],
-   "tris": 554,
+   "tris": 590,
    "solid": true
   },
   {
@@ -625,7 +625,7 @@
    "at": [-1.42, 0.0, -0.46],
    "rot": [0.0, 180.0, 0.0],
    "mats": ["carbon", "putty", "key", "steel", "white", "deco_blue_gloss", "rubber_pink", "glass_clear"],
-   "tris": 4276,
+   "tris": 4310,
    "porch": true,
    "solid": true,
    "touch": {
@@ -1222,5 +1222,5 @@
    [16.4, 4.7, 20.8]
   ]
  },
- "triangles": 121943
+ "triangles": 122823
 }

@@ -420,8 +420,8 @@ def whorl(t, b, out=0.0):
     round_ = ease(t / 1.6)
     wide = (1.52 + out) * k * (fat(c) * (1 - round_) + c * round_) * (1 + .05 * math.sin(t * 9) * 0)
     tall = (2.02 + out) * k * (fat(s) * (1 - round_) + s * round_)
-    reach = 2.22 * k - tall * .98          # from the axis the shell winds about
-    return Vector((wide, 3.90 - math.cos(t) * reach, .30 - math.sin(t) * reach * .92))
+    reach = 2.40 * k - tall * .98          # from the axis the shell winds about, which is behind the head of the door
+    return Vector((wide, 4.08 - math.cos(t) * reach, .07 - math.sin(t) * reach * .92))
 long_, about = 66, 32
 pts, cols, uvs = [], [], []
 for i in range(long_ + 1):
@@ -479,6 +479,14 @@ for n in range(len(arch) - 1):
         faces.append((n * (layers + 1) + layers, (n + 1) * (layers + 1) + layers, len(pts) - 1))
 mesh(hut, pts, faces, "nacre", cols=cols)
 r.doorframe("basalt", "petal_edge")
+# It lies among the rocks. Behind, they fill what is left under it; in front, they hold the lip.
+def bedded(x, z):
+    if abs(x) < 1.75 and -2.3 < z < -.42:
+        return .36 + .18 * ease((-.62 - z) / 1.0) + rng.uniform(-.06, .10) - .10 * max(0, abs(x) - 1.0)
+    if .98 < abs(x) < 1.62 and -.62 <= z < .34:
+        return .05 + .16 * ease((abs(x) - 1.0) / .4) + .34 * ease(-z / .5) + rng.uniform(-.05, .05)
+    return None
+columns(.21, bedded, -1.9, 1.9, -2.4, .5)
 
 # -- the flowers -------------------------------------------------------------------------------------------------
 

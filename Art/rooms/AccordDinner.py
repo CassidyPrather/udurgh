@@ -1860,7 +1860,7 @@ def easel(p, w, h_, y, frame, back_=0.0):
         p.box((.022, h_ + .040, .020), q(s * (w / 2 + .010), 0, -.002), frame, (-16, 0, 0), bevel=.004, segments=2)
         p.box((w - .002, .022, .016), q(0, s * (h_ / 2 + .010), -.001), frame, (-16, 0, 0), bevel=.004, segments=2)
     p.box((w * .55, .010, .034), q(0, -h_ / 2 - .024, .010), "brass", (-16, 0, 0), bevel=.003)
-    p.card(w, h_, q(0, 0, .0012), "menu", (-16, 0, 0))
+    p.card(w, h_, q(0, 0, .0035), "menu", (-16, 0, 0))
     return q
 
 

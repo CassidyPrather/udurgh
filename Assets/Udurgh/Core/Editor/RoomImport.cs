@@ -33,6 +33,7 @@ namespace Udurgh.Editor
 
         private void OnPreprocessTexture()
         {
+            if (assetPath.StartsWith(Root + "World/")) { Baked(); return; }
             if (!Ours) return;
             var texture = (TextureImporter)assetImporter;
             string name = Path.GetFileNameWithoutExtension(assetPath);
@@ -51,13 +52,47 @@ namespace Udurgh.Editor
                 texture.mipMapsPreserveCoverage = true;
                 texture.alphaTestReferenceValue = 0.5f;
             }
-            int size = name.EndsWith("_big") || name.EndsWith("_big_x") ? 2048 : 1024;
+            // Somebody's photographs: Pictures frames them. They may be any shape and called anything.
+            bool photo = assetPath.StartsWith(Pictures.Folder);
+            if (photo)
+            {
+                texture.textureType = TextureImporterType.Default;
+                texture.wrapMode = TextureWrapMode.Clamp;
+                texture.textureCompression = TextureImporterCompression.Compressed;
+                texture.crunchedCompression = true;
+                texture.compressionQuality = 80;
+            }
+            int size = !photo && (name.EndsWith("_big") || name.EndsWith("_big_x")) ? 2048 : 1024;
             texture.maxTextureSize = size;
             foreach (string platform in new[] { "Android", "iPhone" })
                 texture.SetPlatformTextureSettings(new TextureImporterPlatformSettings
                 {
                     name = platform, overridden = true, maxTextureSize = size > 1024 ? 1024 : 512,
                     format = normal ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_6x6,
+                });
+        }
+
+        // What the bake wrote is light and directions, not pictures: as pictures it is far too bright on a phone.
+        private void Baked()
+        {
+            var texture = (TextureImporter)assetImporter;
+            string name = Path.GetFileNameWithoutExtension(assetPath);
+            bool light = name.EndsWith("_comp_light"), way = name.EndsWith("_comp_dir");
+            if (light || way)
+            {
+                texture.textureType = light ? TextureImporterType.Lightmap : TextureImporterType.DirectionalLightmap;
+                texture.mipmapEnabled = true;
+                texture.streamingMipmaps = true;
+                texture.anisoLevel = 3;
+                texture.wrapMode = TextureWrapMode.Clamp;
+                texture.filterMode = FilterMode.Bilinear;
+                texture.maxTextureSize = 4096;
+            }
+            else if (!name.StartsWith("ReflectionProbe")) return;
+            foreach (string platform in new[] { "Android", "iPhone" })
+                texture.SetPlatformTextureSettings(new TextureImporterPlatformSettings
+                {
+                    name = platform, overridden = true, maxTextureSize = light ? 2048 : way ? 1024 : 256, format = TextureImporterFormat.Automatic,
                 });
         }
 

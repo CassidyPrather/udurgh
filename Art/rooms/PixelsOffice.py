@@ -622,12 +622,12 @@ for ring in [office] + islands:
 # Lights lie in the grid like tiles do: a frame, and a pane with two tubes behind it.
 trays, panes, hot = [], [], []
 for x, z in fixtures:
-    a, b = .288, .588
-    sweep(lid, [(x - a, z - b), (x + a, z - b), (x + a, z + b), (x - a, z + b)], [(0, HT - .003), (.022, HT - .003), (.03, HT + .012)], "trim", closed=True)
+    a, b = .299, .599
+    sweep(lid, [(x - a, z - b), (x + a, z - b), (x + a, z + b), (x - a, z + b)], [(0, HT + .003), (.033, HT + .003), (.041, HT + .018)], "trim", closed=True)
 tubes = r.part("tubes", lm=.15)
 for x, z in fixtures:
     for x0, x1, m in ((-.262, -.16, panes), (-.16, -.09, hot), (-.09, .09, panes), (.09, .16, hot), (.16, .262, panes)):
-        m.append((down(x + x0, x + x1, z - .562, z + .562, HT + .010), None))
+        m.append((down(x + x0, x + x1, z - .562, z + .562, HT + .016), None))
 skin(tubes, panes, "lens")
 skin(tubes, hot, "tube_light")
 for x, z in vents:

@@ -229,7 +229,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["floor_marble", "brass"],
-   "tris": 910,
+   "tris": 920,
    "solid": true
   },
   {
@@ -253,7 +253,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["shutter", "alloy_dark", "ink", "chrome", "panel_dark"],
-   "tris": 1204,
+   "tris": 1244,
    "solid": true
   },
   {
@@ -268,14 +268,14 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["panel_dark", "brass_dull", "ceiling", "brass", "panel_rich", "alabaster", "bulb_warm"],
-   "tris": 7760
+   "tris": 7856
   },
   {
    "name": "drapes",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "drape", "brass_dull"],
-   "tris": 6192
+   "tris": 6352
   },
   {
    "name": "doorframe",
@@ -289,7 +289,7 @@
    "at": [0.0, 0.0, 9.35],
    "rot": [0.0, 180.0, 0.0],
    "mats": ["paint", "ink", "chrome", "alloy_dark", "car_glass", "lens_clear", "lens_red", "lens_red_back", "lamp_bezel", "headlight", "lens_amber", "lens_clear_lit", "taillight", "white", "alloy", "tyre", "cast", "mirror_glass", "velvet_green", "cabin_light", "cabin", "screen_dark"],
-   "tris": 45004,
+   "tris": 51204,
    "guest": {
     "mouth": [0, 0.62, -2.5],
     "needle": "needle",
@@ -301,7 +301,7 @@
    "at": [0.0, 0.0, 4.9],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["linen", "brass_dull", "velvet_green", "brass", "white", "ink", "chrome"],
-   "tris": 9856,
+   "tris": 12172,
    "solid": true,
    "lm": 0
   },
@@ -310,7 +310,7 @@
    "at": [-1.4, 0.8045, 4.88],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["white", "brass", "jus", "tyre", "cast", "ink", "cream_sauce", "herb"],
-   "tris": 2984,
+   "tris": 3010,
    "edible": {
     "stages": ["dish_steak_gone"],
     "returns": 25,
@@ -352,7 +352,7 @@
    "at": [-0.44, 0.8002, 5.03],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["white", "brass", "chrome", "cream_sauce"],
-   "tris": 3486,
+   "tris": 3576,
    "edible": {
     "stages": ["dish_peas_gone"],
     "returns": 25,
@@ -373,7 +373,7 @@
    "at": [-0.24, 0.8002, 4.7],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["white", "brass", "cast", "chrome", "herb", "herb_pale", "cream_sauce"],
-   "tris": 4900,
+   "tris": 4948,
    "edible": {
     "stages": ["dish_asparagus_gone"],
     "returns": 25,
@@ -415,7 +415,7 @@
    "at": [1.44, 0.8045, 4.86],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["white", "brass", "cast", "ink", "cream_sauce", "cherry", "herb"],
-   "tris": 4460,
+   "tris": 4738,
    "edible": {
     "stages": ["dish_torte_gone"],
     "returns": 25,
@@ -458,7 +458,7 @@
    "at": [0.88, 0.8002, 4.7],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["glass_clear", "coolant", "ice", "cherry", "oil", "cream_sauce"],
-   "tris": 1266,
+   "tris": 1310,
    "edible": {
     "stages": ["dish_spritz_gone"],
     "returns": 25,
@@ -522,7 +522,7 @@
    "at": [0.0, 5.037, 4.8],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "bulb_warm"],
-   "tris": 5682,
+   "tris": 5824,
    "swing": {
     "sounds": ["tink_0", "tink_1", "tink_2"],
     "volume": 0.6,
@@ -571,7 +571,7 @@
    "at": [-1.4, 0.0, -0.5],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["tyre", "ink", "white", "brass", "linen"],
-   "tris": 3358,
+   "tris": 3464,
    "porch": true,
    "solid": true
   },
@@ -851,5 +851,5 @@
    [10.0, 5, 13.799999999999999]
   ]
  },
- "triangles": 124586
+ "triangles": 134142
 }

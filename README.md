@@ -29,7 +29,7 @@ If you already have launch options, put a space and this line after them. To go 
 | --- | --- |
 | Steam, desktop or VR | The steps above |
 | The Meta PC app, or no Steam | Double-click [`scripts/los-petit-usagi.url`](scripts/los-petit-usagi.url), or make a shortcut to the same line, and start the game with that |
-| Quest, Pico, Android, iOS | These have no launch options. Join from the group's page, or a friend. The world has only been uploaded for PC so far |
+| Quest, Pico, Android, iOS | These have no launch options. Join from the group's page, or a friend |
 | Any of them, as a second best | Open the world's page in the game and choose **Set as Home**. You then start in a copy of your own, not with everyone |
 
 Choose where in the world you arrive: each room has a small **mat with a rabbit on it**. Step up to it and
@@ -84,12 +84,13 @@ Upstairs, one door is ajar. Don't look at that.
 
 ## Add something
 
-Any of these is a real way to contribute. None of the first three needs Unity.
+Any of these is a real way to contribute. Only the last needs Unity.
 
 | You can | Do |
 | --- | --- |
 | Describe it | Post in the Discord channel, or [open an issue](https://github.com/CassidyPrather/udurgh/issues/new/choose). A sentence and a picture is plenty |
 | Model it, in anything | Put the files in [`Inbox/`](Inbox/README.md) by pull request, or post them in the Discord channel |
+| Hang a photograph | Send it to whoever uploads the world. It goes in [`Assets/Udurgh/Pictures`](Assets/Udurgh/Pictures/README.md), which is not published |
 | Write Python, or have an agent do it | Make a room as a script: [docs/ROOMS.md](docs/ROOMS.md). It renders you pictures; no Unity |
 | Use Unity | Open the project and dress a room by hand: [docs/ROOMS.md](docs/ROOMS.md#in-unity) |
 

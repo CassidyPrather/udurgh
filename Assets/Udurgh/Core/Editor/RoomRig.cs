@@ -99,6 +99,11 @@ namespace Udurgh.Editor
                     go.name = "cinema controls";
                     go.transform.localScale = Vector3.one * F(o, "width", 1);
                     break;
+                case "pictures":
+                    // And Pictures the pictures here, this many metres wide and high.
+                    go.name = "pictures " + go.name;
+                    go.transform.localScale = new Vector3((float)o["size"][0], (float)o["size"][1], 1);
+                    break;
                 case "empty": break;
                 default: Debug.LogWarning($"[Udurgh] {Root.name}: nothing here is called {o["kind"]}"); break;
             }

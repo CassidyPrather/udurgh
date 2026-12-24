@@ -243,14 +243,14 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["timber", "turned"],
-   "tris": 1816
+   "tris": 1900
   },
   {
    "name": "window_frames",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["timber", "turned", "brass_dull", "wet_glass"],
-   "tris": 3928,
+   "tris": 4206,
    "solid": true
   },
   {
@@ -284,7 +284,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass_dull", "timber", "glass_clear", "ink"],
-   "tris": 2904,
+   "tris": 3120,
    "solid": true,
    "touch": {
     "sounds": ["creak_0", "creak_1"],
@@ -304,7 +304,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["timber", "wall_boards", "quilt"],
-   "tris": 2548,
+   "tris": 2590,
    "solid": true,
    "lm": 0
   },
@@ -313,7 +313,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["quilt"],
-   "tris": 4692,
+   "tris": 4740,
    "lm": 0.6
   },
   {
@@ -321,7 +321,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["book", "paper", "brass_dull", "copper", "soil", "foliage"],
-   "tris": 1588,
+   "tris": 1634,
    "lm": 0.5
   },
   {
@@ -329,7 +329,7 @@
    "at": [-2.75, 0.0, 2.35],
    "rot": [0.0, 82.0, 0.0],
    "mats": ["ink", "slate", "stove", "iron", "ember_glass", "brass_dull", "zinc"],
-   "tris": 6032,
+   "tris": 6116,
    "solid": true
   },
   {
@@ -337,14 +337,14 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["zinc", "ivory", "iron"],
-   "tris": 1468
+   "tris": 1492
   },
   {
    "name": "kettle",
    "at": [-2.6709, 0.84, 2.2904],
    "rot": [0.0, 30.0, 0.0],
    "mats": ["copper", "ink", "turned"],
-   "tris": 2944,
+   "tris": 2998,
    "grab": {
     "name": "Kettle",
     "mass": 1,
@@ -377,7 +377,7 @@
    "at": [-1.95, 0.0, 4.75],
    "rot": [0.0, 118.0, 0.0],
    "mats": ["velvet_green", "turned", "quilt"],
-   "tris": 7328,
+   "tris": 7468,
    "solid": true,
    "lm": 0
   },
@@ -394,7 +394,7 @@
    "at": [-2.75, 0.0, 5.55],
    "rot": [0.0, 40.0, 0.0],
    "mats": ["brass_dull", "lampshade", "timber"],
-   "tris": 2672,
+   "tris": 2698,
    "solid": true,
    "lamp": {
     "bulb": "lampshade",
@@ -419,7 +419,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["timber", "book", "paper", "brass_dull", "glass_clear", "wet_stone", "turned", "ink"],
-   "tris": 7338,
+   "tris": 7754,
    "solid": true
   },
   {
@@ -427,7 +427,7 @@
    "at": [-2.9122, 1.7655, 0.9581],
    "rot": [0.0, 85.4399, 0.0],
    "mats": ["timber", "linen", "brass_dull", "paper", "ink", "umbrella", "ivory"],
-   "tris": 1430,
+   "tris": 1500,
    "touch": {
     "sounds": ["click"],
     "volume": 0.5,
@@ -519,7 +519,7 @@
    "at": [1.55, 0.0, 5.35],
    "rot": [0.0, 160.0, 0.0],
    "mats": ["copper", "iron"],
-   "tris": 1168,
+   "tris": 1180,
    "solid": true,
    "touch": {
     "sounds": ["chime_2"],
@@ -573,7 +573,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["timber", "brass_dull", "oilskin", "gum", "quilt", "rubber"],
-   "tris": 8816,
+   "tris": 8920,
    "solid": true
   },
   {
@@ -581,7 +581,7 @@
    "at": [1.56, 0.0676, 0.74],
    "rot": [0.0, 0.0, -58.3],
    "mats": ["iron", "turned", "brass_dull", "umbrella", "ink"],
-   "tris": 2404,
+   "tris": 2418,
    "grab": {
     "name": "Umbrella",
     "mass": 0.5,
@@ -599,7 +599,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["wet_deck", "iron", "timber"],
-   "tris": 2440,
+   "tris": 3176,
    "solid": true
   },
   {
@@ -607,14 +607,14 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["tin", "zinc"],
-   "tris": 2856
+   "tris": 2928
   },
   {
    "name": "porch_posts",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["timber", "wet_stone", "turned"],
-   "tris": 2152,
+   "tris": 2224,
    "solid": true
   },
   {
@@ -629,14 +629,14 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["zinc", "iron"],
-   "tris": 860
+   "tris": 880
   },
   {
    "name": "rain_chain",
    "at": [8.045, 2.303, 5.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["iron", "copper"],
-   "tris": 3166,
+   "tris": 3270,
    "swing": {
     "sounds": ["tink_0", "tink_1", "tink_2"],
     "volume": 0.3,
@@ -670,7 +670,7 @@
    "at": [5.35, 2.5984, 4.2],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["iron", "rope", "timber", "swing_paint", "quilt"],
-   "tris": 5064,
+   "tris": 5084,
    "swing": {
     "sounds": ["creak_0", "creak_1"],
     "volume": 0.35,
@@ -687,7 +687,7 @@
    "at": [4.2, 2.69, 2.25],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["iron", "tin", "brass_dull", "glass_clear", "bulb_warm"],
-   "tris": 3782,
+   "tris": 3792,
    "swing": {
     "sounds": ["metal_0"],
     "volume": 0.3,
@@ -708,7 +708,7 @@
    "at": [7.0, 2.3998, 1.4],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["iron", "brass_dull", "turned", "rope", "copper", "ink"],
-   "tris": 2284,
+   "tris": 2326,
    "swing": {
     "sounds": ["chime_0", "chime_1", "chime_2", "chime_3", "chime_4"],
     "volume": 0.6,
@@ -724,7 +724,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["wet_leaf_ground"],
-   "tris": 2132
+   "tris": 2158
   },
   {
    "name": "pond",
@@ -751,7 +751,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["foliage", "quilt", "rubber", "leaf_dark", "gum", "bark"],
-   "tris": 12643,
+   "tris": 12796,
    "lm": 0
   },
   {
@@ -767,7 +767,7 @@
    "at": [2.8806, 1.55, 5.8969],
    "rot": [0.0, -112.4794, 0.0],
    "mats": ["timber", "brass_dull", "paper", "ink", "rubber", "deco_blue", "glass_clear"],
-   "tris": 1932,
+   "tris": 1976,
    "touch": {
     "sounds": ["tink_0", "tink_1"],
     "volume": 0.35
@@ -778,7 +778,7 @@
    "at": [2.86, 0.0, 4.75],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["timber", "turned", "copper", "soil", "foliage"],
-   "tris": 1832,
+   "tris": 1866,
    "solid": true
   },
   {
@@ -815,7 +815,7 @@
    "at": [-1.22, 0.004, -0.72],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["vinyl"],
-   "tris": 336,
+   "tris": 672,
    "porch": true,
    "loose": true
   },
@@ -1175,5 +1175,5 @@
    [15, 8, 11]
   ]
  },
- "triangles": 131209
+ "triangles": 134536
 }

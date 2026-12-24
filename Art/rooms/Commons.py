@@ -231,6 +231,10 @@ for x in (-1.5, 0, 1.5):
     p.box((.44, .012, .034), (x, gh / 2 + .252, .366), "lamp_glass", bevel=.004)
     r.light((gx + .88, gy + gh / 2 + .22, -x), "#ffe9cc", 2.6, 5, "spot", rot=(58, -90, 0), angle=95, bulb=.2)
 
+# Either side of it, and at the other end, there is wall for everybody's pictures. Assets/Udurgh/Pictures/README.md.
+for k, (x, s) in enumerate(((-20.05, 1), (-20.05, -1), (20.05, 1), (20.05, -1))):
+    r.spot("pictures", (x, G + 1.92, s * 4.893), (0, 90 + s * 90, 0), name=f"wall {k + 1}", size=[4.0, 2.35])
+
 # -- light ------------------------------------------------------------------------------------------
 # Late sun through the dome, painted by the glass, and the day's own light from the vaults.
 r.light((-15, 40, 12), "#fff1da", 46, 90, "spot", rot=(math.degrees(math.atan2(39.5, math.hypot(17.5, 13.5))), math.degrees(math.atan2(17.5, -13.5)), 0), angle=27, bulb=.05, cookie="stained_x.jpg", bounce=1.6)
@@ -374,6 +378,94 @@ for name, (at, yaw) in DOORS.items():
     d = r.part("vacant " + name, q(0, 0, .02), (0, yaw, 0), solid=True, touch=dict(sounds=["wood_0", "wood_1"], volume=.6, cooldown=.18))
     leaf(d, -.75, BLUE_ if upper else GREEN_)
 
+# -- the lift ------------------------------------------------------------------------------------------
+# Pixel's, with doors in it: two leaves of beaten brass with a kitchen garden coming up them, after the ones in the
+# hotels of 1930. The frame and the canopy are the building's. PixelsBuilding.Lift answers the buttons on the plate.
+lf = r.part("lift", (22.206, 0, 0), (0, -90, 0), smooth_angle=50)
+
+
+def spiral(x, y, rad, turns, side, start, n=10):
+    """A stem's end, curling in on itself."""
+    return [(x + side * rad * (1 - .82 * k / n) * math.cos(start - turns * 2 * math.pi * k / n), y + rad * (1 - .82 * k / n) * math.sin(start - turns * 2 * math.pi * k / n)) for k in range(n + 1)]
+
+
+def raised(m, high, wide, thick):
+    """A leaf beaten up out of the sheet: a ridge, and two sides falling away from it."""
+    lf.mesh([m @ Vector(v) for v in ((0, -high, 0), (wide, high * .1, 0), (0, high, 0), (-wide, high * .1, 0), (0, high * .1, thick))], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], "brass")
+
+
+for stop, y0 in enumerate((G, L1, L2)):
+    lf.box((1.82, 2.678, .012), (0, y0 + 1.339, .004), "ink", bevel=0)
+    # The rail over the doors, with a dial on it: three floors, and a hand that has come to this one.
+    lf.box((1.82, .345, .050), (0, y0 + 2.5055, .030), "brass_dull", bevel=.006)
+    lf.box((1.82, .020, .070), (0, y0 + 2.335, .036), "brass", bevel=.005)
+    cy = y0 + 2.455
+    lf.lathe([(.160, 0), (.160, .012), (.148, .018), (.141, .010), (0, .010)], (0, cy + .055, .055), "brass", 24, (90, 0, 0), caps=False)
+    lf.lathe([(.139, 0), (0, .0005)], (0, cy + .055, .0672), "ivory", 24, (90, 0, 0), caps=False)
+    for k in range(3):
+        a = math.radians(-52 + 52 * k)
+        for j in range(k + 1):
+            b = a + (j - k / 2) * .16
+            lf.lathe([(.0085, 0), (.0085, .002), (0, .002)], (-math.sin(b) * .112, cy + .043 + math.cos(b) * .112, .0675), "ink", 6, (90, 0, 0), caps=False)
+    a = math.radians(-52 + 52 * stop)
+    lf.box((.010, .100, .003), (-math.sin(a) * .036, cy + .035 + math.cos(a) * .036, .0715), "ink", (0, 0, math.degrees(a)), bevel=0, taper=.25)
+    lf.lathe([(.016, 0), (.014, .006), (0, .008)], (0, cy + .035, .069), "brass", 12, (90, 0, 0), caps=False)
+    for s in (-1, 1):
+        # Rays from either side of the dial.
+        for k in range(5):
+            lf.box((.012, .235 - .030 * k, .008), (s * (.285 + .13 * k), y0 + 2.50, .056), "brass", bevel=0)
+        c = s * .4535
+        lf.box((.893, 2.318, .030), (c, y0 + 1.166, .021), "brass_dull", bevel=.004)
+        q = lambda x, y, z=.0365: (c + s * (x - .4465), y0 + y, z)      # x from the meeting stile outwards
+        for (x, y), size in (((.028, 1.166), (.030, 2.26)), ((.865, 1.166), (.030, 2.26)), ((.4465, 2.262), (.866, .030)), ((.4465, .070), (.866, .030)), ((.4465, .300), (.800, .016))):
+            lf.box((*size, .014), q(x, y, .038), "brass", bevel=0)
+        for k in range(6):
+            lf.box((.085, .150, .010), q(.135 + .125 * k, .185, .038), "brass", bevel=0)
+        # Half a sun coming up, and then everything it is good for.
+        lf.lathe([(.105, 0), (.098, .012), (.080, .016), (.074, .008), (0, .012)], q(.4465, .335), "brass", 20, (90, 0, 0), caps=False)
+        for k in range(9):
+            a = math.radians(-80 + 20 * k)
+            lf.box((.017, .15 if k % 2 else .20, .012), q(.4465 + math.sin(a) * (.20 if k % 2 else .225), .335 + max(0, math.cos(a)) * (.20 if k % 2 else .225), .038), "brass", (0, 0, -s * math.degrees(a)), bevel=0, taper=1.7)
+        rows = [[(.4465, .56), (.44, .95), (.4465, 1.40), (.4465, 1.72)]]
+        for side in (-1, 1):
+            rows += [[(.4465 + side * .02, .55), (.4465 + side * .06, .95), (.4465 + side * .09, 1.35)] + spiral(.4465 + side * .215, 1.70, .125, .95, side, math.pi),
+                     [(.4465 + side * .05, .53), (.4465 + side * .15, .74), (.4465 + side * .195, .98)] + spiral(.4465 + side * .295, 1.16, .100, .95, side, math.pi),
+                     [(.4465 + side * .09, .50), (.4465 + side * .20, .58)] + spiral(.4465 + side * .30, .72, .080, .9, side, math.pi * 1.15)]
+        for row in rows:
+            n = len(row)
+            lf.tube([q(x, y, .0365) for x, y in row], [.0135 - .0075 * k / n for k in range(n)], "brass", seg=4, caps=False)
+        # Leaves up the middle stem, and a carrot standing on its head at the top.
+        for k in range(6):
+            side, y = (1 if k % 2 else -1), .72 + .155 * k
+            raised(place(q(.4465 + side * .052, y + .055), (0, 0, -s * side * 34)), .066, .022, .012)
+        lf.lathe([(0, -.17), (.018, -.12), (.034, -.03), (.036, .02), (.022, .048), (0, .052)], q(.4465, 1.90), "brass", 12, caps=False, scale=(1, 1, .5))
+        for a in (-34, -12, 12, 34):
+            raised(place(q(.4465 + math.sin(math.radians(a)) * .085, 1.94 + math.cos(math.radians(a)) * .085), (0, 0, -s * a)), .080, .017, .011)
+    # The plate of buttons, on the wall to the right, which is a quarter of a metre further back.
+    px, py, pz = -1.34, y0 + 1.19, -.2535
+    lf.box((.150, .500, .012), (px, py, pz + .006), "brass", bevel=.005)
+    lf.box((.118, .468, .006), (px, py, pz + .0125), "brass_dull", bevel=.002)
+    for k in range(3):
+        y = py - .135 + .135 * k
+        lf.lathe([(.044, 0), (.044, .008), (.037, .013), (.034, .008)], (px, y, pz + .015), "brass", 14, (90, 0, 0), caps=False)
+        lf.lathe([(.0335, 0), (.0335, .012), (.028, .016), (0, .017)], (px, y, pz + .015), "lamp_glass" if k == stop else "ivory", 14, (90, 0, 0), caps=False)
+        for j in range(k + 1):
+            lf.lathe([(.0052, 0), (0, .0012)], (px + (j - k / 2) * .017, y, pz + .0318), "ink", 6, (90, 0, 0), caps=False)
+# Upstairs one steps out facing a wall, and there was no light. Now there are two, with the number of the floor between.
+for stop, y0, end in ((1, L1, 2.0), (2, L2, 1.35)):
+    for s in (-1, 1):
+        into(lamps[str(stop)], place((20.092, 2.05, s * end * .62), (0, -90, 0)), sconce)
+        r.light((20.65, y0 + 2.35, s * end * .75), "#ffe0b8", 1.5, 5, bulb=.2)
+    fl = r.part("floor_mark", (20.092, y0 + 1.72, 0), (0, 90, 0), touch=dict(sounds=["ding"], volume=.3, burst="stars", count=3))
+    fl.lathe([(.46, 0), (.46, .020), (.435, .030), (.42, .016), (0, .016)], (0, 0, 0), "brass", 40, (90, 0, 0), caps=False)
+    fl.lathe([(.415, .0165), (0, .0168)], (0, 0, 0), "verdigris_gloss" if stop == 1 else "velvet_blue", 40, (90, 0, 0), caps=False)
+    for k in range(stop + 1):
+        # As many hares as there are floors, going round after one another.
+        a = math.radians(360 * k / (stop + 1))
+        fl.lathe([(.105, 0), (.098, .014), (0, .022)], (math.sin(a) * .20, math.cos(a) * .20, .0165), "brass", 20, (90, 0, 0), caps=False)
+        for e in (-.34, .34):
+            fl.ball(1, (math.sin(a) * .20 + math.sin(a + e) * .135, math.cos(a) * .20 + math.cos(a + e) * .135, .021), "brass", (.022, .066, .011), 10, (0, 0, -math.degrees(a + e * .7)))
+
 # -- don't look at that -------------------------------------------------------------------------------
 at, yaw = DOORS[PHANTOM]
 m = place(at, (0, yaw, 0))
@@ -398,11 +490,11 @@ r.collider((1.5, 3.1, .1), q(0, 1.55, .05), (0, yaw, 0))
 # They stand along one side of each arm, turning with the building, and never opposite one another.
 turn = lambda x, z, n: ((x, z), (-z, x), (-x, -z), (z, -x))[n]
 for i in range(4):
-    for j, spot in enumerate(((8.15, -4.15), (18.75, 4.2 if i != 0 else -4.2))):
+    for j, spot in enumerate(((8.15, -4.15), (17.15 if i == 2 else 18.75, 4.2 if i != 0 else -4.2))):
         k = i * 2 + j
         x, z = turn(*spot, i)
         t = r.part("planter", (x, G, z), solid=True)
-        wide = tub(t, (0, .03, 0), .33, .54, ("deco_blue_gloss", "verdigris_gloss", "enamel")[k % 3], seg=16)
+        wide = tub(t, (0, .03, 0), .33, .54, ("deco_blue_gloss", "verdigris_gloss", "enamel")[k % 3])
         t.lathe([(.285, 0), (.285, .026), (.20, .032)], (0, 0, 0), "brass_dull", 16, caps=False)
         for y in (.37,):
             t.lathe([(wide(y - .007) - .002, y - .007), (wide(y) + .005, y), (wide(y + .007) - .002, y + .007)], (0, .03, 0), "brass", 18, caps=False)
@@ -1272,46 +1364,28 @@ lk.box((.09, .20, .05), (.015, -.45, .022), "ink", bevel=.006)
 for x, z, c in ((8.0, -15.3, "#ff6fb0"), (15.3, -8.0, "#53d8d0"), (9.6, -9.6, "#b08cff")):
     r.light((x, G + 1.3, z), c, 2.2, 5, bulb=.3)
 
-SPRITES = dict(
-    rabbit=("..#..#..", "..#..#..", "..#..#..", ".######.", ".#o##o#.", ".######.", "..####..", "...##..."),
-    heart=(".##..##.", "########", "#o######", "########", ".######.", "..####..", "...##...", "........"),
-    star=("...##...", "...##...", "########", ".######.", "..####..", ".######.", ".##..##.", "........"),
-    carrot=("....o.o.", ".....oo.", "...##oo.", "..####..", "..####..", ".###....", ".##.....", "#......."),
-    moon=("..####..", ".###....", "###...o.", "###.....", "###.....", ".###..#.", "..#####.", "........"))
-
-
-def sprite(p, name, at, rot, px, colour, other):
-    """Drawn in squares of light, as such things were."""
-    m_ = place(at, rot)
-    rows = SPRITES[name]
-    for ch, col in (("#", colour), ("o", other)):
-        b = bmesh.new()
-        for j, row in enumerate(rows):
-            i = 0
-            while i < 8:
-                k = i
-                while k < 8 and row[k] == ch:
-                    k += 1
-                if k > i:
-                    x1, x2, y1, y2 = (4 - i) * px, (4 - k) * px, (4 - j) * px - px * .03, (3 - j) * px + px * .03
-                    b.faces.new([b.verts.new((x2 + px * .04, y2, 0)), b.verts.new((x1 - px * .04, y2, 0)), b.verts.new((x1 - px * .04, y1, 0)), b.verts.new((x2 + px * .04, y1, 0))])
-                i = max(k, i + 1)
-        if b.faces:
-            p._take(b, "neon", m_, smooth=False, colour=col)
-
-
-SIDE = [(-.39, .02), (.36, .02), (.36, .12), (.40, .16), (.40, .76), (.63, .845), (.655, .90), (.645, .955), (.40, 1.03), (.235, 1.735), (.55, 1.80), (.60, 1.86), (.60, 2.06), (.57, 2.088), (-.39, 2.088)]
+# After the uprights of 1980: two feet and a bit wide, a head taller than a person's shoulder, a tube that lies back.
+SIDE = [(-.40, .02), (.24, .02), (.24, .10), (.27, .13), (.27, .73), (.425, .80), (.452, .845), (.445, .885), (.205, .957), (.115, 1.530), (.335, 1.585), (.38, 1.63), (.38, 1.815), (.352, 1.84), (-.40, 1.84)]
+SHEET = dict(screen=lambda k: (k * 409, 0, 408, 306), sign=lambda k: (k % 3 * 682, 308 + k // 3 * 188, 680, 186), deck=lambda k: (k * 409, 684, 408, 172), card=lambda k: (1364, 496, 680, 142))
+r.mat("arcade_lit", "#5a5a5a", tex="arcade_big_x", glow="#ffffff", power=.95, relief=False, gloss=.8)
+r.mat("arcade_print", "#ffffff", tex="arcade_big_x", relief=False, gloss=.45)
 
 
 def cabinet(p, accent, what, k):
-    """An arcade machine, 2.09 high. It faces +z."""
-    W2 = .49
+    """An arcade machine, 1.84 high. It faces +z."""
+    W2 = .31
     dim = mix(accent, "#101418", .45)
+    game = SHOWS.index(what)
+
+    def pasted(kind, m, w, h, mat, bow=0, n=1):
+        """One of the pictures on the sheet, w by h, facing the +z of m."""
+        x, y, a, b = SHEET[kind](game)
+        p.sheet(lambda u, v: m @ Vector(((.5 - u) * w, (v - .5) * h, bow * (1 - (2 * u - 1) ** 2) * (1 - (2 * v - 1) ** 2))), n, n, mat, uv_at=((x + 1) / 2048, 1 - (y + b - 1) / 1024), uv_scale=((a - 2) / 2048, (b - 2) / 1024))
     for s in (-1, 1):
-        slab(p, [(s * W2, y, z) for z, y in SIDE], (s * .030, 0, 0), "lacquer", colour="#1d2027")
+        slab(p, [(s * W2, y, z) for z, y in SIDE], (s * .020, 0, 0), "lacquer", colour="#1d2027")
         # two stripes of the machine's own colour sweep up its sides
-        for wide, up, col in ((.17, 0, accent), (.05, .20, dim)):
-            slab(p, [(s * (W2 + .029), y + up, z) for z, y in ((-.385, .55), (.385, .20), (.385, .20 + wide), (-.385, .55 + wide))], (s * .0032, 0, 0), "lacquer", colour=col)
+        for wide, up, col in ((.15, 0, accent), (.045, .18, dim)):
+            slab(p, [(s * (W2 + .0195), y + up, z) for z, y in ((-.394, .50), (.262, .22), (.262, .22 + wide), (-.394, .50 + wide))], (s * .0025, 0, 0), "lacquer", colour=col)
         # the bright edge, which laps a little over both faces of the board
         b = bmesh.new()
         n_ = len(SIDE)
@@ -1319,84 +1393,87 @@ def cabinet(p, accent, what, k):
         for i in range(n_):
             a, c_, e = Vector(SIDE[i - 1]), Vector(SIDE[i]), Vector(SIDE[(i + 1) % n_])
             n1, n2 = Vector(((c_ - a).y, -(c_ - a).x)).normalized(), Vector(((e - c_).y, -(e - c_).x)).normalized()
-            o = (n1 + n2) / (1 + n1.dot(n2)) * .004
-            out_, in_ = c_ + o, c_ - o * 2
-            strip.append([b.verts.new(q) for q in ((s * (W2 - .002), in_.y, in_.x), (s * (W2 - .002), out_.y, out_.x), (s * (W2 + .032), out_.y, out_.x), (s * (W2 + .032), in_.y, in_.x))])
+            o = (n1 + n2) / (1 + n1.dot(n2)) * .003
+            out_, in_ = c_ + o, c_ - o * 1.5
+            strip.append([b.verts.new(q) for q in ((s * (W2 - .0015), in_.y, in_.x), (s * (W2 - .0015), out_.y, out_.x), (s * (W2 + .0215), out_.y, out_.x), (s * (W2 + .0215), in_.y, in_.x))])
         for i in range(n_ - 1):
-            for k_ in (1, 2):               # what laps inside, nobody sees
+            for k_ in ((0, 1, 2) if 7 <= i <= 12 else (1, 2)):  # inside, it shows beside the glass
                 b.faces.new([strip[i][k_], strip[i][k_ + 1], strip[i + 1][k_ + 1], strip[i + 1][k_]])
         b.normal_update()
-        if b.faces[:][0].normal.y > 0:
+        if next(f for f in b.faces if abs(f.normal.x) < .1).normal.y > 0:
             bmesh.ops.reverse_faces(b, faces=b.faces[:])
         p._take(b, "lacquer", Matrix(), colour=accent)
-    p.box((.98, 2.05, .02), (0, 1.045, -.375), "ink", bevel=0)
-    p.box((.98, .02, .94), (0, 2.074, .10), "ink", bevel=0)
-    p.box((.985, .05, .66), (0, .025, -.02), "ink", bevel=0)
-    # front: a kick plate, a door for the money
-    p.box((.98, .735, .02), (0, .388, .372), "lacquer", bevel=0, colour="#1d2027")
-    p.box((.90, .13, .006), (0, .105, .385), "steel", bevel=0)
-    p.box((.36, .46, .014), (0, .44, .387), "steel", bevel=0)
-    p.box((.32, .42, .012), (0, .44, .394), "lacquer", bevel=0, colour="#30374a")
-    for x in (-.075, .075):
-        p.box((.085, .13, .010), (x, .52, .402), "ink", bevel=0)
-        p.box((.055, .055, .006), (x, .535, .408), "neon", bevel=0, colour="#ff7a4a")
-        p.box((.005, .030, .003), (x, .535, .412), "ink", bevel=0)
-        p.box((.055, .035, .010), (x, .345, .402), "ink", bevel=0)
-    p.lathe([(.014, 0), (.012, .008), (0, .009)], (.0, .435, .399), "brass", 8, (90, 0, 0), caps=False)
-    # the deck
-    m_ = place((0, .938, .520), (17, 0, 0))
+    p.box((.62, 1.81, .02), (0, .93, -.388), "ink", bevel=0)
+    p.box((.62, .02, .74), (0, 1.828, -.020), "ink", bevel=0)
+    p.box((.62, .05, .60), (0, .045, -.08), "ink", bevel=0)
+    # front: a kick plate, and a door for the money with its two slots
+    p.box((.62, .70, .02), (0, .375, .246), "lacquer", bevel=0, colour="#1d2027")
+    p.box((.58, .10, .004), (0, .10, .257), "steel", bevel=0)
+    p.box((.30, .37, .012), (0, .425, .260), "steel", bevel=0)
+    p.box((.27, .34, .010), (0, .425, .264), "lacquer", bevel=0, colour="#22252f")
+    for x in (-.062, .062):
+        p.box((.070, .105, .008), (x, .515, .271), "steel", bevel=0)
+        p.box((.044, .050, .006), (x, .522, .2745), "neon", bevel=0, colour="#ff7a4a")
+        p.box((.0035, .028, .002), (x, .522, .2782), "ink", bevel=0)
+        p.box((.060, .060, .008), (x, .325, .2705), "steel", bevel=0)
+        p.box((.044, .040, .004), (x, .322, .2755), "ink", bevel=0)
+    p.lathe([(.011, 0), (.010, .006), (0, .007)], (0, .425, .2685), "brass", 8, (90, 0, 0), caps=False)
+    # the deck, with a printed film on it: a stick for the left hand, buttons for the right, and who is playing
+    tip = math.degrees(math.atan2(.072, .240))
+    m_ = place((0, .921, .325), (tip, 0, 0))
     q_ = lambda x, y, z: tuple(m_ @ Vector((x, y, z)))
-    p.box((.98, .030, .275), q_(0, 0, 0), "lacquer", (17, 0, 0), bevel=0, colour="#262a34")
-    p.box((.98, .005, .040), q_(0, .017, -.100), "lacquer", (17, 0, 0), bevel=0, colour=accent)
-    slab(p, [(-W2, .76, .397), (-W2, .845, .627), (-W2, .895, .650), (-W2, .895, .397)], (2 * W2, 0, 0), "lacquer", colour="#1d2027")
-    p.lathe([(.034, .014), (.030, .021), (0, .023)], q_(.28, 0, .01), "ink", 10, (17, 0, 0), caps=False)
-    p.tube([q_(.28, .018, .01), q_(.285, .085, .004)], .006, "steel", seg=6, caps=False)
-    p.ball(.021, q_(.286, .098, .003), "lacquer", seg=8, colour=CORAL)
+    p.box((.62, .022, .262), q_(0, -.011, 0), "lacquer", (tip, 0, 0), bevel=0, colour="#1d2027")
+    pasted("deck", m_ @ place((0, .0012, 0), (-90, 0, 0)), .62, .262, "arcade_print")
+    slab(p, [(-W2, .725, .262), (-W2, .80, .421), (-W2, .845, .448), (-W2, .876, .443), (-W2, .876, .262)], (2 * W2, 0, 0), "lacquer", colour="#1d2027")
+    u_ = lambda x: (.5 - x / 408) * .62
+    v_ = lambda y: (y / 172 - .5) * .262
+    x, z = u_(100), v_(84)
+    p.lathe([(.024, .001), (.022, .006), (0, .007)], q_(x, 0, z), "ink", 12, (tip, 0, 0), caps=False)
+    p.tube([q_(x, .006, z), q_(x + .004, .062, z - .003)], .0048, "steel", seg=6, caps=False)
+    p.ball(.0175, q_(x + .005, .072, z - .003), "lacquer", seg=10, colour=CORAL)
     for i in range(6):
-        x, z = -.03 - .072 * (i % 3), .032 - .072 * (i // 3) - (.012 if i % 3 else 0)
+        x, z = u_(268 + 35 * (i % 3)), v_(66 + 36 * (i // 3) + (8, 0, 2)[i % 3])
         c = (CORAL, CREAM, CREAM, accent, CREAM, CORAL)[i]
-        p.lathe([(.024, .014), (.019, .023), (0, .027)], q_(x, 0, z), "lacquer", 6, (17, 0, 0), caps=False, colour=c)
-    # screen: a dark surround, falling back to the glass
-    tilt = -math.degrees(math.atan2(.165, .705))
-    m_ = place((0, 1.385, .268), (tilt, 0, 0))
+        p.lathe([(.0165, .001), (.0165, .006), (.0125, .008), (.0115, .012), (0, .0128)], q_(x, 0, z), "lacquer", 8, (tip, 0, 0), caps=False, colour=c)
+    for x in (178, 230):
+        p.lathe([(.0125, .001), (.0125, .005), (.0088, .007), (0, .009)], q_(u_(x), 0, v_(42)), "lacquer", 8, (tip, 0, 0), caps=False, colour=CREAM)
+    # the tube lies back behind a dark surround; two cards on the slope under it
+    back = -math.degrees(math.atan2(.090, .573))
+    m_ = place((0, 1.2435, .160), (back, 0, 0))
     q_ = lambda x, y, z: tuple(m_ @ Vector((x, y, z)))
-    o_, i_ = [(-.49, -.37), (.49, -.37), (.49, .355), (-.49, .355)], [(-.375, -.275), (.375, -.275), (.375, .285), (-.375, .285)]
+    o_, i_ = [(-.31, -.291), (.31, -.291), (.31, .291), (-.31, .291)], [(-.255, -.170), (.255, -.170), (.255, .2125), (-.255, .2125)]
     b = bmesh.new()
-    A_, B_ = [b.verts.new((x, y, .045)) for x, y in o_], [b.verts.new((x, y, -.035)) for x, y in i_]
+    A_, B_ = [b.verts.new((x, y, -.004)) for x, y in o_], [b.verts.new((x, y, -.085)) for x, y in i_]
     for i in range(4):
         j = (i + 1) % 4
         b.faces.new([A_[i], A_[j], B_[j], B_[i]])
     p._take(b, "ink", m_, smooth=False)
-    p.sheet(lambda u, v: m_ @ Vector(((.5 - u) * .76, (v - .5) * .57 + .005, -.036 + .008 * (1 - (2 * u - 1) ** 2) * (1 - (2 * v - 1) ** 2))), 2, 2, "crt")
-    sprite(p, what, q_(0, .015, -.0262), (tilt, 0, 0), .040, accent, CREAM)
-    for i in range(7):
-        p.card(.012, .012, q_((-.30, .31, .20, -.22, .28, -.31, .05, -.10, -.27)[i], (.22, .17, -.16, -.20, -.05, .03, -.22, .24, .12)[i], -.0325), "neon", (tilt, 0, 0), colour=CREAM)
+    pasted("screen", m_ @ place((0, .02125, -.0865), (0, 0, 0)), .512, .384, "arcade_lit", .016, 6)
+    slope = math.degrees(math.atan2(.121, .081))
+    pasted("card", m_ @ place((0, -.2315, -.0425), (-(90 - (90 - slope)), 0, 0)), .42, .088, "arcade_print")
     # over it, the speaker and the sign
-    slab(p, [(-W2, 1.733, .240), (-W2, 1.797, .548), (-W2, 1.868, .578), (-W2, 1.868, .24)], (2 * W2, 0, 0), "ink")
-    for i in range(3):
-        p.box((.26, .004, .014), (0, 1.7515 + .0138 * i, .330 + .066 * i), "steel", (-12, 0, 0), bevel=0)
-    p.box((.98, .205, .02), (0, 1.957, .572), "neon", bevel=0, colour=mix(accent, "#ffffff", .15))
-    p.box((.974, .022, .012), (0, 1.862, .586), "ink", bevel=0)
-    p.box((.974, .022, .012), (0, 2.052, .586), "ink", bevel=0)
-    for s in (-1, 1):
-        for i in range(3):
-            p.card(.022, .16 - .03 * i, (s * (.40 - .05 * i), 1.957, .5845), "neon", colour=CREAM)
-    sprite(p, what, (0, 1.957, .5845), (0, 0, 0), .0185, "#1a1d2a", CREAM)
+    slab(p, [(-W2, 1.532, .112), (-W2, 1.587, .333), (-W2, 1.634, .362), (-W2, 1.634, .112)], (2 * W2, 0, 0), "ink")
+    for i in range(4):
+        p.box((.20, .004, .010), (0, 1.5445 + .0112 * i, .170 + .045 * i), "steel", (-14, 0, 0), bevel=0)
+    p.box((.62, .20, .02), (0, 1.727, .356), "ink", bevel=0)
+    pasted("sign", place((0, 1.7265, .3672)), .616, .168, "arcade_lit")
+    for y in (1.638, 1.815):
+        p.box((.618, .014, .010), (0, y, .3705), "steel", bevel=0)
 
 
 SHOWS = ("carrot", "moon", "rabbit", "star", "heart")
 TINTS = (CORAL, BLUE, GOLD, MINT, PINK)
-XS = (12.92, 14.21, 15.5, 16.79, 18.08)
-bays = ((  "x", [(x, 9.0) for x in XS], TINTS, SHOWS),
-        ("z", [(9.0, z) for z in XS], TINTS[::-1], ("star", "heart", "carrot", "moon", "rabbit")),
-        ("both", [((15.314 - a) / 2 ** .5, (15.314 + a) / 2 ** .5) for a in (1.29, 0, -1.29)], (BLUE, GOLD, MINT), ("heart", "rabbit", "moon")))
-for wall, spots, tints, shows in bays:
+XS = tuple(12.92 + 1.032 * k for k in range(6))
+bays = (("x", [(x, 9.0) for x in XS], ("carrot", "moon", "rabbit", "star", "heart", "carrot")),
+        ("z", [(9.0, z) for z in XS], ("star", "heart", "carrot", "moon", "rabbit", "star")),
+        ("both", [((15.314 - a) / 2 ** .5, (15.314 + a) / 2 ** .5) for a in (1.05, 0, -1.05)], ("heart", "rabbit", "moon")))
+for wall, spots, shows in bays:
     yw = facing(SE, wall)
     p = r.part("cabinets", (0, RUG, 0))
     for k, (x, z) in enumerate(spots):
-        into(p, corner(SE, (x, 0, z), yw), lambda p: cabinet(p, tints[k], shows[k], k))
-        r.spot("touch", tuple(corner(SE, (x, RUG, z), yw) @ Vector((0, .98, .52))), (0, yw, 0), name="buttons", size=[.8, .14, .3], sounds=["click"], burst="stars", count=2, burstcolour=tints[k], volume=.4, cooldown=.08)
-seats("arcade_stools", SE, both([(x, 7.68) for x in XS]) + [(8.98, 10.81), (9.90, 9.90), (10.81, 8.98)], "soft", "#343945")
+        into(p, corner(SE, (x, 0, z), yw), lambda p: cabinet(p, TINTS[SHOWS.index(shows[k])], shows[k], k))
+        r.spot("touch", tuple(corner(SE, (x, RUG, z), yw) @ Vector((0, .95, .33))), (0, yw, 0), name="buttons", size=[.6, .12, .28], sounds=["click"], burst="stars", count=2, burstcolour=TINTS[SHOWS.index(shows[k])], volume=.4, cooldown=.08)
+seats("arcade_stools", SE, both([(x, 7.86) for x in XS]) + [(8.98, 10.81), (9.90, 9.90), (10.81, 8.98)], "soft", "#343945")
 
 def starry(p, at, rot, rad, mat, thick):
     """A five-pointed star with a ridge along each arm, facing +z."""
@@ -1907,11 +1984,11 @@ def medallion(at, yaw, rad, points, one, two):
     """Let into the floor, brass between the colours."""
     p = r.part("medallion", (at[0], G, at[1]), (0, yaw, 0))
     ring = lambda a, b, mat, y, seg=72: p.lathe([(a, y), (b, y)], (0, 0, 0), mat, seg, caps=False)
-    ring(rad, rad - .04, "brass_dull", .0040)
-    ring(rad - .04, rad - .26, one, .0036)
-    ring(rad - .26, rad - .285, "brass_dull", .0040)
+    ring(rad, rad - .04, "brass_dull", .0060)
+    ring(rad - .04, rad - .26, one, .0030)
+    ring(rad - .26, rad - .285, "brass_dull", .0060)
     for i in range(points):
-        for long, wide, mat, turn_, y in ((rad - .30, .50, two, .5, .0036), (rad - .30, .62, one, 0, .0044)):
+        for long, wide, mat, turn_, y in ((rad - .30, .50, two, .5, .0030), (rad - .30, .62, one, 0, .0060)):
             a, half = 2 * math.pi * (i + turn_) / points, math.pi / points * wide
             tip = [(math.sin(a + d) * q, y, math.cos(a + d) * q) for d, q in ((0, long), (half, long * .56), (0, long * .34), (-half, long * .56))]
             for s in (0, 2):                    # each point is two halves, one of them brass
