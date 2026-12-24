@@ -84,3 +84,8 @@ Assets/PackageMakerWindowData.asset*
 /ClientSimStorage/
 __pycache__/
 *.blend1
+
+# People's photographs hang in the world and are not published. The page says how
+/Assets/Udurgh/Pictures/*
+!/Assets/Udurgh/Pictures/README.md
+!/Assets/Udurgh/Pictures/README.md.meta

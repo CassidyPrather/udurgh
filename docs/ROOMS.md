@@ -49,6 +49,10 @@ r.save()
 - `scripts/room.sh MyRoom --faults` lists pieces that touch nothing, faces that flicker and faces that are inside out.
   `--look --part kettle`, `--look --view 0,1.6,2:1,1,4` and `--look --parts` look closer. Nothing is done until you
   have looked at every part.
+- A face is drawn from its front only. The kit closes the ends of open shapes and lines what can be looked into, so a cup
+  needs no inside of its own. **Udurgh > Look for gaps and flicker in the selected room** goes wherever a head can and lists
+  what is still open, and any two surfaces nearer than a camera can tell apart: keep them 3 mm apart.
+- Look up pictures and sizes of a real one before making anything people would recognise.
 - A part's rotation is baked into its shape unless it says `turned=True`. Say so if a word depends on which way the part faces:
   `trace`, `pour`, `point`.
 - `prop("pack/model")` fetches from `cc0.cor.home`, which only answers on Cor's network; `UDURGH_CC0` names another

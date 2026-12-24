@@ -282,7 +282,7 @@ def blade(p, L, W, bend, inner, outer, mat, edge=None, m=None, nu=8, nv=11, cup=
             side = Vector((1, 0, 0))
             c = Vector((0, y, z)) + side * (rho * math.sin(q)) - n * (rho * (1 - math.cos(q)))
             out = n * math.cos(q) + side * math.sin(q)
-            c += out * (tuck * s * w + ruffle * L * math.sin(v * (21 if nv > 12 else 10) + (2 if s > 0 else 0)) * abs(s) ** 3 * min(1, v * 3))
+            c += out * (tuck * s * w + ruffle * L * math.sin(v * (21 if nv > 15 else 10) + (2 if s > 0 else 0)) * abs(s) ** 3 * min(1, v * 3))
             # A furrow down the middle of the face, a keel down the middle of the back.
             groove = math.exp(-(s / .16) ** 2) * (1 - v) * thick * L
             flesh = thick * L * math.sqrt(max(0, 1 - s * s)) * min(1, .25 + v * 7) * min(1, (1 - v) * 7)
@@ -420,8 +420,8 @@ def whorl(t, b, out=0.0):
     round_ = ease(t / 1.6)
     wide = (1.52 + out) * k * (fat(c) * (1 - round_) + c * round_) * (1 + .05 * math.sin(t * 9) * 0)
     tall = (2.02 + out) * k * (fat(s) * (1 - round_) + s * round_)
-    reach = 2.22 * k - tall * .98          # from the axis the shell winds about
-    return Vector((wide, 3.90 - math.cos(t) * reach, .30 - math.sin(t) * reach * .92))
+    reach = 2.40 * k - tall * .98          # from the axis the shell winds about, which is behind the head of the door
+    return Vector((wide, 4.08 - math.cos(t) * reach, .07 - math.sin(t) * reach * .92))
 long_, about = 66, 32
 pts, cols, uvs = [], [], []
 for i in range(long_ + 1):
@@ -479,6 +479,14 @@ for n in range(len(arch) - 1):
         faces.append((n * (layers + 1) + layers, (n + 1) * (layers + 1) + layers, len(pts) - 1))
 mesh(hut, pts, faces, "nacre", cols=cols)
 r.doorframe("basalt", "petal_edge")
+# It lies among the rocks. Behind, they fill what is left under it; in front, they hold the lip.
+def bedded(x, z):
+    if abs(x) < 1.75 and -2.3 < z < -.42:
+        return .36 + .18 * ease((-.62 - z) / 1.0) + rng.uniform(-.06, .10) - .10 * max(0, abs(x) - 1.0)
+    if .98 < abs(x) < 1.62 and -.62 <= z < .34:
+        return .05 + .16 * ease((abs(x) - 1.0) / .4) + .34 * ease(-z / .5) + rng.uniform(-.05, .05)
+    return None
+columns(.21, bedded, -1.9, 1.9, -2.4, .5)
 
 # -- the flowers -------------------------------------------------------------------------------------------------
 
@@ -516,7 +524,7 @@ def flower(name, at, size, n, kind, lean=(0, 0), big=False, note="chime_2", open
             bend = [(0, 28), (.80, -50), (1, -18 + 8 * (i % 2))] if ring == 0 else [(0, 25), (.8, -38), (1, -14)]
             inner, outer = tints(kind if ring == 0 else "coral", i * 3.7 + ring)
             blade(p, L, L * (.31 if ring == 0 else .27) * (1.12 if n < 7 else 1), bend, inner, outer, mat if ring == 0 else "petal_coral", "petal_edge",
-                  nu=10 if big else 8, nv=17 if big else 9, cup=1.25, rr=back, tuck=.16, ruffle=.011 if big else .005, thick=.012 if big else .02)
+                  nu=12 if big else 8, nv=28 if big else 13, cup=1.25, rr=back, tuck=.16, ruffle=.011 if big else .005, thick=.012 if big else .02)
             (names, within)[ring].append(p.name)
     h = r.part(name + "_heart", at, euler(tilt), turned=True, loose=True)
     many = 26 if big else 7

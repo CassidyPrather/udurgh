@@ -1,6 +1,13 @@
 {
  "id": "CerisMoon",
  "materials": {
+  "bolster": {
+   "tex": "teddy",
+   "tile": 0.35,
+   "gloss": 0.06,
+   "wrap": 0.9,
+   "colour": "#cdb9ee"
+  },
   "ceri_pink": {
    "tex": "cotton",
    "tile": 0.32,
@@ -73,6 +80,10 @@
    "wrap": 0.8,
    "colour": "#ffffff"
   },
+  "lacquer_pin": {
+   "gloss": 0.8,
+   "colour": "#e0455a"
+  },
   "looking_glass": {
    "metal": 1,
    "gloss": 0.97,
@@ -95,6 +106,12 @@
    "gloss": 0.35,
    "relief": 0.4,
    "colour": "#f4e9f4"
+  },
+  "papers": {
+   "tex": "papers_x",
+   "relief": false,
+   "gloss": 0.12,
+   "colour": "#ffffff"
   },
   "pearl": {
    "gloss": 0.85,
@@ -149,6 +166,10 @@
    "power": 0.85,
    "colour": "#8a7038"
   },
+  "string_red": {
+   "gloss": 0.15,
+   "colour": "#c2303f"
+  },
   "water_dream": {
    "shader": "Water",
    "alpha": 0.55,
@@ -194,7 +215,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cloud"],
-   "tris": 12683,
+   "tris": 26959,
    "solid": true,
    "lm": 0
   },
@@ -217,7 +238,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["moonstone", "gold", "star_glow"],
-   "tris": 5024
+   "tris": 5028
   },
   {
    "name": "dome_glass",
@@ -261,7 +282,7 @@
    "at": [-2.05, 0.0, 6.0],
    "rot": [0.0, 128.0, 0.0],
    "mats": ["cloud", "cotton"],
-   "tris": 8970,
+   "tris": 9296,
    "solid": true,
    "lm": 0
   },
@@ -270,7 +291,7 @@
    "at": [-2.5154, 0.659, 5.7291],
    "rot": [0.0, 98.0, 0.0],
    "mats": ["plush", "ink", "white", "ceri_pink", "cotton"],
-   "tris": 3128,
+   "tris": 3140,
    "grab": {
     "name": "Usagi",
     "free": true,
@@ -289,7 +310,7 @@
    "at": [-1.7978, 0.659, 6.6151],
    "rot": [0.0, 154.0, 0.0],
    "mats": ["plush", "ink", "white", "ceri_pink"],
-   "tris": 2156,
+   "tris": 2168,
    "grab": {
     "name": "Usagi",
     "free": true,
@@ -308,7 +329,7 @@
    "at": [2.1223, 5.9682, 5.9253],
    "rot": [0.0, 205.0, 0.0],
    "mats": ["moon_glow", "gold", "cotton", "star_glow"],
-   "tris": 4308,
+   "tris": 4352,
    "turned": true,
    "swing": {
     "sounds": ["creak_1"],
@@ -326,7 +347,7 @@
    "at": [1.4699, 6.2803, 5.235],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["gold", "star_glow"],
-   "tris": 330,
+   "tris": 336,
    "swing": {
     "sounds": ["chime_0"],
     "volume": 0.45,
@@ -346,7 +367,7 @@
    "at": [-0.535, 6.2803, 6.1699],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["gold", "cotton"],
-   "tris": 330,
+   "tris": 333,
    "swing": {
     "sounds": ["chime_1"],
     "volume": 0.45,
@@ -366,7 +387,7 @@
    "at": [-1.4177, 6.2803, 4.0389],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["gold", "star_glow"],
-   "tris": 330,
+   "tris": 336,
    "swing": {
     "sounds": ["chime_2"],
     "volume": 0.45,
@@ -386,7 +407,7 @@
    "at": [0.535, 6.2803, 3.2301],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["gold", "cotton"],
-   "tris": 330,
+   "tris": 336,
    "swing": {
     "sounds": ["chime_3"],
     "volume": 0.45,
@@ -406,7 +427,7 @@
    "at": [1.4335, 5.7356, 2.004],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["gold", "star_glow"],
-   "tris": 330,
+   "tris": 336,
    "swing": {
     "sounds": ["chime_4"],
     "volume": 0.45,
@@ -426,7 +447,7 @@
    "at": [3.0237, 5.7356, 4.275],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["gold", "cotton"],
-   "tris": 330,
+   "tris": 333,
    "swing": {
     "sounds": ["chime_5"],
     "volume": 0.45,
@@ -446,7 +467,7 @@
    "at": [0.9436, 5.7356, 7.604],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["gold", "star_glow"],
-   "tris": 330,
+   "tris": 333,
    "swing": {
     "sounds": ["chime_0"],
     "volume": 0.45,
@@ -466,7 +487,7 @@
    "at": [-0.5302, 5.7356, 7.707],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["gold", "cotton"],
-   "tris": 330,
+   "tris": 336,
    "swing": {
     "sounds": ["chime_1"],
     "volume": 0.45,
@@ -486,7 +507,7 @@
    "at": [-2.339, 5.7356, 6.6627],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["gold", "star_glow"],
-   "tris": 330,
+   "tris": 336,
    "swing": {
     "sounds": ["chime_2"],
     "volume": 0.45,
@@ -506,7 +527,7 @@
    "at": [-3.0237, 5.7356, 4.275],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["gold", "cotton"],
-   "tris": 330,
+   "tris": 336,
    "swing": {
     "sounds": ["chime_3"],
     "volume": 0.45,
@@ -526,7 +547,7 @@
    "at": [-1.7074, 5.7356, 2.1686],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["gold", "star_glow"],
-   "tris": 330,
+   "tris": 336,
    "swing": {
     "sounds": ["chime_4"],
     "volume": 0.45,
@@ -546,7 +567,7 @@
    "at": [-2.6309, 4.7029, 8.0674],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["gold", "cotton"],
-   "tris": 330,
+   "tris": 336,
    "swing": {
     "sounds": ["chime_5"],
     "volume": 0.45,
@@ -566,7 +587,7 @@
    "at": [-3.1756, 4.7029, 1.8406],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["gold", "star_glow"],
-   "tris": 330,
+   "tris": 336,
    "swing": {
     "sounds": ["chime_0"],
     "volume": 0.45,
@@ -586,7 +607,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["gold", "fairy"],
-   "tris": 7530,
+   "tris": 7782,
    "lamp": {
     "bulb": "fairy",
     "handle": 0.12,
@@ -605,7 +626,7 @@
    "at": [-3.5662, 0.0, 2.6411],
    "rot": [0.0, 60.0, 0.0],
    "mats": ["icing", "gold", "pearl", "looking_glass", "moonstone", "star_glow", "scent", "crystal", "plush", "ink", "ceri_pink", "cotton"],
-   "tris": 10166,
+   "tris": 10330,
    "solid": true
   },
   {
@@ -613,7 +634,7 @@
    "at": [-2.9946, 0.0, 2.9711],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["gold", "cotton"],
-   "tris": 2164,
+   "tris": 2212,
    "solid": true,
    "lm": 0
   },
@@ -727,7 +748,7 @@
    "at": [0.19, 0.3925, 6.92],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["icing", "gold", "plush"],
-   "tris": 3278,
+   "tris": 3438,
    "edible": {
     "stages": ["cake_half", "cake_gone"],
     "returns": 30,
@@ -740,7 +761,7 @@
    "at": [0.19, 0.3925, 6.92],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["icing", "gold", "plush"],
-   "tris": 2046,
+   "tris": 2126,
    "loose": true
   },
   {
@@ -756,7 +777,7 @@
    "at": [0.45, 0.3925, 6.76],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["icing", "gold"],
-   "tris": 1266,
+   "tris": 1274,
    "edible": {
     "drink": true,
     "hot": true,
@@ -770,7 +791,7 @@
    "at": [0.45, 0.3925, 6.76],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["icing", "gold"],
-   "tris": 950,
+   "tris": 958,
    "loose": true
   },
   {
@@ -778,7 +799,7 @@
    "at": [0.53, 0.3925, 7.2],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["icing", "gold"],
-   "tris": 1266,
+   "tris": 1274,
    "edible": {
     "drink": true,
     "hot": true,
@@ -792,7 +813,7 @@
    "at": [0.53, 0.3925, 7.2],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["icing", "gold"],
-   "tris": 950,
+   "tris": 958,
    "loose": true
   },
   {
@@ -824,7 +845,7 @@
    "at": [-0.62, 0.002, 2.95],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["plush"],
-   "tris": 704,
+   "tris": 766,
    "flash": {
     "colour": "#ff91af",
     "power": 0.7,
@@ -841,7 +862,7 @@
    "at": [0.72, 0.002, 3.32],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["plush"],
-   "tris": 704,
+   "tris": 766,
    "flash": {
     "colour": "#c9b2f0",
     "power": 0.7,
@@ -858,7 +879,7 @@
    "at": [-0.3, 0.002, 4.32],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["plush"],
-   "tris": 704,
+   "tris": 766,
    "flash": {
     "colour": "#a9dcff",
     "power": 0.7,
@@ -875,7 +896,7 @@
    "at": [1.1, 0.002, 4.72],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["plush"],
-   "tris": 704,
+   "tris": 766,
    "flash": {
     "colour": "#ffd9a0",
     "power": 0.7,
@@ -892,7 +913,7 @@
    "at": [-1.52, 0.002, 3.95],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["plush"],
-   "tris": 704,
+   "tris": 766,
    "flash": {
     "colour": "#b4ecd9",
     "power": 0.7,
@@ -908,8 +929,8 @@
    "name": "cloud_shelf",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["cloud", "moonstone", "gold", "plush", "ink", "ceri_pink"],
-   "tris": 4240,
+   "mats": ["cloud", "moonstone", "gold", "plush", "ink", "white", "ceri_pink"],
+   "tris": 9139,
    "lm": 0,
    "touch": {
     "sounds": ["squeak"],
@@ -922,8 +943,8 @@
    "name": "cloud_shelf_2",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["cloud", "moonstone", "gold", "plush", "ink", "ceri_pink"],
-   "tris": 4240,
+   "mats": ["cloud", "moonstone", "gold", "plush", "ink", "white", "ceri_pink"],
+   "tris": 9139,
    "lm": 0,
    "touch": {
     "sounds": ["squeak"],
@@ -936,13 +957,61 @@
    "name": "cloud_shelf_3",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["cloud", "moonstone", "gold", "plush", "ink", "ceri_pink"],
-   "tris": 4112,
+   "mats": ["cloud", "moonstone", "gold", "plush", "ink", "white", "ceri_pink"],
+   "tris": 8939,
    "lm": 0,
    "touch": {
     "sounds": ["squeak"],
     "volume": 0.25,
     "burst": "notes",
+    "count": 2
+   }
+  },
+  {
+   "name": "cat_bed",
+   "at": [3.1, 0.0, 7.02],
+   "rot": [0.0, 207.0, 0.0],
+   "mats": ["bolster", "cotton", "papers", "gold"],
+   "tris": 3404,
+   "solid": true,
+   "lm": 0,
+   "touch": {
+    "sounds": ["cloth_0"],
+    "volume": 0.4,
+    "burst": "notes",
+    "count": 2
+   }
+  },
+  {
+   "name": "toy_mouse",
+   "at": [3.3202, 0.026, 6.5711],
+   "rot": [0.0, 250.0, 0.0],
+   "mats": ["plush", "ceri_pink", "ink"],
+   "tris": 608,
+   "grab": {
+    "name": "Security deposit",
+    "free": true,
+    "mass": 0.1,
+    "sounds": ["squeak"]
+   },
+   "touch": {
+    "sounds": ["squeak"],
+    "volume": 0.4,
+    "burst": "notes",
+    "count": 1
+   }
+  },
+  {
+   "name": "paper_trail",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["papers", "lacquer_pin", "string_red"],
+   "tris": 1304,
+   "lm": 0,
+   "touch": {
+    "sounds": ["book_0"],
+    "volume": 0.4,
+    "burst": "stars",
     "count": 2
    }
   },
@@ -978,7 +1047,7 @@
    "at": [-1.38, 0.0, -0.5],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cloud", "gold", "moon_glow", "star_glow"],
-   "tris": 2435,
+   "tris": 2614,
    "porch": true,
    "swing": {
     "stands": true,
@@ -995,7 +1064,7 @@
    "at": [1.38, 0.0, -0.46],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["plush", "ink", "white", "ceri_pink", "cotton"],
-   "tris": 3128,
+   "tris": 3372,
    "porch": true,
    "touch": {
     "sounds": ["squeak"],
@@ -1131,6 +1200,13 @@
    "rot": [0, 0, 0]
   },
   {
+   "kind": "seat",
+   "name": "cat_bed",
+   "at": [3.0999999046325684, 0.11999999731779099, 7.019999980926514],
+   "rot": [0, 207, 0],
+   "text": "Curl up (dibs permitting)"
+  },
+  {
    "kind": "spawn",
    "name": "spawn",
    "at": [0, 0.03, 1.2],
@@ -1179,5 +1255,5 @@
    [10.4, 7.6, 10.4]
   ]
  },
- "triangles": 126661
+ "triangles": 162814
 }

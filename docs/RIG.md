@@ -62,6 +62,7 @@ These change how a part is built and do nothing by themselves:
 | `seat`, `mirror` | As on a part | |
 | `probe` | What shiny things reflect. One to a room is enough | `size`, `open`: outdoors |
 | `bunny` | Somewhere the quantum bunny may be when nobody is looking | |
+| `pictures` | A wall for photographs from [`Assets/Udurgh/Pictures`](../Assets/Udurgh/Pictures/README.md) | `size` of the wall. Walls fill in order of `name` |
 | `controls` | The video player's buttons | `width` |
 | `cabbage` | A winter cabbage's crossing | `to`, `degree` 3 to 5, `period`, `crossing` |
 

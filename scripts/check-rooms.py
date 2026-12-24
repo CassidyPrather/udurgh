@@ -18,6 +18,7 @@ ROOMS = REPO / "Assets/Udurgh/Rooms"
 CORE = REPO / "Assets/Udurgh/Core/Editor"
 DOOR = re.compile(r"L[12]-(0[1-9]|1[0-2])")
 TRIANGLES, WARN_TRIANGLES = 180_000, 125_000
+HUB_TRIANGLES = 270_000  # the Commons is four halls, and nobody sees them all at once
 PARTS, MATERIALS, TEXTURE, FILE = 160, 60, 2048, 20 * 1024 * 1024
 
 errors, warnings = [], []
@@ -74,8 +75,8 @@ def check(folder, taken, parts, spots, palette):
         errors.append(f"{id}: Art/rooms/{id}.py is missing, so nobody can rebuild it")
     rig = json.loads(rig_file.read_text(encoding="utf-8"))
     n, tris = len(rig["nodes"]), rig.get("triangles", 0)
-    if tris > TRIANGLES:
-        errors.append(f"{id}: {tris:,} triangles; the most is {TRIANGLES:,}")
+    if tris > (most := HUB_TRIANGLES if id == "Commons" else TRIANGLES):
+        errors.append(f"{id}: {tris:,} triangles; the most is {most:,}")
     elif tris > WARN_TRIANGLES:
         warnings.append(f"{id}: {tris:,} triangles; most rooms do with {WARN_TRIANGLES:,}")
     if n > PARTS:

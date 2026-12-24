@@ -125,6 +125,7 @@ namespace Udurgh.Editor
             }
             Bunny(director);
             Cinema(director);
+            Pictures.Hang(Object.FindObjectsOfType<Transform>(true).Where(t => t.name.StartsWith("pictures ")));
             foreach (Room room in director.rooms)
             {
                 RoomPreview.AddVolume(room, room == commons ? 0.8f : 2);

@@ -707,7 +707,7 @@ def amp(name, at, yaw, cab, head, cones, cloth, bass=False):
             for sy in (0, 1):
                 for sz in (-1, 1):
                     c = m @ V((sx * (W_ / 2 - .014), sy * H_ + (.014 if sy == 0 else -.014), sz * (D_ / 2 - .014)))
-                    p.ball(.0205, tuple(c), "chrome", (1, 1, 1), 8, turn(p, m, (0, 45, 0)))
+                    p.ball(.0205, tuple(c), "chrome", (1, 1, 1), 14, turn(p, m, (0, 45, 0)))
         return iw, ih, face
     m = base @ place((0, .072, 0))
     iw, ih, face = cased(m, cab, .016, .028)

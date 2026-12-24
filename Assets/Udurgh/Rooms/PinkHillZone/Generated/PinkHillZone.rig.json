@@ -131,7 +131,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["hill"],
-   "tris": 6050,
+   "tris": 6142,
    "solid": true
   },
   {
@@ -185,7 +185,7 @@
    "at": [-0.344, 0.14, 7.331],
    "rot": [0.0, 205.0, 0.0],
    "mats": ["woven", "bark_gold", "bark_plum", "thread", "cord_fine", "bark_rose", "yarn"],
-   "tris": 6100,
+   "tris": 6284,
    "solid": true,
    "touch": {
     "sounds": ["cloth_0", "cloth_1"],
@@ -199,7 +199,7 @@
    "at": [5.5837, 0.34, 9.2],
    "rot": [0.0, 120.0, 0.0],
    "mats": ["woven", "bark_gold", "bark_plum", "thread", "cord_fine", "bark_rose", "yarn"],
-   "tris": 5106,
+   "tris": 5262,
    "solid": true,
    "touch": {
     "sounds": ["cloth_0", "cloth_1"],
@@ -213,7 +213,7 @@
    "at": [1.6, 0.42, 11.5],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark_rose", "bark_plum", "thread", "cord_fine"],
-   "tris": 1450,
+   "tris": 1515,
    "lm": 0,
    "thin": true
   },
@@ -222,7 +222,7 @@
    "at": [3.963, 8.6756, 14.9395],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cord_fine", "bark_gold", "yarn"],
-   "tris": 524,
+   "tris": 528,
    "swing": {
     "sounds": ["wood_0", "wood_1"],
     "volume": 0.4,
@@ -241,7 +241,7 @@
    "at": [4.8241, 8.9294, 8.4051],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cord_fine", "bark_gold", "yarn"],
-   "tris": 524,
+   "tris": 528,
    "swing": {
     "sounds": ["wood_0", "wood_1"],
     "volume": 0.4,
@@ -260,7 +260,7 @@
    "at": [6.3331, 9.0182, 13.3014],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cord_fine", "bark_gold", "yarn"],
-   "tris": 524,
+   "tris": 528,
    "swing": {
     "sounds": ["wood_0", "wood_1"],
     "volume": 0.4,
@@ -279,7 +279,7 @@
    "at": [-2.5669, 9.154, 7.2396],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cord_fine", "bark_gold", "yarn"],
-   "tris": 524,
+   "tris": 528,
    "swing": {
     "sounds": ["wood_0", "wood_1"],
     "volume": 0.4,
@@ -782,7 +782,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark_rose", "foliage"],
-   "tris": 6426,
+   "tris": 6456,
    "lm": 0.12
   },
   {
@@ -872,7 +872,7 @@
    "at": [1.4, 0.0, -0.5],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["deco_blue_gloss", "soil", "cord_fine", "yarn"],
-   "tris": 4192,
+   "tris": 4220,
    "porch": true
   }
  ],
@@ -1085,5 +1085,5 @@
    [30, 14, 30]
   ]
  },
- "triangles": 121864
+ "triangles": 122435
 }

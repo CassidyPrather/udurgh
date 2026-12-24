@@ -475,8 +475,8 @@ SITTING = [(0, .34, -.05, 1, (.30, .33, .28)), (0, .20, -.10, 1, (.33, .20, .31)
 EARS = {"up": [(s * .105, 1.10, .035, 1, (.078, .27, .042), (-7, 0, -s * 9)) for s in (-1, 1)],
         "one": [(-.105, 1.10, .035, 1, (.078, .27, .042), (-7, 0, 9)), (.115, 1.02, .035, 1, (.075, .17, .042), (-6, 0, -14)), (.215, 1.07, .075, 1, (.072, .15, .040), (24, 0, -112))],
         "lop": [(s * .235, .80, .03, 1, (.045, .23, .085), (-4, 0, s * 13)) for s in (-1, 1)] + [(s * .16, .96, .04, 1, (.09, .06, .06), (0, 0, -s * 30)) for s in (-1, 1)]}
-LYING = [(0, .22, -.12, 1, (.25, .22, .37)), (0, .22, -.30, 1, (.27, .21, .22)), (0, .24, .12, 1, (.20, .20, .19)), (0, .42, .30, 1, (.225, .195, .21)), (0, .365, .445, 1, (.105, .078, .078)),
-         *[q for s in (-1, 1) for q in ((s * .10, .385, .385, 1, (.105, .092, .10)), (s * .19, .13, -.24, 1, (.12, .13, .20)), (s * .105, .04, .36, 1, (.055, .04, .12)), (s * .10, .575, .05, 1, (.072, .042, .25), (24, s * 10, 0)))]]
+LYING = [(0, .22, -.12, 1, (.25, .22, .37)), (0, .17, .14, 1, (.18, .16, .19)), (0, .22, -.30, 1, (.27, .21, .22)), (0, .24, .12, 1, (.20, .20, .19)), (0, .42, .30, 1, (.225, .195, .21)), (0, .365, .445, 1, (.105, .078, .078)),
+         *[q for s in (-1, 1) for q in ((s * .10, .385, .385, 1, (.105, .092, .10)), (s * .19, .13, -.24, 1, (.12, .13, .20)), (s * .105, .075, .30, 1, (.062, .062, .17)), (s * .10, .575, .05, 1, (.072, .042, .25), (24, s * 10, 0)))]]
 stamped = {}
 
 
@@ -623,7 +623,7 @@ for i in range(2, N - 1):
         if i == VANITY and k != 1:
             tall *= .8
         balls += heap(x, z, n / 3 * 1.65, tall, math.radians(yaw), .55)
-    cloud(low, balls, 880, .045, ("#ffc4dc", "#dcc8ff", "#ffd0dc")[i % 3], floor=0)
+    cloud(low, balls, 1900, .040, ("#ffc4dc", "#dcc8ff", "#ffd0dc")[i % 3], floor=0)
 cut = r.part("paper_clouds")
 for layer, (top, colour, out) in enumerate(((1.22, "#f3b4d2", .012), (.92, "#d9c2f6", .026))):
     for i in range(1, N):
@@ -1131,14 +1131,94 @@ for i, (seg_i, y) in enumerate(((4, 1.52), (5, 1.95), (13, 1.66))):
     for k in range(8):
         q = along(plan[seg_i], plan[seg_i + 1], n * (.15 + .10 * k), .10)
         balls.append((q[0], y - .086 - .012 * math.sin(k * 2.2), q[1], .092 + .020 * math.sin(k * 2)))
-    cloud(p, balls, 640, .024, "#ffb6d2")
-    line = [along(plan[seg_i], plan[seg_i + 1], n * .10 + n * .80 * k / 20, .235 + .018 * abs(math.sin(k * math.pi / 5)))[:2] for k in range(21)]
+    cloud(p, balls, 1300, .020, "#ffb6d2")
+    line = [along(plan[seg_i], plan[seg_i + 1], n * .10 + n * .80 * k / 60, .235 + .018 * abs(math.sin(k * math.pi / 15)))[:2] for k in range(61)]
     back = [along(plan[seg_i], plan[seg_i + 1], n * q, .003)[:2] for q in (.90, .10)]
     p.prism([*line, *back], .022, (0, y + .018, 0), "moonstone")
     p.tube([(a, y + .029, b) for a, b in line], .0045, "gold", seg=6)
     for k in range(4):
         q = along(plan[seg_i], plan[seg_i + 1], n * (.21 + .19 * k), .125)
-        rabbit(p, (q[0], y + .040, q[1]), yaw + rng.uniform(-22, 22), rng.uniform(.165, .215), COATS[(i * 2 + k) % 5], ("up", "lop", "lying", "one", "up", "lying", "lop")[(i * 3 + k) % 7], 440)
+        rabbit(p, (q[0], y + .040, q[1]), yaw + rng.uniform(-22, 22), rng.uniform(.165, .215), COATS[(i * 2 + k) % 5], ("up", "lop", "lying", "one", "up", "lying", "lop")[(i * 3 + k) % 7], 900)
+
+# -- one cat bed, and the paperwork -----------------------------------------------------------------------------------------
+# It is Nimblecat's, by right of dibs. What had looked like a cat bed was the pool.
+r.mat("papers", "#ffffff", tex="papers_x", relief=False, gloss=.12)
+r.mat("string_red", "#c2303f", gloss=.15)
+r.mat("lacquer_pin", "#e0455a", gloss=.8)
+r.mat("bolster", "#cdb9ee", tex="teddy", tile=.35, gloss=.06, wrap=.9)
+cat = place((3.10, 0, 7.02), (0, 207, 0))
+cb = r.part("cat_bed", tuple(cat @ Vector((0, 0, 0))), (0, 207, 0), solid=True, lm=0, touch=dict(sounds=["cloth_0"], volume=.4, burst="notes", count=2))
+
+
+def oval(a, k=1):
+    """Round the bed: an oblong with its corners worn off."""
+    c, s = math.cos(a), math.sin(a)
+    q = (abs(c / .37) ** 3 + abs(s / .30) ** 3) ** (-1 / 3) * k
+    return c * q, s * q
+
+
+# The bolster is fat behind, and squashed at the front by going in and out.
+rim_n, tube_n = 96, 14
+pts, cols = [], []
+for i in range(rim_n):
+    a = i / rim_n * math.tau
+    front = ease((math.sin(a) - .55) / .4) * ease(1.35 - abs(math.cos(a)) * 1.2)
+    fat = .088 - .030 * front + .0045 * math.sin(a * 5 + 1) + .004 * noise.noise(Vector((math.cos(a) * 3, 2, math.sin(a) * 3)))
+    x, z = oval(a, .80)
+    out = Vector((x, 0, z)).normalized()
+    pucker = .007 * (1 - abs(math.sin(a * 8))) ** 3
+    for j in range(tube_n):
+        b = j / tube_n * math.tau
+        rad = fat - pucker * (.4 + .6 * max(0, -math.cos(b)))
+        y = fat * .92 + math.sin(b) * rad * (1.05 if math.sin(b) > 0 else .92)
+        pts.append(Vector((x, max(.002, y), z)) + out * math.cos(b) * rad)
+        cols.append(mix("#b49ade", "#f3e9ff", ease(.25 + y / (fat * 2) + .25 * noise.noise(pts[-1] * 14))))
+mesh(cb, pts, [(i * tube_n + j, i * tube_n + (j + 1) % tube_n, (i + 1) % rim_n * tube_n + (j + 1) % tube_n, (i + 1) % rim_n * tube_n + j) for i in range(rim_n) for j in range(tube_n)], "bolster", cols=cols, soft_to=180)
+# A cushion inside, with the shape of whoever was last in it.
+ring_n = 9
+pts, cols = [Vector((.02, .058, .01))], [mix("#f3cf8e", "#fff6df", .1)]
+for j in range(1, ring_n):
+    for i in range(36):
+        a = i / 36 * math.tau
+        x, z = oval(a, .84 * j / (ring_n - 1))
+        lain = math.hypot((x - .02) / .19, (z - .01) / .145)
+        y = .058 + .040 * ease(lain - .35) - .055 * ease((j / (ring_n - 1) - .86) / .14) + .004 * noise.noise(Vector((x * 16, 0, z * 16)))
+        pts.append(Vector((x, y, z)))
+        cols.append(mix("#f3cf8e", "#fff6df", ease(.1 + lain * .7)))
+faces = [(0, 1 + (i + 1) % 36, 1 + i) for i in range(36)] + [(1 + j * 36 + i, 1 + j * 36 + (i + 1) % 36, 1 + (j + 1) * 36 + (i + 1) % 36, 1 + (j + 1) * 36 + i) for j in range(ring_n - 2) for i in range(36)]
+mesh(cb, pts, faces, "cotton", cols=cols, soft_to=180)
+# Whose it is, sewn on at the front.
+tag = place((0, .062, .303), (-14, 0, 0))
+cb.box((.155, .040, .004), tuple(tag @ Vector((0, 0, 0))), "cotton", (-14, 0, 0), bevel=.0015, colour="#fff6e6")
+cb.sheet(lambda u, v: tag @ Vector(((.5 - u) * .140, (v - .5) * .031, .0032)), 1, 1, "papers", uv_at=(126 / 1024, 1 - 101 / 1024), uv_scale=(132 / 1024, 31 / 1024))
+for x in (-.070, .070):
+    cb.ball(.0035, tuple(tag @ Vector((x, 0, .003))), "gold", seg=8)
+r.spot("seat", tuple(cat @ Vector((0, .12, 0))), (0, 207, 0), name="cat_bed", text="Curl up (dibs permitting)")
+# The deposit.
+q = cat @ Vector((-.40, .026, .30))
+ms = r.part("toy_mouse", tuple(q), (0, 250, 0), grab=dict(name="Security deposit", free=True, mass=.1, sounds=["squeak"]), touch=dict(sounds=["squeak"], volume=.4, burst="notes", count=1))
+ms.ball(.026, (0, 0, 0), "plush", (.86, .82, 1.35), 14, colour="#b9b4c8")
+ms.ball(.0042, (0, .003, .0350), "ceri_pink", seg=8)
+for s in (-1, 1):
+    ms.lathe([(0, .0015), (.0105, .0025), (.0125, 0), (.0105, -.0025), (0, -.0015)][::-1], (s * .0145, .0185, .012), "ceri_pink", 12, (70, s * 24, 0), caps=False)
+    ms.ball(.0028, (s * .0095, .0085, .0275), "ink", seg=8)
+ms.curve([(0, -.008, -.033), (.010, -.017, -.058), (-.006, -.022, -.084), (.012, -.022, -.110)], [.0026, .0024, .002, .0014], "ceri_pink", seg=6, steps=4)
+
+# The paper trail, in order, with string.
+WALL = 6
+n = math.dist(plan[WALL], plan[WALL + 1])
+trail = r.part("paper_trail", lm=0, touch=dict(sounds=["book_0"], volume=.4, burst="stars", count=2))
+pins = []
+for k, (u, y, lean) in enumerate(((.20, 1.98, 2.5), (.50, 2.03, -2), (.80, 1.96, 3), (.79, 1.50, -3), (.49, 1.52, 1.5), (.20, 1.50, -1))):
+    x, z, yaw = along(plan[WALL], plan[WALL + 1], n * (1 - u), .012)
+    m = place((x, y + .12, z), (0, yaw, 0)) @ place((0, 0, 0), (0, 0, lean))
+    wide, high = .275, .4125
+    trail.sheet(lambda u, v: m @ Vector(((.5 - u) * wide, (v - .5) * high, .003 + .020 * (1 - v) ** 3 * (.5 + abs(u - .5)) + .003 * math.sin(u * 5 + k))), 4, 5, "papers", uv_at=((k % 3 * 341 + 1) / 1024, 1 - (k // 3 * 512 + 509) / 1024), uv_scale=(338 / 1024, 508 / 1024))
+    pins.append(m @ Vector((0, high / 2 - .014, .012)))
+    trail.lathe([(.0015, -.010), (.0015, .002), (.0055, .003), (.0040, .010), (.0065, .013), (0, .015)], tuple(m @ Vector((0, high / 2 - .014, .012))), "lacquer_pin", 10, (90, yaw, 0), caps=False)
+for a, b in zip(pins, pins[1:]):
+    d = (b - a).length
+    trail.tube([a.lerp(b, t / 8) - Vector((0, .10 * d * (1 - (t / 4 - 1) ** 2), 0)) + (Vector((C[0], 0, C[1])) - Vector((a.x, 0, a.z))).normalized() * .012 for t in range(9)], .0016, "string_red", seg=5)
 
 # A bow over the door.
 bow = r.part("bow")

@@ -120,7 +120,7 @@ namespace Udurgh.Editor
 
         /// <summary>
         /// Three buttons at each stop, lowest floor lowest. Where Pixel wrote a floor's name a button
-        /// carries that many studs, and the one for the floor you are on is lit and does nothing.
+        /// has that many dots, and the one for the floor you are on is lit and does nothing.
         /// </summary>
         private static void Lift(Transform original, Transform parent)
         {
@@ -132,34 +132,22 @@ namespace Udurgh.Editor
                 var from = original.Find("Stop " + i + "/Arrival " + i);
                 arrivals[i] = new GameObject("arrival " + i).transform;
                 arrivals[i].SetParent(lift, false);
-                arrivals[i].SetPositionAndRotation(new Vector3(20.6f, from.position.y, 0), Quaternion.Euler(0, -90, 0));
+                arrivals[i].SetPositionAndRotation(new Vector3(20.6f, from.position.y, 0), Quaternion.Euler(0, i == 0 ? -90 : 0, 0));
             }
             var bell = new GameObject("bell");
             bell.transform.SetParent(lift, false);
             var voice = Udurgh.Editor.RoomRig.Voice(bell, 0.6f, 12);
-            Material Shared(string name) => AssetDatabase.LoadAssetAtPath<Material>("Assets/Udurgh/Shared/Materials/" + name + ".mat");
-            var round = Resources.GetBuiltinResource<Mesh>("Cylinder.fbx");
+            // Commons.py makes what is seen of it: the doors, and the plate that these are on.
             for (int stop = 0; stop < 3; stop++)
                 for (int to = 0; to < 3; to++)
                 {
-                    var button = new GameObject("stop " + stop + " to " + to, typeof(MeshFilter), typeof(MeshRenderer));
-                    button.transform.SetParent(lift, false);
-                    button.transform.SetPositionAndRotation(new Vector3(22.19f, arrivals[stop].position.y + 0.9f + to * 0.34f, 0), Quaternion.Euler(0, 0, 90));
-                    button.transform.localScale = new Vector3(0.24f, 0.025f, 0.24f);
-                    button.GetComponent<MeshFilter>().sharedMesh = round;
-                    button.GetComponent<MeshRenderer>().sharedMaterial = Shared(stop == to ? "bulb_warm" : "brass");
-                    for (int k = 0; k <= to; k++)
-                    {
-                        var stud = new GameObject("stud", typeof(MeshFilter), typeof(MeshRenderer));
-                        stud.transform.SetParent(lift, false);
-                        stud.transform.position = button.transform.position + new Vector3(-0.03f, 0, (k - to * 0.5f) * 0.062f);
-                        stud.transform.rotation = button.transform.rotation;
-                        stud.transform.localScale = new Vector3(0.04f, 0.012f, 0.04f);
-                        stud.GetComponent<MeshFilter>().sharedMesh = round;
-                        stud.GetComponent<MeshRenderer>().sharedMaterial = Shared("ink");
-                    }
                     if (stop == to) continue;
-                    button.AddComponent<BoxCollider>().isTrigger = true;
+                    var button = new GameObject("stop " + stop + " to " + to);
+                    button.transform.SetParent(lift, false);
+                    button.transform.position = new Vector3(22.44f, new[] { 0.45f, 4.95f, 9.45f }[stop] + 1.055f + to * 0.135f, -1.34f);
+                    var box = button.AddComponent<BoxCollider>();
+                    box.isTrigger = true;
+                    box.size = new Vector3(0.06f, 0.12f, 0.12f);
                     Transform landing = arrivals[to];
                     Udon.Add<global::Lift>(button, l =>
                     {
@@ -209,6 +197,13 @@ namespace Udurgh.Editor
                     // The letters on the compass. Nobody here likes to be told which way +Z is.
                     if (filter.name == "Axis compass" && Mathf.Max(new Vector2(a.x, a.z).magnitude, new Vector2(b.x, b.z).magnitude, new Vector2(d.x, d.z).magnitude) > 6.0f) continue;
                     face.Normalize();
+                    // Half of every point of the star was made face down.
+                    bool over = filter.name == "Axis compass" && face.y < -0.9f && area > 0.15f && a.y < 0.6f;
+                    if (over)
+                    {
+                        (b, d, i1, i2) = (d, b, i2, i1);
+                        face = -face;
+                    }
                     if (home && Mathf.Min(Vector3.Dot(a - door, inward), Vector3.Dot(b - door, inward), Vector3.Dot(d - door, inward)) > 0.2f) continue;
                     Color tint = Color.white;
                     string material = social ? Furnishing(filter.name, c[i0], area, a.y, face, ref tint) : Fabric(filter.name, wears, face, centre.y, area);
@@ -220,7 +215,7 @@ namespace Udurgh.Editor
                     if (!zones.TryGetValue(key, out Zone zone)) zones[key] = zone = new Zone();
                     if (!zone.Parts.TryGetValue(material, out var list)) zone.Parts[material] = list = new List<CombineVertex>();
                     foreach (var (q, k) in new[] { (a, i0), (b, i1), (d, i2) })
-                        list.Add(new CombineVertex { P = q, N = turn.MultiplyVector(n[k]).normalized, C = tint });
+                        list.Add(new CombineVertex { P = q, N = over ? face : turn.MultiplyVector(n[k]).normalized, C = tint });
                 }
             }
         }

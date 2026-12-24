@@ -12,6 +12,7 @@ which writes two files beside each other:
 Unity reads the second to put behaviour on the first. Nothing in either belongs to Unity, so another
 engine can read them too.
 """
+import itertools
 import json
 import math
 import os
@@ -45,7 +46,7 @@ WIDE = {"boards": 2.0, "plaster": 2.0}
 
 def sides(r):
     """How many sides something round needs at this radius, for somebody whose nose is against it."""
-    for upto, n in ((.007, 8), (.02, 10), (.05, 14), (.1, 18), (.2, 24), (.45, 32), (.9, 40)):
+    for upto, n in ((.007, 8), (.02, 10), (.05, 14), (.1, 20), (.2, 28), (.45, 36), (.9, 44)):
         if r <= upto:
             return n
     return 48
@@ -222,11 +223,185 @@ class Room:
 
     # -- the way out ------------------------------------------------------------------------------
 
+    def _plug(self):
+        """Closes the ends of things that were left open and are not for looking into: the underside of a stool, the
+        back of a plaque, the end of a rod. One flat face does what lining the whole inside would do."""
+        added = 0
+        for p in self.parts:
+            if p.rig.get("sky"):
+                continue
+            turn = rotation(p.rot).to_3x3()
+            p.bm.normal_update()
+            key = lambda v: (round(v.co.x, 4), round(v.co.y, 4), round(v.co.z, 4))
+            ways, tree_faces, points, clear = {}, [], [], set()
+            for f in p.bm.faces:
+                tree_faces.append(tuple(range(len(points), len(points) + len(f.verts))))
+                points.extend(v.co.copy() for v in f.verts)
+                spec = self._spec(p.slots[f.material_index])
+                if spec.get("shader") not in (None, "Surface") or spec.get("alpha"):
+                    clear.add(len(tree_faces) - 1)
+                if spec.get("shader") not in (None, "Surface") or any(spec.get(k) for k in ("alpha", "cutout", "twosided", "emission", "glow")):
+                    continue
+                for l in f.loops:
+                    a, b = key(l.vert), key(l.link_loop_next.vert)
+                    if a != b:
+                        ways.setdefault((a, b), []).append((f, l))
+            after, twice = {}, set()
+            for (a, b), at in ways.items():
+                if len(at) == 1 and (b, a) not in ways:
+                    if b in after:
+                        twice.add(b)
+                    # The other way round from the face that it closes.
+                    after[b] = (a, at[0][1])
+            if not after:
+                continue
+            tree, done = BVHTree.FromPolygons(points, tree_faces), set()
+            for start in list(after):
+                ring, at = [], start
+                while at in after and at not in done and at not in twice:
+                    done.add(at)
+                    ring.append(at)
+                    at = after[at][0]
+                if len(ring) < 3 or at != start:
+                    continue
+                c = [Vector(q) for q in ring]
+                mid = sum(c, Vector()) / len(c)
+                n = sum((a.cross(b) for a, b in zip(c, c[1:] + c[:1])), Vector())
+                if n.length < 1e-7:
+                    continue
+                n.normalize()
+                wide = max((q - mid).length for q in c)
+                if max(abs((q - mid).dot(n)) for q in c) > max(.0015, wide * .04):
+                    continue
+                if (turn @ n).y > -.5 and wide > .02:
+                    # Not underneath, and big enough to be a mouth, or a window. Only the back of something flat, then.
+                    if wide > .25 or tree.ray_cast(mid - n * .0005, -n, .06)[0] is None or (turn @ n).y > .3:
+                        continue
+                # Nothing in it but its own inside: under a lampshade there is a bulb.
+                inside = [tree.ray_cast(mid.lerp(q, .5) - n * .0005, -n, .4) for q in c[::max(1, len(c) // 6)]]
+                if any(hit is None or m.dot(n) > 0 or i in clear for hit, m, i, _ in inside):
+                    continue
+                if wide > .02 and max(far for *_, far in inside) > wide * .6:
+                    continue  # a bell, a cup upside down, an umbrella
+                f = after[ring[0]][1].face
+                if sum(abs(after[q][1].face.normal.dot(n)) > .97 for q in ring) * 2 > len(ring):
+                    continue  # the edge of something flat, not of a hole
+                try:
+                    g = p.bm.faces.new([p.bm.verts.new(q) for q in c])
+                except ValueError:
+                    continue
+                g.material_index, g.smooth = f.material_index, False
+                mat = p.slots[f.material_index]
+                tu, tv = self.tiles(mat)
+                side = n.orthogonal().normalized()
+                up = n.cross(side)
+                for l, q in zip(g.loops, c):
+                    l[p.uv].uv = (q.dot(side) / tu, q.dot(up) / tv)
+                    if p.col is not None:
+                        l[p.col] = after[ring[0]][1][p.col]
+                added += 1
+        print(f"[kit] {self.id}: {added} ends closed")
+
+    def _line(self):
+        """Gives an inside to whatever is open and can be looked into: a cup, the back of a cushion, the underside of a
+        shelf. A face is not drawn from behind, so without one there is a hole in the thing."""
+        points, polygons, own = [], [], []
+        for p in self.parts:
+            if p.rig.get("sky"):
+                continue
+            to = Matrix.Translation(p.at) @ rotation(p.rot)
+            p.bm.normal_update()
+            faces = []
+            for f in p.bm.faces:
+                spec = self._spec(p.slots[f.material_index])
+                if spec.get("shader") not in (None, "Surface") or spec.get("alpha") or spec.get("cutout"):
+                    continue
+                at = [to @ v.co for v in f.verts]
+                polygons.append(range(len(points), len(points) + len(at)))
+                points.extend(at)
+                if not spec.get("twosided"):
+                    faces.append((f, at))
+            own.append((p, faces, to.to_3x3()))
+        if not polygons:
+            return
+        tree = BVHTree.FromPolygons(points, [tuple(q) for q in polygons])
+        rays = [(math.sqrt(1 - h * h), h, k * 2.39996) for k in range(20) for h in (.98 - .76 * k / 19,)]
+        # Where a head could be, so as to leave alone the far side of the walls.
+        centre, size = self.rig["air"].get("bounds", [(0, 2, 5), (10, 4, 10)])
+        eyes = []
+        for i, k, y in itertools.product(range(6), range(6), (.5, 1.6, 2.6)):
+            q = Vector((centre[0] + size[0] * ((i + .5) / 6 - .5), y, centre[2] + size[2] * ((k + .5) / 6 - .5)))
+            floor, up, _, _ = tree.ray_cast(q, Vector((0, -1, 0)), 3.2)
+            if floor is not None and up.y > .2:
+                eyes.append(q)
+        eyes = eyes[::max(1, len(eyes) // 40)]
+
+        def reached(q):
+            """Whether that place in the air is somewhere that people see. A room whose floor is elsewhere cannot say."""
+            for e in eyes:
+                way = e - q
+                if tree.ray_cast(q, way.normalized(), way.length)[0] is None:
+                    return True
+            return len(eyes) < 4
+        added = 0
+        need = 4 if self.tidy else 2
+        for p, faces, turn in own:
+            seen = []
+            for i in _open_faces([at for _, at in faces]):
+                f, at = faces[i]
+                n = -(turn @ f.normal)
+                if n.length < .5:
+                    continue
+                mid = sum(at, Vector()) / len(at)
+                side = n.orthogonal().normalized()
+                up = n.cross(side)
+                for q in (mid, *(mid.lerp(c, .8) for c in at)):
+                    q = q + n * .0006
+                    out = 0
+                    for wide, h, a in rays:
+                        d = side * (wide * math.cos(a)) + up * (wide * math.sin(a)) + n * h
+                        hit, m, _, far = tree.ray_cast(q, d, 6)
+                        # Air, as far as an eye would have to be; and not the inside of something solid.
+                        if hit is None or far > .07 and m.dot(d) < 0:
+                            out += reached(q + d * min(1.5, (far or 9) * .8))
+                            if out > need:
+                                break
+                    if out > need:
+                        seen.append(f)
+                        break
+            seen = _worth(seen, .002 if self.tidy else .0004)
+            twin, behind = {}, {}
+            for f in seen:
+                for v in f.verts:
+                    behind[v] = behind.get(v, Vector()) - f.normal
+            for f in seen:
+                for v in f.verts:
+                    if v not in twin:
+                        # A hair behind: a ray that meets two faces in one place may take the wrong one, and lose light.
+                        twin[v] = p.bm.verts.new(v.co + behind[v].normalized() * .0004)
+                        twin[v][p.given] = -v[p.given]
+                try:
+                    g = p.bm.faces.new([twin[v] for v in reversed(f.verts)])
+                except ValueError:
+                    continue
+                for e in f.edges:
+                    if e[p.soft]:
+                        p.bm.edges.get([twin[v] for v in e.verts])[p.soft] = 1
+                g.material_index, g.smooth, g[p.flat] = f.material_index, f.smooth, f[p.flat]
+                for new, l in zip(g.loops, reversed(f.loops)):
+                    new[p.uv].uv = l[p.uv].uv
+                    if p.col is not None:
+                        new[p.col] = l[p.col]
+            added += len(seen)
+        print(f"[kit] {self.id}: {added} faces given an inside")
+
     def save(self):
         folder = REPO / "Assets/Udurgh/Rooms" / self.id / "Generated"
         folder.mkdir(parents=True, exist_ok=True)
         blend = {}
         triangles = 0
+        self._plug()
+        self._line()
         for p in self.parts:
             ob = p._object(blend)
             if ob is None:
@@ -251,6 +426,59 @@ class Room:
         (folder / (self.id + ".rig.json")).write_text(text + "\n", encoding="utf-8", newline="\n")
         print(f"[kit] {self.id}: {len(self.rig['nodes'])} parts, {triangles} triangles, "
               f"{len(self.rig['materials'])} materials, {len(self.rig['lights'])} lights")
+
+
+def _open_faces(faces):
+    """The numbers of the faces in pieces that do not close, or are inside out. faces: corners, as points."""
+    names, group = {}, []
+    corners = []
+    for f in faces:
+        row = []
+        for p in f:
+            key = (round(p.x, 4), round(p.y, 4), round(p.z, 4))
+            if key not in names:
+                names[key] = len(group)
+                group.append(len(group))
+            row.append(names[key])
+        corners.append(row)
+
+    def top(i):
+        while group[i] != i:
+            group[i] = group[group[i]]
+            i = group[i]
+        return i
+    for row in corners:
+        for i in row[1:]:
+            group[top(i)] = top(row[0])
+    ways, volume = {}, {}
+    for f, row in zip(faces, corners):
+        for a, b in zip(row, row[1:] + row[:1]):
+            if a != b:
+                ways[(a, b)] = ways.get((a, b), 0) + 1
+        g = top(row[0])
+        for i in range(1, len(f) - 1):
+            volume[g] = volume.get(g, 0) + f[0].dot(f[i].cross(f[i + 1]))
+    leaky = {top(a) for (a, b), n in ways.items() if ways.get((b, a), 0) != n}
+    return [i for i, row in enumerate(corners) if top(row[0]) in leaky or volume.get(top(row[0]), 0) < 0]
+
+
+def _worth(faces, least=.0004):
+    """Those of the faces that make up, with the ones they touch, a hole big enough to notice."""
+    left, out = set(faces), []
+    for f in faces:
+        if f not in left:
+            continue
+        left.discard(f)
+        piece = [f]
+        for g in piece:
+            for v in g.verts:
+                for h in v.link_faces:
+                    if h in left:
+                        left.discard(h)
+                        piece.append(h)
+        if sum(g.calc_area() for g in piece) > least:
+            out += piece
+    return out
 
 
 def _given(value):
@@ -281,6 +509,8 @@ class Part:
         self.given = self.bm.verts.layers.float_vector.new("given")
         self.col = None
         self.parent = rig.pop("parent", None)
+        # The room's shortest facet, but a third of that for what people pick up and hold to their eyes.
+        self.finest = rig.pop("finest", room.finest / (3 if any(k in rig for k in ("grab", "edible")) or re.search(r"_(dry|gone|bit|heel|empty)(_\d+)?$", name) else 1))
         self.smooth_angle = rig.pop("smooth_angle", 38)
         # turned=True leaves the shape as it was built and has the engine turn the object, for things
         # that go on to move about their own axes. Everything else has its turn built in.
@@ -423,8 +653,10 @@ class Part:
         widest = max(p[0] for p in profile)
         size = scale if isinstance(scale, (int, float)) else max(scale)
         seg = seg or sides(widest * size)
-        if self.room.finest and seg > 10:
-            seg = min(seg, max(10, round(2 * math.pi * widest * size / self.room.finest)))
+        if self.finest and seg > 10:
+            seg = min(seg, max(10, round(2 * math.pi * widest * size / self.finest)))
+            if widest * size > .12:
+                seg = max(seg, 22 if widest * size < .5 else 32)  # nobody counts the corners of a thing they are about to sit on
         low, tall = profile[0][1], (profile[-1][1] - profile[0][1]) or 1
         slide = lambda y: ((y - low) / tall * lean[0], (y - low) / tall * lean[1])
         rings = []
@@ -471,6 +703,16 @@ class Part:
                     else:
                         l[uv].uv = (u / seg * around, v * size / tv if tiled else v)
             run += step
+        gap = math.dist(profile[0], profile[-1])
+        if not caps and self.room.tidy and len(rings) > 2 and min(len(rings[0]), len(rings[-1])) > 2 and gap > 1e-4 and (gap < .03 or gap < .6 * run):
+            # A band round something: closed behind, where it can be. What nobody sees of that is left out again.
+            for i in range(seg):
+                j = (i + 1) % seg
+                f = b.faces.new([rings[-1][i], rings[0][i], rings[0][j], rings[-1][j]])
+                if flat:
+                    f[flat] = 1
+                for l, (u, v) in zip(f.loops, ((i, 0), (i, gap), (i + 1, gap), (i + 1, 0))):
+                    l[uv].uv = (v * size / tu, u / seg * around) if upright else (u / seg * around, v * size / tv if tiled else v)
         if caps:
             for ring, flip in ((rings[0], False), (rings[-1], True)):
                 if len(ring) > 2:
@@ -493,8 +735,8 @@ class Part:
         b = bmesh.new()
         big = r * (scale if isinstance(scale, (int, float)) else max(scale))
         seg = seg or max(12 if big < .03 else 14, 2 * round(sides(big) * .35))
-        if self.room.finest and seg > 8:
-            seg = min(seg, max(8, 2 * round(math.pi * big / self.room.finest)))
+        if self.finest and seg > 8:
+            seg = min(seg, max(8, 2 * round(math.pi * big / self.finest)))
         if seg < 8:
             bmesh.ops.create_icosphere(b, subdivisions=max(1, seg // 3), radius=r)
             soft = b.edges.layers.int.new("soft")
@@ -760,7 +1002,12 @@ class Part:
             if b.calc_volume(signed=True) < 0:
                 bmesh.ops.reverse_faces(b, faces=b.faces[:])
         elif both:
+            b.normal_update()
+            back = {v: v.co - v.normal * .0004 for v in b.verts}  # a hair apart, as in Room._line
             dup = bmesh.ops.duplicate(b, geom=b.verts[:] + b.edges[:] + b.faces[:])
+            for v, w in dup["vert_map"].items():
+                if v in back:
+                    w.co = back[v]
             bmesh.ops.reverse_faces(b, faces=[g for g in dup["geom"] if isinstance(g, bmesh.types.BMFace)])
         kw.setdefault("soft_to", 70)
         return self._take(b, mat, Matrix(), uv="keep" if uv_scale else "box", **kw)
@@ -879,7 +1126,8 @@ class Part:
             # And all along its edges, or a long one would lose the border that shows.
             mid = (a + b + c) / 3
             for p, q in ((a, b), (b, c), (c, a)):
-                many = max(2, min(40, math.ceil((q - p).length / .05)))
+                spots.append(p + (mid - p) * min(.2, .0015 / max(1e-6, (mid - p).length)))
+                many = max(3, min(40, math.ceil((q - p).length / .03)))
                 for i in range(many):
                     e = p + (q - p) * ((i + .5) / many)
                     spots.append(e + (mid - e) * min(.2, .004 / max(1e-6, (mid - e).length)))
