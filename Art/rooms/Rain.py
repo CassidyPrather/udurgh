@@ -461,7 +461,7 @@ for i in (0, 1, 5):
 
 # -- the seat in the window. It is the room; everything else is where you keep your cup. -----------------------
 
-seat = r.part("window_seat", solid=True)
+seat = r.part("window_seat", solid=True, lm=0)
 w = W(seat, 2)
 back = w.m.inverted()
 k0, k1 = (lambda q: q.x / q.z)(back @ Vector((3.5, 0, 4.4))), (lambda q: (q.x - L(2)) / q.z)(back @ Vector((-3.8, 0, 4.4)))
@@ -502,13 +502,13 @@ def drape(s, q, out=0):
     return x, y - down + out * (1 - a), z + out * a + (fold + .018) * min(1, down * 5) + .012 * a
 
 
-slab(w2, lambda u, v: drape(1.27 * u, 1.13 * v), 12, 15, "quilt", .008, colour="#e9d9b7")
+slab(w2, lambda u, v: drape(1.27 * u, 1.13 * v, -.006), 12, 24, "quilt", .008, colour="#e9d9b7")
 PATCH = ("#b5533f", "#2f5a5c", "#d79b45", "#7c8f6a", "#5b3f55", "#c9b48c", "#8a3a34")
 for i in range(8):
     for j in range(7):
         a, b = .035 + i * .15, .04 + j * .15
         c = PATCH[(i * 3 + j * 5 + (i * j) % 3) % 7]
-        w2.sheet(lambda u, v: drape(a + .15 * u, b + .15 * v, .008 + .012 * (math.sin(math.pi * u) * math.sin(math.pi * v)) ** .6), 3, 3, "quilt", colour=c if (i + j) % 2 else mix(c, "#efe2c4", .62))
+        w2.sheet(lambda u, v: drape(a + .15 * u, b + .15 * v, .008 + .012 * (math.sin(math.pi * u) * math.sin(math.pi * v)) ** .6), 3, 9 if j == 4 else 3, "quilt", colour=c if (i + j) % 2 else mix(c, "#efe2c4", .62))
 for x, t in ((-1.05, 40), (.95, -44)):
     r.spot("seat", w.q(2.1 + x, .6, .4), (0, along(plan[2], plan[3], 0)[2] + t, 0), name="window_seat", lie=x < 0, text="Curl up")
 odds = r.part("ledge_things", lm=.5)
@@ -680,7 +680,7 @@ def armchair(p, cloth, edge):
         p.lathe([(.013, 0), (.026, .135)], (s * .33, 0, -.335), "turned", 14, caps=True)
 
 
-chair_ = r.part("armchair", (-1.95, 0, 4.75), (0, 118, 0), solid=True)
+chair_ = r.part("armchair", (-1.95, 0, 4.75), (0, 118, 0), solid=True, lm=0)
 armchair(chair_, "velvet_green", "velvet_green")
 pillow(In(chair_, (.10, 0, 0)), (0, 0, 0), (-20, -8, 6), .38, .34, .14, "quilt", "#c9a24b", "#8f6f2c", floor=.50, back=(.72, -.165))
 # A knitted throw over one arm.

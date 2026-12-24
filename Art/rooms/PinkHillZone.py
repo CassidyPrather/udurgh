@@ -853,7 +853,7 @@ r.spot("touch", tuple(lm @ Vector((0, ly + 1.5, 0))), name="through", radius=1.1
 # ---------------------------------------------------------------- yarn to sit on, yarn to throw
 for i, (x, z, rad) in enumerate(POUFS):
     y = level(x, z)
-    b = r.part("pouf", (x, y, z), solid=True, touch=dict(sounds=["cloth_0", "cloth_1"], volume=.35), **ROUND)
+    b = r.part("pouf", (x, y, z), solid=True, lm=0, touch=dict(sounds=["cloth_0", "cloth_1"], volume=.35), **ROUND)
     ribs, tall = 12, rad * 1.02
     shape = smooth([(.60, -.01), (.86, .06), (1.0, .28), (1.03, .52), (.93, .78), (.70, .95), (.40, .99), (.12, .93), (.03, .915)], 2)
 

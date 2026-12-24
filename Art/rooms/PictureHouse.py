@@ -774,7 +774,7 @@ for x in (-3.98, -1.32, 1.32, 3.98):
 # -- somewhere to be ------------------------------------------------------------------------------------------
 # A nest: a mattress with a bolster round it, in ten pieces with piping between, and too many cushions.
 CX, CZ = .2, 8.3
-nest = r.part("nest", (CX, 0, CZ), solid=True, touch=dict(sounds=["cloth_0", "cloth_1"], volume=.25, size=[3, .5, 3], at=[0, .3, 0]))
+nest = r.part("nest", (CX, 0, CZ), solid=True, lm=0, touch=dict(sounds=["cloth_0", "cloth_1"], volume=.25, size=[3, .5, 3], at=[0, .3, 0]))
 
 
 def rim(a, out=0):
@@ -805,7 +805,7 @@ for k in range(10):
             y = .235 + math.sin(g) * fat
             row.append(c + out * math.cos(g) * fat * 1.06 + Vector((0, max(.004, y), 0)))
         rows.append(row)
-    skin(nest, [([rows[t][i], rows[t][(i + 1) % SIDES], rows[t + 1][(i + 1) % SIDES], rows[t + 1][i]], None) for t in range(6) for i in range(SIDES)], "sofa_teal")
+    skin(nest, [([rows[t][i], rows[t][(i + 1) % SIDES], rows[t + 1][(i + 1) % SIDES], rows[t + 1][i]], None) for t in range(6) for i in range(SIDES)], "sofa_teal", soft_to=80)
     hoop(nest, [q + Vector((0, .004, 0)) for q in rows[0]], .010, "drape_gold", 4)
 COLOURS = ("sofa_red", "drape_gold", "sofa_teal", "velvet_blue", "ochre", "padding")
 for i in range(14):
@@ -851,7 +851,7 @@ for s, path in ((-1, [(-6.82, 5.9), (-1.75, 5.6), (-2.1, 3.9), (-6.47, 3.3)]), (
 
 def settee(at, yaw, cloth, piping):
     """Three seats, a rounded back, brass toes."""
-    p = r.part("sofa", at, (0, yaw, 0), solid=True)
+    p = r.part("sofa", at, (0, yaw, 0), solid=True, lm=0)
     for x in (-1.0, 0, 1.0):
         for z in (-.30, .31):
             p.lathe([(.013, 0), (.017, .006), (.026, .095), (.034, .110)], (x, .002, z), "brass", 10)
@@ -873,7 +873,7 @@ two = settee((4.15, .36, 4.55), -11, "sofa_teal", "drape_gold")
 settle(one, lambda: pillow(one, .40, (-.78, 1.3, .02), (-28, 16, 9), "sofa_teal", chop=.08, pipe_mat="drape_gold"), .02)
 settle(two, lambda: pillow(two, .42, (.76, 1.3, .02), (-28, -18, -7), "ochre", chop=.08, pipe_mat="sofa_red"), .02)
 for x, z, c, y in ((-4.85, 8.9, "ochre", 40), (4.7, 8.9, "sofa_red", -40), (-3.75, 7.05, "sofa_teal", 30)):
-    b = r.part("beanbag", (x, 0, z), solid=True, touch=dict(sounds=["cloth_1"], volume=.25))
+    b = r.part("beanbag", (x, 0, z), solid=True, lm=0, touch=dict(sounds=["cloth_1"], volume=.25))
     beanbag(b, c, 1.0, y)
     r.spot("seat", (x, .35, z), (0, y, 0), name="beanbag", lie=True)
 

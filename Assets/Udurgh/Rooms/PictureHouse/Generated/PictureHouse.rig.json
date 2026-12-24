@@ -257,6 +257,7 @@
    "mats": ["ochre", "drape_gold", "sofa_teal", "sofa_red", "velvet_blue", "padding"],
    "tris": 11096,
    "solid": true,
+   "lm": 0,
    "touch": {
     "sounds": ["cloth_0", "cloth_1"],
     "volume": 0.25,
@@ -278,7 +279,8 @@
    "rot": [0.0, 8.0, 0.0],
    "mats": ["brass", "veneer", "sofa_red", "drape_gold", "sofa_teal"],
    "tris": 8320,
-   "solid": true
+   "solid": true,
+   "lm": 0
   },
   {
    "name": "sofa_2",
@@ -286,7 +288,8 @@
    "rot": [0.0, -11.0, 0.0],
    "mats": ["brass", "veneer", "sofa_teal", "drape_gold", "ochre", "sofa_red"],
    "tris": 8320,
-   "solid": true
+   "solid": true,
+   "lm": 0
   },
   {
    "name": "beanbag",
@@ -295,6 +298,7 @@
    "mats": ["ochre"],
    "tris": 2056,
    "solid": true,
+   "lm": 0,
    "touch": {
     "sounds": ["cloth_1"],
     "volume": 0.25
@@ -307,6 +311,7 @@
    "mats": ["sofa_red"],
    "tris": 2056,
    "solid": true,
+   "lm": 0,
    "touch": {
     "sounds": ["cloth_1"],
     "volume": 0.25
@@ -319,6 +324,7 @@
    "mats": ["sofa_teal"],
    "tris": 2056,
    "solid": true,
+   "lm": 0,
    "touch": {
     "sounds": ["cloth_1"],
     "volume": 0.25

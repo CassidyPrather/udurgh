@@ -753,7 +753,7 @@ round_rug = [(edge_l(RZ + (v / 24 - .5) * RD), RZ + (v / 24 - .5) * RD) for v in
 round_rug += [(edge_r(RZ + (v / 24 - .5) * RD), RZ + (v / 24 - .5) * RD) for v in range(25)]
 sweep(den, round_rug, [(.012, .0125), (.004, .0185), (-.014, .0185), (-.022, .012), (-.022, 0)], "mustard", closed=True, colour="#cdbb92")
 
-so = r.part("sofa", (-5.6, 0, 2.95), (0, 12, 0), solid=True)
+so = r.part("sofa", (-5.6, 0, 2.95), (0, 12, 0), solid=True, lm=0)
 for x in (-.86, .86):
     for z in (-.30, .30):
         so.tube([(x * 1.02, 0, z * 1.12), (x * .97, .165, z)], [.014, .022], "veneer", seg=12)
@@ -881,7 +881,7 @@ wires.lathe([(.055, 0), (.053, .004), (.046, .006), (0, .006)], (box_.x, 0, box_
 bar(wires, (.028, .024, .028), (box_.x, .017, box_.z), "carbon", (0, 188, 0), .005)
 flex(wires, [tuple(back + Vector((0, 0, -.006))), tuple(scr @ Vector((-.2, .30, -.40))), tuple(scr @ Vector((-.12, .006, -.46))), tuple(scr @ Vector((.05, .006, -.55))), tuple(scr @ Vector((.18, .010, -.60))), (box_.x, .028, box_.z)])
 
-lamp = r.part("floor_lamp", (-4.1, 0, 2.6), solid=True, lamp=dict(bulb="bulb_warm", light=dict(colour="#ffc37a", power=5, reach=5, at=[0, 1.35, 0], bulb=.16)))
+lamp = r.part("floor_lamp", (-4.1, 0, 2.6), solid=True, lm=0, lamp=dict(bulb="bulb_warm", light=dict(colour="#ffc37a", power=5, reach=5, at=[0, 1.35, 0], bulb=.16)))
 lamp.lathe([(.145, 0), (.15, .006), (.148, .014), (.06, .026), (.02, .034), (.014, .05)], (0, 0, 0), "carbon", 32)
 lamp.tube([(0, .03, 0), (0, 1.30, 0)], .009, "carbon", seg=12)
 for y in (.55, 1.0):
@@ -1082,7 +1082,7 @@ def beanbag(p, mat, size=1.0, yaw=0, seam=.0055):
 
 
 for (x, z, c, y) in ((-3.4, 6.7, "mustard", 210),):
-    b = r.part("beanbag", (x, 0, z), solid=True, touch=dict(sounds=["cloth_1"], volume=.25))
+    b = r.part("beanbag", (x, 0, z), solid=True, lm=0, touch=dict(sounds=["cloth_1"], volume=.25))
     beanbag(b, c, .95, y)
     r.spot("seat", (x, .33, z), (0, y, 0), name="beanbag", lie=True)
 

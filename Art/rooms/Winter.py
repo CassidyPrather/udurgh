@@ -225,13 +225,15 @@ for i in range(4):
         pot.ball(.015, tuple(q + o * .735 + s * .05 * e), "steel", seg=6)
 
 SKIRT = 1.98
-folds = lambda a, rad: math.sin(a * 11 + .8 * math.sin(a * 2)) * .010 * smooth((rad - .72) / .9)
+# Many small gathers: a few wide ones make a polygon of it.
+gather = lambda a: math.sin(a * 23 + .8 * math.sin(a * 2)) * (.75 + .25 * math.sin(a * 3 + 1))
+folds = lambda a, rad: gather(a) * .012 * smooth((rad - .72) / .9)
 skirt_y = lambda a, rad: .017 + .075 * max(0, 1 - (rad - .72) / .20) ** 2 + folds(a, rad)
-rim = lambda a: SKIRT * (1 + .012 * math.sin(a * 11 + .8 * math.sin(a * 2)))
+rim = lambda a: SKIRT * (1 + .0045 * gather(a))
 sk = r.part("skirt")
 
 
-def cloth(r0, r1, nv, mat, up, nu=88, **kw):
+def cloth(r0, r1, nv, mat, up, nu=138, **kw):
     def point(u, v):
         a = 2 * math.pi * u
         rad = lerp(r0, r1, v) * rim(a) / SKIRT
@@ -242,7 +244,7 @@ def cloth(r0, r1, nv, mat, up, nu=88, **kw):
 cloth(.70, SKIRT, 5, "skirt", 0)
 cloth(1.80, 1.845, 1, "ribbon", .0025, colour="#d9a64e")
 cloth(1.76, 1.772, 1, "ribbon", .0025, colour="#d9a64e")
-sk.tube([(math.cos(a) * rim(a), .026, -math.sin(a) * rim(a)) for a in (2 * math.pi * j / 88 for j in range(89))], .034, "plush", seg=5, caps=False)
+sk.tube([(math.cos(a) * rim(a), .026, -math.sin(a) * rim(a)) for a in (2 * math.pi * j / 138 for j in range(139))], .034, "plush", seg=8, caps=False, _smooth=True)
 
 # -- the lights: one long string, laid along the boughs -------------------------------------------------
 ff = r.part("tree_lights", (0, 0, 0), lamp=dict(bulb="fairy_warm", handle=.1, notap=True, size=[1.2, .6, 1.2], at_local=[0, 1.32, 0],

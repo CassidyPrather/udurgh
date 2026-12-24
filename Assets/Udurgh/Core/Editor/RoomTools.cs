@@ -192,7 +192,6 @@ namespace Udurgh.Editor
             bool moves = RoomRig.Moves(n);
             bool sky = n["sky"] != null;
             r.shadowCastingMode = transparent || sky ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
-            var gi = new SerializedObject(r);
             if (moves || transparent || n["loose"] != null)
             {
                 r.receiveGI = ReceiveGI.LightProbes;
@@ -206,6 +205,7 @@ namespace Udurgh.Editor
                 GameObjectUtility.SetStaticEditorFlags(go, flags);
                 float scale = RoomRig.F(n, "lm", sky ? 0.03f : 1);
                 r.receiveGI = scale > 0 ? ReceiveGI.Lightmaps : ReceiveGI.LightProbes;
+                var gi = new SerializedObject(r); // not before now: it would put back the flags and receiveGI it was made with
                 gi.FindProperty("m_ScaleInLightmap").floatValue = Mathf.Max(0.001f, scale);
                 gi.FindProperty("m_StitchLightmapSeams").boolValue = true;
                 gi.ApplyModifiedPropertiesWithoutUndo();

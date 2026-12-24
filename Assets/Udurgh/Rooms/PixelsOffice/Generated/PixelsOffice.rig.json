@@ -274,7 +274,8 @@
    "rot": [0.0, 12.0, 0.0],
    "mats": ["veneer", "olive", "mustard", "soft"],
    "tris": 12112,
-   "solid": true
+   "solid": true,
+   "lm": 0
   },
   {
    "name": "tv_stand",
@@ -321,6 +322,7 @@
    "mats": ["carbon", "brass_dull", "bulb_warm", "shade", "mustard"],
    "tris": 2666,
    "solid": true,
+   "lm": 0,
    "lamp": {
     "bulb": "bulb_warm",
     "light": {
@@ -355,6 +357,7 @@
    "mats": ["mustard"],
    "tris": 2722,
    "solid": true,
+   "lm": 0,
    "touch": {
     "sounds": ["cloth_1"],
     "volume": 0.25

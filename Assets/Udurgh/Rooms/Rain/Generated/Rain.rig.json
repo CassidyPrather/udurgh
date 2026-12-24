@@ -305,14 +305,15 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["timber", "wall_boards", "quilt"],
    "tris": 2548,
-   "solid": true
+   "solid": true,
+   "lm": 0
   },
   {
    "name": "window_cushions",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["quilt"],
-   "tris": 3936,
+   "tris": 4692,
    "lm": 0.6
   },
   {
@@ -377,7 +378,8 @@
    "rot": [0.0, 118.0, 0.0],
    "mats": ["velvet_green", "turned", "quilt"],
    "tris": 7328,
-   "solid": true
+   "solid": true,
+   "lm": 0
   },
   {
    "name": "side_table",
@@ -1173,5 +1175,5 @@
    [15, 8, 11]
   ]
  },
- "triangles": 130453
+ "triangles": 131209
 }

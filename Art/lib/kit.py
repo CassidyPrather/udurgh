@@ -25,6 +25,7 @@ import urllib.request
 import bmesh
 import bpy
 from mathutils import Matrix, Vector, noise
+from mathutils.bvhtree import BVHTree
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 SHARED = REPO / "Assets/Udurgh/Shared"
@@ -92,7 +93,11 @@ def through(points, r=0, steps=6):
 
 
 class Room:
-    def __init__(self, id, seed=1):
+    def __init__(self, id, seed=1, finest=0, tidy=False):
+        """For a room with hundreds of small things in it. finest: the shortest facet worth drawing, in metres; turned
+        things too small for the sides they ask for get fewer, never under ten. tidy: leave out the faces that the rest
+        of their own part hides, like the back of a plate on a door."""
+        self.finest, self.tidy = finest, tidy
         bpy.ops.wm.read_factory_settings(use_empty=True)
         self.id = id
         self.random = random.Random(seed)
@@ -272,6 +277,8 @@ class Part:
         # Edges that are round however few sides there are, and faces that are flat with a rounded edge between them.
         self.soft = self.bm.edges.layers.int.new("soft")
         self.flat = self.bm.faces.layers.int.new("flat")
+        # Which way to say a point faces, where the shape itself is too coarse to tell.
+        self.given = self.bm.verts.layers.float_vector.new("given")
         self.col = None
         self.parent = rig.pop("parent", None)
         self.smooth_angle = rig.pop("smooth_angle", 38)
@@ -284,8 +291,13 @@ class Part:
             self.slots.append(mat)
         return self.slots.index(mat)
 
-    def _take(self, source, mat, xf, uv="box", smooth=True, colour=None, sway=None, spin_uv=0, uv_all=None):
-        """Moves the faces of a bmesh into this part."""
+    def _take(self, source, mat, xf, uv="box", smooth=True, colour=None, sway=None, spin_uv=0, uv_all=None, soft_to=0, normal=None):
+        """Moves the faces of a bmesh into this part. soft_to: it is a soft thing, and a fold of fewer degrees than this
+        is no edge. normal(point): which way the shape faces there, from something finer than the faces it is made of."""
+        faces_to = None
+        if normal:
+            turn = xf.to_3x3().inverted().transposed()
+            faces_to = {v: (turn @ Vector(normal(v.co))).normalized() for v in source.verts}
         source.transform(xf)
         if xf.to_3x3().determinant() < 0:
             bmesh.ops.reverse_faces(source, faces=source.faces[:])
@@ -301,6 +313,8 @@ class Part:
         old_uv = source.loops.layers.uv.active
         tint = rgb(colour) if colour is not None and not callable(colour) else (1, 1, 1)
         verts = {v: self.bm.verts.new(v.co) for v in source.verts}
+        for v, n in (faces_to or {}).items():
+            verts[v][self.given] = n
         for f in source.faces:
             try:
                 g = self.bm.faces.new([verts[v] for v in f.verts])
@@ -335,9 +349,9 @@ class Part:
                     c3 = rgb(colour(l.vert.co)) if callable(colour) else tint
                     s = sway(l.vert.co) if callable(sway) else (sway or 0)
                     m[self.col] = (*c3, s)
-        if soft and smooth:
+        if (soft or soft_to) and smooth:
             for e in source.edges:
-                if e[soft]:
+                if soft and e[soft] or soft_to and len(e.link_faces) == 2 and e.calc_face_angle(0) < math.radians(soft_to):
                     g = self.bm.edges.get([verts[v] for v in e.verts])
                     if g:
                         g[self.soft] = 1
@@ -409,6 +423,8 @@ class Part:
         widest = max(p[0] for p in profile)
         size = scale if isinstance(scale, (int, float)) else max(scale)
         seg = seg or sides(widest * size)
+        if self.room.finest and seg > 10:
+            seg = min(seg, max(10, round(2 * math.pi * widest * size / self.room.finest)))
         low, tall = profile[0][1], (profile[-1][1] - profile[0][1]) or 1
         slide = lambda y: ((y - low) / tall * lean[0], (y - low) / tall * lean[1])
         rings = []
@@ -477,6 +493,8 @@ class Part:
         b = bmesh.new()
         big = r * (scale if isinstance(scale, (int, float)) else max(scale))
         seg = seg or max(12 if big < .03 else 14, 2 * round(sides(big) * .35))
+        if self.room.finest and seg > 8:
+            seg = min(seg, max(8, 2 * round(math.pi * big / self.room.finest)))
         if seg < 8:
             bmesh.ops.create_icosphere(b, subdivisions=max(1, seg // 3), radius=r)
             soft = b.edges.layers.int.new("soft")
@@ -744,6 +762,7 @@ class Part:
         elif both:
             dup = bmesh.ops.duplicate(b, geom=b.verts[:] + b.edges[:] + b.faces[:])
             bmesh.ops.reverse_faces(b, faces=[g for g in dup["geom"] if isinstance(g, bmesh.types.BMFace)])
+        kw.setdefault("soft_to", 70)
         return self._take(b, mat, Matrix(), uv="keep" if uv_scale else "box", **kw)
 
     def text(self, string, size, at=(0, 0, 0), mat="ivory", rot=(0, 0, 0), depth=0.01, font=None, align="CENTER", **kw):
@@ -808,8 +827,11 @@ class Part:
     def _light_round(self, bm):
         """Normals for shapes with rounded edges: a flat face stays flat to the light right up to its edge, and the
         narrow one between two of them turns from the one to the other, as if there were many more."""
-        flat = self.flat
-        if not any(f[flat] for f in bm.faces):
+        flat, given = self.flat, self.given
+        turn = (AXES if self.turned else AXES @ rotation(self.rot)).to_3x3()
+        bm.verts.index_update()
+        told = {v.index: tuple(turn @ v[given]) for v in bm.verts if v[given].length > .5}
+        if not told and not any(f[flat] for f in bm.faces):
             return None
         areas = {}
         area = lambda f: areas.get(f.index) or areas.setdefault(f.index, f.calc_area())
@@ -819,7 +841,7 @@ class Part:
             kind = f[flat]
             for l in f.loops:
                 if not kind:
-                    out.append(none)
+                    out.append(told.get(l.vert.index, none))
                     continue
                 n = Vector()
                 for g in l.vert.link_faces:
@@ -831,12 +853,63 @@ class Part:
                 out.append(tuple(n.normalized()) if n.length > 1e-12 else none)
         return out
 
+    def _unseen(self, bm):
+        """The faces that nobody could see from anywhere, for being against or inside something else of this part."""
+        def clear(f):
+            spec = self.room._spec(self.slots[f.material_index])
+            return any(spec.get(k) for k in ("alpha", "cutout", "twosided", "sway")) or spec.get("shader") not in (None, "Surface")
+        see_through = [clear(f) for f in bm.faces]
+        solid = [f for f, c in zip(bm.faces, see_through) if not c]
+        if len(solid) < 2:
+            return []
+        index = {v: i for i, v in enumerate(bm.verts)}
+        tree = BVHTree.FromPolygons([v.co.copy() for v in bm.verts], [[index[v] for v in f.verts] for f in solid])
+        # Up to 78 degrees off the normal, evenly over the half ball.
+        rays = [(math.sqrt(1 - h * h), h, k * 2.39996) for k in range(18) for h in (.97 - .77 * k / 17,)]
+        gone = []
+        for f in solid:
+            a, b, c = (v.co for v in f.verts)
+            n = f.normal
+            if n.length < .5:
+                continue
+            side = n.orthogonal().normalized()
+            up = n.cross(side)
+            steps = max(2, min(9, math.ceil(max((b - a).length, (c - b).length, (a - c).length) / .04)))
+            spots = [a + (b - a) * ((i + .34) / (steps + .02)) + (c - a) * ((j + .34) / (steps + .02)) for i in range(steps) for j in range(steps - i)]
+            # And all along its edges, or a long one would lose the border that shows.
+            mid = (a + b + c) / 3
+            for p, q in ((a, b), (b, c), (c, a)):
+                many = max(2, min(40, math.ceil((q - p).length / .05)))
+                for i in range(many):
+                    e = p + (q - p) * ((i + .5) / many)
+                    spots.append(e + (mid - e) * min(.2, .004 / max(1e-6, (mid - e).length)))
+            hidden = True
+            for q in spots:
+                q = q + n * .0004
+                for out, h, turn in rays:
+                    d = side * (out * math.cos(turn)) + up * (out * math.sin(turn)) + n * h
+                    hit, m, _, far = tree.ray_cast(q, d, 3)
+                    if hit is None or (far > .03 and m.dot(d) < 0):     # got away, or saw the front of something far off
+                        hidden = False
+                        break
+                if not hidden:
+                    break
+            if hidden:
+                gone.append(f)
+        return gone
+
     def _object(self, blend):
         if not self.bm.faces:
             return None
         bm = self.bm
         bm.normal_update()  # an outline with a bay in it is cut up wrongly by a face that does not know which way it looks
         bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+        # Cut the rest here too. A bent one can be cut two ways, and an engine that picks the other makes another shape.
+        for e in bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) == 4], quad_method="SHORT_EDGE")["edges"]:
+            e[self.soft] = 1
+        if self.room.tidy:
+            bm.normal_update()
+            bmesh.ops.delete(bm, geom=self._unseen(bm), context="FACES")
         bm.transform(AXES if self.turned else AXES @ rotation(self.rot))
         bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
         bm.normal_update()
@@ -854,7 +927,7 @@ class Part:
             for a, c in zip(soft.data, sharp.data):
                 if a.value:
                     c.value = False
-        for name in ("soft", "flat"):
+        for name in ("soft", "flat", "given"):
             if me.attributes.get(name):
                 me.attributes.remove(me.attributes[name])
         if normals:

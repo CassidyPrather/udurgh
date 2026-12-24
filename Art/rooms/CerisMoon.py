@@ -9,7 +9,7 @@ import bpy
 import furniture as f
 import numpy as np
 from kit import REPO, Room, mix, place, rgb, rotation
-from mathutils import Matrix, Vector, noise
+from mathutils import Matrix, Vector, kdtree, noise
 from shell import along, shell
 
 r = Room("CerisMoon", seed=91)
@@ -17,7 +17,7 @@ rng = r.random
 r.mat("sky_dream", shader="Sky", props={
     "_Top": "#2a2456*1.0", "_Middle": "#7a5fa8*1.0", "_Low": "#ffb0cf*1.15", "_Curve": 1.35, "_BakeBoost": .85,
     "_Stars": "#fff4e0*2.4", "_StarSize": 120, "_Clouds": "#ffc4dd*0.95@0.75", "_CloudScale": 1.5, "_CloudSpeed": .008})
-r.mat("cloud", "#fffafd", gloss=.04, wrap=1, glow="#ffcfe2", power=.16)
+r.mat("cloud", "#e9dfe8", gloss=.04, wrap=.8, glow="#ffcfe2", power=.06)
 r.mat("cloud_soft", "#e4d6f2", gloss=.05, wrap=1)
 r.mat("moonstone", "#f4e9f4", tex="plaster", tile=2.4, gloss=.35, relief=.4)
 r.mat("pink_wall", "#ffc3d6", tex="plaster", tile=2.6, gloss=.2, relief=.35)
@@ -295,7 +295,8 @@ def limb(p, points, radii, mat, seg=10, steps=5, ribs=0, deep=.12, twist=0, colo
 # -- shapes this room is made of --------------------------------------------------------------------------------
 
 def skin(balls, fine, tris, soften=4, floor=None):
-    """One soft surface over a lot of balls: (x, y, z, r) or (x, y, z, r, (sx, sy, sz), (turns)). Nothing is left inside."""
+    """One soft surface over a lot of balls: (x, y, z, r) or (x, y, z, r, (sx, sy, sz), (turns)). Nothing is left inside.
+    Also which way it faced at any place, before most of its points were taken away."""
     b = bmesh.new()
     for x, y, z, q, *more in balls:
         one = bmesh.new()
@@ -316,6 +317,13 @@ def skin(balls, fine, tris, soften=4, floor=None):
     m = ob.modifiers.new("b", "SMOOTH")
     m.factor, m.iterations = .5, soften
     count = lambda: sum(len(q.vertices) - 2 for q in ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.polygons)
+    whole = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+    facing = [v.normal.copy() for v in whole.vertices]
+    near = kdtree.KDTree(len(facing))
+    for v in whole.vertices:
+        near.insert(v.co, v.index)
+    near.balance()
+    light = lambda q: sum((facing[i] / (d + fine * .2) for _, i, d in near.find_n(q, 6)), Vector()).normalized()
     m = ob.modifiers.new("c", "DECIMATE")
     m.ratio = 1
     m.ratio = min(1, tris / max(1, count()))
@@ -330,16 +338,15 @@ def skin(balls, fine, tris, soften=4, floor=None):
         for v in pts:
             v.y = max(v.y, floor)
         faces = [q for q in faces if any(pts[i].y > floor + 1e-5 for i in q)]
-    return pts, faces
+    return pts, faces, light
 
 
 def cloud(p, balls, tris, fine=.05, low="#ffc4dc", high="#ffffff", floor=None, mat="cloud", soften=3, fade=None):
     """Cumulus: white where it catches the light, and the colour of the room underneath."""
-    pts, faces = skin(balls, fine, tris, soften, floor)
+    pts, faces, light = skin(balls, fine, tris, soften, floor)
     y0, y1 = fade or (min(v.y for v in pts), max(v.y for v in pts))
     cols = [mix(low, high, ease((v.y - y0) / (y1 - y0) * 1.15 + .30 * noise.noise(v * 2.3))) for v in pts]
-    p.smooth_angle = 80
-    return mesh(p, pts, faces, mat, cols=cols)
+    return mesh(p, pts, faces, mat, cols=cols, normal=light, soft_to=180)
 
 
 def heap(x, z, w, h, turn=0, deep=.8, y=0):
@@ -480,9 +487,9 @@ def rabbit(p, at, yaw, s, colour, pose="up", tris=1000, bow=None):
     head = Vector((0, .42, .30)) if lying else Vector((0, .80, .10))
     if (pose, tris) not in stamped:
         balls = LYING if lying else SITTING + EARS[pose]
-        pts, faces = skin(balls, .021, tris, 5, 0)
-        stamped[pose, tris] = pts, faces, [noise.noise(v * 5) for v in pts]
-    pts, faces, spots = stamped[pose, tris]
+        pts, faces, light = skin(balls, .021, tris, 5, 0)
+        stamped[pose, tris] = pts, faces, light, [noise.noise(v * 5) for v in pts]
+    pts, faces, light, spots = stamped[pose, tris]
     belly = mix(colour, "#ffffff", .65)
     cols = []
     for v, n in zip(pts, spots):
@@ -493,8 +500,8 @@ def rabbit(p, at, yaw, s, colour, pose="up", tris=1000, bow=None):
         cheek = min((v - head - Vector((q * .165, -.055, .135))).length for q in (-1, 1))
         c = mix(c, "#ff8fb0", ease((.075 - cheek) * 20) * .75)
         cols.append(c)
-    p.smooth_angle = 80
-    mesh(p, [m @ v for v in pts], faces, "plush", cols=cols)
+    p.smooth_angle, back = 80, m.inverted()
+    mesh(p, [m @ v for v in pts], faces, "plush", cols=cols, normal=lambda q: m.to_3x3() @ light(back @ q), soft_to=180)
     turn = lambda rot: (m.to_3x3().normalized().to_4x4() @ rotation(rot))
     def bit(c, size, mat, rot=(0, 0, 0), seg=10, **kw):
         seg = 8 if small else seg
@@ -605,7 +612,7 @@ def to_wall(a):
 
 VANITY, BED = 15, (-2.05, 6.0)
 # Clouds up to about the knee, where a skirting board would have been, and paper ones on the wall behind them.
-low = r.part("cloud_skirting", solid=True)
+low = r.part("cloud_skirting", solid=True, lm=0)
 for i in range(2, N - 1):
     a, b = plan[i], plan[i + 1]
     n = math.dist(a, b)
@@ -616,7 +623,7 @@ for i in range(2, N - 1):
         if i == VANITY and k != 1:
             tall *= .8
         balls += heap(x, z, n / 3 * 1.65, tall, math.radians(yaw), .55)
-    cloud(low, balls, 590, .045, ("#ffc4dc", "#dcc8ff", "#ffd0dc")[i % 3], floor=0)
+    cloud(low, balls, 880, .045, ("#ffc4dc", "#dcc8ff", "#ffd0dc")[i % 3], floor=0)
 cut = r.part("paper_clouds")
 for layer, (top, colour, out) in enumerate(((1.22, "#f3b4d2", .012), (.92, "#d9c2f6", .026))):
     for i in range(1, N):
@@ -705,7 +712,7 @@ def lonlat(c):
 ea.ball(7.2, (0, 0, 0), "earth", seg=48, uv_all=lonlat)
 r.sky(46, "sky_dream", .8, (0, -5, 5))
 # Weather, over the top of the wall.
-banks = r.part("cloud_banks", lm=.1, floats=True)
+banks = r.part("cloud_banks", lm=0, floats=True)
 for i, (deg, d, y, w) in enumerate(((78, 17, 7.6, 7), (118, 19, 9.6, 6), (158, 16, 7.4, 7.5), (205, 18, 9.0, 6), (250, 17, 7.6, 7), (300, 19, 9.2, 6.5), (345, 16, 7.4, 7), (32, 20, 8.4, 6))):
     a = math.radians(deg)
     balls = heap(math.cos(a) * d, C[1] + math.sin(a) * d, w, w * .34, math.pi / 2 - a, .8, y)
@@ -714,7 +721,7 @@ for i, (deg, d, y, w) in enumerate(((78, 17, 7.6, 7), (118, 19, 9.6, 6), (158, 1
 # -- the bed is a cloud that agreed to it ---------------------------------------------------------------------------------
 
 bx, bz = BED
-bed = r.part("cloud_bed", (bx, 0, bz), (0, 128, 0), solid=True)
+bed = r.part("cloud_bed", (bx, 0, bz), (0, 128, 0), solid=True, lm=0)
 balls = [(0, .10, 0, .5, (1.7, .4, 2.1))]
 for i in range(20):
     a = i / 20 * 6.283
@@ -953,7 +960,7 @@ for k in range(18):
     va.tube([q, q + Vector((0, .014, 0))], .0012, "cotton", seg=4, colour="#fff6ee")
 vm = place((vx, 0, vz), (0, vy, 0))
 r.spot("mirror", tuple(vm @ Vector((0, GLASS, -.145))), (0, vy, 0), name="vanity_mirror", size=[.8, .8], round=True, off=True)
-st = r.part("pouf", tuple(vm @ Vector((0, 0, .66))), solid=True)
+st = r.part("pouf", tuple(vm @ Vector((0, 0, .66))), solid=True, lm=0)
 for k in range(4):
     a = k * math.pi / 2 + .7
     st.lathe([(.018, 0), (.026, .010), (.024, .034), (.016, .055)], (math.cos(a) * .165, 0, math.sin(a) * .165), "gold", 14, caps=False)
@@ -964,7 +971,7 @@ r.spot("seat", tuple(vm @ Vector((0, .45, .66))), (0, vy + 180, 0), name="vanity
 # -- a pool of something nice, a low table with cake on it --------------------------------------------------------------------------
 
 px, pz = 2.95, 3.25
-pool = r.part("dream_pool", (px, 0, pz), solid=True)
+pool = r.part("dream_pool", (px, 0, pz), solid=True, lm=0)
 balls = []
 for i in range(40):
     a = i / 40 * 6.283
@@ -1119,7 +1126,7 @@ COATS = ("#ffffff", "#ffc4d8", "#d3bffc", "#ffe9b4", "#bfeadb")
 for i, (seg_i, y) in enumerate(((4, 1.52), (5, 1.95), (13, 1.66))):
     n = math.dist(plan[seg_i], plan[seg_i + 1])
     x, z, yaw = along(plan[seg_i], plan[seg_i + 1], n / 2, .135)
-    p = r.part("cloud_shelf", touch=dict(sounds=["squeak"], volume=.25, burst="notes", count=2))
+    p = r.part("cloud_shelf", lm=0, touch=dict(sounds=["squeak"], volume=.25, burst="notes", count=2))
     balls = []
     for k in range(8):
         q = along(plan[seg_i], plan[seg_i + 1], n * (.15 + .10 * k), .10)

@@ -302,7 +302,8 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["linen", "brass_dull", "velvet_green", "brass", "white", "ink", "chrome"],
    "tris": 9856,
-   "solid": true
+   "solid": true,
+   "lm": 0
   },
   {
    "name": "dish_steak",

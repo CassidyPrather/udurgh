@@ -42,7 +42,7 @@ These change how a part is built and do nothing by themselves:
 | `solid=True` | People and things bump into it |
 | `loose=True` | Not lightmapped. For anything small, see-through or moving |
 | `turned=True` | Keeps its rotation as a rotation |
-| `lm=0.3` | Size in the lightmap. Less for what nobody looks at closely. 0 for leaves and grass: pieces that small go black in it, so they take the light of the air around them |
+| `lm=0.3` | Size in the lightmap. Less for what nobody looks at closely. 0 for leaves and grass, which go black in it, and for lumpy soft things, which show seams: they take the light of the air around them, and still cast shadows |
 | `porch=True` | Stands outside the door, in the commons |
 | `thin=True` | Never hides what is behind it from the renderer |
 
