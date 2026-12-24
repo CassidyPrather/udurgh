@@ -197,6 +197,13 @@ namespace Udurgh.Editor
                     // The letters on the compass. Nobody here likes to be told which way +Z is.
                     if (filter.name == "Axis compass" && Mathf.Max(new Vector2(a.x, a.z).magnitude, new Vector2(b.x, b.z).magnitude, new Vector2(d.x, d.z).magnitude) > 6.0f) continue;
                     face.Normalize();
+                    // Half of every point of the star was made face down.
+                    bool over = filter.name == "Axis compass" && face.y < -0.9f && area > 0.15f && a.y < 0.6f;
+                    if (over)
+                    {
+                        (b, d, i1, i2) = (d, b, i2, i1);
+                        face = -face;
+                    }
                     if (home && Mathf.Min(Vector3.Dot(a - door, inward), Vector3.Dot(b - door, inward), Vector3.Dot(d - door, inward)) > 0.2f) continue;
                     Color tint = Color.white;
                     string material = social ? Furnishing(filter.name, c[i0], area, a.y, face, ref tint) : Fabric(filter.name, wears, face, centre.y, area);
@@ -208,7 +215,7 @@ namespace Udurgh.Editor
                     if (!zones.TryGetValue(key, out Zone zone)) zones[key] = zone = new Zone();
                     if (!zone.Parts.TryGetValue(material, out var list)) zone.Parts[material] = list = new List<CombineVertex>();
                     foreach (var (q, k) in new[] { (a, i0), (b, i1), (d, i2) })
-                        list.Add(new CombineVertex { P = q, N = turn.MultiplyVector(n[k]).normalized, C = tint });
+                        list.Add(new CombineVertex { P = q, N = over ? face : turn.MultiplyVector(n[k]).normalized, C = tint });
                 }
             }
         }

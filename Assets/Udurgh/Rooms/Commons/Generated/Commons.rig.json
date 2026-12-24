@@ -2055,21 +2055,21 @@
    "at": [0.3, 0.4475, 16.75],
    "rot": [0.0, 9.0, 0.0],
    "mats": ["brass_dull", "velvet_blue", "verdigris_gloss"],
-   "tris": 936
+   "tris": 1512
   },
   {
    "name": "medallion_2",
    "at": [-0.35, 0.4475, -16.6],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass_dull", "verdigris_gloss", "velvet_blue"],
-   "tris": 952
+   "tris": 1528
   },
   {
    "name": "round_settee",
    "at": [0.3, 0.4475, 16.75],
    "rot": [0.0, 14.0, 0.0],
    "mats": ["oak", "brass", "soft", "soil"],
-   "tris": 5662,
+   "tris": 5658,
    "solid": true,
    "lm": 0
   },
@@ -3816,5 +3816,5 @@
   ]
  },
  "dressing": true,
- "triangles": 260115
+ "triangles": 261263
 }

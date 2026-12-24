@@ -1987,7 +1987,7 @@ for name, yaw, lay in (("up", 0, ((-4.36, .42, 1.42, 8, 0, "brass"), (-3.02, 1.0
 def medallion(at, yaw, rad, points, one, two):
     """Let into the floor, brass between the colours."""
     p = r.part("medallion", (at[0], G, at[1]), (0, yaw, 0))
-    ring = lambda a, b, mat, y, seg=72: p.lathe([(a, y), (b, y)], (0, 0, 0), mat, seg, caps=False)
+    ring = lambda a, b, mat, y, seg=72: p.lathe([(a, 0), (a, y), (b, y), (b, 0), (a, 0)], (0, 0, 0), mat, seg, caps=False)
     ring(rad, rad - .04, "brass_dull", .0060)
     ring(rad - .04, rad - .26, one, .0030)
     ring(rad - .26, rad - .285, "brass_dull", .0060)
