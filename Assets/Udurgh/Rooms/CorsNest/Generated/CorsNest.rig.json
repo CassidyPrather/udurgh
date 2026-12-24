@@ -33,7 +33,7 @@
    "colour": "#a3202a"
   },
   "clay": {
-   "tex": "plaster",
+   "tex": "skim",
    "tile": 0.6,
    "gloss": 0.15,
    "colour": "#b5714a"
@@ -62,7 +62,7 @@
    "colour": "#ffffff"
   },
   "gourd": {
-   "tex": "plaster",
+   "tex": "skim",
    "tile": 0.8,
    "gloss": 0.45,
    "relief": 0.4,
@@ -73,7 +73,7 @@
    "colour": "#f2c777"
   },
   "gourd_skin": {
-   "tex": "plaster",
+   "tex": "skim",
    "tile": 0.8,
    "gloss": 0.5,
    "relief": 0.4,
@@ -123,7 +123,7 @@
    "colour": "#b7a27c"
   },
   "shell_egg": {
-   "tex": "plaster",
+   "tex": "skim",
    "tile": 0.3,
    "gloss": 0.4,
    "relief": 0.3,

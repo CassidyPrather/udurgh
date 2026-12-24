@@ -19,7 +19,7 @@
    "colour": "#1f5563"
   },
   "canvas_white": {
-   "tex": "plaster",
+   "tex": "skim",
    "tile": 1.2,
    "gloss": 0.45,
    "relief": 0.3,
@@ -116,14 +116,14 @@
    "colour": "#b5472f"
   },
   "oxide_paint": {
-   "tex": "plaster",
+   "tex": "skim",
    "tile": 1.7,
    "gloss": 0.5,
    "relief": 0.7,
    "colour": "#8f2f22"
   },
   "peel": {
-   "tex": "plaster",
+   "tex": "skim",
    "tile": 1.2,
    "gloss": 0.55,
    "relief": 0.3,

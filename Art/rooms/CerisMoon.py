@@ -19,8 +19,8 @@ r.mat("sky_dream", shader="Sky", props={
     "_Stars": "#fff4e0*2.4", "_StarSize": 120, "_Clouds": "#ffc4dd*0.95@0.75", "_CloudScale": 1.5, "_CloudSpeed": .008})
 r.mat("cloud", "#e9dfe8", gloss=.04, wrap=.8, glow="#ffcfe2", power=.06)
 r.mat("cloud_soft", "#e4d6f2", gloss=.05, wrap=1)
-r.mat("moonstone", "#f4e9f4", tex="plaster", tile=2.4, gloss=.35, relief=.4)
-r.mat("pink_wall", "#ffc3d6", tex="plaster", tile=2.6, gloss=.2, relief=.35)
+r.mat("moonstone", "#f4e9f4", tex="skim", tile=2.4, gloss=.35, relief=.4)
+r.mat("pink_wall", "#ffc3d6", tex="skim", tile=2.6, gloss=.2, relief=.35)
 # Cloth of any colour: the colour comes with the shape.
 r.mat("cotton", "#ffffff", tex="cotton", tile=.32, gloss=.1, wrap=.9, relief=.5)
 r.mat("plush", "#ffffff", tex="fur", tile=.20, gloss=.04, wrap=1, relief=.7)

@@ -34,7 +34,7 @@
    "colour": "#ffffff"
   },
   "brick": {
-   "tex": "plaster",
+   "tex": "skim",
    "tile": 0.9,
    "gloss": 0.1,
    "colour": "#ffffff"
@@ -1052,7 +1052,7 @@
    "at": [19.718, 1.4065, 7.1286],
    "rot": [0.0, -90.0, 0.0],
    "mats": ["copper", "brass"],
-   "tris": 696,
+   "tris": 864,
    "solid": true,
    "touch": {
     "sounds": ["plate_1"],
@@ -1064,7 +1064,7 @@
    "at": [19.718, 1.5315, 7.1286],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["choc"],
-   "tris": 144,
+   "tris": 240,
    "water": {
     "deep": 0.1,
     "sounds": ["drip_1", "drip_2"],
@@ -1135,7 +1135,7 @@
    "at": [19.508, 1.3905, 5.82],
    "rot": [0.0, -78.0, 0.0],
    "mats": ["bread"],
-   "tris": 554,
+   "tris": 952,
    "edible": {
     "stages": ["loaf_heel"],
     "returns": 40,
@@ -1149,7 +1149,7 @@
    "at": [19.508, 1.3905, 5.82],
    "rot": [0.0, -78.0, 0.0],
    "mats": ["bread"],
-   "tris": 445,
+   "tris": 843,
    "loose": true
   },
   {
@@ -1413,21 +1413,21 @@
    "at": [-19.368, 1.829, -6.78],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "cream", "ink"],
-   "tris": 248
+   "tris": 490
   },
   {
    "name": "mantel_candle_2",
    "at": [-19.368, 1.829, -7.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "cream", "ink"],
-   "tris": 250
+   "tris": 492
   },
   {
    "name": "mantel_candle_3",
    "at": [-19.368, 1.829, -8.12],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "cream", "ink"],
-   "tris": 248
+   "tris": 490
   },
   {
    "name": "stocking",
@@ -1787,14 +1787,14 @@
    "at": [-7.82, 0.474, 15.5],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["walnut", "brass", "soft", "black", "towel", "enamel"],
-   "tris": 4795
+   "tris": 7400
   },
   {
    "name": "cue_ball",
    "at": [-7.82, 1.39, 14.66],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["enamel"],
-   "tris": 224,
+   "tris": 624,
    "grab": {
     "name": "Cue ball",
     "mass": 0.17,
@@ -2097,7 +2097,7 @@
    "at": [0.3, 0.4475, 16.75],
    "rot": [0.0, 14.0, 0.0],
    "mats": ["oak", "brass", "soft", "soil"],
-   "tris": 5662,
+   "tris": 5664,
    "solid": true,
    "lm": 0
   },
@@ -3844,5 +3844,5 @@
   ]
  },
  "dressing": true,
- "triangles": 263145
+ "triangles": 267938
 }

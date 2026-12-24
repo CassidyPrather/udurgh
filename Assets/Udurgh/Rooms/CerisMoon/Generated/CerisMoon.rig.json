@@ -101,7 +101,7 @@
    "colour": "#fff0cc"
   },
   "moonstone": {
-   "tex": "plaster",
+   "tex": "skim",
    "tile": 2.4,
    "gloss": 0.35,
    "relief": 0.4,
@@ -119,7 +119,7 @@
    "colour": "#f3e6ff"
   },
   "pink_wall": {
-   "tex": "plaster",
+   "tex": "skim",
    "tile": 2.6,
    "gloss": 0.2,
    "relief": 0.35,

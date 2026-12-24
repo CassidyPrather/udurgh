@@ -1231,8 +1231,8 @@
    "name": "porch_fern",
    "at": [1.4, 0.0, -0.5],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["hw_fern"],
-   "tris": 700,
+   "mats": ["bark", "soil", "hw_fern"],
+   "tris": 1448,
    "porch": true
   }
  ],
@@ -1671,5 +1671,5 @@
    [32, 14, 32]
   ]
  },
- "triangles": 121276
+ "triangles": 122024
 }

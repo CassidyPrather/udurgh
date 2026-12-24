@@ -34,6 +34,10 @@
    "relief": false,
    "colour": "#ffffff"
   },
+  "glaze": {
+   "gloss": 0.68,
+   "colour": "#cfc2a6"
+  },
   "gum": {
    "gloss": 0.35,
    "colour": "#5b3d25"
@@ -105,10 +109,16 @@
    "colour": "#ffffff"
   },
   "slate": {
-   "tex": "plaster",
+   "tex": "skim",
    "tile": 0.8,
    "gloss": 0.35,
    "colour": "#59646a"
+  },
+  "spill": {
+   "shader": "Glass",
+   "alpha": 0.22,
+   "gloss": 0.97,
+   "colour": "#7f8f8c"
   },
   "stove": {
    "metal": 0.5,
@@ -148,10 +158,6 @@
    "gloss": 0.4,
    "twosided": true,
    "colour": "#a63a3a"
-  },
-  "vinyl": {
-   "gloss": 0.8,
-   "colour": "#101114"
   },
   "wall_boards": {
    "tex": "boards",
@@ -199,11 +205,11 @@
    "colour": "#77817e"
   },
   "zinc": {
-   "tex": "plaster",
+   "tex": "skim",
    "tile": 0.9,
    "metal": 0.75,
    "gloss": 0.55,
-   "relief": 0.4,
+   "relief": false,
    "colour": "#9aa6a8"
   }
  },
@@ -440,7 +446,7 @@
    "name": "tea",
    "at": [-1.23, 0.494, 5.68],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["ivory", "tea"],
+   "mats": ["glaze", "tea"],
    "tris": 768,
    "edible": {
     "drink": true,
@@ -454,7 +460,7 @@
    "name": "tea_dry",
    "at": [-1.23, 0.494, 5.68],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["ivory"],
+   "mats": ["glaze"],
    "tris": 702,
    "loose": true
   },
@@ -814,8 +820,8 @@
    "name": "porch_puddle",
    "at": [-1.22, 0.004, -0.72],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["vinyl"],
-   "tris": 672,
+   "mats": ["spill"],
+   "tris": 336,
    "porch": true,
    "loose": true
   },
@@ -1175,5 +1181,5 @@
    [15, 8, 11]
   ]
  },
- "triangles": 134741
+ "triangles": 134405
 }

@@ -35,13 +35,18 @@
    "gloss": 0.96,
    "colour": "#0c1512"
   },
+  "car_paint": {
+   "metal": 0.72,
+   "gloss": 0.86,
+   "colour": "#9ba6b0"
+  },
   "cast": {
    "metal": 0.9,
    "gloss": 0.55,
    "colour": "#8d8f92"
   },
   "ceiling": {
-   "tex": "plaster",
+   "tex": "skim",
    "tile": 3,
    "gloss": 0.1,
    "colour": "#d8cbb2"
@@ -168,13 +173,8 @@
    "gloss": 0.6,
    "colour": "#e2b010"
   },
-  "paint": {
-   "metal": 0.72,
-   "gloss": 0.86,
-   "colour": "#9ba6b0"
-  },
   "panel": {
-   "tex": "plaster",
+   "tex": "skim",
    "tile": 2.4,
    "gloss": 0.45,
    "relief": 0.4,
@@ -185,7 +185,7 @@
    "colour": "#0f221f"
   },
   "panel_rich": {
-   "tex": "plaster",
+   "tex": "skim",
    "tile": 2.4,
    "gloss": 0.5,
    "relief": 0.3,
@@ -204,7 +204,7 @@
    "colour": "#05080a"
   },
   "shutter": {
-   "tex": "plaster",
+   "tex": "skim",
    "tile": 1.6,
    "metal": 0.6,
    "gloss": 0.5,
@@ -288,7 +288,7 @@
    "name": "guest",
    "at": [0.0, 0.0, 9.35],
    "rot": [0.0, 180.0, 0.0],
-   "mats": ["paint", "ink", "chrome", "alloy_dark", "car_glass", "lens_clear", "lens_red", "lens_red_back", "lamp_bezel", "headlight", "lens_amber", "lens_clear_lit", "taillight", "white", "alloy", "tyre", "cast", "mirror_glass", "velvet_green", "cabin_light", "cabin", "screen_dark"],
+   "mats": ["car_paint", "ink", "chrome", "alloy_dark", "car_glass", "lens_clear", "lens_red", "lens_red_back", "lamp_bezel", "headlight", "lens_amber", "lens_clear_lit", "taillight", "white", "alloy", "tyre", "cast", "mirror_glass", "velvet_green", "cabin_light", "cabin", "screen_dark"],
    "tris": 51204,
    "guest": {
     "mouth": [0, 0.62, -2.5],
