@@ -548,7 +548,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["pool_tile", "steel", "pool_band", "void", "moon"],
-   "tris": 4598,
+   "tris": 4606,
    "solid": true
   },
   {
@@ -1222,5 +1222,5 @@
    [16.4, 4.7, 20.8]
   ]
  },
- "triangles": 122823
+ "triangles": 122831
 }

@@ -929,8 +929,8 @@
    "name": "cloud_shelf",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["cloud", "moonstone", "gold", "plush", "ink", "ceri_pink"],
-   "tris": 5551,
+   "mats": ["cloud", "moonstone", "gold", "plush", "ink", "white", "ceri_pink"],
+   "tris": 9139,
    "lm": 0,
    "touch": {
     "sounds": ["squeak"],
@@ -943,8 +943,8 @@
    "name": "cloud_shelf_2",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["cloud", "moonstone", "gold", "plush", "ink", "ceri_pink"],
-   "tris": 5549,
+   "mats": ["cloud", "moonstone", "gold", "plush", "ink", "white", "ceri_pink"],
+   "tris": 9139,
    "lm": 0,
    "touch": {
     "sounds": ["squeak"],
@@ -957,8 +957,8 @@
    "name": "cloud_shelf_3",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["cloud", "moonstone", "gold", "plush", "ink", "ceri_pink"],
-   "tris": 5423,
+   "mats": ["cloud", "moonstone", "gold", "plush", "ink", "white", "ceri_pink"],
+   "tris": 8939,
    "lm": 0,
    "touch": {
     "sounds": ["squeak"],
@@ -1255,5 +1255,5 @@
    [10.4, 7.6, 10.4]
   ]
  },
- "triangles": 152120
+ "triangles": 162814
 }

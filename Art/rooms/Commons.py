@@ -377,6 +377,39 @@ for name, (at, yaw) in DOORS.items():
         continue
     d = r.part("vacant " + name, q(0, 0, .02), (0, yaw, 0), solid=True, touch=dict(sounds=["wood_0", "wood_1"], volume=.6, cooldown=.18))
     leaf(d, -.75, BLUE_ if upper else GREEN_)
+    # What a door shuts against. Without it there is daylight down both sides.
+    d.box((1.66, 3.14, .010), (0, 1.57, .036), "ink", bevel=0)
+
+# -- where the halls end ---------------------------------------------------------------------------------
+# The building's skirting, cornice and brass stop two and a half metres short of the end walls, and the first gallery's
+# ceiling has a square missing in each corner. u is how far out along a hall, v how far to one side.
+for hall, (along, way) in {"east": (0, 1), "west": (0, -1), "north": (1, 1), "south": (1, -1)}.items():
+    he = r.part("hall_end " + hall)
+
+    def block(u, v, y, mat, side=1):
+        size, mid = (u[1] - u[0], v[1] - v[0]), (way * (u[0] + u[1]) / 2, side * (v[0] + v[1]) / 2)
+        he.box((size[along], y[1] - y[0], size[1 - along]), (mid[along], (y[0] + y[1]) / 2, mid[1 - along]), mat, bevel=0)
+
+    for side in (-1, 1):
+        x, z = (way, side) if along == 0 else (side, way)
+        block((20, 22.47), (4.900, 4.925), (G, 4.656), "limestone", side)
+        block((20, 22.47), (4.880, 4.910), (G, G + .270), "ink", side)
+        block((20, 22.47), (4.880, 4.910), (4.3175, 4.576), "verdigris" if x < 0 else "walnut" if z > 0 else "deco_blue", side)
+        block((20, 22.47), (4.870, 4.910), (4.576, 4.638), "brass", side)
+        block((20, 21.855), (4.295, 4.385), (G, .4525), "brass", side)
+        # An edge to the piece of ceiling that comes down there.
+        for out, low in ((0, 4.641), (.034, 4.668)):
+            block((19.545 - out, 22.47), (4.165 - out, 4.206 - out), (low, 4.699), "ivory", side)
+            block((19.545 - out, 19.586 - out), (4.206 - out, 4.870), (low, 4.699), "ivory", side)
+        block((19.58, 19.90), (4.2, 5.1), (9.155, 9.175), "ivory", side)
+        for y0, wall in ((L1, 4.12), (L2, 3.32)):
+            block((19.88, 20), (wall, wall + .06), (y0, y0 + 4.2075), "limestone", side)
+            block((19.86, 19.89), (wall + .01, wall + .98), (y0, y0 + .270), "ink", side)
+            block((19.86, 22.47), (wall - .02, wall + .01), (y0, y0 + .270), "ink", side)
+        if along == 0:
+            for y0, wall in ((G, 4.88), (L1, 4.10), (L2, 3.30)):
+                block((22.44, 22.47), (1.05 if way > 0 else 0, wall), (y0, y0 + .270), "ink", side)
+    block((21.855, 21.945), (-4.385, 4.385), (G, .4525), "brass")
 
 # -- the lift ------------------------------------------------------------------------------------------
 # Pixel's, with doors in it: two leaves of beaten brass with a kitchen garden coming up them, after the ones in the

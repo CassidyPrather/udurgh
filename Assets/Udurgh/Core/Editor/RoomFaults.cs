@@ -10,9 +10,9 @@ using UnityEngine.Rendering;
 namespace Udurgh.Editor
 {
     /// <summary>
-    /// Puts a camera everywhere a head can go in the open world and looks every way, for two things that a
-    /// picture taken from the doorway does not show: backs, which are not drawn, so that one sees through the
-    /// thing; and two surfaces in one place, which flicker. Results go to dist/faults/&lt;Id&gt;.json.
+    /// Puts a camera everywhere a head can go in the open world and looks every way, for three things that
+    /// a picture taken from the doorway does not show: backs, which are not drawn, so that one sees through the
+    /// thing; places where there is nothing at all, not even a window; and two surfaces in one place, which flicker. Results go to dist/faults/&lt;Id&gt;.json.
     /// </summary>
     public static class RoomFaults
     {
@@ -31,7 +31,7 @@ namespace Udurgh.Editor
             var room = Selection.activeGameObject == null ? null : Selection.activeGameObject.GetComponentInParent<Room>();
             if (room == null) { Debug.LogWarning("[Udurgh] select something in a room of the world first"); return; }
             bool hub = room.name == "Commons";
-            var roots = room.gameObject.scene.GetRootGameObjects().Where(g => g == room.gameObject || hub && (g.name == "Winter" || g.name == "Porches"));
+            var roots = room.gameObject.scene.GetRootGameObjects().Where(g => g == room.gameObject || hub && (g.name == "Winter" || g.name == "Porches" || g.name == "Doors"));
             Vector3 at = room.transform.position;
             Debug.Log("[Udurgh] " + Look(room.name, roots, at + (hub ? new Vector3(0, 0, -9) : new Vector3(0, 0.02f, 1.4f)),
                 hub ? new Bounds(at + Vector3.up * 8, new Vector3(50, 20, 50)) : new Bounds(at + new Vector3(0, 3, 7), new Vector3(34, 9, 34)), hub ? 0.6f : 0.4f, 192, 900));
@@ -41,6 +41,7 @@ namespace Udurgh.Editor
         {
             // Everything opaque in the room, as one mesh that knows whose each triangle is.
             var points = new List<Vector3>(); var normals = new List<Vector3>(); var ids = new List<Vector2>();
+            var veil = new List<Vector3>();
             var owner = new List<int>(); var names = new List<string>(); var made = new List<string>();
             foreach (var r in roots.SelectMany(g => g.GetComponentsInChildren<MeshRenderer>()).Distinct())
             {
@@ -58,11 +59,19 @@ namespace Udurgh.Editor
                 for (int s = 0; s < data[0].subMeshCount; s++)
                 {
                     var m = r.sharedMaterials.Length == 0 ? null : r.sharedMaterials[Mathf.Min(s, r.sharedMaterials.Length - 1)];
-                    if (m == null || m.renderQueue > 2500 || data[0].GetSubMesh(s).topology != MeshTopology.Triangles) continue;
+                    if (m == null || data[0].GetSubMesh(s).topology != MeshTopology.Triangles) continue;
                     string shader = m.shader.name;
-                    if (shader.Contains("Portal") || shader.Contains("Doorway") || shader.Contains("Sky")) continue;
+                    bool way = shader.Contains("Portal") || shader.Contains("Doorway");
+                    if (!way && (m.renderQueue > 2500 || shader.Contains("Sky")))
+                    {
+                        // Glass or the sky: something to look at, if not to look for faults in.
+                        using var panes = new Unity.Collections.NativeArray<int>(data[0].GetSubMesh(s).indexCount, Unity.Collections.Allocator.TempJob);
+                        data[0].GetIndices(panes, s);
+                        foreach (int k in panes) veil.Add(world[k]);
+                        continue;
+                    }
                     bool cut = m.renderQueue > 2400;
-                    bool two = cut || (m.HasProperty("_Cull") && m.GetFloat("_Cull") < .5f);
+                    bool two = cut || way || (m.HasProperty("_Cull") && m.GetFloat("_Cull") < .5f);
                     int who = names.Count;
                     names.Add(r.name); made.Add(m.name + (cut ? " (cut out)" : ""));
                     using var corners = new Unity.Collections.NativeArray<int>(data[0].GetSubMesh(s).indexCount, Unity.Collections.Allocator.TempJob);
@@ -86,6 +95,10 @@ namespace Udurgh.Editor
             whole.SetVertices(points); whole.SetNormals(normals); whole.SetUVs(0, ids);
             whole.SetTriangles(Enumerable.Range(0, points.Count).ToArray(), 0);
             whole.UploadMeshData(false);
+            var other = new Mesh { indexFormat = IndexFormat.UInt32, hideFlags = HideFlags.HideAndDontSave };
+            other.SetVertices(veil); other.SetNormals(veil); other.SetUVs(0, veil.Select(_ => new Vector2(1, 1)).ToList());
+            other.SetTriangles(Enumerable.Range(0, veil.Count).ToArray(), 0);
+            other.UploadMeshData(false);
 
             // Where feet get to, by the colliders that people bump into; then heads, by what they would see.
             var holder = new GameObject("__faults") { hideFlags = HideFlags.HideAndDontSave, layer = 31 };
@@ -138,8 +151,9 @@ namespace Udurgh.Editor
             var sheet = new Texture2D(size, size, TextureFormat.RGBAFloat, false, true);
             var holes = new Dictionary<(int, Vector3Int), Seen>();
             var fights = new Dictionary<(int, int, Vector3Int), Seen>();
+            var voids = new Dictionary<(int, Vector3Int), Seen>();
             float[] nears = { .05f, .0613f, .0871f };
-            var shot = new Vector4[4][];
+            var shot = new Vector4[5][];
             var inside = new List<Vector3>();
             var fresh = new Dictionary<(int, Vector3Int), Seen>();
             var parts = new Dictionary<int, Seen>();
@@ -153,15 +167,16 @@ namespace Udurgh.Editor
                     for (int w = 0; w < 6; w++)
                     {
                         var view = Matrix4x4.Scale(new Vector3(1, 1, -1)) * Matrix4x4.TRS(eye, Ways[w], Vector3.one).inverse;
-                        for (int n = 0; n < 4; n++)
+                        for (int n = 0; n < 5; n++)
                         {
+                            if (n == 4 && shot[3].All(p => p.x > 0)) { shot[4] = shot[3]; break; }
                             using var buffer = new CommandBuffer();
                             buffer.SetRenderTarget(target);
                             buffer.ClearRenderTarget(true, true, Color.clear);
-                            buffer.SetViewProjectionMatrices(view, Matrix4x4.Perspective(90, 1, n == 3 ? .02f : nears[n], 300));
+                            buffer.SetViewProjectionMatrices(view, Matrix4x4.Perspective(90, 1, n >= 3 ? .02f : nears[n], n >= 3 ? 1000 : 300));
                             buffer.SetGlobalVector("_Eye", eye);
-                            buffer.SetGlobalFloat("_Honest", n == 3 ? 0 : 1);
-                            buffer.DrawMesh(whole, Matrix4x4.identity, paint);
+                            buffer.SetGlobalFloat("_Honest", n >= 3 ? 0 : 1);
+                            buffer.DrawMesh(n == 4 ? other : whole, Matrix4x4.identity, paint);
                             Graphics.ExecuteCommandBuffer(buffer);
                             RenderTexture.active = target;
                             sheet.ReadPixels(new Rect(0, 0, size, size), 0, 0, false);
@@ -172,6 +187,18 @@ namespace Udurgh.Editor
                         {
                             int x = i % size, y = i / size;
                             Vector3 Where(float far) => eye + Ways[w] * new Vector3((x + .5f - half) / half, (y + .5f - half) / half, 1).normalized * far;
+                            if (d[i].x <= 0 && shot[4][i].x <= 0)
+                            {
+                                // Nothing there. What it is beside says where.
+                                int by = new[] { x > 0 ? i - 1 : i, x < size - 1 ? i + 1 : i, y > 0 ? i - size : i, y < size - 1 ? i + size : i }.FirstOrDefault(j => d[j].x > 0);
+                                if (d[by].x <= 0) continue;
+                                int beside = owner[(int)d[by].x - 1];
+                                var edge = Where(d[by].w);
+                                var key = (beside, Vector3Int.RoundToInt(edge / .5f));
+                                if (!voids.TryGetValue(key, out var s)) voids[key] = s = new Seen { who = names[beside] + " / " + made[beside], at = edge, eye = eye, near = d[by].w };
+                                s.looks++;
+                                continue;
+                            }
                             // Unless what is drawn there is in the very same place, as where two boards meet.
                             if (d[i].x > 0 && d[i].y < .5f && d[i].z < .5f && (a[i].x <= 0 || a[i].w > d[i].w + .0025f))
                             {
@@ -222,6 +249,7 @@ namespace Udurgh.Editor
                 UnityEngine.Object.DestroyImmediate(sheet);
                 UnityEngine.Object.DestroyImmediate(paint);
                 UnityEngine.Object.DestroyImmediate(whole);
+                UnityEngine.Object.DestroyImmediate(other);
             }
             JArray V(Vector3 v) => new JArray(Math.Round(v.x, 3), Math.Round(v.y, 3), Math.Round(v.z, 3));
             JObject Say(Seen s) => new JObject { ["who"] = s.who, ["with"] = s.with, ["looks"] = s.looks, ["most"] = s.most, ["at"] = V(s.at), ["eye"] = V(s.eye), ["near"] = Math.Round(s.near, 2) };
@@ -231,11 +259,12 @@ namespace Udurgh.Editor
                 ["inside"] = new JArray(inside.Select(V)),
                 ["parts"] = new JArray(parts.Values.OrderByDescending(s => s.most).Select(Say)),
                 ["holes"] = new JArray(holes.Values.OrderByDescending(s => s.looks).Select(Say)),
+                ["voids"] = new JArray(voids.Values.OrderByDescending(s => s.looks).Select(Say)),
                 ["fights"] = new JArray(fights.Values.OrderByDescending(s => s.looks).Select(Say))
             };
             Directory.CreateDirectory("dist/faults");
             File.WriteAllText($"dist/faults/{id}.json", told.ToString());
-            return $"{id}: {eyes.Count} of {all} eyes, {owner.Count} triangles, {holes.Count} places with undrawn backs, {fights.Count} that flicker";
+            return $"{id}: {eyes.Count} of {all} eyes, {owner.Count} triangles, {holes.Count} places with undrawn backs, {voids.Count} with nothing there, {fights.Count} that flicker";
         }
     }
 }

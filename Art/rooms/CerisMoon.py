@@ -1138,7 +1138,7 @@ for i, (seg_i, y) in enumerate(((4, 1.52), (5, 1.95), (13, 1.66))):
     p.tube([(a, y + .029, b) for a, b in line], .0045, "gold", seg=6)
     for k in range(4):
         q = along(plan[seg_i], plan[seg_i + 1], n * (.21 + .19 * k), .125)
-        rabbit(p, (q[0], y + .040, q[1]), yaw + rng.uniform(-22, 22), rng.uniform(.165, .215), COATS[(i * 2 + k) % 5], ("up", "lop", "lying", "one", "up", "lying", "lop")[(i * 3 + k) % 7], 440)
+        rabbit(p, (q[0], y + .040, q[1]), yaw + rng.uniform(-22, 22), rng.uniform(.165, .215), COATS[(i * 2 + k) % 5], ("up", "lop", "lying", "one", "up", "lying", "lop")[(i * 3 + k) % 7], 900)
 
 # -- one cat bed, and the paperwork -----------------------------------------------------------------------------------------
 # It is Nimblecat's, by right of dibs. What had looked like a cat bed was the pool.

@@ -1409,6 +1409,16 @@ for ring in (front_, behind):
     pieces.append(full)
 pieces += [keep_side(middle, 0, BX0, -1), keep_side(middle, 0, BX1, 1)]
 skin(deck, [([(x, 0, z) for x, z in ring][::-1], ring[::-1]) for ring in pieces], "pool_tile")
+# And under the foot of each wall, or there is light along it a hair wide.
+hub_ = sum((Vector(q) for q in pool), Vector((0, 0))) / len(pool)
+for a, b in zip(pool, pool[1:] + pool[:1]):
+    along_ = (Vector(b) - Vector(a)).normalized()
+    out_ = Vector((along_.y, -along_.x))
+    out_ *= math.copysign(1, out_.dot(Vector(a) - hub_))
+    foot = [Vector(a) - out_ * .03, Vector(b) - out_ * .03, Vector(b) + out_ * .05, Vector(a) + out_ * .05]
+    if (foot[1] - foot[0]).cross(foot[2] - foot[1]) > 0:
+        foot.reverse()
+    skin(deck, [([(q.x, -.004, q.y) for q in foot], [tuple(q) for q in foot])], "pool_tile")
 sill = [on(pool_south, 1.0), on(pool_south, 2.5)]
 sill_b = [on(south_back, (Vector(sill[1]) - Vector(south_back[0])).dot((Vector(south_back[1]) - Vector(south_back[0])).normalized())),
           on(south_back, (Vector(sill[0]) - Vector(south_back[0])).dot((Vector(south_back[1]) - Vector(south_back[0])).normalized()))]
@@ -1437,7 +1447,7 @@ for k in range(steps):
     z0, y = BZ0 + W4 * k, band * (k + 1)
     skin(deck, [([(BX0, y, z0), (BX0, y, z0 + W4), (BX1, y, z0 + W4), (BX1, y, z0)], [(BX0, z0), (BX0, z0 + W4), (BX1, z0 + W4), (BX1, z0)])], "pool_tile")
     panel((BX0, z0 + W4), (BX1, z0 + W4), y - .15, y, "pool_tile")
-    bar(deck, (BX1 - BX0, .012, .040), ((BX0 + BX1) / 2, y - .0045, z0 + W4 - .017), "pool_band", bevel=.004)
+    bar(deck, (BX1 - BX0, .012, .040), ((BX0 + BX1) / 2, y - .002, z0 + W4 - .015), "pool_band", bevel=.004)
     if k:
         panel((BX1, z0), (BX1, z0 + W4), y, band, "pool_tile")
         panel((BX0, z0 + W4), (BX0, z0), y, band, "pool_tile")
