@@ -479,8 +479,11 @@ for n in range(len(arch) - 1):
         faces.append((n * (layers + 1) + layers, (n + 1) * (layers + 1) + layers, len(pts) - 1))
 mesh(hut, pts, faces, "nacre", cols=cols)
 r.doorframe("basalt", "petal_edge")
-# It lies among the rocks. Behind, they fill what is left under it; in front, they hold the lip.
+# It lies among the rocks. Behind, they fill what is left under it; in front, they hold the lip. None stand in the way
+# through, nor in the frame, where they would be in front of the picture of the hall.
 def bedded(x, z):
+    if abs(x) < .98 and z > -.78:
+        return None
     if abs(x) < 1.75 and -2.3 < z < -.42:
         return .36 + .18 * ease((-.62 - z) / 1.0) + rng.uniform(-.06, .10) - .10 * max(0, abs(x) - 1.0)
     if .98 < abs(x) < 1.62 and -.62 <= z < .34:

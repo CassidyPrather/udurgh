@@ -83,6 +83,9 @@ def check(folder, taken, parts, spots, palette):
         warnings.append(f"{id}: {n} parts; join what never moves (fewer than {PARTS})")
     if len(rig["materials"]) > MATERIALS:
         warnings.append(f"{id}: {len(rig['materials'])} materials of its own; share more (fewer than {MATERIALS})")
+    for m in rig["materials"]:
+        if m in palette or (REPO / f"Assets/Udurgh/Shared/Materials/{m}.mat").exists():
+            errors.append(f"{id}: there is a shared material called {m!r} too, and Unity would use that; give this one another name")
     for node in rig["nodes"]:
         for word, value in node.items():
             if isinstance(value, dict) and word not in parts:

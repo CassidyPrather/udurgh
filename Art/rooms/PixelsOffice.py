@@ -21,7 +21,7 @@ dice = random.Random(404)  # for what nobody will notice, so that it does not mo
 
 def stretch(mat):
     """These pictures are twice as wide as they are tall; undo that, so that nothing on them is pulled tall."""
-    return 2 if r.rig["materials"].get(mat, {}).get("tex") in ("plaster", "boards") else 1
+    return 2 if r.rig["materials"].get(mat, {}).get("tex") in ("plaster", "skim", "boards") else 1
 
 
 def skin(p, faces, mat, at=(0, 0, 0), rot=(0, 0, 0), **kw):

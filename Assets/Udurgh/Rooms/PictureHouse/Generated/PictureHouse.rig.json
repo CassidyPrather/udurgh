@@ -56,7 +56,7 @@
    "colour": "#6d6a80"
   },
   "midnight": {
-   "tex": "plaster",
+   "tex": "skim",
    "tile": 3,
    "gloss": 0.1,
    "colour": "#141a33"
@@ -82,7 +82,7 @@
    "colour": "#5b2436"
   },
   "plum": {
-   "tex": "plaster",
+   "tex": "skim",
    "tile": 2.6,
    "gloss": 0.15,
    "colour": "#3a1f33"

@@ -40,7 +40,7 @@ r.mat("deco_glass", "#dff3ff", glow="#9fd0f0", power=.55, gloss=.6)
 r.mat("neon_pink", "#ffd3e6", glow="#ff4f9a", power=1.0)
 r.mat("neon_teal", "#d6fffb", glow="#2fe0cf", power=.9)
 r.mat("ember", "#3a1a10", glow="#ff5a18", power=.8, gloss=.1)
-r.mat("brick", "#ffffff", tex="plaster", tile=.9, gloss=.1)
+r.mat("brick", "#ffffff", tex="skim", tile=.9, gloss=.1)
 r.mat("board", "#ffffff", gloss=.2)
 r.mat("backstage", "#160f0c", gloss=.05)
 r.mat("backstage_glow", "#ffcf8a", glow="#ffb35c", power=.95)
@@ -765,11 +765,11 @@ for i in range(5):
     pan.lathe([(0, 0), (rad * .88, 0), (rad * .97, .010), (rad * 1.03, .060)], (0, y, .040), "copper", 20, (-90, 0, 0), caps=False)
     pan.lathe([(rad * 1.03, .060), (rad * .99, .060), (rad * .93, .012), (0, .006)], (0, y, .040), "steel", 20, (-90, 0, 0), caps=False)
 # a pot of something, and the kettle
-pt = r.part("stock_pot", q(x0, POT, .19), (0, -90, 0), solid=True, touch=dict(sounds=["plate_1"], volume=.4))
-pt.lathe([(0, 0), (.128, 0), (.138, .010), (.140, .165), (.147, .170), (.144, .174), (.136, .170), (.133, .014), (0, .010)], (0, 0, 0), "copper", 28, caps=False)
+pt = r.part("stock_pot", q(x0, POT, .19), (0, -90, 0), finest=.02, solid=True, touch=dict(sounds=["plate_1"], volume=.4))
+pt.lathe([(0, 0), (.128, 0), (.138, .010), (.140, .165), (.147, .170), (.144, .174), (.136, .170), (.133, .014), (0, .010)], (0, 0, 0), "copper", 40, caps=False)
 for s in (-1, 1):
     pt.curve([(s * .136, .135, -.045), (s * .172, .140, -.035), (s * .180, .140, 0), (s * .172, .140, .035), (s * .136, .135, .045)], .007, "brass", seg=6, steps=3)
-r.part("stew", q(x0, POT + .125, .19), water=dict(deep=.1, sounds=["drip_1", "drip_2"], send=["Hot", "Consumable", "ConsumableFood"]), loose=True).lathe([(.1355, 0), (.07, .001), (0, .001)], (0, 0, 0), "choc", 24, caps=False)
+r.part("stew", q(x0, POT + .125, .19), water=dict(deep=.1, sounds=["drip_1", "drip_2"], send=["Hot", "Consumable", "ConsumableFood"]), finest=.02, loose=True).lathe([(.1355, 0), (.07, .001), (0, .001)], (0, 0, 0), "choc", 40, caps=False)
 sp = r.part("ladle", q(x0 + .05, POT + .13, .20), (0, -90, 0), loose=True)
 sp.curve([(0, -.06, 0), (.03, .03, 0), (.10, .17, .02), (.115, .20, .02), (.13, .19, .02)], [.007, .006, .006, .005, .004], "steel", seg=6, steps=3)
 r.spot("bits", q(x0, 1.32, .19), of="steam", size=[.2, .3, .2], rate=5)
@@ -868,13 +868,14 @@ bd.tube([(.262, .010, -.05), (.285, .010, -.04), (.285, .010, .04), (.262, .010,
 
 def loaf_(p, xa, xb):
     """A tin loaf along x, cut wherever it does not end."""
-    n = 9
+    n = 14
     rings = []
     for i in range(n + 1):
-        x = xa + (xb - xa) * i / n
+        # closest together where the crust turns under
+        x = (xa + xb) / 2 - (xb - xa) / 2 * math.cos(math.pi * i / n) if xb > 0 else xa + (xb - xa) * (1 - math.cos(math.pi / 2 * i / n))
         e = max(0, 1 - (abs(x) / .162) ** 5) ** .5
-        rings.append(((x, .052 * (.55 + .45 * e), 0), (0, 0, 1), (0, 1, 0), .058 * e + .003, .052 * (.55 + .45 * e)))
-    loft(p, rings, "bread", 16, colour=lambda co: mix("#a8662a", "#dc9d50", max(0, min(1, co.y / .09)) if co.y < .085 else .55))
+        rings.append(((x, .052 * (.78 + .22 * e), 0), (0, 0, 1), (0, 1, 0), .058 * e + .002, .051 * e + .001))
+    loft(p, rings, "bread", 24, colour=lambda co: mix("#a8662a", "#dc9d50", max(0, min(1, co.y / .09)) if co.y < .085 else .55))
     for x in (-.095, -.03, .035, .10):
         if xa + .03 < x < xb - .02:
             p.ball(.045, (x, .092, 0), "bread", (.30, .26, .95), 10, (0, 24, 0), colour=CRUMB)
@@ -1121,9 +1122,9 @@ for i in range(3):
 for i, x in enumerate((-.72, -.5, .62)):
     cn = r.part("mantel_candle", q(x, 1.3815, .54), finest=.009)
     hh = (.16, .10, .13)[i]
-    cn.lathe([(.048, 0), (.050, .006), (.030, .012), (.020, .020)], (0, 0, 0), "brass", 14, caps=False)
-    cn.lathe([(.033, .014), (.036, .030), (.026, .030)], (0, 0, 0), "brass", 12, caps=False)
-    cn.lathe([(.028, .022), (.0275, hh * .92), (.022, hh), (0, hh * .98)], (0, 0, 0), "cream", 14, caps=False)
+    cn.lathe([(.048, 0), (.050, .006), (.030, .012), (.020, .020)], (0, 0, 0), "brass", 26, caps=False)
+    cn.lathe([(.033, .014), (.036, .030), (.026, .030)], (0, 0, 0), "brass", 20, caps=False)
+    cn.lathe([(.028, .022), (.0275, hh * .92), (.026, hh * .97), (.022, hh), (.016, hh * .985), (0, hh * .97)], (0, 0, 0), "cream", 20, caps=False)
     cn.tube([(0, hh * .975, 0), (.001, hh + .010, 0)], .0015, "ink", seg=4)
     r.spot("flame", q(x, 1.3815 + hh + .003, .54), name="mantel_flame", size=[.022, .05, .022], light=dict(colour="#ffb868", power=.35, reach=1.6, bulb=.03) if i == 0 else None)
 # stockings, on hooks under the shelf
@@ -1677,9 +1678,11 @@ def draughts(p):
     skip = {(2, 3), (5, 4), (2, 5)}
     more = [(3, 4, 0), (4, 5, 1), (3, 6, 0)]
     men = [(i, j, 0 if i < 3 else 1) for i in (0, 1, 2, 5, 6, 7) for j in range(8) if (i + j) % 2 and (i, j) not in skip] + more
+    coarse, p.finest = p.finest, .010
     for i, j, side in men:
         x, z = at(i, j)
-        p.lathe([(.034, 0), (.034, .012), (0, .009)], (x, y, z), "lacquer", 16, caps=False, colour=CREAM if side == 0 else CORAL)
+        p.lathe([(.034, 0), (.034, .012), (0, .009)], (x, y, z), "lacquer", 20, caps=False, colour=CREAM if side == 0 else CORAL)
+    p.finest = coarse
 
 
 p = r.part("game_tables", (0, RUG, 0), smooth_angle=48)
@@ -1737,9 +1740,11 @@ for row in range(5):
         n += 1
         x, z = (i - row / 2) * (2 * BALL + .0006), .62 + row * BALL * 1.7325
         hue = HUES[b_] if b_ < 8 else HUES[b_ - 8]
-        into(pl, place((x, BED + BALL, z), (40 * n, 77 * n, 0)), lambda p: p.ball(BALL, (0, 0, 0), "enamel", seg=10, colour=hue if b_ < 8 else (lambda co: hue if abs(co.y) < BALL * .6 else "#f6efe0")))
+        coarse, pl.finest = pl.finest, .010
+        into(pl, place((x, BED + BALL, z), (40 * n, 77 * n, 0)), lambda p: p.ball(BALL, (0, 0, 0), "enamel", seg=16, colour=hue if b_ < 8 else (lambda co: hue if abs(co.y) < BALL * .6 else "#f6efe0")))
+        pl.finest = coarse
 r.spot("touch", (-7.82, RUG + BED + .05, 15.5 + .72), name="rack", size=[.34, .10, .32], sounds=["tink_1", "tink_2"], volume=.45, cooldown=.2)
-r.part("cue_ball", (-7.82, RUG + BED + BALL, 14.66), grab=dict(name="Cue ball", mass=.17, radius=.032, sounds=["tink_2"], volume=.4), loose=True, smooth_angle=60).ball(BALL, (0, 0, 0), "enamel", seg=16, colour="#fbf4e4")
+r.part("cue_ball", (-7.82, RUG + BED + BALL, 14.66), grab=dict(name="Cue ball", mass=.17, radius=.032, sounds=["tink_2"], volume=.4), loose=True, smooth_angle=60).ball(BALL, (0, 0, 0), "enamel", seg=28, colour="#fbf4e4")
 
 
 def cue(p):

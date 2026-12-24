@@ -41,7 +41,7 @@ DOOR_WIDTH, DOOR_HEIGHT = 1.52, 3.1
 PALETTE = json.loads((SHARED / "palette.json").read_text(encoding="utf-8"))
 # Which way the grain runs in the pictures that have one, and which pictures are wider than they are tall.
 GRAIN = {"boards": "u", "planks_dark": "u", "bark": "v", "cedar": "v", "planks": "v"}
-WIDE = {"boards": 2.0, "plaster": 2.0}
+WIDE = {"boards": 2.0, "plaster": 2.0, "skim": 2.0}
 
 
 def sides(r):
@@ -113,7 +113,10 @@ class Room:
         """A material. tex= a name in Shared/Textures; tile= metres per repeat; gloss, metal, glow
         ('#hex' or (r,g,b)), power (glow times this), shader ('Surface', 'Glass', 'Water', 'Sky',
         'Flame'), sway, wrap, cutout, relief=False to leave the normal map out, props={...} for
-        anything else the shader has. tile for tex='ceiling' is 3.6: it holds six panels each way. A name that is already in Shared/Materials is used as it is."""
+        anything else the shader has. tile for tex='ceiling' is 3.6: it holds six panels each way.
+        The name has to be the room's own: Unity takes a shared material of the same name instead."""
+        if name in PALETTE or (SHARED / "Materials" / f"{name}.mat").exists():
+            raise ValueError(f"{name!r} is already a shared material: use it without r.mat, or call this one something else")
         spec["colour"] = colour if isinstance(colour, str) else list(colour)
         self.rig["materials"][name] = spec
         return name

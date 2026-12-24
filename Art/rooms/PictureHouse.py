@@ -23,7 +23,7 @@ dice = random.Random(24)  # for what nobody will notice, so that it does not mov
 
 def stretch(mat):
     """These pictures are twice as wide as they are tall; undo that, so that nothing on them is pulled tall."""
-    return 2 if r.rig["materials"].get(mat, {}).get("tex") in ("plaster", "boards") else 1
+    return 2 if r.rig["materials"].get(mat, {}).get("tex") in ("plaster", "skim", "boards") else 1
 
 
 def skin(p, faces, mat, at=(0, 0, 0), rot=(0, 0, 0), **kw):
@@ -536,8 +536,8 @@ def popped(size):
 picture_of("veneer_c", 1024, veneer)
 picture_of("popped_c", 512, popped)
 
-r.mat("plum", "#3a1f33", tex="plaster", tile=2.6, gloss=.15)
-r.mat("midnight", "#141a33", tex="plaster", tile=3, gloss=.1)
+r.mat("plum", "#3a1f33", tex="skim", tile=2.6, gloss=.15)
+r.mat("midnight", "#141a33", tex="skim", tile=3, gloss=.1)
 r.mat("pile", "#5b2436", tex="carpet", tile=1.4, gloss=.04)
 r.mat("drape", "#8c2338", tex="cloth", tile=.9, gloss=.18, wrap=.6, twosided=True)
 r.mat("drape_gold", "#c08a3c", tex="cloth", tile=.5, gloss=.4, wrap=.5, twosided=True)

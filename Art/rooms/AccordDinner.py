@@ -17,14 +17,14 @@ from mathutils.interpolate import poly_3d_calc
 
 r = Room("AccordDinner", seed=2014)
 rng = r.random
-r.mat("panel", "#1f4239", tex="plaster", tile=2.4, gloss=.45, relief=.4)
+r.mat("panel", "#1f4239", tex="skim", tile=2.4, gloss=.45, relief=.4)
 r.mat("floor_marble", "#8f9a94", tex="marble_black", tile=4.5, gloss=.9)
-r.mat("panel_rich", "#28564b", tex="plaster", tile=2.4, gloss=.5, relief=.3)
+r.mat("panel_rich", "#28564b", tex="skim", tile=2.4, gloss=.5, relief=.3)
 r.mat("drape", "#8e2f37", tex="cloth", tile=.7, gloss=.12, wrap=.8, twosided=True)
 r.mat("alabaster", "#ffe9c8", glow="#ffcf96", power=.75, gloss=.5)
 r.mat("panel_dark", "#0f221f", gloss=.55)
-r.mat("ceiling", "#d8cbb2", tex="plaster", tile=3, gloss=.1)
-r.mat("paint", "#9ba6b0", metal=.72, gloss=.86)
+r.mat("ceiling", "#d8cbb2", tex="skim", tile=3, gloss=.1)
+r.mat("car_paint", "#9ba6b0", metal=.72, gloss=.86, twosided=True)
 r.mat("car_glass", "#0c1512", shader="Glass", alpha=.42, gloss=.96)
 r.mat("lens_clear", "#e6eef2", shader="Glass", alpha=.05, gloss=.97)
 r.mat("lens_red", "#8e0a10", shader="Glass", alpha=.55, gloss=.97)
@@ -36,13 +36,13 @@ r.mat("alloy", "#c3c8cd", metal=.9, gloss=.7)
 r.mat("alloy_dark", "#33383d", metal=.7, gloss=.55)
 r.mat("mirror_glass", "#aeb8bd", metal=1, gloss=1)
 r.mat("screen_dark", "#05080a", gloss=.9, glow="#0c2a30", power=.6)
-r.mat("cabin", "#26282b", tex="cloth", tile=.35, gloss=.15)
-r.mat("cabin_light", "#a59c8c", tex="cloth", tile=.35, gloss=.1)
+r.mat("cabin", "#26282b", tex="cloth", tile=.35, gloss=.15, twosided=True)
+r.mat("cabin_light", "#a59c8c", tex="cloth", tile=.35, gloss=.1, twosided=True)
 r.mat("tyre", "#17181a", tex="cloth", tile=.3, gloss=.2)
 r.mat("chrome", "#e4e8ec", metal=1, gloss=.92)
 r.mat("headlight", "#ffffff", glow="#fff3d8", power=1.6)
 r.mat("taillight", "#5a0a0c", glow="#ff1d16", power=1.4, gloss=.8)
-r.mat("shutter", "#7d8488", tex="plaster", tile=1.6, metal=.6, gloss=.5)
+r.mat("shutter", "#7d8488", tex="skim", tile=1.6, metal=.6, gloss=.5)
 r.mat("cream_sauce", "#fff2cf", gloss=.6)
 r.mat("oil", "#c8861d", gloss=.95, glow="#5a2f04", power=.5)
 r.mat("jus", "#0b0908", gloss=.95)
@@ -1039,22 +1039,22 @@ BOTH = (1, -1)
 
 # Bonnet, wings, doors, sills, bumpers, boot.
 rib_line = above([(rib(z), z) for z in (1.16, 1.5, 1.85, 2.15, 2.26)], 6)
-panel(car, TOP, join(both_ways(hood_front[::-1]), hood_side[::-1], hood_back[::-1], flipx(hood_back), flipx(hood_side)), "paint", lines=[rib_line, flipx(rib_line)], cell=.078, press=press)
+panel(car, TOP, join(both_ways(hood_front[::-1]), hood_side[::-1], hood_back[::-1], flipx(hood_back), flipx(hood_side)), "car_paint", lines=[rib_line, flipx(rib_line)], cell=.078, press=press)
 crease = lambda a, b, f_: side([(a + (b - a) * i / 8, f_(a + (b - a) * i / 8)) for i in range(9)], 4)
-panel(car, WING, join(arch_f(187.6, 42), seam_f, lamp_rear, lamp_top, hood_side[::-1], above([(.745, .99), (.712, .955), (.694, DOOR), (belt_x(DOOR), DOOR)], 3), door_f[::-1], sill(1.022, 1.092)), "paint",
+panel(car, WING, join(arch_f(187.6, 42), seam_f, lamp_rear, lamp_top, hood_side[::-1], above([(.745, .99), (.712, .955), (.694, DOOR), (belt_x(DOOR), DOOR)], 3), door_f[::-1], sill(1.022, 1.092)), "car_paint",
       lines=[crease(1.72, 1.0, waist)], sides=BOTH, press=press, guide=shoulder, upto=hood_side)
 grip = lambda z0: side([(z0 + .062 * math.cos(a), waist(z0) - .012 + .023 * math.sin(a)) for a in [k / 16 * 2 * math.pi for k in range(17)]], 1)[:-1]
 GRIPS = (-.022, -1.045)
-panel(car, SIDE, join(door_f, belt(DOOR, -.165), door_b[::-1], sill(-.135, 1.022)), "paint", cell=.085, holes=[grip(GRIPS[0])], hole_turn=.024, lines=[crease(1.0, -.17, waist), crease(.99, -.14, hem)], sides=BOTH, press=press, guide=shoulder, upto=belt(DOOR, -.165))
-panel(car, SIDE, join(door_b, belt(-.165, -1.42), door_r[::-1], sill(-.862, -.135)), "paint", cell=.085, holes=[grip(GRIPS[1])], hole_turn=.024, lines=[crease(-.14, -1.32, waist), crease(-.15, -.86, hem)], sides=BOTH, press=press, guide=shoulder, upto=belt(-.165, -1.42))
+panel(car, SIDE, join(door_f, belt(DOOR, -.165), door_b[::-1], sill(-.135, 1.022)), "car_paint", cell=.085, holes=[grip(GRIPS[0])], hole_turn=.024, lines=[crease(1.0, -.17, waist), crease(.99, -.14, hem)], sides=BOTH, press=press, guide=shoulder, upto=belt(DOOR, -.165))
+panel(car, SIDE, join(door_b, belt(-.165, -1.42), door_r[::-1], sill(-.862, -.135)), "car_paint", cell=.085, holes=[grip(GRIPS[1])], hole_turn=.024, lines=[crease(-.14, -1.32, waist), crease(-.15, -.86, hem)], sides=BOTH, press=press, guide=shoulder, upto=belt(-.165, -1.42))
 for z0 in GRIPS:
-    panel(car, SIDE, grip(z0), "paint", off=-.022, turn=0, sides=BOTH, gap=-.006)
+    panel(car, SIDE, grip(z0), "car_paint", off=-.022, turn=0, sides=BOTH, gap=-.006)
 flap = side([(-1.54 + .080 * squash(math.cos(a), .45), .862 + .068 * squash(math.sin(a), .45)) for a in [k / 28 * 2 * math.pi for k in range(29)]], 1)[:-1]
 quarter = join(door_r, belt_r, boot_side, lamp_r[::-1], boot_foot, seam_r[::-1], arch_r(138, -7.6), sill(-.936, -.862))
-panel(car, HIP, quarter, "paint", lines=[crease(-1.24, -1.90, waist)], press=press, guide=shoulder)
-panel(car, HIP, quarter, "paint", lines=[crease(-1.24, -1.90, waist)], press=press, guide=shoulder, sides=(-1,), holes=[flap])
-panel(car, SIDE, flap, "paint", sides=(-1,), gap=.004, press=press, off=.0005)
-panel(car, SIDE, join(side([(1.092, SILL), (-.936, SILL)], 14), arch_r(-7.6, -21), side([(-.958, .21), (1.112, .207)], 14), arch_f(201, 187.6)), "paint", cell=.08, sides=BOTH)
+panel(car, HIP, quarter, "car_paint", lines=[crease(-1.24, -1.90, waist)], press=press, guide=shoulder)
+panel(car, HIP, quarter, "car_paint", lines=[crease(-1.24, -1.90, waist)], press=press, guide=shoulder, sides=(-1,), holes=[flap])
+panel(car, SIDE, flap, "car_paint", sides=(-1,), gap=.004, press=press, off=.0005)
+panel(car, SIDE, join(side([(1.092, SILL), (-.936, SILL)], 14), arch_r(-7.6, -21), side([(-.958, .21), (1.112, .207)], 14), arch_f(201, 187.6)), "car_paint", cell=.08, sides=BOTH)
 
 nose_low = nose([(0, .207), (.42, .207), (.68, .210)]) + [arch_f(-21, -21, 1)[0]]
 half = join(nose_low, arch_f(-21, 42), seam_f, lamp_under, lamp_inner, hood_lip)
@@ -1062,7 +1062,7 @@ MOUTH = rounded([(-.445, .722), (0, .728), (.445, .722), (.425, .640), (.355, .5
 INTAKE = rounded([(-.52, .415), (0, .422), (.52, .415), (.43, .268), (0, .262), (-.43, .268)], .03)
 FOG = rounded([(.590, .420), (.785, .452), (.770, .335), (.605, .318)], .028)
 on_nose = lambda pts: [NOSE.solid(NOSE.at(*q) if abs(q[0]) > 1e-6 else (0, q[1]))[0] for q in pts]
-panel(car, NOSE, half + flipx(half[::-1]), "paint", holes=[on_nose(MOUTH), on_nose(INTAKE), on_nose(FOG), flipx(on_nose(FOG))], hole_turn=.075, hole_mat="ink", cell=.068)
+panel(car, NOSE, half + flipx(half[::-1]), "car_paint", holes=[on_nose(MOUTH), on_nose(INTAKE), on_nose(FOG), flipx(on_nose(FOG))], hole_turn=.075, hole_mat="ink", cell=.068)
 panel(car, NOSE, on_nose(MOUTH), "ink", off=-.072, turn=0, cell=.14, gap=-.006)
 panel(car, NOSE, on_nose(INTAKE), "ink", off=-.072, turn=0, cell=.14, gap=-.006)
 panel(car, NOSE, on_nose(FOG), "ink", off=-.040, turn=0, cell=.12, sides=BOTH, gap=-.006)
@@ -1079,11 +1079,11 @@ half = join(boot_front, boot_side, boot_lamp, boot_foot, boot_low)
 PLATE = rounded([(-.215, .895), (.215, .895), (.200, .722), (-.200, .722)], .02)
 on_tail = lambda pts: [TAIL.solid(TAIL.at(*q) if abs(q[0]) > 1e-6 else (0, q[1]))[0] for q in pts]
 LAMP_B = rounded([(.385, .935), (.630, .958), (.618, .806), (.44, .815)], .018)
-panel(car, DECK, half + flipx(half[::-1]), "paint", holes=[on_tail(PLATE), on_tail(LAMP_B), flipx(on_tail(LAMP_B))], hole_turn=.028, press=press, cell=.075, guide=flipx(lip[::-1]) + lip)
-panel(car, TAIL, on_tail(PLATE), "paint", off=-.026, turn=0, cell=.10, gap=-.006)
+panel(car, DECK, half + flipx(half[::-1]), "car_paint", holes=[on_tail(PLATE), on_tail(LAMP_B), flipx(on_tail(LAMP_B))], hole_turn=.028, press=press, cell=.075, guide=flipx(lip[::-1]) + lip)
+panel(car, TAIL, on_tail(PLATE), "car_paint", off=-.026, turn=0, cell=.10, gap=-.006)
 half = join(tail([(0, .235), (.42, .235), (.70, .235)]) + [arch_r(199, 199, 1)[0]], arch_r(199, 138), seam_r, boot_low)
 LOW = rounded([(-.60, .345), (.60, .345), (.55, .243), (-.55, .243)], .02)
-panel(car, TAIL, half + flipx(half[::-1]), "paint", holes=[on_tail(LOW)], hole_turn=.04, hole_mat="ink", cell=.075)
+panel(car, TAIL, half + flipx(half[::-1]), "car_paint", holes=[on_tail(LOW)], hole_turn=.04, hole_mat="ink", cell=.075)
 panel(car, TAIL, on_tail(LOW), "ink", off=-.03, turn=0, cell=.14, gap=-.006)
 panel(car, TOP, join(above([(0, -1.64), (.40, -1.64), (.62, -1.60)]), above([(.64, -1.70), (.640, -1.775)], 2), boot_front[::-1])
       + flipx(join(above([(0, -1.64), (.40, -1.64), (.62, -1.60)]), above([(.64, -1.70), (.640, -1.775)], 2), boot_front[::-1])[::-1]), "ink", off=-.004, turn=0, cell=.1)
@@ -1106,7 +1106,7 @@ screen = half + flipx(half[-2:0:-1])
 half = join(light_low, light_side, light_top)
 light = half + flipx(half[-2:0:-1])
 half = join(screen_top[::-1], ditch, light_top)
-panel(car, ROOF, half + flipx(half[-2:0:-1]), "paint", cell=.10, turn=.010)
+panel(car, ROOF, half + flipx(half[-2:0:-1]), "car_paint", cell=.10, turn=.010)
 for view, loop in ((SCREEN, screen), (BACKLIGHT, light)):
     panel(car, view, loop, "car_glass", turn=0, off=-.002, cell=.12)
     panel(car, view, loop, "ink", holes=[inner(view, loop, .042)], turn=0, hole_turn=0, off=-.006, cell=.09)
@@ -1130,13 +1130,13 @@ def meets(z):
 
 # It ends just under that line, so that the two meet in a clean curve.
 base = [meets(-1.67 + .03 * i) for i in range(12)] + side([(-1.26, .945), (-1.0, .935), (.0, .925), (.6, .925), (.88, .935)], 4, GLASS_SIDE)
-panel(car, RAIL, join(screen_side, ditch, light_side[::-1], base), "paint", holes=[beside(GAP)], sides=BOTH, hole_turn=.02, cell=.12)
+panel(car, RAIL, join(screen_side, ditch, light_side[::-1], base), "car_paint", holes=[beside(GAP)], sides=BOTH, hole_turn=.02, cell=.12)
 cut = lambda loop, z0, z1: clip(clip(loop, (z0, .5), (z0, 2)), (z1, 2), (z1, .5))
 if not any(True for q in cut(DLO, 0, .2)):
     cut = lambda loop, z0, z1, c_=clip: c_(c_(loop, (z0, 2), (z0, .5)), (z1, .5), (z1, 2))
 SASH = tidy(DLO, .045, .004)
-panel(car, GLASS_SIDE, beside(FRONT), "paint", holes=[beside(tidy(cut(SASH, -.110, 2), .045, 0))], sides=BOTH, hole_turn=.016, cell=.06)
-panel(car, GLASS_SIDE, beside(REAR), "paint", holes=[beside(tidy(cut(SASH, -2, -.220), .045, 0))], sides=BOTH, hole_turn=.016, cell=.06)
+panel(car, GLASS_SIDE, beside(FRONT), "car_paint", holes=[beside(tidy(cut(SASH, -.110, 2), .045, 0))], sides=BOTH, hole_turn=.016, cell=.06)
+panel(car, GLASS_SIDE, beside(REAR), "car_paint", holes=[beside(tidy(cut(SASH, -2, -.220), .045, 0))], sides=BOTH, hole_turn=.016, cell=.06)
 SEAL = tidy(DLO, .045, .016)
 panes = [tidy(cut(SEAL, -.098, 2), .045, 0), tidy(cut(SEAL, -1.115, -.232), .045, 0), tidy(cut(SEAL, -2, -1.150), .045, 0)]
 panel(car, GLASS_SIDE, beside(tidy(cut(SASH, -.110, 2), .045, -.002)), "ink", holes=[beside(panes[0])], off=-.006, turn=0, hole_turn=.006, sides=BOTH, cell=.06)
@@ -1161,7 +1161,7 @@ for sx in BOTH:
         mx, my = b0.x + (g0.x - b0.x) * .55, b0.y + (g0.y - b0.y) * .55 + .002
         for ring, out in (([(b0.x + .003, b0.y - .001), (mx, my), (mx, my - .02), (b0.x - .004, b0.y - .02)], rings), ([(mx + .001, my - .003), (g0.x - .004, g0.y + .002), (g0.x - .004, b0.y - .02), (mx + .001, b0.y - .02)], seal)):
             out.append([Vector((sx * x, y, z)) for x, y in (ring if sx > 0 else ring[::-1])])
-    loft(car, rings[::-1], "paint")
+    loft(car, rings[::-1], "car_paint")
     loft(car, seal[::-1], "ink")
 # A black foot fills the corner between the door, the wing and the screen pillar; the mirror's arm grows out of it.
 for sx in BOTH:
@@ -1300,6 +1300,16 @@ for z in (AXLE_F, AXLE_R):
         if b.faces[:][0].normal.x * sx < 0:
             bmesh.ops.reverse_faces(b, faces=b.faces[:])
         car._take(b, "ink", Matrix())
+        if z < 0:
+            # Its other side, which is in the way of the back seat as it is in any car.
+            over = [(zz + .012 * math.cos(a), y + .012 * math.sin(a)) for (zz, y), a in zip(ring, [math.radians(-21 + 222 * k / 20) for k in range(21)])]
+            car.sheet(lambda u, v: (lambda k: (sx * (.550 + .252 * (v if sx > 0 else 1 - v)), over[k][1], over[k][0]))(round(u * 20)), 20, 1, "cabin")
+            b = bmesh.new()
+            b.faces.new([b.verts.new((sx * .550, y, zz)) for zz, y in over])
+            b.normal_update()
+            if b.faces[:][0].normal.x * sx > 0:
+                bmesh.ops.reverse_faces(b, faces=b.faces[:])
+            car._take(b, "cabin", Matrix())
         car.tube([(sx * .30, .235, z), (sx * .70, .27, z)], .022, "alloy_dark", seg=8)
         car.tube([(sx * .585, .66, z - back * .02), (sx * .655, .34, z)], .026, "alloy_dark", seg=8)
 
@@ -1344,7 +1354,7 @@ for sx in BOTH:
                        for a in [j / 22 * 2 * math.pi for j in range(22)]])
     if sx < 0:
         shell_ = [q[::-1] for q in shell_]
-    loft(car, shell_, "paint", ends=(False, True))
+    loft(car, shell_, "car_paint", ends=(False, True))
     rim_ = shell_[0]
     mid = Vector([sum(q[i] for q in rim_) / 22 for i in range(3)])
     b = bmesh.new()
@@ -1374,7 +1384,7 @@ for k in (0, 3):
 bmesh.ops.remove_doubles(b, verts=b.verts[:], dist=1e-4)
 bmesh.ops.holes_fill(b, edges=[e for e in b.edges if e.is_boundary], sides=0)
 bmesh.ops.recalc_face_normals(b, faces=b.faces[:])
-car._take(b, "paint", Matrix())
+car._take(b, "car_paint", Matrix())
 
 
 def number_plate(at, face):
@@ -1410,19 +1420,21 @@ panel(car, GLASS_SIDE, beside(tidy(cut(DLO, -.245, -.085), .04, 0)), "cabin_ligh
 panel(car, HIP, join(above([(.755, -1.24), (.785, -1.36), (.78, -1.56), (.75, -1.78), (.57, -1.78), (.55, -1.62), (.60, -1.44), (.62, -1.24)], 1)), "cabin", off=-.018, turn=0, back=True, sides=BOTH, cell=.16, gap=0)  # Under the shoulder, behind the back seat.
 # And across, from the back seat out to the skin, so that nobody sees through into the boot.
 wall_ = bmesh.new()
-row_ = [(wall_.verts.new((x, .58, -1.52)), wall_.verts.new((x, TOP.solid((-x, -1.52))[0].y - .006, -1.52))) for x in (.55, .66, .72, .775, .83)]
+row_ = [(wall_.verts.new((x, .72, -1.52)), wall_.verts.new((x, TOP.solid((-x, -1.52))[0].y - .006, -1.52))) for x in (.55, .66, .72, .775, .83)]
 for (a, b_), (c_, d_) in zip(row_, row_[1:]):
     wall_.faces.new([a, c_, d_, b_])
 for sx in BOTH:
     car._take(wall_.copy(), "cabin", Matrix.Diagonal((sx, 1, 1, 1)))
-panel(car, SIDE, side([(.98, .28), (.98, .60), (.93, .93), (.40, .958), (-.4, .968), (-1.41, .985), (-1.41, .28)], 1), "cabin", off=-.095, turn=0, back=True, sides=BOTH, cell=.2, gap=0)
+house = [(AXLE_R + .398 * math.cos(a), .345 + .398 * math.sin(a)) for a in [math.radians(104 - 114 * k / 9) for k in range(10)]]  # round the wheel
+panel(car, SIDE, side([(.98, .28), (.98, .60), (.93, .93), (.40, .958), (-.4, .968), (-1.41, .985)] + house, 1), "cabin", off=-.095, turn=0, back=True, sides=BOTH, cell=.2, gap=0)
 for sx in BOTH:
     loft(car, [[(sx * x, y, z) for x, y in ((.748, .955), (.752, .925), (.772, .830))][:: (-1 if sx > 0 else 1)] for z in (.86, 0, -1.42)], "cabin", ends=(False, False), closed=False)
     loft(car, [[(sx * (.80 - .06 * k), y, z) for z, y in ((.80, .970 - .018 * k), (.0, .985 - .018 * k), (-1.42, 1.005 - .018 * k))][:: (1 if sx > 0 else -1)] for k in (0, 1)], "cabin", ends=(False, False), closed=False)
-    for z0 in (.12, -.88):
+    for z0 in (.12, -.84):
         car.box((.07, .05, .46), (sx * .800, .70, z0), "cabin", bevel=.016)
         car.tube([(sx * .825, .775, z0 + .14), (sx * .795, .785, z0 + .10), (sx * .795, .785, z0 + .02), (sx * .825, .775, z0 - .02)], .007, "chrome", seg=6)
-car.box((1.66, .02, 2.62), (0, .30, -.22), "cabin", bevel=0)
+car.box((1.66, .02, 2.01), (0, .30, .085), "cabin", bevel=0)
+car.box((1.10, .02, .61), (0, .30, -1.225), "cabin", bevel=0)
 car.box((1.50, .60, .02), (0, .61, 1.02), "cabin", bevel=0)
 car.box((.22, .22, 1.10), (0, .42, .28), "cabin", bevel=.03, segments=2)
 car.box((.17, .02, .34), (0, .54, .32), "alloy_dark", bevel=.006)
@@ -1435,11 +1447,14 @@ for x in (-.37, .37):
     for s in (-1, 1):
         car.tube([(x + s * .06, 1.05, -.475), (x + s * .06, 1.16, -.51)], .006, "chrome", seg=6)
     car.box((.40, .10, .42), (x, .345, -.05), "cabin", bevel=.01)
-for x in (-.42, 0, .42):
-    pad(car, (.45, .20, .52), (x, .49, -1.00), "cabin_light", (-5, 0, 0), .4, 10)
-    pad(car, (.45, .62, .18), (x, .77, -1.32), "cabin_light", (-22, 0, 0), .4, 10)
+for x, w in ((-.335, .42), (0, .27), (.335, .42)):  # between the wheels
+    pad(car, (w, .20, .52), (x, .49, -1.00), "cabin_light", (-5, 0, 0), .4, 10)
+    pad(car, (w, .62, .18), (x, .77, -1.32), "cabin_light", (-22, 0, 0), .4, 10)
+for sx in BOTH:  # and over them, what is left of the back of the seat
+    pad(car, (.20, .24, .16), (sx * .645, .885, -1.385), "cabin_light", (-22, 0, 0), .4, 10)
 car.box((1.36, .02, .50), (0, 1.000, -1.60), "cabin", bevel=.006)
-car.box((1.44, .72, .02), (0, .64, -1.44), "cabin", (-16, 0, 0), bevel=0)
+car.box((1.10, .72, .02), (0, .64, -1.44), "cabin", (-16, 0, 0), bevel=0)
+car.box((1.44, .24, .02), (0, .871, -1.506), "cabin", (-16, 0, 0), bevel=0)
 dash = [(1.02, .952), (.80, .958), (.56, .945), (.475, .915), (.455, .86), (.50, .74), (.52, .60), (1.02, .60)]
 loft(car, [[(x * k, y - .012 * abs(x / .74) ** 3, z) for z, y in dash] for x, k in ((.74, 1), (.40, 1), (.12, 1), (-.12, 1), (-.40, 1), (-.74, 1))], "cabin", closed=True)
 loft(car, [[(x, y + .042 * math.exp(-((x + .37) / .14) ** 2), z) for z, y in ((.62, .935), (.50, .945), (.455, .925), (.50, .90))] for x in [-.14 - .046 * k for k in range(11)]], "cabin")

@@ -15,7 +15,7 @@ from shell import along, shell
 r = Room("MikuStage", seed=39)
 rng = r.random
 TEAL, PINK = "#39c5bb", "#e12885"
-r.mat("hall", "#33485c", tex="plaster", tile=3, gloss=.25)
+r.mat("hall", "#33485c", tex="skim", tile=3, gloss=.25)
 r.mat("hall_floor", "#5a7084", tex="boards", tile=2.2, gloss=.6)
 r.mat("stage_black", "#232b36", gloss=.75)
 r.mat("stage_side", "#1a2029", tex="cloth", tile=.6, gloss=.2)

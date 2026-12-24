@@ -33,7 +33,7 @@ Fetched from the mirror at cc0.cor.home, which Cor keeps. Textures are in `Share
 | From | What |
 | --- | --- |
 | [Poly Haven](https://polyhaven.com) | `bark` (bark_brown_02), `cedar` (chinese_cedar_bark), `cliff` (cliff_side), `cloth` (caban), `cobble` (cobblestone_05), `forest` (forrest_ground_01), `grass` (leafy_grass), `parquet` (herringbone_parquet), `planks` (old_planks_02), `planks_dark` (dark_wooden_planks), `rust` (rust_coarse_01), `sand` (coast_sand_01), `teddy` (curly_teddy_natural) |
-| [ambientCG](https://ambientcg.com) | `boards` (WoodFloor043), `carpet` (Carpet014), `ceiling` (OfficeCeiling001), `marble_black` (Marble016), `marble_white` (Marble012), `moss` (Moss002), `plaster` (PaintedPlaster017), `snow` (Snow006), `terrazzo`, `_navy`, `_green` (Terrazzo011, 015, 016) |
+| [ambientCG](https://ambientcg.com) | `boards` (WoodFloor043), `carpet` (Carpet014), `ceiling` (OfficeCeiling001), `marble_black` (Marble016), `marble_white` (Marble012), `moss` (Moss002), `plaster` (PaintedPlaster017) and `skim` (the same with its cracks filled), `snow` (Snow006), `terrazzo`, `_navy`, `_green` (Terrazzo011, 015, 016) |
 | [Kenney](https://kenney.nl) | Impact Sounds: `glass_*`, `metal_*`, `plate_*`, `wood_*`. RPG Audio: `book_*`, `cloth_*`, `creak_*`, `door_*`. Interface Sounds: `click` |
 | [KayKit](https://kaylousberg.itch.io), by Kay Lousberg | Furniture Bits: some furniture, and `furniturebits_texture.png` |
 
