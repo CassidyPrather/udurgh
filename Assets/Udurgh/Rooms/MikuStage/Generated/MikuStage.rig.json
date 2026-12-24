@@ -1333,7 +1333,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ribbon_teal", "tie", "chrome", "truss"],
-   "tris": 4336
+   "tris": 4982
   },
   {
    "name": "mic",
@@ -1426,7 +1426,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["chrome", "rubber", "tolex", "key_white", "speaker", "neon_pink", "cable"],
-   "tris": 4176,
+   "tris": 6096,
    "solid": true
   },
   {
@@ -1434,7 +1434,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["chrome", "rubber", "tolex", "key_white", "grille", "truss", "neon_teal", "cable"],
-   "tris": 4176,
+   "tris": 6096,
    "solid": true
   },
   {
@@ -2300,5 +2300,5 @@
    [15.6, 8, 15]
   ]
  },
- "triangles": 128387
+ "triangles": 132873
 }

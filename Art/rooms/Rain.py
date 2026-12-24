@@ -624,12 +624,13 @@ logs = r.part("logs", solid=True, touch=dict(sounds=["wood_0", "wood_1"], volume
 w = W(logs, 4, 0)
 c = (w.m.inverted() @ Vector((-3.4, 0, 3.5))).x
 g = In(w, (c, 0, .235))
+for q in (-1, 1):  # Each end one bar, bent twice.
+    bent = lambda s, a: (q * .27, .375 + math.sin(math.radians(a)) * .025, s * (.095 + math.cos(math.radians(a)) * .025))
+    g.tube([(q * .27, .30, -.12)] + [bent(-1, a) for a in (0, 30, 60, 90)] + [bent(1, a) for a in (90, 60, 30, 0)] + [(q * .27, .30, .12)], .009, "iron", seg=8)
 for s in (-1, 1):
-    g.curve([(-.27, .40, s * .12), (-.265, .10, s * .12), (-.20, .035, s * .12), (0, .025, s * .12), (.20, .035, s * .12), (.265, .10, s * .12), (.27, .40, s * .12)], .009, "iron", seg=8, steps=3)
+    g.curve([(-.27, .30, s * .12), (-.265, .10, s * .12), (-.20, .035, s * .12), (0, .025, s * .12), (.20, .035, s * .12), (.265, .10, s * .12), (.27, .30, s * .12)], .009, "iron", seg=8, steps=3)
     for x in (-.19, .19):
         g.tube([(x, .037, s * .12), (x * 1.12, 0, s * .15)], .009, "iron", seg=8)
-    for q in (-1, 1):
-        g.tube([(q * .27, .40, -.12), (q * .27, .40, .12)], .008, "iron", seg=8)
 for x, y, rad in ((-.175, .096, .058), (-.055, .096, .061), (.065, .094, .058), (.178, .093, .054), (-.115, .198, .057), (.005, .202, .060), (.122, .196, .056), (-.06, .302, .055), (.062, .300, .057)):
     n, a0, e = 12, wood.uniform(0, 6), wood.uniform(-.02, .02)
     rough = [1 + .10 * noise.noise(Vector((math.cos(a) * 1.4 + a0, math.sin(a) * 1.4, a0))) for a in (2 * math.pi * i / n for i in range(n))]

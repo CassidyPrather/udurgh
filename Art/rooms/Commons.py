@@ -203,7 +203,7 @@ def fielded(p, w, h, at, mat, **kw):
     p._take(b, mat, Matrix(), smooth=False, **kw)
 
 
-def tub(p, at, rad, h, mat, soil="soil", seg=24, **kw):
+def tub(p, at, rad, h, mat, soil="soil", seg=32, **kw):
     """A pot with some thickness to it, and earth that reaches its sides."""
     p.lathe([(rad * .62, 0), (rad * .70, .012), (rad * .955, h * .84), (rad * 1.03, h * .86), (rad * 1.04, h), (rad * .95, h), (rad * .93, h * .84)], at, mat, seg, caps=False, **kw)
     p.lathe([(rad * .938, h * .88), (0, h * .915)], at, soil, seg, caps=False)
@@ -495,9 +495,9 @@ for i in range(4):
         x, z = turn(*spot, i)
         t = r.part("planter", (x, G, z), solid=True)
         wide = tub(t, (0, .03, 0), .33, .54, ("deco_blue_gloss", "verdigris_gloss", "enamel")[k % 3])
-        t.lathe([(.285, 0), (.285, .026), (.20, .032)], (0, 0, 0), "brass_dull", 16, caps=False)
+        t.lathe([(.285, 0), (.290, .010), (.285, .026), (.20, .032)], (0, 0, 0), "brass_dull", 32, caps=False)
         for y in (.37,):
-            t.lathe([(wide(y - .007) - .002, y - .007), (wide(y) + .005, y), (wide(y + .007) - .002, y + .007)], (0, .03, 0), "brass", 18, caps=False)
+            t.lathe([(wide(y - .007) - .002, y - .007), (wide(y) + .005, y), (wide(y + .007) - .002, y + .007)], (0, .03, 0), "brass", 32, caps=False)
         g = r.part("plant", (x, G + .50, z), swing=dict(stands=True, sounds=["rustle_0", "rustle_1"], volume=.35, stiffness=16, damping=2, push=9, limit=7), loose=True)
         if (kind := ("palm", "rubber", "snake", "rubber", "palm", "snake", "rubber", "snake")[k]) == "rubber":
             flora.rubber_plant(g, (0, 0, 0), 1.7, foliage, leaves=18)
@@ -972,20 +972,24 @@ for i in range(3):
         kw = dict(loose=True) if dry else dict(edible=dict(drink=True, hot=True, stages=["coffee_dry" + ("" if i == 0 else f"_{i + 1}")], returns=25, name="Coffee"))
         cc = r.part(n_, q(x, 0, .22), (0, 40 * i, 0), **kw)
         f.mug(cc, (0, 0, 0), ("deco_blue_gloss", "verdigris_gloss", "cream")[i], .085, .042, yaw=40 * i, drink=None if dry else "choc")
-st_ = r.part("cake_stand", q(-.10, 0, .02))
-st_.lathe([(0, 0), (.090, 0), (.095, .010), (.040, .022), (.018, .040), (.014, .085), (.022, .125), (.060, .150)], (0, 0, 0), "brass", 24, caps=False)
-st_.lathe([(.05, .149), (.195, .150), (.212, .158), (.210, .170), (.200, .166), (0, .164)], (0, 0, 0), "white", 36, caps=False)
+st_ = r.part("cake_stand", q(-.10, 0, .02), finest=.012)
+st_.lathe([(0, 0), (.090, 0), (.095, .010), (.040, .022), (.018, .040), (.014, .085), (.022, .125), (.060, .150)], (0, 0, 0), "brass", 36, caps=False)
+st_.lathe([(.05, .149), (.195, .150), (.212, .158), (.210, .170), (.200, .166), (0, .164)], (0, 0, 0), "white", 64, caps=False)
 
 
 def croissant(p, half=False):
-    """Rolled from a triangle, so it is thickest in the middle and goes in steps."""
-    n = 11
+    """Rolled from a triangle, so it is thickest in the middle, and every turn of the dough ends in a round edge."""
+    turns, steps = 3.5, ((.02, 0), (.45, .03), (.80, .12), (.98, .40))
+    at = sorted({(side * (k + f) / turns, k, cut) for side in (-1, 1) for k in range(3) for f, cut in steps} | {(side * f, 3, cut) for side in (-1, 1) for f, cut in ((.865, .1), (.95, .45), (1.0, 1.1))})
     pts, rad = [], []
-    for i in range(5 if half else 0, n):
-        t = (i / (n - 1) - .5) * 2
-        pts.append((t * .058, .010 + .016 * (1 - t * t), .022 * t * t - .010 - .012 * (t ** 8)))
-        rad.append((.006 + .021 * (1 - abs(t) ** 1.7)) * (1.10 if i % 2 else .90))
-    p.tube(pts, rad, "bread", seg=8, colour=lambda co: mix("#9a5a20", "#e2a552", max(0, min(1, (co.y - .004) / .036))))
+    for t, k, cut in at:
+        if half and t < -.08:
+            continue
+        fat = lambda s: .0055 + .0225 * (1 - min(1, s) ** 1.8)
+        under = fat((k + 1.15) / turns)
+        pts.append((t * .058, .009 + .016 * (1 - t * t), .024 * t * t - .010 - .012 * (t ** 8)))
+        rad.append(under + (fat(k / turns) - under) * (1 - cut))
+    p.tube(pts, rad, "bread", seg=14, colour=lambda co: mix("#8a4a18", "#eab468", max(0, min(1, (co.y - .002) / .044))))
 
 
 for i in range(6):
@@ -995,10 +999,10 @@ for i in range(6):
     croissant(cr)
     h = r.part("croissant_bit", p_, (0, 60 * i, 0), loose=True, smooth_angle=25)
     croissant(h, True)
-    h.ball(.019, (-.001, .027, -.010), "bread", (.25, .9, .9), 8, colour=CRUMB)
-bell = r.part("counter_bell", q(1.42, 0, .2), touch=dict(sounds=["ding"], volume=.6, cooldown=.15, margin=.03))
+    h.ball(.022, (-.0045, .025, -.010), "bread", (.22, .95, .95), 14, colour=CRUMB)
+bell = r.part("counter_bell", q(1.42, 0, .2), finest=.007, touch=dict(sounds=["ding"], volume=.6, cooldown=.15, margin=.03))
 bell.lathe([(.052, 0), (.054, .008), (.046, .014), (.012, .015), (.010, .022)], (0, 0, 0), "ink", 24)
-bell.lathe([(.046, .019), (.047, .021), (.043, .040), (.028, .056), (.007, .061), (.006, .070), (.010, .073), (.008, .078), (0, .079)], (0, 0, 0), "brass", 28, caps=False)
+bell.lathe([(.046, .019), (.047, .021), (.0465, .029), (.0435, .0385), (.0385, .0465), (.0310, .0530), (.0210, .0578), (.0100, .0603), (.0060, .0612), (.0055, .070), (.0095, .0715), (.0100, .0745), (.0080, .0775), (0, .0785)], (0, 0, 0), "brass", 32, caps=False)
 r.spot("bits", q(-1.0, .2, .1), of="steam", size=[.3, .3, .2], rate=3)
 
 
@@ -1082,7 +1086,7 @@ for i in range(3):
     else:
         fs.tube([(ox, .10, oz), (ox, .075, oz + .0), (ox + .03, .10, oz + .02)], .005, "iron", seg=6)
 for i, x in enumerate((-.72, -.5, .62)):
-    cn = r.part("mantel_candle", q(x, 1.3815, .54))
+    cn = r.part("mantel_candle", q(x, 1.3815, .54), finest=.009)
     hh = (.16, .10, .13)[i]
     cn.lathe([(.048, 0), (.050, .006), (.030, .012), (.020, .020)], (0, 0, 0), "brass", 14, caps=False)
     cn.lathe([(.033, .014), (.036, .030), (.026, .030)], (0, 0, 0), "brass", 12, caps=False)
@@ -1141,8 +1145,8 @@ for (x, z), yw in (((-17.98, -8.72), -46), ((-17.98, -6.63), -118)):
     sofa(p, .95, .88, 1, "#a83a44", back=.46)
 rg = r.part("hearth_rug", (-17.72, RUG - .004, -7.66), (0, 6, 0), smooth_angle=60)
 oval = lambda u, v, k, y: (math.cos(2 * math.pi * u) * .88 * k * (1 + .02 * math.sin(14 * math.pi * u)), y, math.sin(2 * math.pi * u) * .50 * k * (1 + .02 * math.cos(10 * math.pi * u)))
-rg.sheet(lambda u, v: oval(u, v, 1 - .10 * v, .004 + .016 * min(1, v * 2)), 28, 2, "velvet_green")
-rg.sheet(lambda u, v: oval(u, v, .91 * (1 - v), .018 + .010 * min(1, v * 3)), 28, 3, "carpet_cream")
+rg.sheet(lambda u, v: oval(u, v, 1 - .10 * v, .004 + .016 * min(1, v * 2)), 56, 2, "velvet_green")
+rg.sheet(lambda u, v: oval(u, v, .91 * (1 - v), .018 + .010 * min(1, v * 3)), 56, 3, "carpet_cream")
 seats("lounge_stools", SW, both([(17.0, 6.96), (14.0, 6.96)]), "oak")
 
 
@@ -1268,15 +1272,15 @@ def usa(p, at, yaw, s, body, inner="ceri_pink", mat="plush", seg=9, arms=False, 
     """A rabbit to sit on a shelf: s is how high it is to the top of its head."""
     m_ = place(at, (tilt, yaw, 0), s)
     e = lambda c, rad, sc, rot=(0, 0, 0), mt=mat, sg=seg, **k: p.ball(rad * s, tuple(m_ @ Vector(c)), mt, sc, sg, (rot[0] + tilt, rot[1] + yaw, rot[2]), **k)
-    k = dict(colour=body)
+    k, small = dict(colour=body), max(8, round(seg * .7))
     e((0, .29, 0), .30, (1, .98, .92), **k)
     e((0, .74, .04), .255, (1.05, .92, .95), sg=seg + 1, **k)
     for x in (-1, 1):
-        e((x * .11, 1.14, -.02), .078, (1, 3.2, .62), (-6, 0, x * -9), sg=8, **k)
-        e((x * .17, .075, .19), .10, (1, .7, 1.6), sg=8, **k)
+        e((x * .11, 1.14, -.02), .078, (1, 3.2, .62), (-6, 0, x * -9), sg=small, **k)
+        e((x * .17, .075, .19), .10, (1, .7, 1.6), sg=small, **k)
         p.ball(.030 * s, tuple(m_ @ Vector((x * .10, .79, .272))), "ink", (1, 1.2, .5), 3, (tilt, yaw, 0))
         if arms:
-            e((x * .23, .40, .17), .08, (.9, 1.5, .9), (30, 0, x * 20), sg=8, **k)
+            e((x * .23, .40, .17), .08, (.9, 1.5, .9), (30, 0, x * 20), sg=small, **k)
     p.ball(.024 * s, tuple(m_ @ Vector((0, .725, .285))), inner, (1.2, .8, .7), 3, (tilt, yaw, 0))
 
 
@@ -1534,7 +1538,7 @@ cl.lathe([(.016, 0), (.013, .010), (0, .012)], (.30, .29, .490), "brass", 10, (9
 cl.text("USAGI", .185, (0, 2.082, .487), "neon_pink", depth=.018)
 for i in range(7):
     x, z = -.40 + .13 * i + rng.uniform(-.02, .02), (-.30, -.10, .06)[i % 3]
-    usa(cl, (x, .81, z), rng.uniform(-50, 50), rng.uniform(.19, .235), PASTEL[i % 5], tilt=rng.uniform(-22, 6), seg=8)
+    usa(cl, (x, .81, z), rng.uniform(-50, 50), rng.uniform(.19, .235), PASTEL[i % 5], tilt=rng.uniform(-22, 6), seg=13)
 cw = r.part("claw", q(.05, 1.894, .0), swing=dict(sounds=["creak_0"], volume=.2, stiffness=12, damping=.6, push=30, limit=25), idle=None, loose=True)
 cw.tube([(0, 0, 0), (0, -.32, 0)], .005, "ink", seg=6, caps=False)
 cw.lathe([(0, -.42), (.040, -.415), (.055, -.39), (.055, -.34), (.030, -.315), (.012, -.305)], (0, 0, 0), "steel", 16)
@@ -1547,7 +1551,7 @@ for sx in (-1, 1):
     r.part("claw_side", q(sx * .547, 1.378, 0), (0, -90, 0), loose=True).box((.010, 1.145, .835), (0, 0, 0), "glass_clear", bevel=0)
 for i, (x, c) in enumerate(((-.27, "#ffffff"), (.03, "#ffd0df"), (.33, "#c9efe2"))):
     b = r.part("prize", q(x, .813, .27), (0, -90 + 12 * (i - 1), 0), grab=dict(name="Usagi", mass=.3, sounds=["squeak"], volume=.4), loose=True, smooth_angle=60)
-    usa(b, (0, 0, 0), 0, .25, c, seg=11, arms=True)
+    usa(b, (0, 0, 0), 0, .25, c, seg=20, arms=True)
 r.light(q(0, 1.9, .2), "#fff0f6", 1.1, 2.2, bulb=.12)
 # A prize shelf at the other end, where the machine that takes your money would like you to look.
 PURPLE = dict(colour="#30205c")
@@ -1572,7 +1576,7 @@ for i, y in enumerate((1.42, 1.92, 2.42)):
     for j in range(6 - i % 2):
         x = -1.15 + .46 * j + .23 * (i % 2)
         if (i + j) % 3:
-            usa(ps, (x, y + .015, .16), rng.uniform(-18, 18), rng.uniform(.20, .25), PASTEL[(i * 3 + j) % 6], seg=8)
+            usa(ps, (x, y + .015, .16), rng.uniform(-18, 18), rng.uniform(.20, .25), PASTEL[(i * 3 + j) % 6], seg=12)
         else:
             ps.lathe([(.045, 0), (.040, .012), (.012, .020), (.008, .115)], (x, y + .015, .16), "brass", 10, caps=False)
             starry(ps, (x, y + .165, .16), (0, rng.uniform(-14, 14), 0), .115, "ceri_pink" if j % 2 else "brass", .07)

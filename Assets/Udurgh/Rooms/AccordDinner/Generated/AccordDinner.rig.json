@@ -310,7 +310,7 @@
    "at": [-1.4, 0.8045, 4.88],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["white", "brass", "jus", "tyre", "cast", "ink", "cream_sauce", "herb"],
-   "tris": 3010,
+   "tris": 3346,
    "edible": {
     "stages": ["dish_steak_gone"],
     "returns": 25,
@@ -331,7 +331,7 @@
    "at": [-0.8, 0.8002, 4.78],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["white", "brass", "oil", "cream_sauce", "chrome", "oil_ring"],
-   "tris": 2320,
+   "tris": 2656,
    "edible": {
     "stages": ["dish_soup_gone"],
     "returns": 25,
@@ -352,7 +352,7 @@
    "at": [-0.44, 0.8002, 5.03],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["white", "brass", "chrome", "cream_sauce"],
-   "tris": 3576,
+   "tris": 3912,
    "edible": {
     "stages": ["dish_peas_gone"],
     "returns": 25,
@@ -373,7 +373,7 @@
    "at": [-0.24, 0.8002, 4.7],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["white", "brass", "cast", "chrome", "herb", "herb_pale", "cream_sauce"],
-   "tris": 4948,
+   "tris": 5284,
    "edible": {
     "stages": ["dish_asparagus_gone"],
     "returns": 25,
@@ -394,7 +394,7 @@
    "at": [0.36, 0.8002, 4.77],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["white", "brass", "filter_paper", "tyre", "cream_sauce", "oil"],
-   "tris": 2332,
+   "tris": 2740,
    "edible": {
     "stages": ["dish_waffles_gone"],
     "returns": 25,
@@ -415,7 +415,7 @@
    "at": [1.44, 0.8045, 4.86],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["white", "brass", "cast", "ink", "cream_sauce", "cherry", "herb"],
-   "tris": 4738,
+   "tris": 5074,
    "edible": {
     "stages": ["dish_torte_gone"],
     "returns": 25,
@@ -571,7 +571,7 @@
    "at": [-1.4, 0.0, -0.5],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["tyre", "ink", "white", "brass", "linen"],
-   "tris": 3464,
+   "tris": 3800,
    "porch": true,
    "solid": true
   },
@@ -851,5 +851,5 @@
    [10.0, 5, 13.799999999999999]
   ]
  },
- "triangles": 134142
+ "triangles": 136566
 }

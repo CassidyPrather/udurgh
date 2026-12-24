@@ -1549,7 +1549,7 @@ for i, x in enumerate((-1.36, -.50, .50, 1.36)):
     knife(tb, tuple(m @ Vector((.030, 0, .0))), y_ + 2, .9)
 
 
-def china(p, at, r_, rim=True, seg=26):
+def china(p, at, r_, rim=True, seg=40):
     """A plate as it is thrown: a foot to stand on, a well, and a gilded lip."""
     p.lathe([(r_ * .54, 0), (r_ * .58, 0), (r_ * .61, .0045), (r_ * .96, .0165), (r_, .0200), (r_ * .992, .0222), (r_ * .955, .0205), (r_ * .68, .0100), (r_ * .60, .0082), (0, .0082)], at, "white", seg)
     if rim:

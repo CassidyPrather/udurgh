@@ -407,7 +407,7 @@
    "at": [-4.4884, 1.0154, 4.4641],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "brass_dull"],
-   "tris": 782,
+   "tris": 1118,
    "grab": {
     "name": "Something shiny",
     "mass": 0.1,
@@ -455,7 +455,7 @@
    "at": [-4.5377, 1.0094, 4.1516],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["amber_gem"],
-   "tris": 320,
+   "tris": 896,
    "grab": {
     "name": "Something shiny",
     "mass": 0.1,
@@ -876,5 +876,5 @@
    [11, 9, 14]
   ]
  },
- "triangles": 124852
+ "triangles": 125764
 }

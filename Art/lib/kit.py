@@ -370,11 +370,15 @@ class Room:
                         seen.append(f)
                         break
             seen = _worth(seen, .002 if self.tidy else .0004)
-            twin = {}
+            twin, behind = {}, {}
+            for f in seen:
+                for v in f.verts:
+                    behind[v] = behind.get(v, Vector()) - f.normal
             for f in seen:
                 for v in f.verts:
                     if v not in twin:
-                        twin[v] = p.bm.verts.new(v.co)
+                        # A hair behind: a ray that meets two faces in one place may take the wrong one, and lose light.
+                        twin[v] = p.bm.verts.new(v.co + behind[v].normalized() * .0004)
                         twin[v][p.given] = -v[p.given]
                 try:
                     g = p.bm.faces.new([twin[v] for v in reversed(f.verts)])
@@ -505,6 +509,8 @@ class Part:
         self.given = self.bm.verts.layers.float_vector.new("given")
         self.col = None
         self.parent = rig.pop("parent", None)
+        # The room's shortest facet, but a third of that for what people pick up and hold to their eyes.
+        self.finest = rig.pop("finest", room.finest / (3 if any(k in rig for k in ("grab", "edible")) or re.search(r"_(dry|gone|bit|heel|empty)(_\d+)?$", name) else 1))
         self.smooth_angle = rig.pop("smooth_angle", 38)
         # turned=True leaves the shape as it was built and has the engine turn the object, for things
         # that go on to move about their own axes. Everything else has its turn built in.
@@ -647,10 +653,10 @@ class Part:
         widest = max(p[0] for p in profile)
         size = scale if isinstance(scale, (int, float)) else max(scale)
         seg = seg or sides(widest * size)
-        if self.room.finest and seg > 10:
-            seg = min(seg, max(10, round(2 * math.pi * widest * size / self.room.finest)))
+        if self.finest and seg > 10:
+            seg = min(seg, max(10, round(2 * math.pi * widest * size / self.finest)))
             if widest * size > .12:
-                seg = max(seg, 22)  # nobody counts the corners of a thing they are about to sit on
+                seg = max(seg, 22 if widest * size < .5 else 32)  # nobody counts the corners of a thing they are about to sit on
         low, tall = profile[0][1], (profile[-1][1] - profile[0][1]) or 1
         slide = lambda y: ((y - low) / tall * lean[0], (y - low) / tall * lean[1])
         rings = []
@@ -729,8 +735,8 @@ class Part:
         b = bmesh.new()
         big = r * (scale if isinstance(scale, (int, float)) else max(scale))
         seg = seg or max(12 if big < .03 else 14, 2 * round(sides(big) * .35))
-        if self.room.finest and seg > 8:
-            seg = min(seg, max(8, 2 * round(math.pi * big / self.room.finest)))
+        if self.finest and seg > 8:
+            seg = min(seg, max(8, 2 * round(math.pi * big / self.finest)))
         if seg < 8:
             bmesh.ops.create_icosphere(b, subdivisions=max(1, seg // 3), radius=r)
             soft = b.edges.layers.int.new("soft")
@@ -996,7 +1002,12 @@ class Part:
             if b.calc_volume(signed=True) < 0:
                 bmesh.ops.reverse_faces(b, faces=b.faces[:])
         elif both:
+            b.normal_update()
+            back = {v: v.co - v.normal * .0004 for v in b.verts}  # a hair apart, as in Room._line
             dup = bmesh.ops.duplicate(b, geom=b.verts[:] + b.edges[:] + b.faces[:])
+            for v, w in dup["vert_map"].items():
+                if v in back:
+                    w.co = back[v]
             bmesh.ops.reverse_faces(b, faces=[g for g in dup["geom"] if isinstance(g, bmesh.types.BMFace)])
         kw.setdefault("soft_to", 70)
         return self._take(b, mat, Matrix(), uv="keep" if uv_scale else "box", **kw)
@@ -1115,7 +1126,8 @@ class Part:
             # And all along its edges, or a long one would lose the border that shows.
             mid = (a + b + c) / 3
             for p, q in ((a, b), (b, c), (c, a)):
-                many = max(2, min(40, math.ceil((q - p).length / .05)))
+                spots.append(p + (mid - p) * min(.2, .0015 / max(1e-6, (mid - p).length)))
+                many = max(3, min(40, math.ceil((q - p).length / .03)))
                 for i in range(many):
                     e = p + (q - p) * ((i + .5) / many)
                     spots.append(e + (mid - e) * min(.2, .004 / max(1e-6, (mid - e).length)))

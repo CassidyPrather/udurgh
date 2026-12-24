@@ -276,7 +276,7 @@
    "at": [0.1995, 1.0192, 8.8977],
    "rot": [-12.9678, -0.1049, 0.9226],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 660,
+   "tris": 1320,
    "turned": true,
    "loose": true
   },
@@ -285,7 +285,7 @@
    "at": [0.3959, 1.0062, 8.8277],
    "rot": [-10.4856, 40.7102, -7.7279],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 660,
+   "tris": 1320,
    "turned": true,
    "loose": true
   },
@@ -294,7 +294,7 @@
    "at": [0.5007, 0.9672, 8.6512],
    "rot": [-3.1196, 80.3452, -12.6264],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 660,
+   "tris": 1320,
    "turned": true,
    "loose": true
   },
@@ -303,7 +303,7 @@
    "at": [0.4648, 0.9205, 8.4507],
    "rot": [5.6592, 119.4186, -11.7227],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 660,
+   "tris": 1320,
    "turned": true,
    "loose": true
   },
@@ -312,7 +312,7 @@
    "at": [0.305, 0.8878, 8.3201],
    "rot": [11.8589, 159.4424, -5.3645],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 660,
+   "tris": 1320,
    "turned": true,
    "loose": true
   },
@@ -321,7 +321,7 @@
    "at": [0.096, 0.8846, 8.3204],
    "rot": [12.4881, -159.6015, 3.6412],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 660,
+   "tris": 1320,
    "turned": true,
    "loose": true
   },
@@ -330,7 +330,7 @@
    "at": [-0.0643, 0.9122, 8.4516],
    "rot": [7.2264, -119.3137, 10.8353],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 660,
+   "tris": 1320,
    "turned": true,
    "loose": true
   },
@@ -339,7 +339,7 @@
    "at": [-0.1009, 0.9578, 8.6522],
    "rot": [-1.3474, -80.1527, 12.9312],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 660,
+   "tris": 1320,
    "turned": true,
    "loose": true
   },
@@ -348,7 +348,7 @@
    "at": [0.0032, 1.0001, 8.8284],
    "rot": [-9.3123, -40.7436, 9.1112],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 660,
+   "tris": 1320,
    "turned": true,
    "loose": true
   },
@@ -357,7 +357,7 @@
    "at": [0.3093, 0.9853, 8.743],
    "rot": [-10.9101, 37.3944, -7.1122],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 660,
+   "tris": 1320,
    "turned": true,
    "loose": true
   },
@@ -366,7 +366,7 @@
    "at": [0.3832, 0.9548, 8.6055],
    "rot": [-1.3154, 88.292, -12.9344],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 660,
+   "tris": 1320,
    "turned": true,
    "loose": true
   },
@@ -375,7 +375,7 @@
    "at": [0.3191, 0.9212, 8.4638],
    "rot": [9.2442, 138.8277, -9.1803],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 660,
+   "tris": 1320,
    "turned": true,
    "loose": true
   },
@@ -384,7 +384,7 @@
    "at": [0.1654, 0.9097, 8.4247],
    "rot": [12.9014, -168.8178, 1.6116],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 660,
+   "tris": 1320,
    "turned": true,
    "loose": true
   },
@@ -393,7 +393,7 @@
    "at": [0.0377, 0.929, 8.5176],
    "rot": [6.7637, -116.9118, 11.1278],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 660,
+   "tris": 1320,
    "turned": true,
    "loose": true
   },
@@ -402,7 +402,7 @@
    "at": [0.0323, 0.9646, 8.6725],
    "rot": [-4.3823, -66.6134, 12.2511],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 660,
+   "tris": 1320,
    "turned": true,
    "loose": true
   },
@@ -411,7 +411,7 @@
    "at": [0.1531, 0.9897, 8.7729],
    "rot": [-12.3016, -15.1711, 4.2364],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 660,
+   "tris": 1320,
    "turned": true,
    "loose": true
   },
@@ -474,7 +474,7 @@
    "at": [-1.8998, 0.689, 3.665],
    "rot": [-0.8726, 0.1332, -17.3611],
    "mats": ["petal_blue", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -483,7 +483,7 @@
    "at": [-1.8462, 0.6717, 3.6326],
    "rot": [14.5232, 58.7668, -9.6557],
    "mats": ["petal_blue", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -492,7 +492,7 @@
    "at": [-1.8463, 0.6707, 3.5676],
    "rot": [15.4264, 121.1002, 8.11],
    "mats": ["petal_blue", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -501,7 +501,7 @@
    "at": [-1.9002, 0.687, 3.535],
    "rot": [0.8726, -179.8668, 17.3611],
    "mats": ["petal_blue", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -510,7 +510,7 @@
    "at": [-1.9538, 0.7043, 3.5674],
    "rot": [-14.5232, -121.2332, 9.6557],
    "mats": ["petal_blue", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -519,7 +519,7 @@
    "at": [-1.9537, 0.7053, 3.6324],
    "rot": [-15.4264, -58.8998, -8.11],
    "mats": ["petal_blue", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -558,7 +558,7 @@
    "at": [1.9995, 0.9035, 3.9805],
    "rot": [-2.0373, -0.3286, 18.3209],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -567,7 +567,7 @@
    "at": [2.0595, 0.9222, 3.9499],
    "rot": [-15.5316, 50.0551, 10.046],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -576,7 +576,7 @@
    "at": [2.0747, 0.9247, 3.8816],
    "rot": [-17.3587, 103.8182, -6.2894],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -585,7 +585,7 @@
    "at": [2.0336, 0.9091, 3.8272],
    "rot": [-5.9851, 155.2057, -17.463],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -594,7 +594,7 @@
    "at": [1.9672, 0.8871, 3.8276],
    "rot": [9.6907, -155.6295, -15.7523],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -603,7 +603,7 @@
    "at": [1.9255, 0.8753, 3.8825],
    "rot": [18.311, -103.2001, -2.1275],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -612,7 +612,7 @@
    "at": [1.9399, 0.8827, 3.9506],
    "rot": [12.9111, -49.921, 13.2652],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -651,7 +651,7 @@
    "at": [-5.3475, 1.1807, 7.9967],
    "rot": [-7.36, 1.4738, -22.6182],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -660,7 +660,7 @@
    "at": [-5.2845, 1.1508, 7.9701],
    "rot": [10.3186, 43.0375, -21.482],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -669,7 +669,7 @@
    "at": [-5.2599, 1.131, 7.9025],
    "rot": [22.4216, 88.4188, -7.9657],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -678,7 +678,7 @@
    "at": [-5.2881, 1.1331, 7.8334],
    "rot": [21.1178, 137.0698, 11.0705],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -687,7 +687,7 @@
    "at": [-5.3525, 1.1557, 7.8033],
    "rot": [7.36, -178.5262, 22.6182],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -696,7 +696,7 @@
    "at": [-5.4155, 1.1857, 7.8299],
    "rot": [-10.3186, -136.9625, 21.482],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -705,7 +705,7 @@
    "at": [-5.4401, 1.2054, 7.8975],
    "rot": [-22.4216, -91.5812, 7.9656],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -714,7 +714,7 @@
    "at": [-5.4119, 1.2034, 7.9666],
    "rot": [-21.1178, -42.9302, -11.0705],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -753,7 +753,7 @@
    "at": [5.1003, 0.8389, 4.2715],
    "rot": [1.5921, 0.2249, 16.0776],
    "mats": ["petal_blue", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -762,7 +762,7 @@
    "at": [5.1596, 0.8571, 4.236],
    "rot": [-13.053, 58.8991, 9.601],
    "mats": ["petal_blue", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -771,7 +771,7 @@
    "at": [5.1594, 0.859, 4.1645],
    "rot": [-14.6927, 120.8763, -6.7894],
    "mats": ["petal_blue", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -780,7 +780,7 @@
    "at": [5.0997, 0.8429, 4.1285],
    "rot": [-1.5921, -179.7751, -16.0776],
    "mats": ["petal_blue", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -789,7 +789,7 @@
    "at": [5.0404, 0.8248, 4.164],
    "rot": [13.053, -121.1009, -9.601],
    "mats": ["petal_blue", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -798,7 +798,7 @@
    "at": [5.0406, 0.8228, 4.2355],
    "rot": [14.6927, -59.1237, 6.7894],
    "mats": ["petal_blue", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -837,7 +837,7 @@
    "at": [2.6973, 0.8525, 9.9864],
    "rot": [-18.2785, -1.8129, 11.2336],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -846,7 +846,7 @@
    "at": [2.7682, 0.8549, 9.9517],
    "rot": [-19.8873, 52.8225, -7.9388],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -855,7 +855,7 @@
    "at": [2.7878, 0.834, 9.8781],
    "rot": [-6.3471, 104.002, -20.4307],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -864,7 +864,7 @@
    "at": [2.7412, 0.8056, 9.821],
    "rot": [11.6725, 152.43, -18.0071],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -873,7 +873,7 @@
    "at": [2.6637, 0.791, 9.8234],
    "rot": [21.2744, -154.639, -1.8805],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -882,7 +882,7 @@
    "at": [2.6135, 0.8012, 9.8834],
    "rot": [14.4853, -100.8287, 15.8606],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -891,7 +891,7 @@
    "at": [2.6284, 0.8286, 9.956],
    "rot": [-2.9191, -51.974, 21.1623],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -930,7 +930,7 @@
    "at": [-0.7006, 0.8681, 12.9752],
    "rot": [-15.3733, -0.4926, 3.6484],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -939,7 +939,7 @@
    "at": [-0.6454, 0.8654, 12.9527],
    "rot": [-13.3467, 45.9981, -8.5152],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -948,7 +948,7 @@
    "at": [-0.6221, 0.8522, 12.8994],
    "rot": [-3.5176, 90.4758, -15.403],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -957,7 +957,7 @@
    "at": [-0.6445, 0.8362, 12.8464],
    "rot": [8.2836, 134.0186, -13.4901],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -966,7 +966,7 @@
    "at": [-0.6994, 0.8267, 12.8248],
    "rot": [15.3733, 179.5074, -3.6484],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -975,7 +975,7 @@
    "at": [-0.7546, 0.8294, 12.8473],
    "rot": [13.3467, -134.0019, 8.5152],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -984,7 +984,7 @@
    "at": [-0.7779, 0.8426, 12.9006],
    "rot": [3.5176, -89.5242, 15.403],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -993,7 +993,7 @@
    "at": [-0.7555, 0.8586, 12.9536],
    "rot": [-8.2836, -45.9814, 13.4901],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -1032,7 +1032,7 @@
    "at": [5.5974, 0.72, 8.9626],
    "rot": [-15.5836, -2.3405, 16.9814],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -1041,7 +1041,7 @@
    "at": [5.6527, 0.7271, 8.9291],
    "rot": [-22.2071, 61.12, -5.7024],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -1050,7 +1050,7 @@
    "at": [5.6553, 0.7097, 8.8665],
    "rot": [-6.2756, 121.2244, -22.0593],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -1059,7 +1059,7 @@
    "at": [5.6026, 0.6851, 8.8374],
    "rot": [15.5836, 177.6595, -16.9814],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -1068,7 +1068,7 @@
    "at": [5.5473, 0.678, 8.8709],
    "rot": [22.2071, -118.88, 5.7024],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -1077,7 +1077,7 @@
    "at": [5.5447, 0.6954, 8.9335],
    "rot": [6.2756, -58.7756, 22.0593],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -1116,7 +1116,7 @@
    "at": [-3.0011, 0.5516, 2.2523],
    "rot": [16.5063, -1.2357, -8.5036],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -1125,7 +1125,7 @@
    "at": [-2.9585, 0.5514, 2.2317],
    "rot": [16.7378, 52.6115, 8.0279],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -1134,7 +1134,7 @@
    "at": [-2.9471, 0.563, 2.1873],
    "rot": [4.3012, 103.5396, 18.0241],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -1143,7 +1143,7 @@
    "at": [-2.9755, 0.5777, 2.1524],
    "rot": [-11.2137, 152.822, 14.8268],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -1152,7 +1152,7 @@
    "at": [-3.0224, 0.5844, 2.1533],
    "rot": [-18.5117, -154.3297, 0.2696],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -1161,7 +1161,7 @@
    "at": [-3.0524, 0.5781, 2.1895],
    "rot": [-11.6215, -101.3724, -14.5122],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -1170,7 +1170,7 @@
    "at": [-3.043, 0.5635, 2.2335],
    "rot": [3.8015, -52.0354, -18.1325],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 272,
+   "tris": 400,
    "turned": true,
    "loose": true
   },
@@ -2012,5 +2012,5 @@
    [20, 10, 20]
   ]
  },
- "triangles": 129638
+ "triangles": 147238
 }

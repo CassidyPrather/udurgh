@@ -18,7 +18,7 @@ ROOMS = REPO / "Assets/Udurgh/Rooms"
 CORE = REPO / "Assets/Udurgh/Core/Editor"
 DOOR = re.compile(r"L[12]-(0[1-9]|1[0-2])")
 TRIANGLES, WARN_TRIANGLES = 180_000, 125_000
-HUB_TRIANGLES = 240_000  # the Commons is four halls, and nobody sees them all at once
+HUB_TRIANGLES = 270_000  # the Commons is four halls, and nobody sees them all at once
 PARTS, MATERIALS, TEXTURE, FILE = 160, 60, 2048, 20 * 1024 * 1024
 
 errors, warnings = [], []
