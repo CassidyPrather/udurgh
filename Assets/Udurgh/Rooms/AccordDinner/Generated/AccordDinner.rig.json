@@ -166,6 +166,13 @@
    "gloss": 1,
    "colour": "#aeb8bd"
   },
+  "mouse_inside": {
+   "glow": "#ffffff",
+   "glowtex": "mouse_inside_x",
+   "power": 0.55,
+   "gloss": 0,
+   "colour": "#000000"
+  },
   "oil": {
    "gloss": 0.95,
    "glow": "#5a2f04",
@@ -570,6 +577,19 @@
    "loose": true
   },
   {
+   "name": "mouse_hole",
+   "at": [-4.579, 0.0, 4.6],
+   "rot": [0.0, 92.3, 0.0],
+   "mats": ["oak", "mouse_inside"],
+   "tris": 69,
+   "hole": {
+    "way": "dinner",
+    "yaw": 92.3,
+    "out": 1,
+    "handle": 0.2
+   }
+  },
+  {
    "name": "porch_tyre",
    "at": [-1.4, 0.0, -0.5],
    "rot": [0.0, 0.0, 0.0],
@@ -854,5 +874,5 @@
    [10.0, 5, 13.799999999999999]
   ]
  },
- "triangles": 133622
+ "triangles": 133691
 }

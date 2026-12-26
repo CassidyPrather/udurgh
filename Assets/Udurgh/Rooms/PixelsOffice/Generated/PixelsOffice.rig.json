@@ -42,6 +42,11 @@
    "gloss": 0.5,
    "colour": "#f6f0d6"
   },
+  "lunch": {
+   "gloss": 0.3,
+   "wrap": 0.45,
+   "colour": "#ffffff"
+  },
   "machine_glow": {
    "glow": "#fff0b8",
    "power": 0.72,
@@ -205,8 +210,16 @@
    "name": "ceiling",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["office_ceiling", "grid", "trim", "putty", "void"],
-   "tris": 3234
+   "mats": ["office_ceiling", "trim", "putty", "void"],
+   "tris": 2406
+  },
+  {
+   "name": "ceiling_grid",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["grid"],
+   "tris": 828,
+   "lm": 0
   },
   {
    "name": "tubes",
@@ -409,6 +422,74 @@
    "loose": true
   },
   {
+   "name": "club_plate",
+   "at": [1.1219, 1.012, 10.4192],
+   "rot": [0.0, 173.211, 0.0],
+   "mats": ["white", "lunch"],
+   "tris": 838,
+   "lm": 0
+  },
+  {
+   "name": "club",
+   "at": [1.1934, 1.022, 10.3629],
+   "rot": [0.0, 128.211, 0.0],
+   "mats": ["lunch"],
+   "tris": 1868,
+   "edible": {
+    "stages": ["club_bit", "club_pick"],
+    "returns": 30,
+    "name": "Chicken strip club",
+    "bite": "bite",
+    "crumbcolour": "#d99a4e"
+   }
+  },
+  {
+   "name": "club_bit",
+   "at": [1.1934, 1.022, 10.3629],
+   "rot": [0.0, 128.211, 0.0],
+   "mats": ["lunch"],
+   "tris": 1140,
+   "loose": true
+  },
+  {
+   "name": "club_pick",
+   "at": [1.1934, 1.022, 10.3629],
+   "rot": [0.0, 128.211, 0.0],
+   "mats": ["lunch"],
+   "tris": 40,
+   "loose": true
+  },
+  {
+   "name": "club_2",
+   "at": [1.0656, 1.022, 10.3476],
+   "rot": [0.0, 218.211, 0.0],
+   "mats": ["lunch"],
+   "tris": 1868,
+   "edible": {
+    "stages": ["club_bit_2", "club_pick_2"],
+    "returns": 30,
+    "name": "Chicken strip club",
+    "bite": "bite",
+    "crumbcolour": "#d99a4e"
+   }
+  },
+  {
+   "name": "club_bit_2",
+   "at": [1.0656, 1.022, 10.3476],
+   "rot": [0.0, 218.211, 0.0],
+   "mats": ["lunch"],
+   "tris": 1140,
+   "loose": true
+  },
+  {
+   "name": "club_pick_2",
+   "at": [1.0656, 1.022, 10.3476],
+   "rot": [0.0, 218.211, 0.0],
+   "mats": ["lunch"],
+   "tris": 40,
+   "loose": true
+  },
+  {
    "name": "clock",
    "at": [1.0941, 2.62, 10.3957],
    "rot": [0.0, 173.211, 0.0],
@@ -424,7 +505,7 @@
    "at": [1.3357, 0.0, 19.0075],
    "rot": [0.0, -177.9174, 0.0],
    "mats": ["carbon", "steel", "ink", "putty", "machine_glow", "white", "can", "mustard", "screen_glow", "key", "void"],
-   "tris": 15564,
+   "tris": 15562,
    "solid": true
   },
   {
@@ -651,6 +732,30 @@
    "mats": ["carbon", "void", "mustard"],
    "tris": 1848,
    "porch": true
+  },
+  {
+   "name": "tall_mirror_frame",
+   "at": [-7.5, 1.17, 13.65],
+   "rot": [0.0, 92.2457, 0.0],
+   "mats": ["screen_dark", "veneer"],
+   "tris": 188,
+   "lm": 0
+  },
+  {
+   "name": "bed",
+   "at": [-6.1109, 0.0, 10.4884],
+   "rot": [0.0, 9.7066, 0.0],
+   "mats": ["putty", "void", "steel", "linen", "soft", "mustard"],
+   "tris": 8608,
+   "solid": true,
+   "lm": 0,
+   "touch": {
+    "sounds": ["cloth_0", "cloth_1", "creak_0"],
+    "volume": 0.3,
+    "cooldown": 0.8,
+    "size": [1.0, 0.3, 1.9],
+    "at_local": [0, 0.45, 0]
+   }
   }
  ],
  "lights": [
@@ -1211,6 +1316,22 @@
    "name": "bunny",
    "at": [-6.2, 0.02, 13.2],
    "rot": [0, 60, 0]
+  },
+  {
+   "kind": "mirror",
+   "name": "tall_mirror",
+   "at": [-7.4780168533325195, 1.1699999570846558, 13.649137496948242],
+   "rot": [0, 92.24574292972478, 0],
+   "size": [0.95, 1.95],
+   "lurks": true
+  },
+  {
+   "kind": "seat",
+   "name": "bed",
+   "at": [-6.102507591247559, 0.4359999895095825, 10.53764820098877],
+   "rot": [0, 9.706647315742257, 0],
+   "lie": true,
+   "text": "Lie down"
   }
  ],
  "air": {
@@ -1222,5 +1343,5 @@
    [16.4, 4.7, 20.8]
   ]
  },
- "triangles": 122831
+ "triangles": 138559
 }

@@ -61,6 +61,13 @@
    "gloss": 0.1,
    "colour": "#141a33"
   },
+  "mouse_inside": {
+   "glow": "#ffffff",
+   "glowtex": "mouse_inside_x",
+   "power": 0.55,
+   "gloss": 0,
+   "colour": "#000000"
+  },
   "ochre": {
    "tex": "cloth",
    "tile": 0.5,
@@ -594,6 +601,19 @@
    "loose": true
   },
   {
+   "name": "mouse_hole",
+   "at": [-5.032, 0.0, 1.899],
+   "rot": [0.0, 39.7, 0.0],
+   "mats": ["oak", "mouse_inside"],
+   "tris": 69,
+   "hole": {
+    "way": "pictures",
+    "yaw": 39.7,
+    "out": 1,
+    "handle": 0.2
+   }
+  },
+  {
    "name": "rope",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
@@ -883,5 +903,5 @@
    [14.8, 6.2, 14.4]
   ]
  },
- "triangles": 123611
+ "triangles": 123680
 }
