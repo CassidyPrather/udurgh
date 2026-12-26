@@ -23,6 +23,8 @@ PARTS, MATERIALS, TEXTURE, FILE = 160, 60, 2048, 20 * 1024 * 1024
 
 errors, warnings = [], []
 doorless, holes = set(), {}  # rooms with no door, and which rooms each pair of mouse holes is in
+SETTINGS = "Assets/Udurgh/World/world.json"
+away = set(json.loads((REPO / SETTINGS).read_text(encoding="utf-8")).get("away", []))  # not in the world for now
 
 
 def words(function):
@@ -64,6 +66,8 @@ def check(folder, taken, parts, spots, palette):
             doorless.add(id)
         elif not DOOR.fullmatch(door):
             errors.append(f"{id}: door {door!r} should be L1-01 to L1-12 or L2-01 to L2-12")
+        elif id in away:
+            door = ""  # somebody else can have it meanwhile
         elif door in taken:
             errors.append(f"{id}: door {door} is already {taken[door]}'s; free ones are in docs/ROOMS.md")
         taken[door or id] = id
@@ -115,12 +119,16 @@ def main():
         check(folder, taken, parts, spots, palette)
         if only and folder.name not in only:
             del errors[before[0]:], warnings[before[1]:]
+    for id in sorted(away):
+        if not (ROOMS / id / "room.json").exists():
+            errors.append(f"{SETTINGS}: {id!r} is away, and no room with a room.json is called that")
     for way, ends in holes.items():
         if len(ends) != 2 and (not only or set(ends) & set(only)):
             errors.append(f"{ends[0]}: mouse holes come in pairs, and there are {len(ends)} called {way!r}")
-    for id in sorted(doorless - {e for ends in holes.values() for e in ends}):
+    reached = {e for ends in holes.values() if len(ends) == 2 and not away & set(ends) for e in ends}
+    for id in sorted(doorless - away - reached):
         if not only or id in only:
-            errors.append(f"{id}: room.json has no \"door\", and no mouse hole goes there")
+            errors.append(f"{id}: room.json has no \"door\", and no mouse hole goes there" + (" while others are away" if away else ""))
     if not only:
         tracked = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", "-z", "--", "Assets", "Inbox", "Art"],
                                  capture_output=True, cwd=REPO, check=True).stdout.decode("utf-8").split("\0")
@@ -139,7 +147,7 @@ def main():
     for e in errors:
         print(f"check-rooms: {e}", file=sys.stderr)
     if not errors:
-        print(f"check-rooms: ok ({len(taken)} rooms)")
+        print(f"check-rooms: ok ({len(taken)} rooms{f', {len(away)} of them away' if away else ''})")
     return 1 if errors else 0
 
 

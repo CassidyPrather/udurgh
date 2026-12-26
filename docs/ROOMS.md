@@ -79,6 +79,23 @@ prefab from those two files, and CI does not need it: whoever has Unity can do i
 A building made elsewhere can come whole: put it in `Building/Building.prefab` and it stands in the room. The
 apartment does this.
 
+## Taking turns
+
+There is a most that Quest will download, 100 MB, so not every room can always be in. Rooms that are away are listed in
+[`world.json`](../Assets/Udurgh/World/world.json) by the names of their folders:
+
+```json
+"away": ["AlienBloom", "MikuStage"]
+```
+
+Then bake and upload, as after any change ([BAKING.md](BAKING.md)). While a room is away:
+
+- Its door in the commons is shut, like a vacant one, and another room can have that door. When both are in,
+  `scripts/check-rooms.py` complains.
+- Mouse holes that lead to it are only holes.
+- People who live there arrive in the commons. Their home is kept, and is theirs again when the room is back, unless
+  they choose another meanwhile.
+
 ## Before the pull request
 
 ```bash

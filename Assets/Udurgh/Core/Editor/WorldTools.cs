@@ -32,6 +32,16 @@ namespace Udurgh.Editor
             public Room Room;
         }
 
+        /// <summary>The rooms world.json says are away: nothing of them is in the world until it is their turn again.</summary>
+        private static HashSet<string> Away()
+        {
+            var settings = JObject.Parse(File.ReadAllText(Settings));
+            var away = new HashSet<string>(settings["away"]?.Select(a => (string)a) ?? Enumerable.Empty<string>());
+            foreach (string id in away)
+                if (id == "Commons" || !File.Exists($"{RoomTools.Rooms}{id}/room.json")) throw new System.Exception($"{Settings}: {id} cannot be away; no room with a room.json is called that");
+            return away;
+        }
+
         [MenuItem("Udurgh/Put the world together", priority = 20)]
         public static void Assemble()
         {
@@ -147,17 +157,19 @@ namespace Udurgh.Editor
             Describe(settings, arrival);
             EditorSceneManager.SaveScene(scene);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Scene, true) };
-            Debug.Log($"[Udurgh] the world has {entries.Count} rooms: {string.Join(", ", entries.Select(e => (e.Door ?? "holes") + " " + e.Id))}");
+            Debug.Log($"[Udurgh] the world has {entries.Count} rooms: {string.Join(", ", entries.Select(e => (e.Door ?? "holes") + " " + e.Id))}"
+                + (Away().Count > 0 ? $"; away: {string.Join(", ", Away())}" : ""));
         }
 
         /// <summary>Every room that is ready, by door. Says so if two rooms want the same one.</summary>
         public static List<Entry> Entries()
         {
             var entries = new List<Entry>();
+            var away = Away();
             foreach (string folder in Directory.GetDirectories(RoomTools.Rooms).OrderBy(f => f, System.StringComparer.Ordinal))
             {
                 string id = Path.GetFileName(folder), about = folder + "/room.json";
-                if (id.StartsWith("_") || !File.Exists(about)) continue;
+                if (id.StartsWith("_") || !File.Exists(about) || away.Contains(id)) continue;
                 var o = JObject.Parse(File.ReadAllText(about));
                 if ((bool?)o["closed"] == true) continue;
                 var e = new Entry { Id = id, Title = (string)o["title"] ?? id, By = (string)o["by"] ?? "", Door = (string)o["door"] };
@@ -355,12 +367,22 @@ namespace Udurgh.Editor
                 && !c.transform.IsChildOf(room.visual.transform) && (porch == null || !c.transform.IsChildOf(porch)));
         }
 
-        /// <summary>Mouse holes come in pairs, one in each of two rooms, that have the same way. See Hole.cs.</summary>
+        /// <summary>
+        /// Mouse holes come in pairs, one in each of two rooms, that have the same way. See Hole.cs. One that leads to a
+        /// room that is away is a hole in the wall, and answers nobody.
+        /// </summary>
         private static void Holes(RoomDirector director)
         {
+            var shut = new HashSet<string>(Away().Select(id => AssetDatabase.LoadAssetAtPath<GameObject>($"{RoomTools.Rooms}{id}/{id}.prefab"))
+                .Where(prefab => prefab != null).SelectMany(prefab => prefab.GetComponentsInChildren<Hole>(true)).Select(h => h.way));
             foreach (var pair in Object.FindObjectsOfType<Hole>(true).GroupBy(h => h.way))
             {
                 Hole[] ends = pair.ToArray();
+                if (ends.Length == 1 && shut.Contains(pair.Key))
+                {
+                    UdonSharpEditor.UdonSharpEditorUtility.DestroyImmediate(ends[0]);
+                    continue;
+                }
                 if (ends.Length != 2) throw new System.Exception($"mouse holes come in pairs, and there are {ends.Length} called {pair.Key}");
                 for (int i = 0; i < 2; i++)
                 {

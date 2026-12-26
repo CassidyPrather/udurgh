@@ -64,6 +64,9 @@ Whoever owns the world on VRChat does this, with Unity open:
 `world` in [`world.json`](../Assets/Udurgh/World/world.json) is the world's id on VRChat. Change it and you have
 another world, and everybody's launch line stops working.
 
+The most for Quest is 100 MB. A build leaves out what nothing reads (`Slim.cs`), which is about a sixth. If it is still
+too large, tidy the heaviest rooms or have some [take turns](ROOMS.md#taking-turns).
+
 Uploading does not publish. The world stays private to invitations and the group until its owner puts it in
 Community Labs, which this never does.
 

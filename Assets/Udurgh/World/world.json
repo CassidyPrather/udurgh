@@ -16,6 +16,7 @@
   "capacity": 32,
   "recommended": 12,
   "centre": "Winter",
+  "away": [],
   "board": "https://game.wirenook.net/udurgh/?",
   "walk": 2,
   "run": 4,

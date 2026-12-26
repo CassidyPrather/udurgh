@@ -80,6 +80,8 @@ are open: look through one and you see the room, walk through and you are in it.
 | No door | In the walls. Look for the mouse holes: there are four | Fratal |
 | L2-01 to L2-12 | Vacant. One of these is yours | you |
 
+Rooms may [take turns](docs/ROOMS.md#taking-turns): the door of one that is away is shut.
+
 Touch things. Nearly everything answers a hand, a foot, or something thrown: glass breaks and mends, windows
 fog and can be drawn on, kettles pour and put out candles, darts stick, cups clink, lamps swing. Props that
 other people's avatars carry work too, because all of it listens for
