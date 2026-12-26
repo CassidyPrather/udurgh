@@ -85,6 +85,7 @@
    "colour": "#ffffff"
   },
   "group_art": {
+   "shader": "Painting",
    "tex": "group_art",
    "gloss": 0.35,
    "relief": false,
@@ -149,9 +150,24 @@
    "name": "group_art",
    "at": [-22.455, 2.5675, 0.0],
    "rot": [0.0, 90.0, 0.0],
-   "mats": ["deco_blue_gloss", "group_art", "brass", "lamp_glass"],
-   "tris": 753,
+   "mats": ["deco_blue_gloss", "brass", "lamp_glass"],
+   "tris": 751,
    "lm": 1.5
+  },
+  {
+   "name": "group_picture",
+   "at": [-22.419, 2.5675, 0.0],
+   "rot": [0.0, 90.0, 0.0],
+   "mats": ["group_art"],
+   "tris": 2,
+   "turned": true,
+   "lm": 1.5,
+   "hole": {
+    "way": "painting",
+    "size": [4.7, 2.6437500000000003],
+    "out": 2.0,
+    "down": 2.12
+   }
   },
   {
    "name": "chandelier",
@@ -2406,7 +2422,7 @@
    "at": [0.3, 0.4475, 16.75],
    "rot": [0.0, 14.0, 0.0],
    "mats": ["oak", "brass", "soft", "soil"],
-   "tris": 5664,
+   "tris": 5660,
    "solid": true,
    "lm": 0
   },
@@ -4282,5 +4298,5 @@
   ]
  },
  "dressing": true,
- "triangles": 266455
+ "triangles": 266451
 }

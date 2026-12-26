@@ -24,6 +24,10 @@ float4 UdurghFogFrom(float3 world)
 #endif
 }
 
+// Dimmer.cs turns the baked light of the room you are in down with this. 0 is as it was baked. What Light Volumes
+// give is turned down where it comes from.
+float _UdonDim;
+
 struct UdurghLight
 {
     float3 diffuse;
@@ -38,7 +42,7 @@ float3 UdurghReflection(float3 worldPos, float3 normal, float3 view, float rough
     dir = BoxProjectedCubemapDirection(dir, worldPos, unity_SpecCube0_ProbePosition, unity_SpecCube0_BoxMin, unity_SpecCube0_BoxMax);
 #endif
     float mip = roughness * (1.7 - 0.7 * roughness) * UNITY_SPECCUBE_LOD_STEPS;
-    return DecodeHDR(UNITY_SAMPLE_TEXCUBE_LOD(unity_SpecCube0, dir, mip), unity_SpecCube0_HDR);
+    return DecodeHDR(UNITY_SAMPLE_TEXCUBE_LOD(unity_SpecCube0, dir, mip), unity_SpecCube0_HDR) * (1 - _UdonDim);
 }
 
 UdurghLight UdurghLighting(float3 worldPos, float3 normal, float3 view, float2 lightmapUV, float3 f0, float smoothness)
@@ -57,6 +61,7 @@ UdurghLight UdurghLighting(float3 worldPos, float3 normal, float3 view, float2 l
     #endif
     // Where the bake is dark a probe cannot know it is; let the lightmap say so.
     o.occlusion = saturate(dot(o.diffuse, float3(0.3, 0.6, 0.1)) * 3.0 + 0.08);
+    o.diffuse *= 1 - _UdonDim;
     // The lamps people can switch are not in the lightmap.
     float3 L0, L1r, L1g, L1b;
     LightVolumeAdditiveSH(worldPos, L0, L1r, L1g, L1b, normal * NEAR, normal);
@@ -69,7 +74,7 @@ UdurghLight UdurghLighting(float3 worldPos, float3 normal, float3 view, float2 l
     o.specular += LightVolumeSpecular(f0, smoothness, normal, view, L0, L1r, L1g, L1b);
 #endif
     // The room's own ambient colour, faintly, so that no corner is a hole.
-    o.diffuse += unity_AmbientSky.rgb * 0.22 * (0.65 + 0.35 * normal.y);
+    o.diffuse += unity_AmbientSky.rgb * 0.22 * (0.65 + 0.35 * normal.y) * (1 - _UdonDim);
     float roughness = 1 - smoothness;
     float fresnel = pow(1 - saturate(dot(normal, view)), 5);
     float3 edge = max(smoothness.xxx, f0) - f0;

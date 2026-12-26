@@ -38,7 +38,7 @@ namespace Udurgh.Editor
 
         /// <summary>Whether anything on this object has to go on running, for everyone, while nobody looks.</summary>
         public static bool NeedsNetwork(JObject o) =>
-            new[] { "lamp", "shatter", "flame", "edible", "grab", "toggle", "board_game", "pool", "darts", "claw" }.Any(k => o[k] != null)
+            new[] { "lamp", "shatter", "flame", "edible", "grab", "toggle", "dimmer", "board_game", "pool", "darts", "claw" }.Any(k => o[k] != null)
             || (string)o["kind"] == "flame" || (string)o["kind"] == "arcade";
 
         public static bool Moves(JObject o) =>
@@ -63,6 +63,8 @@ namespace Udurgh.Editor
                     case "edible": Edible(go, s); break;
                     case "grab": Grab(go, s); break;
                     case "toggle": Toggle(go, s); break;
+                    case "dimmer": Dimmer(go, s); break;
+                    case "clock": Clock(go, s); break;
                     case "sender": Send(go, s); break;
                     case "sound": Loop(go, s); break;
                     case "bits": Bits(go, s); break;
@@ -527,6 +529,34 @@ namespace Udurgh.Editor
             Interactable(go, s);
             var r = Listen(go, new JObject { ["cooldown"] = 0.6f }, toggle, null, "_Mine", new[] { "Finger" });
             Udon.Add<Toggle>(go, t => t.reactor = r);
+        }
+
+        private void Dimmer(GameObject go, JObject s)
+        {
+            var voice = Voice(go, 0.6f, 6);
+            var dimmer = Udon.Add<Dimmer>(go, d =>
+            {
+                if (s["levels"] != null) d.levels = s["levels"].Select(l => (float)l).ToArray();
+                if (s["knob"] != null) d.knob = Made[(string)s["knob"]].transform;
+                d.turn = V(s["turn"], d.turn);
+                d.voice = voice;
+                d.click = Clip((string)s["sound"] ?? "click");
+            }, (string)s["text"] ?? "Dim", 2.5f);
+            Interactable(go, s);
+            var r = Listen(go, new JObject { ["cooldown"] = 0.6f }, dimmer, null, "_Mine", new[] { "Finger" });
+            Udon.Add<Dimmer>(go, d => d.reactor = r);
+            Room.listeners = (Room.listeners ?? new UdonSharpBehaviour[0]).Append(dimmer).ToArray();
+        }
+
+        private void Clock(GameObject go, JObject s)
+        {
+            Transform Hand(string key) => Made[(string)s[key]].transform;
+            Udon.Add<Clock>(go, c =>
+            {
+                c.hour = Hand("hour");
+                c.minute = Hand("minute");
+                c.second = Hand("second");
+            });
         }
 
         private void Send(GameObject go, JObject s)
@@ -1376,14 +1406,34 @@ namespace Udurgh.Editor
             var arrive = new GameObject("arrive").transform;
             arrive.SetParent(go.transform, false);
             arrive.localRotation = Quaternion.Euler(0, F(s, "yaw", 0), 0);
-            arrive.localPosition = arrive.localRotation * Vector3.forward * F(s, "out", 1) + Vector3.up * 0.03f;
-            Udon.Add<Hole>(go, h =>
+            arrive.localPosition = arrive.localRotation * Vector3.forward * F(s, "out", 1) + Vector3.up * (0.03f - F(s, "down", 0));
+            // A painting: size is its width and height, and that far in front of it is near enough to be on the way in.
+            bool painting = s["size"] != null;
+            if (painting)
+            {
+                var front = go.AddComponent<BoxCollider>();
+                front.isTrigger = true;
+                front.size = new Vector3((float)s["size"][0] - 0.3f, (float)s["size"][1] + F(s, "down", 0) * 0.5f, 0.62f);
+                front.center = new Vector3(0, -F(s, "down", 0) * 0.25f, 0.31f);
+                voice.volume = 0.7f;
+            }
+            Reactor touched = null;
+            var hole = Udon.Add<Hole>(go, h =>
             {
                 h.way = (string)s["way"];
                 h.arrive = arrive;
                 h.voice = voice;
-                h.voice.clip = Clip("rustle_1");
-            }, (string)s["text"] ?? "Squeeze through", 3);
+                h.voice.clip = Clip(painting ? "splash_1" : "rustle_1");
+                if (!painting) return;
+                h.paint = go.GetComponent<Renderer>();
+                h.size = new Vector2((float)s["size"][0], (float)s["size"][1]);
+            }, (string)s["text"] ?? (painting ? "Jump in" : "Squeeze through"), 3);
+            if (painting)
+            {
+                var zone = new JObject { ["size"] = Arr(new Vector3((float)s["size"][0], (float)s["size"][1], 0.06f)), ["at_local"] = Arr(Vector3.zero), ["sounds"] = new JArray("drip_0", "drip_1", "drip_2"), ["volume"] = 0.35f };
+                touched = Listen(go, zone, hole, "_Touched", null);
+                Udon.Add<Hole>(go, h => h.reactor = touched);
+            }
             Interactable(go, s);
         }
 

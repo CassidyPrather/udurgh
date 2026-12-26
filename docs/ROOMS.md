@@ -15,7 +15,8 @@ Pick a door nobody has: `scripts/check-rooms.py` complains if it is taken. L2-01
 last; somebody is rehearsing in there.
 
 A room can do without a door if there are holes that lead to it, as there are to the one in the walls. Leave `door` out of
-`room.json`, put `r.rig["doorless"] = True` in the script, and give it a [`hole`](RIG.md) for every way in.
+`room.json`, put `r.rig["doorless"] = True` in the script, and give it a [`hole`](RIG.md) for every way in: a mouse hole, or a painting
+to jump into.
 
 ## From a script
 

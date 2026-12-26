@@ -158,7 +158,7 @@ if not (folder / "checks_c.jpg").exists():
 # Painted glass with a filament behind it: brightest where that is, and least at the neck.
 painted("bulb_glow_x", 16, 128, lambda u, v: .38 + .62 * np.exp(-((v - .42) / .27) ** 2))
 for name, glow in GLOWS.items():
-    r.mat(name, mix(glow, "#ffffff", .25), glow=glow, glowtex="bulb_glow_x", power=1.0, gloss=.82)
+    r.mat(name, mix(glow, "#ffffff", .25), glow=glow, glowtex="bulb_glow_x", power=1.0, gloss=.82, dims=True)
 OUT = {"kitchen": .7, "hall": .62, "pictures": .9, "dinner": .9}
 for name, power in OUT.items():
     r.mat("out_" + name, "#000000", glow="#ffffff", glowtex="out_" + name, power=power, gloss=0)
@@ -433,6 +433,36 @@ for k, q in enumerate(bulbs):
     b.lathe(prof, (0, 0, 0), mat, 22, lean, uv_all=lambda c, m=m: (.5, ((m @ c).y + .625) / .41))
     r.light((q.x, q.y - .42, q.z), mix(GLOWS[mat], "#ffd9a8", .45), 1.35, 5.5, bulb=.13)
 
+# The switch that was on the cord, hung where whoever comes in can reach it. A big lamp, a small one and hardly any.
+SW = Vector((.88, 1.52, 4.115))
+face = place(tuple(SW), (0, 180, 0))
+sw = r.part("dimmer", tuple(SW), (0, 180, 0), loose=True, dimmer=dict(levels=[1, .3, .08], knob="dimmer_knob", turn=[0, 0, 50], text="Dim the lights", handle=.3))
+half = [(math.cos(a) * .165, .20 + math.sin(a) * .165) for a in (math.pi * k / 12 for k in range(13))]
+sw.plate([*half, *((-x, -y) for x, y in half)], .13, (0, 0, .02), "bakelite", bevel=.022, colour="#3a2016")
+for y in (-.30, .30):               # what holds the two halves together
+    sw.lathe([(.022, .150), (.022, .158), (.016, .162), (0, .162)], (0, y, 0), "brass_dull", 14, (90, 0, 0), caps=False)
+for k, size in enumerate((.021, .014, .008)):
+    a = math.radians(50 * k - 50)   # clockwise for somebody looking at it, whose right is the switch's left
+    sw.lathe([(size, .148), (size * .8, .153), (0, .154)], (-math.sin(a) * .128, math.cos(a) * .128, 0), "bakelite", 14, (90, 0, 0), caps=False, colour="#ffe2ae")
+for y in (-1, 1):                   # where the cord goes in
+    sw.lathe([(.034, 0), (.030, .05), (.018, .07)], (0, y * .355, .085), "bakelite", 14, (0 if y > 0 else 180, 0, 0), caps=False, colour="#2a1710")
+knob = r.part("dimmer_knob", tuple(face @ Vector((0, 0, .150))), (0, 180, 0), turned=True, loose=True, parent=sw)
+knob.lathe([(.088, 0), (.088, .030), (.078, .044), (0, .046)], (0, 0, 0), "bakelite", 28, (90, 0, 0), caps=False, colour="#e9dcc0")
+for k in range(14):
+    a = math.tau * k / 14
+    knob.box((.010, .010, .026), (math.cos(a) * .089, math.sin(a) * .089, .016), "bakelite", (0, 0, math.degrees(a)), bevel=.003, colour="#d9caa8")
+a = math.radians(-50)
+knob.box((.011, .050, .004), (-math.sin(a) * .050, math.cos(a) * .050, .0465), "ink", (0, 0, 50 - 100), bevel=0)
+top, foot = face @ Vector((0, .42, .085)), face @ Vector((0, -.42, .085))
+hook = Vector(HOOKS[2])
+lead = [[hook + Vector((.02, -.03, -.16)), Vector((.60, 2.72, 3.98)), Vector((.86, 2.28, 4.0)), top],
+        [foot, foot + Vector((.05, -.16, -.02)), Vector((1.12, 1.05, 4.0)), Vector((1.17, 1.5, 4.03)), Vector((1.15, 2.6, 4.04)), Vector((1.19, 3.9, 4.04)), Vector((1.16, 5.2, 4.06))]]
+for line_ in lead:
+    q, _ = through(line_, steps=6)
+    for s in (-1, 1):
+        string.tube([p_ + Vector((math.cos(n * .9) * .012 * s, 0, math.sin(n * .9) * .012 * s)) for n, p_ in enumerate(q)], .0125, "cord_green", 6)
+nail(nails, hook + Vector((.02, .02, -.20)), hook + Vector((.10, -.02, .02)), .017)
+
 # -- pipes, and the flex for the lights downstairs ----------------------------------------------------------------------
 pipes = r.part("pipes", solid=True, touch=dict(sounds=["metal_0", "metal_1", "metal_2"], volume=.4, size=[.4, 2.6, .4], at_local=[1.13, 1.4, 15.05]))
 PX, PZ = 1.13, 15.05
@@ -644,17 +674,15 @@ bed.sheet(sheet_, 18, 26, "checks", thick=.012)
 bed.ball(.21, (.0, .345, .72), "fluff", (1.35, .55, .85), 24, rough=.16, colour="#f6f1e8")
 r.spot("seat", (BX + .12, .37, BZ - .15), (0, 90, 0), name="bed seat")
 
-# The clock: a wristwatch, by its strap, on a nail. The big hand has stopped, and the thin one has not been told.
+# The clock: a wristwatch, by its strap, on a nail. It is right, wherever you are.
 WZ = 7.05
 wq, wyaw = on(LEFT, at_z(LEFT, WZ), 2.05, SEE + .20)
-w = r.part("watch", wq, (0, wyaw, 0), touch=dict(sounds=["tink_1", "click"], volume=.3))
+w = r.part("watch", wq, (0, wyaw, 0), touch=dict(sounds=["tink_1", "click"], volume=.3), clock=dict(hour="hour_hand", minute="minute_hand", second="second_hand"))
 w.lathe([(.150, -.035), (.172, -.028), (.178, 0), (.172, .030), (.160, .040), (.150, .040), (.148, .022), (0, .022)], (0, 0, 0), "brass_dull", 40, (90, 0, 0), caps=False)
 w.lathe([(.1475, .0225), (0, .0235)], (0, 0, 0), "bakelite", 36, (90, 0, 0), caps=False, colour="#efe6cf")
 for i in range(12):
     a = math.tau * i / 12
     w.box((.007 if i % 3 else .013, .026 if i % 3 else .034, .003), (math.sin(a) * .126, math.cos(a) * .126, .0255), "ink", (0, 0, -math.degrees(a)), bevel=0)
-for a, ln, wd in ((-52, .078, .015), (58, .112, .010)):
-    w.box((wd, ln, .003), (math.sin(math.radians(a)) * ln * .42, math.cos(math.radians(a)) * ln * .42, .030 if ln < .1 else .0345), "ink", (0, 0, -a), bevel=0)
 w.lathe([(.022, 0), (.026, .008), (.026, .028), (.020, .034)], (-.178, 0, 0), "brass_dull", 14, (0, 0, 90))
 for s, ln in ((1, .66), (-1, .92)):
     # Leather, curved as a wrist left it.
@@ -664,7 +692,12 @@ for k in range(5):
     w.lathe([(.011, -.0015), (.011, .0025), (0, .003)], (0, -.55 - k * .085, -.028 + .030 * math.sin((.385 + k * .085) / .92 * 2.6) + .0115), "ink", 10, (90, 0, 0), caps=False)
 w.lathe([(.158, .040), (.120, .052), (0, .056)], (0, 0, 0), "lens", 32, (90, 0, 0), caps=False)
 nail(nails, on(LEFT, at_z(LEFT, WZ), 2.05 + .775, SEE + .27)[0], on(LEFT, at_z(LEFT, WZ), 2.05 + .745, -.1)[0], .017)
-tick = r.part("second_hand", on(LEFT, at_z(LEFT, WZ), 2.05, SEE + .20 + .0405)[0], (0, wyaw, 0), turned=True, loose=True, idle=dict(spin=[0, 0, -6]))
+# All at twelve, for Clock.cs to turn.
+for name, out, ln, wd in (("hour_hand", .0290, .078, .015), ("minute_hand", .0335, .112, .010)):
+    hand = r.part(name, on(LEFT, at_z(LEFT, WZ), 2.05, SEE + .20 + out)[0], (0, wyaw, 0), turned=True, loose=True, parent=w)
+    hand.box((wd, ln, .003), (0, ln * .42, 0), "ink", bevel=0)
+    hand.cyl(wd * .8, .003, (0, 0, 0), "ink", seg=12, rot=(90, 0, 0))
+tick = r.part("second_hand", on(LEFT, at_z(LEFT, WZ), 2.05, SEE + .20 + .0405)[0], (0, wyaw, 0), turned=True, loose=True, parent=w)
 tick.box((.0045, .165, .002), (0, .045, 0), "tin", bevel=0, colour="#b03a32")
 tick.cyl(.009, .004, (0, 0, -.001), "tin", seg=12, rot=(90, 0, 0), colour="#b03a32")
 

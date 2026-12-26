@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: sky_coast
+  m_Shader: {fileID: 4800000, guid: 624902ae08a859d4186db504853d37d7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 2
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 1
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _BakeBoost: 0.62
+    - _CloudScale: 1.7
+    - _CloudSpeed: 0.006
+    - _Curve: 1.3
+    - _StarSize: 60
+    m_Colors:
+    - _Clouds: {r: 1, g: 0.90466136, b: 0.79129803, a: 0.55}
+    - _Curtain: {r: 0, g: 0, b: 0, a: 1}
+    - _Low: {r: 0.7748061, g: 0.8065588, b: 0.7514783, a: 1}
+    - _Middle: {r: 0.21223073, g: 0.4341537, b: 0.62396044, a: 1}
+    - _Moon: {r: 0, g: 0, b: 0, a: 1}
+    - _MoonAt: {r: 0.3, g: 0.5, b: 0.8, a: 0.06}
+    - _Stars: {r: 0, g: 0, b: 0, a: 1}
+    - _Top: {r: 0.047221236, g: 0.17842972, b: 0.41244602, a: 1}
+  m_BuildTextureStacks: []

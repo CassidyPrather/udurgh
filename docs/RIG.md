@@ -31,7 +31,9 @@ takes the [touch settings](#touch-settings).
 | `screen` | Shows whatever the picture house is playing | `light`: a glow that goes with it. Use a flat card |
 | `home` | Click to arrive here from now on | `yaw`, `lit`: a part shown while it is yours. `furniture.home_mat(r, at)` makes one |
 | `press` | Click, and something elsewhere is told | `message`, `text`, `sound`. Whoever is told is wired up in the editor code |
-| `hole` | Click to be on the far side of the other hole with the same `way`, wherever that is. A `way` has two ends | `way`, `yaw`: which way it faces, `out`: how far from it people land (1), `text`. `furniture.mouse_hole(r, way, at, yaw)` makes one for the foot of a wall |
+| `hole` | Click to be on the far side of the other hole with the same `way`, wherever that is. A `way` has two ends. With `size` it is a painting: a flat part facing +z with a `shader="Painting"` material, that ripples, and can be walked or jumped into | `way`, `yaw`: which way it faces, `out`: how far from it people land (1), `text`, `size`: width and height, `down`: how far its middle is above the floor. `furniture.mouse_hole(r, way, at, yaw)` makes one for the foot of a wall |
+| `clock` | Tells the time where each person really is | `hour`, `minute`, `second`: parts that point at twelve, `turned`, `loose`, with this one as `parent` |
+| `dimmer` | Click to turn the whole room down a step, baked light and all, for everybody. Only in a room without a door: the shaders dim all they draw | `levels` ([1, .3, .08]), `knob`: a part to turn, `turn`: degrees a step, `text`, `sound`. Lamps in view want `dims=True` on their material |
 | `carry_home` | Arrive wherever each person last put it down. The world has one, in the commons | `furniture.carried_mat(r, at)` makes it |
 | `seat` | Sit. A seat never moves, and holds what it is in still while anybody sits there | `at_local`, `yaw`, `lie`, `text` |
 | `mirror` | A mirror each person switches on for themselves | `size`, `round`: an oval that wide and high, `hides`, `lurks`: something stands behind you, in the mirror only |

@@ -15,6 +15,7 @@ Shader "Udurgh/Surface"
         _Metallic ("Metallic", Range(0,1)) = 0
         [HDR] _EmissionColor ("Glow", Color) = (0,0,0,1)
         _EmissionMap ("Glow map", 2D) = "white" {}
+        [Toggle] _Dims ("Glow goes down with Dimmer.cs", Float) = 0
         [Toggle(_CUTOUT)] _UseCutout ("Cut out by alpha", Float) = 0
         _Cutoff ("Cut below", Range(0,1)) = 0.5
         [Toggle(_SWAY)] _UseSway ("Sway in the wind (vertex alpha says how much)", Float) = 0
@@ -55,7 +56,7 @@ Shader "Udurgh/Surface"
 
             sampler2D _MainTex, _BumpMap, _EmissionMap;
             float4 _MainTex_ST;
-            float _TileMetres, _BumpScale, _Glossiness, _GlossFromTexture, _Metallic, _Cutoff, _Sway, _SwaySpeed, _Wrap;
+            float _TileMetres, _BumpScale, _Glossiness, _GlossFromTexture, _Metallic, _Cutoff, _Sway, _SwaySpeed, _Wrap, _Dims;
             #ifdef _TRACE
             sampler2D _Trace;
             float4 _TraceU, _TraceV, _TraceColor, _TraceOld;
@@ -157,7 +158,8 @@ Shader "Udurgh/Surface"
                 float3 diffuse = l.diffuse;
                 float3 colour = albedo * (1 - _Metallic) * diffuse + l.specular;
                 colour += albedo * _Wrap * 0.35 * diffuse * pow(1 - saturate(dot(n, view)), 2);
-                colour += UNITY_ACCESS_INSTANCED_PROP(Props, _EmissionColor).rgb * tex2D(_EmissionMap, i.uv.xy).rgb * tex.rgb * i.color.rgb;
+                colour += UNITY_ACCESS_INSTANCED_PROP(Props, _EmissionColor).rgb * tex2D(_EmissionMap, i.uv.xy).rgb * tex.rgb * i.color.rgb
+                    * (1 - _Dims + _Dims * sqrt(saturate(1 - _UdonDim))); // a bulb looks lit for longer than it lights anything
                 #ifdef _TRACE
                 float trace = tex2D(_Trace, float2(dot(_TraceU.xyz, i.world) + _TraceU.w, dot(_TraceV.xyz, i.world) + _TraceV.w)).r;
                 float grain = UdurghHash(floor(i.world.xz * 45));

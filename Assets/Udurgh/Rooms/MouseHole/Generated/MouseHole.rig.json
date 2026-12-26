@@ -43,6 +43,7 @@
    "glowtex": "bulb_glow_x",
    "power": 1.0,
    "gloss": 0.82,
+   "dims": true,
    "colour": [1.0, 0.4560079840452885, 0.2757548551065116]
   },
   "fairy_blue": {
@@ -50,6 +51,7 @@
    "glowtex": "bulb_glow_x",
    "power": 1.0,
    "gloss": 0.82,
+   "dims": true,
    "colour": [0.3358265303702303, 0.5028727112862478, 1.0]
   },
   "fairy_rose": {
@@ -57,6 +59,7 @@
    "glowtex": "bulb_glow_x",
    "power": 1.0,
    "gloss": 0.82,
+   "dims": true,
    "colour": [1.0, 0.3646946139971126, 0.4011671903457978]
   },
   "fairy_sea": {
@@ -64,6 +67,7 @@
    "glowtex": "bulb_glow_x",
    "power": 1.0,
    "gloss": 0.82,
+   "dims": true,
    "colour": [0.30864056635388976, 0.7543323677182656, 0.5674507524895538]
   },
   "fairy_warm": {
@@ -71,6 +75,7 @@
    "glowtex": "bulb_glow_x",
    "power": 1.0,
    "gloss": 0.82,
+   "dims": true,
    "colour": [1.0, 0.636188249032391, 0.37620205014226804]
   },
   "flex": {
@@ -309,7 +314,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cord_green"],
-   "tris": 4839,
+   "tris": 6160,
    "loose": true,
    "thin": true
   },
@@ -318,7 +323,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["iron"],
-   "tris": 960
+   "tris": 1040
   },
   {
    "name": "fairy",
@@ -821,6 +826,31 @@
    }
   },
   {
+   "name": "dimmer",
+   "at": [0.88, 1.52, 4.115],
+   "rot": [0.0, 180.0, 0.0],
+   "mats": ["bakelite", "brass_dull"],
+   "tris": 714,
+   "loose": true,
+   "dimmer": {
+    "levels": [1, 0.3, 0.08],
+    "knob": "dimmer_knob",
+    "turn": [0, 0, 50],
+    "text": "Dim the lights",
+    "handle": 0.3
+   }
+  },
+  {
+   "name": "dimmer_knob",
+   "at": [0.88, 1.52, 3.965],
+   "rot": [0.0, 180.0, 0.0],
+   "mats": ["bakelite", "ink"],
+   "tris": 747,
+   "turned": true,
+   "loose": true,
+   "parent": "dimmer"
+  },
+  {
    "name": "pipes",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
@@ -1120,11 +1150,36 @@
    "at": [-1.0869, 2.05, 7.0537],
    "rot": [0.0, 89.2996, 0.0],
    "mats": ["brass_dull", "bakelite", "ink", "hide", "lens"],
-   "tris": 1480,
+   "tris": 1458,
    "touch": {
     "sounds": ["tink_1", "click"],
     "volume": 0.3
+   },
+   "clock": {
+    "hour": "hour_hand",
+    "minute": "minute_hand",
+    "second": "second_hand"
    }
+  },
+  {
+   "name": "hour_hand",
+   "at": [-1.0579, 2.05, 7.054],
+   "rot": [0.0, 89.2996, 0.0],
+   "mats": ["ink"],
+   "tris": 56,
+   "turned": true,
+   "loose": true,
+   "parent": "watch"
+  },
+  {
+   "name": "minute_hand",
+   "at": [-1.0534, 2.05, 7.0541],
+   "rot": [0.0, 89.2996, 0.0],
+   "mats": ["ink"],
+   "tris": 56,
+   "turned": true,
+   "loose": true,
+   "parent": "watch"
   },
   {
    "name": "second_hand",
@@ -1134,9 +1189,7 @@
    "tris": 56,
    "turned": true,
    "loose": true,
-   "idle": {
-    "spin": [0, 0, -6]
-   }
+   "parent": "watch"
   },
   {
    "name": "ruler",
@@ -1906,5 +1959,5 @@
   ]
  },
  "doorless": true,
- "triangles": 120348
+ "triangles": 123300
 }

@@ -96,9 +96,9 @@ namespace Udurgh.Editor
             m.doubleSidedGI = true;
             float power = F(s, "power", 1);
             if (shader == "Sky") m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;
-            if (shader == "Surface" || shader == "Glass" || shader == "Water")
+            if (shader == "Surface" || shader == "Glass" || shader == "Water" || shader == "Painting")
             {
-                m.SetColor("_Color", Colour(s["colour"], F(s, "alpha", 1)));
+                if (shader != "Painting") m.SetColor("_Color", Colour(s["colour"], F(s, "alpha", 1)));
                 m.SetFloat("_Glossiness", F(s, "gloss", shader == "Surface" ? 0.25f : 0.95f));
             }
             if (s["glow"] != null)
@@ -137,6 +137,7 @@ namespace Udurgh.Editor
                     m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
                 }
                 if (s["glowtex"] != null) m.SetTexture("_EmissionMap", Texture((string)s["glowtex"], folder));
+                if (s["dims"] != null) m.SetFloat("_Dims", 1);
                 if (s["twosided"] != null) m.SetFloat("_Cull", 0);
                 Switch(m, "_TRACE", "_UseTrace", s["trace"] != null);
                 if (s["trace"] is JArray steps)

@@ -117,7 +117,8 @@ def dress(m, spec, folder):
     if spec.get("glow"):
         p.inputs["Emission Color"].default_value = (*linear(spec["glow"]), 1)
         p.inputs["Emission Strength"].default_value = float(spec.get("power", 1)) * bright(spec["glow"])
-        shape = texture(spec["glowtex"], folder) if spec.get("glowtex") else None
+        shape = spec.get("glowtex") or (spec.get("tex") if shader == "Painting" else None)
+        shape = texture(shape, folder) if shape else None
         if shape:
             t, both = n.new("ShaderNodeTexImage"), n.new("ShaderNodeMix")
             t.image, both.data_type, both.blend_type = shape, "RGBA", "MULTIPLY"
@@ -314,7 +315,7 @@ def main(id, *more):
         kind = {"spot": "SPOT", "area": "AREA"}.get(l["kind"], "POINT")
         lamp = bpy.data.lights.new("light", kind)
         # Unity's built-in falloff has no watts; this is what looks the same in a room.
-        lamp.energy, lamp.color = l["power"] * 14, l["colour"]
+        lamp.energy, lamp.color = l["power"] * 14 * l.get("look", 1), l["colour"]  # look: for a sun, whose reach is what Unity goes by
         if kind == "SPOT":
             lamp.spot_size = math.radians(l["angle"])
         if kind == "AREA":

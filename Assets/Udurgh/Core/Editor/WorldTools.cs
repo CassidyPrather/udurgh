@@ -151,7 +151,8 @@ namespace Udurgh.Editor
             Pictures.Hang(Object.FindObjectsOfType<Transform>(true).Where(t => t.name.StartsWith("pictures ")));
             foreach (Room room in director.rooms)
             {
-                RoomPreview.AddVolume(room, room == commons ? 0.8f : 2);
+                var air = RoomPreview.AddVolume(room, room == commons ? 0.8f : 2);
+                foreach (var dimmer in room.GetComponentsInChildren<Dimmer>(true)) Udon.Add<Dimmer>(dimmer.gameObject, d => d.air = air);
                 Probes(room, room == commons ? 2.5f : 1.5f);
             }
             Describe(settings, arrival);

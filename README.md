@@ -78,6 +78,7 @@ are open: look through one and you see the room, walk through and you are in it.
 | L1-11 | Alien bloom | Cor |
 | L1-12 | Thirty-nine, for Hatsune Miku | Ceri |
 | No door | In the walls. Look for the mouse holes: there are four | Fratal |
+| No door | The big walk: the beach in the picture by the lift, and the bush behind it. Jump into the picture | Ceri |
 | L2-01 to L2-12 | Vacant. One of these is yours | you |
 
 Rooms may [take turns](docs/ROOMS.md#taking-turns): the door of one that is away is shut.

@@ -25,7 +25,7 @@ ROOF = 4.655                        # and the ceiling over them
 WALL = 19.908                       # the end walls of the four corners
 PANEL = 9.818                       # the painted panels along their inner walls
 foliage = flora.foliage(r, sway=.02)
-r.mat("group_art", "#ffffff", tex="group_art", gloss=.35, relief=False)
+r.mat("group_art", "#ffffff", shader="Painting", tex="group_art", gloss=.35, relief=False)
 r.mat("plush", "#ffffff", tex="cloth", tile=.22, gloss=.05, wrap=.6)
 r.mat("ceri_pink", "#ff9fc0", tex="cloth", tile=.4, gloss=.1, wrap=.6)
 r.mat("enamel", "#ffffff", gloss=.75)
@@ -216,7 +216,8 @@ gx, gy, gw = -22.455, G + 2.12, 4.7
 gh = gw * 9 / 16
 p = r.part("group_art", (gx, gy, 0), (0, 90, 0), lm=1.5)
 p.box((gw + .52, gh + .52, .03), (0, 0, .013), "deco_blue_gloss", bevel=.008)
-p.card(gw, gh, (0, 0, .036), "group_art")
+# The picture itself is a part of its own, because you can jump into it: Art/rooms/BigWalk.py is the other side.
+r.part("group_picture", (gx + .036, gy, 0), (0, 90, 0), turned=True, lm=1.5, hole=dict(way="painting", size=[gw, gh], out=2.0, down=gy - G)).card(gw, gh, (0, 0, 0), "group_art")
 # A frame is one moulding, cut at forty-five degrees and joined at the corners.
 MOULD = ((0, .02), (0, .052), (.018, .060), (.030, .050), (.060, .072), (.092, .078), (.110, .062), (.112, .02))
 for k in range(4):
