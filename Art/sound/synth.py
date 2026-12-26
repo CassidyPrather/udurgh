@@ -199,6 +199,24 @@ def crowd():
     save("loop_stage", x, 0.4)
 
 
+def hall():
+    """A big quiet room with snow outside it: air, the wind a long way off, a chord held so softly that it is hardly
+    one, and now and then something small ringing on another floor."""
+    s = 52
+    n = int(RATE * s)
+    x = np.zeros(n)
+    for i, f in enumerate((110, 164.81, 220, 246.94, 329.63)):
+        x += strings(f, s, 0.05) * slow(s, 0.12, 0.1, 1) * 0.035 / (1 + i * 0.5)
+    for _ in range(9):
+        at = rng.integers(RATE, n - 5 * RATE)
+        d = ping(rng.choice([659.26, 739.99, 880, 987.77, 1318.5]), 4, [(1, 1, 1), (2.756, .25, 2)], 1.6)
+        x[at:at + len(d)] += d * rng.uniform(0.03, 0.09)
+    wet = sum(np.roll(x, int(d * RATE)) * g for d, g in ((.043, .6), (.071, .55), (.113, .5), (.179, .42), (.293, .34), (.467, .26), (.743, .18), (1.13, .11)))
+    x = band(x * 0.25 + wet, 90, 3000)
+    x = x + band(pink(s), 70, 380) * 0.16 * slow(s, 0.25, 0.7, 1) + band(noise(s), 420, 900, 3) * 0.05 * slow(s, 0.4, 0, 1) ** 2
+    save("loop_hall", loop(x, 48, 4), 0.5)
+
+
 def ones():
     bar = [(1, 1, 1), (2.756, .55, 1.8), (5.404, .28, 3), (8.933, .12, 5)]
     for i, f in enumerate([523.25, 587.33, 659.26, 783.99, 880, 1046.5]):
@@ -262,7 +280,7 @@ def ones():
 
 
 if __name__ == "__main__":
-    makers = [rain, fire, pour, wind, leaves, sea, hum, night, orchestra, neon, crowd, ones]
+    makers = [rain, fire, pour, wind, leaves, sea, hum, night, orchestra, neon, crowd, hall, ones]
     wanted = set(sys.argv[1:])
     for make in makers:
         if not wanted or make.__name__ in wanted:

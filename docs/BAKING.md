@@ -11,6 +11,10 @@ Close Unity first. It builds every room, makes `Assets/Udurgh/World/LosPetitUsag
 probes, reflection probes and light volumes into the folder beside it, and works out what hides what.
 `Logs/world.log` has the detail.
 
+The lightmapper sometimes writes a few points thousands of times too bright. One of them in sight of a reflection
+probe turns the whole room white. The end of the bake fills them in and takes the reflections again; the log says
+`mended` when it did.
+
 **Use `--cpu`.** On the graphics card (without it) the same bake usually never ends: Unity 2022.3's GPU
 lightmapper sits at full load with the card's 10 GB full, in a fresh editor as well as an old one. It has worked
 once, in a minute. The reason is not known. How far apart the rooms stand makes no difference.

@@ -8,7 +8,7 @@ cd "$(git rev-parse --show-toplevel)"
 scripts/gen-testproj.sh
 if [ ! -f dist/testproj/PackageTests.csproj ]; then
     # A gutted, package-less repo must stay green; silence would read as a bug.
-    echo "test: no CI-testable sources under Packages/*/Runtime/Core or Packages/*/Tests; nothing to do"
+    echo "test: no sources that can be tested without Unity; nothing to do"
     exit 0
 fi
 

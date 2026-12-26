@@ -23,17 +23,27 @@ takes the [touch settings](#touch-settings).
 | `water` | Ripples, splashes, and is wet to others | `deep` (0.3), `rain` drops a second, `send`: tags (Water, Wet) |
 | `shatter` | Cracks, breaks, and mends | `cracked`, `broken`: parts to show instead, `count` of shards, `blow`: how hard a hit breaks it (3.2), `mends` seconds (45), `open`: never blocks the way |
 | `edible` | Pick up, bring to your face | `stages`: parts, one for each bite, `returns` seconds (30), `drink`: clinks with other drinks and refills from water, `hot`, `cold`, `name`, `crumbs`: a burst |
-| `grab` | Pick up and throw | `name`, `mass` (0.4), `home_after`: seconds alone before it goes back (120), `free`: falls from the start, not only once taken, `floats`, `tags_out` and `tip` and `radius`: what it touches others as, `point=[x,y,z]`: flies that way first, and sticks |
+| `grab` | Pick up and throw | `name`, `mass` (0.4), `home_after`: seconds alone before it goes back (120), `free`: falls from the start, not only once taken, `floats`, `tags_out` and `tip` and `radius`: what it touches others as, `point=[x,y,z]`: flies that way first, and sticks, `use`: what the Use button does, in a few words |
 | `grab: pour` | Tip it and it runs | `pour=dict(lip=[x,y,z], colour, tags)`; tags are Water, Wet, Hot unless you say |
 | `trace` | Keeps marks. Desktop players click and draw | `regrow` seconds to fade (45), `pixels` (512), `chalk`: chalk marks, water wipes, `feet`: ground that remembers steps, with `size` and `at_local` of the walkable patch. Needs the material `fogged` or `chalk`, or two colours in the material's `trace` |
 | `bloom` | Opens when touched, shuts later | `petals`: parts, `heart`: a part, `shut`, `open` degrees (70), `opens` seconds (1.6), `stays` seconds (7) |
 | `toggle` | Click to show some parts and hide others | `shows`, `hides`, `on`: starts on, `everyone`: synced, `text`, `sound` |
 | `screen` | Shows whatever the picture house is playing | `light`: a glow that goes with it. Use a flat card |
 | `home` | Click to arrive here from now on | `yaw`, `lit`: a part shown while it is yours. `furniture.home_mat(r, at)` makes one |
-| `seat` | Sit | `at_local`, `yaw`, `lie`, `text` |
-| `mirror` | A mirror each person switches on for themselves | `size`, `hides` |
+| `press` | Click, and something elsewhere is told | `message`, `text`, `sound`. Whoever is told is wired up in the editor code |
+| `hole` | Click to be on the far side of the other hole with the same `way`, wherever that is. A `way` has two ends | `way`, `yaw`: which way it faces, `out`: how far from it people land (1), `text`. `furniture.mouse_hole(r, way, at, yaw)` makes one for the foot of a wall |
+| `carry_home` | Arrive wherever each person last put it down. The world has one, in the commons | `furniture.carried_mat(r, at)` makes it |
+| `seat` | Sit. A seat never moves, and holds what it is in still while anybody sits there | `at_local`, `yaw`, `lie`, `text` |
+| `mirror` | A mirror each person switches on for themselves | `size`, `round`: an oval that wide and high, `hides`, `lurks`: something stands behind you, in the mirror only |
+| `board_game` | Chess or draughts, on a part that has every piece where it starts. Click a piece, then a square, or pinch it and carry it. The bell sets them out again, or takes that back | `game`: chess or draughts, `cell`, `beside`: where each piece lies once taken, `dot`, `turn`, `bell` |
+| `pool` | Balls that roll, on a part that has all sixteen as `PoolRules` racks them. The part starts at the middle of the cloth | `cues`: parts with `grab`, `length` of a cue, `triangle`: `at` and `size` of what racks them again |
+| `darts` | Keeps the score, on a part that has six drums of numbers, a marker and a ring to aim with | `board`, `darts`: parts with `grab`, `drums`, `turn`, `ring`, `face`, `rows`, `rack`: `at` and `size` |
+| `claw` | A claw machine's works. Its grip depends on the aim, never on luck | `bridge`, `trolley`, `rod`, `head`, `fingers`, `prongs`: where they are hinged, `prizes`: parts with `grab`, `stick`, `button`, `deck`, `flap`, `drop` |
 | `guest` | Eats what it is offered. See the Honda | `mouth`, `needle`, `courses` (8) |
 | `shy` | Ajar until looked at | `ajar`, `clip`, `light`, `mark`: where looking counts, `nerve`: seconds before it dares again |
+
+The games split their part into its pieces by which given place each is nearest to, so keep those places apart. Their
+rules are plain C# in `Core/Rules`, which `scripts/test.sh` tries without Unity.
 
 These change how a part is built and do nothing by themselves:
 
@@ -42,7 +52,7 @@ These change how a part is built and do nothing by themselves:
 | `solid=True` | People and things bump into it |
 | `loose=True` | Not lightmapped. For anything small, see-through or moving |
 | `turned=True` | Keeps its rotation as a rotation |
-| `lm=0.3` | Size in the lightmap. Less for what nobody looks at closely. 0 for leaves and grass, which go black in it, and for lumpy soft things, which show seams: they take the light of the air around them, and still cast shadows |
+| `lm=0.3` | Size in the lightmap. Less for what nobody looks at closely. 0 for leaves and grass, which go black in it, for lumpy soft things, which show seams, and for long strips under 3 cm wide, which it fills with nonsense: they take the light of the air around them, and still cast shadows |
 | `porch=True` | Stands outside the door, in the commons |
 | `thin=True` | Never hides what is behind it from the renderer |
 
@@ -59,11 +69,13 @@ These change how a part is built and do nothing by themselves:
 | `bits` | Something in the air: rain, snow, embers, motes, leaves, petals, bubbles, fireflies, stars, steam | `of`, `size` of the box, `rate`, `colour` |
 | `flame` | A flame. Fire lights it; water, wind and cold put it out | `size`, `light`, `out`: starts unlit, `relights` after seconds, `nouse` |
 | `glow` | A [light](#lights) with no switch | as below |
-| `seat`, `mirror` | As on a part | |
+| `seat`, `mirror` | As on a part | `on`: the part that a seat is in, if it swings or bobs |
 | `probe` | What shiny things reflect. One to a room is enough | `size`, `open`: outdoors |
-| `bunny` | Somewhere the quantum bunny may be when nobody is looking | |
+| `bunny` | Somewhere the quantum bunny may be when nobody is looking. The first in a room counts | |
 | `pictures` | A wall for photographs from [`Assets/Udurgh/Pictures`](../Assets/Udurgh/Pictures/README.md) | `size` of the wall. Walls fill in order of `name` |
 | `controls` | The video player's buttons | `width` |
+| `board`, `way` | The board that takes requests, and where the portal beside it stands. The world has one of each, in the commons. `Boards.cs` puts the words on it; [server/README.md](../server/README.md) has the rest | |
+| `arcade` | An arcade machine that plays, at the middle of its deck | `game`: 0 to 4, as in `ArcadeRules`, `stick`, `night`: the colour behind the game, `glass`: `at`, `tilt`, `size` and `bow` of the tube, and touch settings |
 | `cabbage` | A winter cabbage's crossing | `to`, `degree` 3 to 5, `period`, `crossing` |
 
 ## Touch settings

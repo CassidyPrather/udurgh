@@ -60,12 +60,14 @@ namespace Udurgh.Editor
             var logic = new GameObject("World");
             var director = Udon.Add<RoomDirector>(logic);
             string[] all = Doors.All().ToArray();
+            int doorless = 0;
             foreach (var e in entries)
             {
                 e.Room = Bring(e.Id);
                 e.Room.id = e.Id;
-                int place = System.Array.IndexOf(all, e.Door);
+                int place = e.Door != null ? System.Array.IndexOf(all, e.Door) : all.Length + doorless++;
                 e.Room.transform.position = new Vector3((place % 6 - 2.5f) * Apart, 0, (place / 6 + 2) * Apart);
+                if (e.Door == null) continue;
                 Doors.Find(e.Door, out Vector3 at, out Vector3 inward);
                 Quaternion facing = Quaternion.LookRotation(inward);
 
@@ -108,6 +110,7 @@ namespace Udurgh.Editor
             Udon.Apply(director);
             Sleepers(director);
             OpenDoors(director);
+            Holes(director);
 
             var arrival = new GameObject("Arrival").transform;
             arrival.SetPositionAndRotation(commons.spawn.position, commons.spawn.rotation);
@@ -123,8 +126,18 @@ namespace Udurgh.Editor
                 mat.keeper = keeper;
                 Udon.Apply(mat);
             }
+            var token = Object.FindObjectsOfType<HomeToken>(true).FirstOrDefault();
+            if (token != null)
+            {
+                token.transform.SetParent(keeper.transform, true);
+                token.keeper = keeper;
+                Udon.Apply(token);
+                keeper.token = token;
+                Udon.Apply(keeper);
+            }
             Bunny(director);
             Cinema(director);
+            Boards.Hang(settings, commons);
             Pictures.Hang(Object.FindObjectsOfType<Transform>(true).Where(t => t.name.StartsWith("pictures ")));
             foreach (Room room in director.rooms)
             {
@@ -134,7 +147,7 @@ namespace Udurgh.Editor
             Describe(settings, arrival);
             EditorSceneManager.SaveScene(scene);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Scene, true) };
-            Debug.Log($"[Udurgh] the world has {entries.Count} rooms: {string.Join(", ", entries.Select(e => e.Door + " " + e.Id))}");
+            Debug.Log($"[Udurgh] the world has {entries.Count} rooms: {string.Join(", ", entries.Select(e => (e.Door ?? "holes") + " " + e.Id))}");
         }
 
         /// <summary>Every room that is ready, by door. Says so if two rooms want the same one.</summary>
@@ -148,12 +161,18 @@ namespace Udurgh.Editor
                 var o = JObject.Parse(File.ReadAllText(about));
                 if ((bool?)o["closed"] == true) continue;
                 var e = new Entry { Id = id, Title = (string)o["title"] ?? id, By = (string)o["by"] ?? "", Door = (string)o["door"] };
+                // A room without a door is reached by mouse holes.
+                if (e.Door == null)
+                {
+                    entries.Add(e);
+                    continue;
+                }
                 if (!Doors.Find(e.Door, out _, out _)) throw new System.Exception($"{about}: there is no door {e.Door}; they are L1-01 to L1-12 and L2-01 to L2-12");
                 var other = entries.FirstOrDefault(x => x.Door == e.Door);
                 if (other != null) throw new System.Exception($"{e.Id} and {other.Id} both want door {e.Door}; change one room.json");
                 entries.Add(e);
             }
-            return entries.OrderBy(e => e.Door, System.StringComparer.Ordinal).ToList();
+            return entries.OrderBy(e => e.Door ?? "none", System.StringComparer.Ordinal).ToList();
         }
 
         private static Room Bring(string id)
@@ -231,6 +250,7 @@ namespace Udurgh.Editor
             Udon.Add<global::Cinema>(player.transform.Find("Internals").gameObject, c =>
             {
                 c.director = director;
+                c.ears = Object.FindObjectOfType<Earshot>(true);
                 c.screens = screens.ToArray();
                 c.rooms = rooms.ToArray();
                 c.voices = voices;
@@ -241,14 +261,17 @@ namespace Udurgh.Editor
 
         private static void Bunny(RoomDirector director)
         {
-            var places = director.rooms.SelectMany(r => r.GetComponentsInChildren<Transform>(true)).Where(t => t.name.StartsWith("bunny spot")).ToArray();
+            // One place to a room, so that meeting it is rare.
+            var places = director.rooms.Select(r => r.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name.StartsWith("bunny spot"))).Where(t => t != null).ToArray();
             if (places.Length == 0) return;
             var body = new GameObject("Quantum bunny");
             var figure = new GameObject("figure", typeof(MeshFilter), typeof(MeshRenderer));
             figure.transform.SetParent(body.transform, false);
-            figure.transform.localScale = Vector3.one * 0.25f;
+            figure.transform.localScale = Vector3.one * 0.12f;
             figure.GetComponent<MeshFilter>().sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Udurgh/Shared/Meshes/stanford-bunny.asset");
-            RoomRig.Flat(figure.GetComponent<MeshRenderer>(), "dither");
+            // Plain china, lit by the room it is in.
+            RoomRig.Flat(figure.GetComponent<MeshRenderer>(), "white");
+            figure.GetComponent<MeshRenderer>().lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.BlendProbes;
             Udon.Add<Quantum>(body, q =>
             {
                 q.body = body.transform;
@@ -332,18 +355,26 @@ namespace Udurgh.Editor
                 && !c.transform.IsChildOf(room.visual.transform) && (porch == null || !c.transform.IsChildOf(porch)));
         }
 
+        /// <summary>Mouse holes come in pairs, one in each of two rooms, that have the same way. See Hole.cs.</summary>
+        private static void Holes(RoomDirector director)
+        {
+            foreach (var pair in Object.FindObjectsOfType<Hole>(true).GroupBy(h => h.way))
+            {
+                Hole[] ends = pair.ToArray();
+                if (ends.Length != 2) throw new System.Exception($"mouse holes come in pairs, and there are {ends.Length} called {pair.Key}");
+                for (int i = 0; i < 2; i++)
+                {
+                    ends[i].director = director;
+                    ends[i].far = ends[1 - i];
+                    ends[i].room = System.Array.IndexOf(director.rooms, ends[1 - i].GetComponentInParent<Room>(true));
+                    Udon.Apply(ends[i]);
+                }
+            }
+        }
+
         /// <summary>The one real portal, which stands in whichever doorway somebody is at. See Portal.cs.</summary>
         public static void OpenDoors(RoomDirector director)
         {
-            foreach (Room room in director.rooms)
-            {
-                // Through a door you hear whatever that room's loudest loop is.
-                AudioSource loop = room.GetComponentsInChildren<AudioSource>(true).Where(a => a.loop && a.clip != null && a.GetComponentInParent<Relay>(true) == null)
-                    .OrderByDescending(a => a.volume * a.maxDistance).FirstOrDefault();
-                room.murmur = loop != null ? loop.clip : null;
-                room.murmurVolume = loop != null ? loop.volume * 0.6f : 0;
-                Udon.Apply(room);
-            }
             const string path = "Assets/Udurgh/Shared/Materials/portal.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material == null) AssetDatabase.CreateAsset(material = new Material(Shader.Find("Udurgh/Portal")), path);
@@ -374,20 +405,47 @@ namespace Udurgh.Editor
                 eye.cullingMask = ~LayerMask.GetMask("UI", "UiMenu", "PlayerLocal", "InternalUI", "Walkthrough");
                 return eye;
             }
-            var voice = new GameObject("murmur");
-            voice.transform.SetParent(go.transform, false);
-            AudioSource murmur = RoomRig.Voice(voice, 0, 7, 1);
-            murmur.loop = true;
+            Earshot ears = Ears(director);
             Udon.Add<Portal>(pane, p =>
             {
                 p.director = director;
                 p.ins = director.rooms.Select(r => Object.FindObjectsOfType<Doorway>(true).FirstOrDefault(d => d.leadsTo == r && r != director.rooms[0])).ToArray();
                 p.outs = p.ins.Select(d => d != null ? d.partner : null).ToArray();
                 p.pane = seen;
-                p.murmur = murmur;
+                p.ears = ears;
                 p.left = Eye("left eye");
                 p.right = Eye("right eye");
                 p.both = Eye("both eyes");
+            });
+        }
+
+        /// <summary>Doubles of every loop, for hearing one room from another. See Earshot.cs.</summary>
+        private static Earshot Ears(RoomDirector director)
+        {
+            var go = new GameObject("Earshot");
+            var loops = Object.FindObjectsOfType<AudioSource>(true)
+                .Where(a => a.loop && a.clip != null && a.volume > 0.01f && a.GetComponentInParent<Room>(true) != null && a.GetComponentInParent<Relay>(true) == null)
+                .OrderByDescending(a => a.volume * a.maxDistance).ToArray();
+            var doubles = loops.Select(loop =>
+            {
+                var twin = new GameObject(loop.name);
+                twin.transform.SetParent(go.transform, false);
+                var a = twin.AddComponent<AudioSource>();
+                EditorUtility.CopySerialized(loop, a);
+                a.playOnAwake = false;
+                a.volume = 0;
+                var spatial = twin.AddComponent<VRCSpatialAudioSource>();
+                if (loop.TryGetComponent(out VRCSpatialAudioSource own)) EditorUtility.CopySerialized(own, spatial);
+                twin.SetActive(false);
+                return a;
+            }).ToArray();
+            return Udon.Add<Earshot>(go, e =>
+            {
+                e.director = director;
+                e.loops = loops;
+                e.doubles = doubles;
+                // The centrepiece is not a room anybody can be in. It is heard with the commons.
+                e.rooms = loops.Select(a => Mathf.Max(0, System.Array.IndexOf(director.rooms, a.GetComponentInParent<Room>(true)))).ToArray();
             });
         }
 
@@ -462,8 +520,86 @@ namespace Udurgh.Editor
             });
         }
 
+        // The lightmapper sometimes leaves a few points thousands of times too bright, mostly in the corner of
+        // something. A reflection probe that sees one lights its whole room with it.
+        private const float Absurd = 50;
+
+        /// <summary>Fills such points from what is round them, and takes the reflections again if there were any.</summary>
+        private static void Mend()
+        {
+            int mended = 0;
+            string copy = Path.GetDirectoryName(Scene).Replace('\\', '/') + "/mend.exr";
+            foreach (string path in LightmapSettings.lightmaps.Select(m => AssetDatabase.GetAssetPath(m.lightmapColor)).Where(p => p.EndsWith(".exr")).Distinct())
+            {
+                File.Copy(path, copy, true);
+                AssetDatabase.ImportAsset(copy);
+                var importer = (TextureImporter)AssetImporter.GetAtPath(copy);
+                importer.sRGBTexture = importer.mipmapEnabled = false;
+                importer.isReadable = true;
+                importer.maxTextureSize = 8192;
+                importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Standalone", overridden = true, maxTextureSize = 8192, format = TextureImporterFormat.RGBAHalf });
+                importer.SaveAndReimport();
+                var picture = AssetDatabase.LoadAssetAtPath<Texture2D>(copy);
+                int fixedHere = Mend(picture);
+                if (fixedHere == 0) continue;
+                mended += fixedHere;
+                File.WriteAllBytes(path, picture.EncodeToEXR(Texture2D.EXRFlags.CompressZIP));
+                AssetDatabase.ImportAsset(path);
+            }
+            AssetDatabase.DeleteAsset(copy);
+            if (mended == 0) return;
+            Debug.Log($"[Udurgh] mended {mended} points of the lightmaps");
+            var probes = Object.FindObjectsOfType<ReflectionProbe>(true).Where(p => p.mode == UnityEngine.Rendering.ReflectionProbeMode.Baked && p.bakedTexture != null).ToArray();
+            float[] strong = probes.Select(p => p.intensity).ToArray();
+            // Or they would see the old ones in everything that shines.
+            foreach (var probe in probes) probe.intensity = 0;
+            try
+            {
+                foreach (var probe in probes)
+                    if (!Lightmapping.BakeReflectionProbe(probe, AssetDatabase.GetAssetPath(probe.bakedTexture))) throw new System.Exception("the reflections were not taken again");
+            }
+            finally
+            {
+                for (int i = 0; i < probes.Length; i++) probes[i].intensity = strong[i];
+            }
+        }
+
+        private static int Mend(Texture2D picture)
+        {
+            Color[] points = picture.GetPixels();
+            int wide = picture.width, high = picture.height;
+            var bad = new HashSet<int>(Enumerable.Range(0, points.Length).Where(i => !(points[i].maxColorComponent < Absurd)));
+            int count = bad.Count;
+            while (bad.Count > 0)
+            {
+                var good = new Dictionary<int, Color>();
+                foreach (int i in bad)
+                {
+                    int x = i % wide, y = i / wide, n = 0;
+                    Color sum = Color.clear;
+                    for (int v = Mathf.Max(0, y - 1); v <= Mathf.Min(high - 1, y + 1); v++)
+                        for (int u = Mathf.Max(0, x - 1); u <= Mathf.Min(wide - 1, x + 1); u++)
+                            if (!bad.Contains(v * wide + u))
+                            {
+                                sum += points[v * wide + u];
+                                n++;
+                            }
+                    if (n > 0) good[i] = sum / n;
+                }
+                if (good.Count == 0) return 0;
+                foreach (var pair in good)
+                {
+                    points[pair.Key] = pair.Value;
+                    bad.Remove(pair.Key);
+                }
+            }
+            if (count > 0) picture.SetPixels(points);
+            return count;
+        }
+
         private static void Rest()
         {
+            Mend();
             Photograph();
             StaticOcclusionCulling.smallestOccluder = 2;
             StaticOcclusionCulling.smallestHole = 0.3f;

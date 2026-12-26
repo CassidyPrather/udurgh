@@ -43,7 +43,8 @@ for word in "$@"; do
 done
 mkdir -p Logs
 echo "world.sh: working; Logs/world.log says how far it is"
-if "$UNITY" -batchmode -projectPath . -executeMethod Udurgh.Editor.WorldTools.Batch -logFile Logs/world.log "${args[@]}"; then
+# For Windows whatever the project was last on: a bake for Android cannot read the coloured glass the sun comes through.
+if "$UNITY" -batchmode -projectPath . -buildTarget Win64 -executeMethod Udurgh.Editor.WorldTools.Batch -logFile Logs/world.log "${args[@]}"; then
   echo "world.sh: done. The world is in Assets/Udurgh/World/LosPetitUsagi.unity"
 else
   grep -aE "error CS|Exception|the bake did not" Logs/world.log | sort -u | head -20 >&2 || true

@@ -2,8 +2,9 @@
 import math
 import random
 
+import bmesh
 from kit import mix, place, through
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 
 def _leg(p, a, b, r0, r1, mat, seg=None):
@@ -492,6 +493,83 @@ def paper_fan(room, at, rot=(0, 0, 0), paper="paint", stick="cedar_wood", colour
         p.tube([(0, .11, 0), (end[0] * .22, .142, 0), (end[0], end[1], 0)], [.0014, .0012, .0009], stick, seg=4, _smooth=True)
     p.curve([(-.062, .152, 0), (0, .128, .001), (.062, .152, 0)], .0019, stick, seg=6, steps=4)
     p.lathe([(.0075, -.012), (.0095, -.008), (.0095, .02), (.0085, .10), (.0095, .118), (.007, .135), (.002, .15)], (0, 0, 0), stick, 12, scale=(1, 1, .42))
+    return p
+
+
+# What a mouse leaves of the foot of a skirting board, from the floor up and over: x and y, in metres.
+GNAWED = [(-.046, 0), (-.049, .022), (-.0465, .046), (-.048, .066), (-.041, .087), (-.029, .103), (-.013, .1115), (.004, .1135),
+          (.019, .109), (.033, .098), (.043, .081), (.0455, .060), (.0435, .041), (.047, .020), (.0455, 0)]
+
+
+def gnawed_board(p, at, yaw, size, skin, raw="oak", k=1, off=0, back=.04, through=False):
+    """A length of skirting (wide, tall, deep) with a mouse hole in it. at is the foot of the wall behind the hole, and it
+    goes back into that. k: how many times larger than life; the size is not made larger. off: how far the hole is from
+    its middle. through: it can be looked at from behind. It gives the shape of the hole, and a way to place things in it: x, y, and z out of the wall."""
+    w, h, d = size
+    m, P = _frame(at, yaw)
+    hole = [(x * k, y * k) for x, y in GNAWED]
+    edge = [(x + math.copysign(.0035 * k, x) * (1 + .5 * math.sin(i * 2.6)), y and y + (.0035 + .0015 * math.sin(i * 1.9)) * k) for i, (x, y) in enumerate(hole)]
+    x0, x1, c = -w / 2 - off, w / 2 - off, .006 * k
+
+    def face(points, out, mat):
+        q = [Vector(P(*v)) for v in points]
+        n = sum((a.cross(b) for a, b in zip(q, q[1:] + q[:1])), Vector())
+        p.mesh(q if n.dot(m.to_3x3() @ Vector(out)) > 0 else q[::-1], [range(len(q))], mat, closed=False)
+    face([(x0, 0, d), *((x, y, d) for x, y in edge), (x1, 0, d), (x1, h - c, d), (x0, h - c, d)], (0, 0, 1), skin)
+    face([(x0, h - c, d), (x1, h - c, d), (x1, h, d - c), (x0, h, d - c)], (0, 1, 1), skin)
+    face([(x0, h, d - c), (x1, h, d - c), (x1, h, -back), (x0, h, -back)], (0, 1, 0), skin)
+    for x, s in ((x0, -1), (x1, 1)):
+        face([(x, 0, d), (x, h - c, d), (x, h, d - c), (x, h, -back), (x, 0, -back)], (s, 0, 0), skin)
+    # Behind and underneath, so that it is all of a piece.
+    if through:
+        face([(x0, 0, -back), *((x, y, -back) for x, y in hole), (x1, 0, -back), (x1, h, -back), (x0, h, -back)], (0, 0, -1), skin)
+        for x, e, i in ((x0, edge[0], hole[0]), (x1, edge[-1], hole[-1])):
+            face([(x, 0, d), (e[0], 0, d), (i[0], 0, d - .009 * k), (i[0], 0, -back), (x, 0, -back)], (0, -1, 0), skin)
+    n = len(hole)
+    rows = [[P(x, y, d) for x, y in edge], [P(x, y, d - .009 * k) for x, y in hole], [P(x, y, -back) for x, y in hole]]
+    p.mesh([q for row in rows for q in row], [(j * n + i + n, j * n + i + n + 1, j * n + i + 1, j * n + i) for j in (0, 1) for i in range(n - 1)], raw, closed=False)
+    return hole, P
+
+
+def mouse_hole(room, way, at, yaw, out=1, **more):
+    """One end of a way into the walls, gnawed through the foot of whatever is there. at is on the face of the skirting, at
+    the floor; it faces the way yaw points. The room that it goes to has a hole with the same way. out: how far from it
+    people land. What can be seen in it is a picture, so nothing has to be cut."""
+    p = room.part("mouse_hole", at, (0, yaw, 0), hole=dict(way=way, yaw=yaw, out=out, handle=.2, **more))
+    if "mouse_inside" not in room.rig["materials"]:
+        room.mat("mouse_inside", "#000000", glow="#ffffff", glowtex="mouse_inside_x", power=.55, gloss=0)
+    m, P = _frame((0, 0, 0), 0)
+    n, rows = len(GNAWED), [[], [], []]
+    for i, (x, y) in enumerate(GNAWED):
+        a, b = Vector(GNAWED[max(0, i - 1)]), Vector(GNAWED[min(n - 1, i + 1)])
+        o = Vector((a.y - b.y, b.x - a.x)).normalized()
+        w = .0075 + .002 * math.sin(i * 2.6)
+        for row, far, z in zip(rows, (w, w * .45, 0), (-.001, .005, .0005)):
+            row.append(P(x + o.x * far, max(0, y + o.y * far) if 0 < i < n - 1 else 0, z))
+    p.mesh([q for row in rows for q in row], [(j * n + i + n, j * n + i + n + 1, j * n + i + 1, j * n + i) for j in (0, 1) for i in range(n - 1)], "oak", closed=False, colour="#ffe2b8")
+    b = bmesh.new()
+    face = b.faces.new([b.verts.new(P(x, y, .002)) for x, y in GNAWED])
+    uv = b.loops.layers.uv.new("UVMap")
+    for loop, (x, y) in zip(face.loops, GNAWED):
+        loop[uv].uv = (.5 - x / .12, y / .12)
+    face.normal_update()
+    if face.normal.dot(m.to_3x3() @ Vector((0, 0, 1))) < 0:
+        face.normal_flip()
+    p._take(b, "mouse_inside", Matrix(), uv="keep")
+    return p
+
+
+def carried_mat(room, at, yaw=0, cloth="velvet_green", border="brass_dull", ring="brass_line"):
+    """The small round mat that says where you arrive, and goes with you to wherever that should be. One to the
+    world, where people first arrive. Its middle is 13 mm up, so that it lies on a carpet as well as on a floor."""
+    p = room.part("carried_mat", (at[0], at[1] + .013, at[2]), (0, yaw, 0), carry_home=True, loose=True)
+    p.lathe([(.188, .0025), (.192, .0050), (.208, .0050), (.213, .0020), (.214, -.0125)][::-1], (0, 0, 0), border, 32, caps=False)
+    disc = lambda cx, cz, rx, rz, n: [(cx + math.cos(2 * math.pi * i / n) * rx, cz + math.sin(2 * math.pi * i / n) * rz) for i in range(n)]
+    p.prism(disc(0, 0, .189, .189, 32), .0035, (0, -.0025, 0), cloth)
+    # Two feet, pointing the way you will face.
+    for s in (-1, 1):
+        for cz, rx, rz, n in ((.030, .034, .053, 14), (-.062, .024, .028, 12)):
+            p.prism(disc(s * .050, cz, rx, rz, n), .0060, (0, .0005, 0), ring, bevel=.0015)
     return p
 
 

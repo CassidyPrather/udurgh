@@ -38,10 +38,11 @@ namespace Udurgh.Editor
 
         /// <summary>Whether anything on this object has to go on running, for everyone, while nobody looks.</summary>
         public static bool NeedsNetwork(JObject o) =>
-            new[] { "lamp", "shatter", "flame", "edible", "grab", "toggle" }.Any(k => o[k] != null) || (string)o["kind"] == "flame";
+            new[] { "lamp", "shatter", "flame", "edible", "grab", "toggle", "board_game", "pool", "darts", "claw" }.Any(k => o[k] != null)
+            || (string)o["kind"] == "flame" || (string)o["kind"] == "arcade";
 
         public static bool Moves(JObject o) =>
-            new[] { "swing", "idle", "edible", "grab", "shatter", "loose", "guest", "bloom", "shy" }.Any(k => o[k] != null) || o["parent"] != null;
+            new[] { "swing", "idle", "edible", "grab", "shatter", "loose", "guest", "bloom", "shy", "carry_home" }.Any(k => o[k] != null) || o["parent"] != null;
 
         /// <summary>Second pass, once every part exists: gives one part what its rig asks for.</summary>
         public void Dress(GameObject go, JObject o)
@@ -66,6 +67,9 @@ namespace Udurgh.Editor
                     case "sound": Loop(go, s); break;
                     case "bits": Bits(go, s); break;
                     case "home": Home(go, s); break;
+                    case "carry_home": CarryHome(go); break;
+                    case "press": Press(go, s); break;
+                    case "hole": Hole(go, s); break;
                     case "seat": Seat(go, s); break;
                     case "mirror": Mirror(go, s); break;
                     case "guest": Guest(go, s); break;
@@ -74,6 +78,10 @@ namespace Udurgh.Editor
                     case "shy": Shy(go, s); break;
                     case "trace": Trace(go, s); break;
                     case "screen": Screen(go, s); break;
+                    case "board_game": BoardGame(go, s); break;
+                    case "pool": Pool(go, s); break;
+                    case "darts": Darts(go, s); break;
+                    case "claw": Claw(go, s); break;
                 }
             }
         }
@@ -94,10 +102,16 @@ namespace Udurgh.Editor
                 case "mirror": Mirror(go, o); break;
                 case "cabbage": Cabbage(go, o); break;
                 case "bunny": go.name = "bunny spot"; break;
+                case "arcade": Arcade(go, o); break;
                 case "controls":
                     // WorldTools hangs the video player's buttons here, this many metres wide.
                     go.name = "cinema controls";
                     go.transform.localScale = Vector3.one * F(o, "width", 1);
+                    break;
+                case "board":
+                case "way":
+                    // Boards hangs the words here, and stands the portal there.
+                    go.name = (string)o["kind"] + " place";
                     break;
                 case "pictures":
                     // And Pictures the pictures here, this many metres wide and high.
@@ -584,7 +598,13 @@ namespace Udurgh.Editor
             station.seated = s["lie"] == null;
             station.stationEnterPlayerLocation = enter;
             station.stationExitPlayerLocation = enter;
-            Udon.Add<Seat>(seat, null, (string)s["text"] ?? "Sit", 2);
+            // On something that swings or bobs, the seat stays where it is and holds the thing still.
+            GameObject on = s["on"] != null ? Made[(string)s["on"]] : null;
+            Udon.Add<Seat>(seat, c =>
+            {
+                c.swinger = on != null ? on.GetComponent<Swinger>() : null;
+                c.idle = on != null ? on.GetComponent<Idle>() : null;
+            }, (string)s["text"] ?? "Sit", 2);
         }
 
         private void Home(GameObject go, JObject s)
@@ -602,6 +622,34 @@ namespace Udurgh.Editor
             }, (string)s["text"] ?? "Arrive here from now on", 2.5f);
             if (s["lit"] != null) Made[(string)s["lit"]].SetActive(false);
             Interactable(go, s);
+        }
+
+        /// <summary>
+        /// The mat that says where you arrive. Each person has their own and sees nobody else's; WorldTools
+        /// takes it out of the room, because it goes wherever it is carried.
+        /// </summary>
+        private void CarryHome(GameObject go)
+        {
+            CopyBounds(go, go, out Vector3 centre, out Vector3 size);
+            var body = go.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.useGravity = false;
+            var box = go.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.center = centre;
+            box.size = Vector3.Max(size, Vector3.one * 0.08f);
+            go.layer = LayerMask.NameToLayer("Pickup");
+            var pickup = go.AddComponent<VRCPickup>();
+            pickup.orientation = VRC.SDKBase.VRC_Pickup.PickupOrientation.Any;
+            pickup.InteractionText = "You arrive here. Put it where you like";
+            pickup.proximity = 2;
+            var voice = Voice(go, 0.5f, 6);
+            Udon.Add<HomeToken>(go, t =>
+            {
+                t.voice = voice;
+                t.settles = Clip("chime_4");
+                t.refuses = Clip("wood_0");
+            });
         }
 
         /// <summary>Somewhere to watch from. WorldTools plugs every one of these into the world's one video player.</summary>
@@ -622,7 +670,8 @@ namespace Udurgh.Editor
             mirror.transform.SetParent(go.transform, false);
             mirror.transform.localRotation = Quaternion.Euler(0, 180, 0);
             mirror.transform.localScale = new Vector3(size.x, size.y, 1);
-            mirror.GetComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+            // It is the shape of its glass, or it would show in front of the frame.
+            mirror.GetComponent<MeshFilter>().sharedMesh = s["round"] != null ? Disc() : Resources.GetBuiltinResource<Mesh>("Quad.fbx");
             var r = mirror.GetComponent<MeshRenderer>();
             r.sharedMaterial = new Material(Shader.Find("FX/MirrorReflection"));
             var m = mirror.AddComponent<VRCMirrorReflection>();
@@ -637,11 +686,35 @@ namespace Udurgh.Editor
             var voice = Voice(go, 0.4f, 5);
             Udon.Add<Toggle>(go, t =>
             {
-                t.shown = new[] { mirror };
+                t.shown = s["lurks"] != null ? new[] { mirror, Lurk(go) } : new[] { mirror };
                 t.hidden = s["hides"] == null ? new GameObject[0] : s["hides"].Select(n => Made[(string)n]).ToArray();
                 t.voice = voice;
                 t.click = Clip("click");
             }, "Mirror, for you only", 3);
+        }
+
+        /// <summary>What stands behind people in that mirror, and nowhere else. See Lurker.cs.</summary>
+        private GameObject Lurk(GameObject glass)
+        {
+            var go = new GameObject("lurker") { layer = LayerMask.NameToLayer("MirrorReflection") };
+            go.transform.SetParent(glass.transform, false);
+            go.transform.localPosition = Vector3.forward * 6;
+            go.transform.localScale = Vector3.one * 0.9f;
+            go.AddComponent<MeshFilter>().sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Udurgh/Shared/Meshes/manifold-5.asset");
+            var skin = go.AddComponent<MeshRenderer>();
+            Flat(skin, "cabbage_5");
+            var hum = Voice(go, 0.25f, 6, 0.8f);
+            hum.clip = Clip("dial_tone");
+            hum.loop = true;
+            hum.playOnAwake = true;
+            Udon.Add<Lurker>(go, l =>
+            {
+                l.glass = glass.transform;
+                l.shown = skin;
+                l.hum = hum;
+            });
+            go.SetActive(false);
+            return go;
         }
 
         private void Flash(GameObject go, JObject s)
@@ -797,7 +870,522 @@ namespace Udurgh.Editor
             a.pitch = F(s, "pitch", 1);
         }
 
+        // -- games ---------------------------------------------------------------------------------------
+
+        /// <summary>What the local player's keys and hands do at any of them. One for the room.</summary>
+        private Controls Hands()
+        {
+            var old = Logic.GetComponentInChildren<Controls>(true);
+            if (old != null) return old;
+            var go = new GameObject("hands");
+            go.transform.SetParent(Logic, false);
+            return Udon.Add<Controls>(go);
+        }
+
+        /// <summary>A place to click that has its answer in a game. at and size are in the space of on.</summary>
+        private static void Knob(Transform on, Vector3 at, Vector3 size, string text, UdonSharpBehaviour target, string message)
+        {
+            var go = new GameObject(text);
+            go.transform.SetParent(on, false);
+            go.transform.localPosition = at;
+            var box = go.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.size = size;
+            Udon.Add<Press>(go, p =>
+            {
+                p.target = target;
+                p.message = message;
+            }, text, 2);
+        }
+
+        private static GameObject Shape(Transform parent, string name, Mesh mesh, string material)
+        {
+            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(parent, false);
+            go.GetComponent<MeshFilter>().sharedMesh = mesh;
+            Flat(go.GetComponent<MeshRenderer>(), material);
+            return go;
+        }
+
+        /// <summary>
+        /// Takes a part that is many small things in one model to pieces, so that a game can move them and the room's
+        /// script need not have a part for each. Every loose shape goes to the nearest centre. The part's own renderer
+        /// goes; the pieces are its children, in the order of centres, and are not drawn from the far end of the room.
+        /// </summary>
+        private Transform[] Split(GameObject go, IList<Vector3> centres, IList<Quaternion> turns = null)
+        {
+            var source = go.GetComponent<MeshFilter>().sharedMesh;
+            var look = go.GetComponent<MeshRenderer>();
+            Vector3[] at = source.vertices, normal = source.normals;
+            Vector4[] tangent = source.tangents;
+            Vector2[] uv = source.uv;
+            Color[] colour = source.colors;
+
+            // Corners at one place belong to one shape.
+            var leader = new Dictionary<Vector3Int, Vector3Int>();
+            Vector3Int Find(Vector3Int a)
+            {
+                if (!leader.TryGetValue(a, out Vector3Int b)) return leader[a] = a;
+                while (b != leader[b]) b = leader[b] = leader[leader[b]];
+                return leader[a] = b;
+            }
+            Vector3Int Key(int i) => Vector3Int.RoundToInt(at[i] * 20000);
+            int[] all = source.triangles;
+            for (int i = 0; i < all.Length; i += 3)
+            {
+                leader[Find(Key(all[i + 1]))] = Find(Key(all[i]));
+                leader[Find(Key(all[i + 2]))] = Find(Key(all[i]));
+            }
+            var boxes = new Dictionary<Vector3Int, Bounds>();
+            foreach (int i in all)
+            {
+                Vector3Int k = Find(Key(i));
+                if (!boxes.TryGetValue(k, out Bounds b)) b = new Bounds(at[i], Vector3.zero);
+                b.Encapsulate(at[i]);
+                boxes[k] = b;
+            }
+            var owner = boxes.ToDictionary(b => b.Key, b => Enumerable.Range(0, centres.Count).OrderBy(i => (centres[i] - b.Value.center).sqrMagnitude).First());
+
+            string path = $"{RoomTools.Rooms}{Root.name}/Generated/{go.name}.asset";
+            // Unity calls the first mesh in a file after the file.
+            var kept = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Mesh>().GroupBy(m => m.name == go.name ? $"{go.name} 0" : m.name).ToDictionary(g => g.Key, g => g.First());
+            var made = new Transform[centres.Count];
+            for (int n = 0; n < centres.Count; n++)
+            {
+                Quaternion back = turns == null ? Quaternion.identity : Quaternion.Inverse(turns[n]);
+                var mesh = new Mesh { name = $"{go.name} {n}" };
+                var from = new List<int>();
+                var to = new Dictionary<int, int>();
+                var parts = new List<int[]>();
+                var wears = new List<Material>();
+                for (int sub = 0; sub < source.subMeshCount; sub++)
+                {
+                    int[] t = source.GetTriangles(sub);
+                    var mine = new List<int>();
+                    for (int i = 0; i < t.Length; i += 3)
+                    {
+                        if (owner[Find(Key(t[i]))] != n) continue;
+                        for (int j = i; j < i + 3; j++)
+                        {
+                            if (!to.TryGetValue(t[j], out int v)) { v = to[t[j]] = from.Count; from.Add(t[j]); }
+                            mine.Add(v);
+                        }
+                    }
+                    if (mine.Count == 0) continue;
+                    parts.Add(mine.ToArray());
+                    wears.Add(look.sharedMaterials[sub]);
+                }
+                if (from.Count == 0) Debug.LogWarning($"[Udurgh] {Root.name}: {go.name} has nothing at {centres[n]}");
+                mesh.vertices = from.Select(i => back * (at[i] - centres[n])).ToArray();
+                if (normal.Length > 0) mesh.normals = from.Select(i => back * normal[i]).ToArray();
+                if (tangent.Length > 0) mesh.tangents = from.Select(i => { Vector3 t = back * (Vector3)tangent[i]; return new Vector4(t.x, t.y, t.z, tangent[i].w); }).ToArray();
+                if (uv.Length > 0) mesh.uv = from.Select(i => uv[i]).ToArray();
+                if (colour.Length > 0) mesh.colors = from.Select(i => colour[i]).ToArray();
+                mesh.subMeshCount = parts.Count;
+                for (int i = 0; i < parts.Count; i++) mesh.SetTriangles(parts[i], i);
+                mesh.RecalculateBounds();
+                mesh = Keep(mesh, path, kept);
+
+                var piece = new GameObject($"{go.name} {n}", typeof(MeshFilter), typeof(MeshRenderer));
+                piece.transform.SetParent(go.transform, false);
+                piece.transform.localPosition = centres[n];
+                if (turns != null) piece.transform.localRotation = turns[n];
+                piece.GetComponent<MeshFilter>().sharedMesh = mesh;
+                var r = piece.GetComponent<MeshRenderer>();
+                r.sharedMaterials = wears.ToArray();
+                r.receiveGI = ReceiveGI.LightProbes;
+                r.shadowCastingMode = look.shadowCastingMode;
+                made[n] = piece.transform;
+            }
+            UnityEngine.Object.DestroyImmediate(look);
+            UnityEngine.Object.DestroyImmediate(go.GetComponent<MeshFilter>());
+            return made;
+        }
+
+        /// <summary>Into the file at path, over the one of that name if there is one, so that nothing loses hold of it.</summary>
+        private static Mesh Keep(Mesh mesh, string path, Dictionary<string, Mesh> kept)
+        {
+            if (kept.TryGetValue(mesh.name, out Mesh old))
+            {
+                // Not CopySerialized, which goes on drawing the old shape until the editor is started again.
+                old.Clear();
+                old.indexFormat = mesh.indexFormat;
+                old.vertices = mesh.vertices;
+                old.normals = mesh.normals;
+                old.tangents = mesh.tangents;
+                old.uv = mesh.uv;
+                old.colors = mesh.colors;
+                old.subMeshCount = mesh.subMeshCount;
+                for (int i = 0; i < mesh.subMeshCount; i++) old.SetTriangles(mesh.GetTriangles(i), i);
+                old.RecalculateBounds();
+                EditorUtility.SetDirty(old);
+                return old;
+            }
+            if (kept.Count == 0) AssetDatabase.CreateAsset(mesh, path);
+            else AssetDatabase.AddObjectToAsset(mesh, path);
+            return kept[mesh.name] = mesh;
+        }
+
+        /// <summary>Not drawn at all once they are this small a part of the view.</summary>
+        private static void Far(GameObject go, float small)
+        {
+            var group = go.AddComponent<LODGroup>();
+            group.SetLODs(new[] { new LOD(small, go.GetComponentsInChildren<Renderer>(true)) });
+            group.RecalculateBounds();
+        }
+
+        private static Vector3[] Places(JToken t) => t.Select(p => V(p, Vector3.zero)).ToArray();
+
+        /// <summary>
+        /// Chess or draughts, on a part that has every piece where it starts, one dot and the marker for whose turn it
+        /// is. Its origin is the middle of the board. s: game, cell, beside (where each lies once taken), dot, turn, bell.
+        /// </summary>
+        private void BoardGame(GameObject go, JObject s)
+        {
+            int game = (string)s["game"] == "draughts" ? BoardRules.Draughts : BoardRules.Chess;
+            float cell = F(s, "cell", 0.088f);
+            var b = new int[BoardRules.Size];
+            BoardRules.Set(game, b);
+            int[] squares = Enumerable.Range(0, 64).Where(i => b[i] != 0).ToArray();
+            var centres = squares.Select(i => new Vector3(((i >> 3) - 3.5f) * cell, 0, ((i & 7) - 3.5f) * cell)).ToList();
+            int count = centres.Count;
+            Vector3 dot = V(s["dot"], Vector3.zero);
+            centres.Add(dot);
+            centres.Add(V(s["turn"], Vector3.zero));
+            Transform[] all = Split(go, centres);
+            var men = all.Take(count).ToArray();
+            // The same piece is the same model, and is drawn in one go with the others.
+            for (int i = 0; i < count; i++)
+                men[i].GetComponent<MeshFilter>().sharedMesh = men[Array.FindIndex(squares, q => b[q] == b[squares[i]])].GetComponent<MeshFilter>().sharedMesh;
+            Mesh Of(int what) => men[Array.FindIndex(squares, q => b[q] == what)].GetComponent<MeshFilter>().sharedMesh;
+            Mesh[] crowned = game == BoardRules.Chess ? new[] { Of(BoardRules.Queen), Of(BoardRules.Queen + 8) } : new[] { Twice(go, Of(BoardRules.Man), F(s, "tall", 0.012f)), Twice(go, Of(BoardRules.Man + 8), F(s, "tall", 0.012f)) };
+            Far(go, 0.05f);
+            var dots = new List<Transform>();
+            for (int i = 0; i < (game == BoardRules.Chess ? 27 : 4); i++)
+            {
+                var one = i == 0 ? all[count].gameObject : UnityEngine.Object.Instantiate(all[count].gameObject, go.transform);
+                one.name = "dot";
+                one.SetActive(false);
+                dots.Add(one.transform);
+            }
+            var voice = Voice(go, 0.5f, 7);
+            var box = go.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            float tall = game == BoardRules.Chess ? 0.13f : 0.03f;
+            box.size = new Vector3(cell * 8, tall, cell * 8);
+            box.center = Vector3.up * tall * 0.5f;
+            var board = Udon.Add<GameBoard>(go, g =>
+            {
+                g.game = game;
+                g.cell = cell;
+                g.men = men;
+                g.skins = men.Select(m => m.GetComponent<MeshFilter>()).ToArray();
+                g.crowned = crowned;
+                g.beside = Places(s["beside"]);
+                g.dots = dots.ToArray();
+                g.turn = all[count + 1];
+                g.voice = voice;
+                g.down = Clip("wood_0");
+                g.take = Clip("wood_1");
+                g.refuse = Clip("click");
+                g.ring = Clip("ding");
+                g.end = Clip("chime_4");
+            }, "", 2.5f);
+            Knob(go.transform, V(s["bell"], Vector3.zero), new Vector3(0.10f, 0.10f, 0.10f), "Again", board, "_Ring");
+        }
+
+        /// <summary>A king: one man on another.</summary>
+        private Mesh Twice(GameObject go, Mesh man, float tall)
+        {
+            string path = $"{RoomTools.Rooms}{Root.name}/Generated/{go.name}.asset";
+            var kept = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Mesh>().GroupBy(m => m.name).ToDictionary(g => g.Key, g => g.First());
+            var mesh = new Mesh { name = man.name + " crowned" };
+            mesh.CombineMeshes(new[] { new CombineInstance { mesh = man, transform = Matrix4x4.identity }, new CombineInstance { mesh = man, transform = Matrix4x4.Translate(Vector3.up * tall) } }, true, true);
+            return Keep(mesh, path, kept);
+        }
+
+        /// <summary>
+        /// Pool, on a part that has the white ball and the fifteen as PoolRules racks them. Its origin is the middle of
+        /// the cloth. s: cues, triangle (at, size: what racks them again, in the part's space).
+        /// </summary>
+        private void Pool(GameObject go, JObject s)
+        {
+            var x = new float[PoolRules.Balls];
+            var z = new float[PoolRules.Balls];
+            PoolRules.Rack(x, z, new float[PoolRules.Balls], new float[PoolRules.Balls], new bool[PoolRules.Balls]);
+            Transform[] balls = Split(go, Enumerable.Range(0, PoolRules.Balls).Select(i => new Vector3(x[i], PoolRules.Radius, z[i])).ToArray());
+            Far(go, 0.04f);
+            GameObject[] cues = s["cues"].Select(n => Made[(string)n]).ToArray();
+            float length = F(s, "length", 1.45f);
+            var line = new GameObject("line");
+            line.transform.SetParent(go.transform, false);
+            var strip = Shape(line.transform, "strip", Resources.GetBuiltinResource<Mesh>("Cube.fbx"), "neon");
+            strip.transform.localPosition = new Vector3(0, -0.026f, 0.5f);
+            strip.transform.localScale = new Vector3(0.007f, 0.003f, 1);
+            var ghost = new GameObject("ghost");
+            ghost.transform.SetParent(go.transform, false);
+            var disc = Shape(ghost.transform, "disc", Disc(), "neon");
+            disc.transform.localPosition = Vector3.down * 0.0245f;
+            disc.transform.localRotation = Quaternion.Euler(90, 0, 0);
+            disc.transform.localScale = Vector3.one * 0.05f;
+            var shown = new GameObject("shown cue");
+            shown.transform.SetParent(go.transform, false);
+            var stick = new GameObject("cue", typeof(MeshFilter), typeof(MeshRenderer));
+            stick.transform.SetParent(shown.transform, false);
+            stick.transform.localRotation = Quaternion.Euler(90, 0, 0);
+            stick.transform.localPosition = Vector3.back * length;
+            stick.GetComponent<MeshFilter>().sharedMesh = cues[0].GetComponent<MeshFilter>().sharedMesh;
+            stick.GetComponent<MeshRenderer>().sharedMaterials = cues[0].GetComponent<MeshRenderer>().sharedMaterials;
+            foreach (var aid in new[] { line, ghost, shown }) aid.SetActive(false);
+            var voice = Voice(go, 0.6f, 9, 1);
+            var pool = Udon.Add<Pool>(go, p =>
+            {
+                p.balls = balls;
+                p.cues = cues.Select(c => (VRC.SDKBase.VRC_Pickup)c.GetComponent<VRCPickup>()).ToArray();
+                p.tip = Vector3.up * length;
+                p.line = line.transform;
+                p.ghost = ghost.transform;
+                p.shown = shown.transform;
+                p.voice = voice;
+                p.clack = Clip("tink_2");
+                p.cushion = Clip("cloth_1");
+                p.pocket = Clip("wood_1");
+            });
+            foreach (var cue in cues)
+                Udon.Add<Relay>(cue, r =>
+                {
+                    r.target = pool;
+                    r.taken = "_Taken";
+                });
+            Knob(go.transform, V(s["triangle"]["at"], Vector3.zero), V(s["triangle"]["size"], Vector3.one * 0.3f), "Rack them", pool, "_Rack");
+        }
+
+        /// <summary>
+        /// Darts, on a part that has six drums of numbers, the marker beside them and the ring to aim with. s: board (a
+        /// part that faces the way this one does), darts, drums (where), turn, ring, rows (between them), rack (at, size).
+        /// </summary>
+        private void Darts(GameObject go, JObject s)
+        {
+            Vector3[] drums = Places(s["drums"]);
+            Transform[] all = Split(go, drums.Concat(new[] { V(s["turn"], Vector3.zero), V(s["ring"], Vector3.zero) }).ToArray());
+            Far(go, 0.02f);
+            var board = new GameObject("darts");
+            board.transform.SetParent(Logic, false);
+            board.transform.SetPositionAndRotation(Made[(string)s["board"]].transform.position, go.transform.rotation);
+            all[drums.Length + 1].SetParent(board.transform, false);
+            float face = F(s, "face", 0.0606f), wide = F(s, "wide", 0.227f);
+            // Something for them to stick in.
+            var wood = board.AddComponent<BoxCollider>();
+            wood.center = Vector3.forward * face * 0.5f;
+            wood.size = new Vector3(wide * 2, wide * 2, face);
+            GameObject[] darts = s["darts"].Select(n => Made[(string)n]).ToArray();
+            var homes = darts.Select(d => Mark(d.transform)).ToArray();
+            var hands = Hands();
+            var voice = Voice(board, 0.6f, 8);
+            var game = Udon.Add<Darts>(board, d =>
+            {
+                d.controls = hands;
+                d.darts = darts.Select(o => o.transform).ToArray();
+                d.pickups = darts.Select(o => (VRC.SDKBase.VRC_Pickup)o.GetComponent<VRCPickup>()).ToArray();
+                d.syncs = darts.Select(o => o.GetComponent<VRCObjectSync>()).ToArray();
+                d.homes = homes;
+                d.face = face;
+                d.ring = all[drums.Length + 1];
+                d.drums = all.Take(drums.Length).ToArray();
+                d.turn = all[drums.Length];
+                d.rowHeight = F(s, "rows", 0.125f);
+                d.voice = voice;
+                d.thud = Clip("wood_1");
+                d.click = Clip("click");
+                d.win = Clip("chime_4");
+            }, "Throw", 4);
+            var hit = new GameObject("hit");
+            hit.transform.SetParent(board.transform, false);
+            Listen(hit, new JObject { ["size"] = Arr(new Vector3(wide * 2, wide * 2, 0.12f)), ["at_local"] = Arr(Vector3.forward * 0.10f) }, game, "_Touched", null, new[] { "Projectile" });
+            Knob(board.transform, V(s["rack"]["at"], Vector3.zero), V(s["rack"]["size"], Vector3.one * 0.2f), "Next", game, "_Collect");
+            float middle = (drums[0].y + drums[3].y) * 0.5f, half = F(s, "rows", 0.125f) * 0.5f;
+            foreach (int row in new[] { 0, 1 })
+                Knob(go.transform, new Vector3(drums[1].x, middle + (row == 0 ? half : -half), drums[1].z + 0.04f), new Vector3(0.24f, half * 1.9f, 0.08f), row == 0 ? "One player" : "Two players", game, row == 0 ? "_One" : "_Two");
+        }
+
+        /// <summary>An empty that stays where something is now.</summary>
+        private Transform Mark(Transform of)
+        {
+            var home = new GameObject(of.name + " home").transform;
+            home.SetParent(Logic, false);
+            home.SetPositionAndRotation(of.position, of.rotation);
+            return home;
+        }
+
+        /// <summary>
+        /// The claw machine's works, on a part that has the bridge, the trolley, the rod, the head and three prongs. Its
+        /// origin is the machine's, +z to whoever plays. s: those (where each is; prongs where they are hinged), prizes,
+        /// stick, button, deck (at, size), flap, drop.
+        /// </summary>
+        private void Claw(GameObject go, JObject s)
+        {
+            Vector3[] prongs = Places(s["prongs"]);
+            Vector3 trolley = V(s["trolley"], Vector3.zero), head = V(s["head"], Vector3.zero), rod = V(s["rod"], Vector3.zero);
+            var centres = new[] { V(s["bridge"], Vector3.zero), trolley, rod, head }.Concat(Places(s["fingers"])).ToArray();
+            Transform[] all = Split(go, centres);
+            // They were sorted by where their middles are, and turn about where they are hinged.
+            var hinges = new Transform[prongs.Length];
+            for (int i = 0; i < prongs.Length; i++)
+            {
+                var hinge = new GameObject("prong " + i).transform;
+                hinge.SetParent(all[3], false);
+                hinge.localPosition = prongs[i] - head;
+                hinge.localRotation = Quaternion.LookRotation(new Vector3(prongs[i].x - head.x, 0, prongs[i].z - head.z));
+                all[4 + i].SetParent(hinge, true);
+                hinges[i] = hinge;
+            }
+            // The rod hangs from the trolley and is as long as it has to be.
+            var hangs = new GameObject("rod").transform;
+            hangs.SetParent(go.transform, false);
+            hangs.localPosition = trolley;
+            var length = new GameObject("length").transform;
+            length.SetParent(hangs, false);
+            length.localScale = new Vector3(1, 1 / (trolley.y - head.y), 1);
+            all[2].SetParent(length, false);
+            all[2].localPosition = rod - trolley;
+
+            GameObject[] prizes = s["prizes"].Select(n => Made[(string)n]).ToArray();
+            var homes = prizes.Select(p => Mark(p.transform)).ToArray();
+            var flap = new GameObject("flap").transform;
+            flap.SetParent(go.transform, false);
+            flap.localPosition = V(s["flap"], Vector3.zero);
+            var hands = Hands();
+            var voice = Voice(go, 0.5f, 8);
+            var deck = go.AddComponent<BoxCollider>();
+            deck.isTrigger = true;
+            deck.center = V(s["deck"]["at"], Vector3.zero);
+            deck.size = V(s["deck"]["size"], Vector3.one);
+            var claw = Udon.Add<Claw>(go, c =>
+            {
+                c.controls = hands;
+                c.stick = V(s["stick"], Vector3.zero);
+                c.bridge = all[0];
+                c.trolley = all[1];
+                c.head = all[3];
+                c.rod = hangs;
+                c.prongs = hinges;
+                c.drop = F(s, "drop", 0.42f);
+                c.prizes = prizes.Select(p => p.transform).ToArray();
+                c.pickups = prizes.Select(p => (VRC.SDKBase.VRC_Pickup)p.GetComponent<VRCPickup>()).ToArray();
+                c.syncs = prizes.Select(p => p.GetComponent<VRCObjectSync>()).ToArray();
+                c.homes = homes;
+                c.flap = flap;
+                c.voice = voice;
+                c.runs = Clip("creak_0");
+                c.grips = Clip("click");
+                c.slips = Clip("cloth_0");
+                c.wins = Clip("chime_4");
+            }, "Play", 2);
+            var button = new GameObject("button");
+            button.transform.SetParent(go.transform, false);
+            button.transform.localPosition = V(s["button"], Vector3.zero);
+            Listen(button, new JObject { ["radius"] = 0.055f, ["sounds"] = new JArray("click"), ["volume"] = 0.4f, ["cooldown"] = 0.3f }, claw, null, "_Mine", new[] { "Finger", "Hand" });
+        }
+
+        /// <summary>
+        /// An arcade machine that plays. Its origin is the middle of the deck, +z to whoever plays. o: game (0 to 4, as in
+        /// ArcadeRules), stick, night (behind the game), glass (at, tilt, size, bow: the tube), and what touch takes.
+        /// </summary>
+        private void Arcade(GameObject go, JObject o)
+        {
+            JToken glass = o["glass"];
+            var tube = new GameObject("tube", typeof(MeshFilter), typeof(MeshRenderer));
+            tube.transform.SetParent(go.transform, false);
+            tube.transform.localPosition = V(glass["at"], Vector3.zero);
+            tube.transform.localRotation = Quaternion.Euler((float)glass["tilt"], 0, 0);
+            tube.GetComponent<MeshFilter>().sharedMesh = Tube((float)glass["size"][0], (float)glass["size"][1], (float)glass["bow"]);
+            Flat(tube.GetComponent<MeshRenderer>(), "arcade_tube");
+            tube.SetActive(false);
+            var hands = Hands();
+            var speaker = new GameObject("speaker");
+            speaker.transform.SetParent(go.transform, false);
+            speaker.transform.localPosition = tube.transform.localPosition;
+            var voice = Voice(speaker, 0.45f, 6);
+            // The whole front of it will do to click on.
+            var front = go.AddComponent<BoxCollider>();
+            front.isTrigger = true;
+            front.center = new Vector3(0, 0.27f, -0.02f);
+            front.size = new Vector3(0.62f, 0.80f, 0.30f);
+            var arcade = Udon.Add<Arcade>(go, a =>
+            {
+                a.kind = (int)o["game"];
+                a.controls = hands;
+                a.stick = V(o["stick"], Vector3.zero);
+                a.screen = tube.GetComponent<MeshRenderer>();
+                a.dots = AssetDatabase.LoadAssetAtPath<Material>(Materials + "arcade_dots.mat");
+                a.night = RigMaterials.Colour(o["night"]);
+                a.voice = voice;
+                a.start = Clip("chime_2");
+                a.tick = Clip("click");
+                a.good = Clip("pop");
+                a.bad = Clip("spark");
+                a.over = Clip("chime_0");
+            }, "Play", 2);
+            Listen(go, o, arcade, null, "_Mine", new[] { "Finger" });
+        }
+
+        /// <summary>A screen that bulges, w by h metres, facing +z. Whoever looks at it has +x on their left.</summary>
+        private static Mesh Tube(float w, float h, float bow)
+        {
+            const string path = "Assets/Udurgh/Shared/Meshes/tube.asset";
+            const int n = 6;
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            bool made = mesh == null;
+            if (made) mesh = new Mesh { name = "tube" };
+            mesh.Clear();
+            var uv = Enumerable.Range(0, (n + 1) * (n + 1)).Select(i => new Vector2(i % (n + 1), i / (n + 1)) / n).ToArray();
+            mesh.vertices = uv.Select(p => new Vector3((0.5f - p.x) * w, (p.y - 0.5f) * h, bow * (1 - Mathf.Pow(2 * p.x - 1, 2)) * (1 - Mathf.Pow(2 * p.y - 1, 2)))).ToArray();
+            mesh.uv = uv;
+            mesh.triangles = Enumerable.Range(0, n * n).SelectMany(i =>
+            {
+                int a = i / n * (n + 1) + i % n;
+                return new[] { a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2 };
+            }).ToArray();
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            System.IO.Directory.CreateDirectory("Assets/Udurgh/Shared/Meshes");
+            if (made) AssetDatabase.CreateAsset(mesh, path);
+            EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
         // -- odds and ends ------------------------------------------------------------------------------
+
+        /// <summary>Who it tells is filled in when the world is put together.</summary>
+        private void Press(GameObject go, JObject s)
+        {
+            var voice = Voice(go, 0.4f, 6);
+            Udon.Add<Press>(go, p =>
+            {
+                p.message = (string)s["message"];
+                p.voice = voice;
+                p.click = Clip((string)s["sound"] ?? "click");
+            }, (string)s["text"] ?? "", 2);
+            Interactable(go, s);
+        }
+
+        /// <summary>Where it leads is filled in when the world is put together. yaw: the way out of it, in the room.</summary>
+        private void Hole(GameObject go, JObject s)
+        {
+            var voice = Voice(go, 0.5f, 6);
+            var arrive = new GameObject("arrive").transform;
+            arrive.SetParent(go.transform, false);
+            arrive.localRotation = Quaternion.Euler(0, F(s, "yaw", 0), 0);
+            arrive.localPosition = arrive.localRotation * Vector3.forward * F(s, "out", 1) + Vector3.up * 0.03f;
+            Udon.Add<Hole>(go, h =>
+            {
+                h.way = (string)s["way"];
+                h.arrive = arrive;
+                h.voice = voice;
+                h.voice.clip = Clip("rustle_1");
+            }, (string)s["text"] ?? "Squeeze through", 3);
+            Interactable(go, s);
+        }
 
         private static void Interactable(GameObject go, JObject s)
         {
@@ -821,8 +1409,10 @@ namespace Udurgh.Editor
             a.minDistance = near;
             a.maxDistance = reach;
             a.rolloffMode = AudioRolloffMode.Custom;
+            // Full as far as near, a fifth half way from there, or half way in all if that is further.
+            float full = Mathf.Clamp(near / reach, 0, 0.9f);
             a.SetCustomCurve(AudioSourceCurveType.CustomRolloff, new AnimationCurve(
-                new Keyframe(0, 1, 0, 0), new Keyframe(Mathf.Clamp01(near / reach), 1, 0, -2), new Keyframe(0.5f, 0.22f), new Keyframe(1, 0, 0, 0)));
+                new Keyframe(0, 1, 0, 0), new Keyframe(full, 1, 0, -2), new Keyframe(Mathf.Max(0.5f, (1 + full) / 2), 0.22f), new Keyframe(1, 0, 0, 0)));
             var spatial = go.AddComponent<VRCSpatialAudioSource>();
             spatial.EnableSpatialization = true;
             spatial.UseAudioSourceVolumeCurve = true;
@@ -848,6 +1438,28 @@ namespace Udurgh.Editor
             r.receiveShadows = false;
             r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
             r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+        }
+
+        /// <summary>As wide and high as Unity's quad, facing the same way, and round.</summary>
+        private static Mesh Disc()
+        {
+            const string path = "Assets/Udurgh/Shared/Meshes/disc.asset";
+            const int n = 64;
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh != null) return mesh;
+            var rim = Enumerable.Range(0, n).Select(i => new Vector3(Mathf.Sin(i * 2 * Mathf.PI / n), Mathf.Cos(i * 2 * Mathf.PI / n), 0) * 0.5f).ToArray();
+            mesh = new Mesh
+            {
+                name = "disc",
+                vertices = rim,
+                normals = rim.Select(_ => Vector3.back).ToArray(),
+                uv = rim.Select(p => new Vector2(p.x + 0.5f, p.y + 0.5f)).ToArray(),
+                triangles = Enumerable.Range(1, n - 2).SelectMany(i => new[] { 0, i, i + 1 }).ToArray(),
+            };
+            mesh.RecalculateBounds();
+            System.IO.Directory.CreateDirectory("Assets/Udurgh/Shared/Meshes");
+            AssetDatabase.CreateAsset(mesh, path);
+            return mesh;
         }
 
         /// <summary>A unit card standing on its bottom edge.</summary>

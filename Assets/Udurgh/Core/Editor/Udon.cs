@@ -32,7 +32,8 @@ namespace Udurgh.Editor
                 EditorUtility.SetDirty(program);
                 made = true;
             }
-            if (!made) return;
+            // With nobody at the editor nothing else compiles them before the rooms are built.
+            if (!made && !Application.isBatchMode) return;
             AssetDatabase.SaveAssets();
             UdonSharpEditorUtility.ResetAssemblyCaches();
             UdonSharpCompilerV1.CompileSync(new UdonSharpCompileOptions { IsEditorBuild = true });

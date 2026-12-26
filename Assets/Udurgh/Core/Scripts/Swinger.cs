@@ -22,6 +22,7 @@ public class Swinger : UdonSharpBehaviour
     private Quaternion _rest;
     private Vector3 _lean, _rate;
     private bool _running;
+    private int _held;
 
     private void Start()
     {
@@ -36,9 +37,16 @@ public class Swinger : UdonSharpBehaviour
         Kick(new Vector3(-v.z, 0f, v.x) * push * way);
     }
 
+    /// <summary>Somebody sat down in it (1) or got up (-1). It does not swing with anybody in it.</summary>
+    public void Hold(int by)
+    {
+        _held = Mathf.Max(0, _held + by);
+    }
+
     /// <summary>Degrees a second, about its parent's x and z.</summary>
     public void Kick(Vector3 rate)
     {
+        if (_held > 0) return;
         _rate += rate;
         if (_running) return;
         _running = true;
@@ -48,8 +56,16 @@ public class Swinger : UdonSharpBehaviour
     public void _Step()
     {
         float dt = Mathf.Min(Time.deltaTime, 0.033f);
-        _rate += (-stiffness * _lean - damping * _rate) * dt;
-        _lean = Vector3.ClampMagnitude(_lean + _rate * dt, limit);
+        if (_held > 0)
+        {
+            _rate = Vector3.zero;
+            _lean = Vector3.MoveTowards(_lean, Vector3.zero, 20f * dt);
+        }
+        else
+        {
+            _rate += (-stiffness * _lean - damping * _rate) * dt;
+            _lean = Vector3.ClampMagnitude(_lean + _rate * dt, limit);
+        }
         body.localRotation = Quaternion.Euler(_lean) * _rest;
         if (_lean.sqrMagnitude < 0.01f && _rate.sqrMagnitude < 0.05f)
         {

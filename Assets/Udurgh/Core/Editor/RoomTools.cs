@@ -85,10 +85,12 @@ namespace Udurgh.Editor
                 {
                     var go = new GameObject((string)s["name"]);
                     go.transform.SetParent(s["porch"] != null ? c.Porch : RoomRig.NeedsNetwork(s) || (string)s["kind"] == "spawn" ? c.Logic : spots, false);
-                    if (s["on"] != null) go.transform.SetParent(c.Made[(string)s["on"]].transform, false);
+                    // A seat is told what it is on and does not go along with it.
+                    if (s["on"] != null && (string)s["kind"] != "seat") go.transform.SetParent(c.Made[(string)s["on"]].transform, false);
                     go.transform.position = RoomRig.V(s["at"], Vector3.zero);
                     go.transform.rotation = Quaternion.Euler(RoomRig.V(s["rot"], Vector3.zero));
-                    c.Made[go.name] = go;
+                    // A seat is often called after the part it is in; the name goes on meaning the part.
+                    if (!c.Made.ContainsKey(go.name)) c.Made[go.name] = go;
                     c.Spot(go, s);
                 }
                 var lights = Child(c.Visual.gameObject, "Baked lights");
@@ -108,7 +110,7 @@ namespace Udurgh.Editor
                     c.Room.spawn.localPosition = new Vector3(0, 0, 2);
                 }
                 Air(c.Room, id, c.Visual.gameObject, (JObject)rig["air"]);
-                if (rig["dressing"] == null) Exit(c.Visual);
+                if (rig["dressing"] == null && rig["doorless"] == null) Exit(c.Visual);
                 // Geometry that came from somewhere else than Blender: Rooms/<Id>/Building/Building.prefab.
                 var building = AssetDatabase.LoadAssetAtPath<GameObject>($"{Rooms}{id}/Building/Building.prefab");
                 if (building != null) ((GameObject)PrefabUtility.InstantiatePrefab(building)).transform.SetParent(c.Visual, false);

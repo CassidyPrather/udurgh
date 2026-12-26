@@ -17,7 +17,9 @@ What makes something belong here. Read before making a room; break any of it on 
 - **The middle of the commons blocks the long view**, and changes with the season. `centre` in `world.json` names
   the folder that stands there; now it is `Winter`. Plants do the same job in corners.
 - **Nothing that shimmers.** There is no antialiasing worth having in a headset. No thin bright lines at a
-  distance, no fine grids, no alpha-tested edges near the eye.
+  distance, no fine grids, no alpha-tested edges near the eye. No dithering in screen pixels, for tone or for
+  fading: it crawls as you move, and makes people sick.
+- **Nothing moves you.** What you sit in keeps still, and the view never moves unless you move it.
 
 ## Budgets
 
@@ -69,6 +71,8 @@ Rooms stand 160 m apart, and no one can tell. From a distance a doorway shows a 
 behind it. Within a few metres the room behind wakes, and `Portal.cs` draws it into the opening from where your
 eyes would be over there. As your head crosses the threshold you are moved to that very spot, so nothing jumps.
 
+- You hear the far room too. `Earshot.cs` plays its loops from where they would be through the door, and carries the
+  voices of the people in it.
 - Only the nearest door is live. Two rooms are drawn at most, and the second only as large as its opening.
 - Mirrors, photographs and phones see the baked picture.
 - Keep 1.5 m clear on both sides of a door, and nothing of the room's in the doorway itself.

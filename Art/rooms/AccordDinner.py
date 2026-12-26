@@ -1915,6 +1915,7 @@ for k, (rad, y) in enumerate(((.78, -1.62), (.52, -1.39), (.28, -1.20))):
 r.light((0, H - 1.5, TZ - .1), "#ffc992", 7, 14, bulb=.5)
 
 f.home_mat(r, (0, .005, 1.35), 0, "velvet_red", "brass_dull")
+f.mouse_hole(r, "dinner", (-4.579, 0, 4.6), 92.3)
 r.spawn((0, .02, 1.35), 0)
 r.spot("sound", (0, 3, 6), clip="loop_hum", volume=.05, reach=14, pitch=.5)
 r.spot("bits", (0, 2.2, 5), of="motes", size=[6, 3, 7], rate=6)

@@ -1144,6 +1144,8 @@ r.spot("bunny", (-5.3, 0, 11.0), (0, 140, 0))
 r.spot("bunny", (4.15, .82, 4.4), (0, 0, 0))
 r.spot("bunny", (.9, .62, 12.0), (0, 175, 0))
 f.home_mat(r, (0, .005, 1.25), 0, "drape", "brass_dull")
+# Behind the popcorn, naturally.
+f.mouse_hole(r, "pictures", (-5.032, 0, 1.899), 39.7)
 r.spawn((0, .03, 1.3), 0)
 r.spot("bits", (0, 3, 7), of="motes", size=[9, 4, 9], rate=8)
 r.spot("probe", (0, 2.2, 6.6), size=[14.6, 5.9, 14.2], centre=[0, .75, .4])

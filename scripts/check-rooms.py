@@ -22,6 +22,7 @@ HUB_TRIANGLES = 270_000  # the Commons is four halls, and nobody sees them all a
 PARTS, MATERIALS, TEXTURE, FILE = 160, 60, 2048, 20 * 1024 * 1024
 
 errors, warnings = [], []
+doorless, holes = set(), {}  # rooms with no door, and which rooms each pair of mouse holes is in
 
 
 def words(function):
@@ -55,15 +56,17 @@ def check(folder, taken, parts, spots, palette):
             room = json.loads(entry.read_text(encoding="utf-8"))
         except json.JSONDecodeError as e:
             return errors.append(f"{id}: room.json is not valid JSON ({e})")
-        for key in ("title", "by", "door", "about"):
+        for key in ("title", "by", "about"):
             if not room.get(key):
                 errors.append(f"{id}: room.json has no \"{key}\"")
         door = room.get("door", "")
-        if not DOOR.fullmatch(door):
+        if not door:
+            doorless.add(id)
+        elif not DOOR.fullmatch(door):
             errors.append(f"{id}: door {door!r} should be L1-01 to L1-12 or L2-01 to L2-12")
         elif door in taken:
             errors.append(f"{id}: door {door} is already {taken[door]}'s; free ones are in docs/ROOMS.md")
-        taken[door] = id
+        taken[door or id] = id
     if not re.fullmatch(r"_?[A-Z][A-Za-z0-9]*", id):
         errors.append(f"{id}: a room's name is one word, letters and digits, starting with a capital")
     rig_file = folder / "Generated" / f"{id}.rig.json"
@@ -87,6 +90,8 @@ def check(folder, taken, parts, spots, palette):
         if m in palette or (REPO / f"Assets/Udurgh/Shared/Materials/{m}.mat").exists():
             errors.append(f"{id}: there is a shared material called {m!r} too, and Unity would use that; give this one another name")
     for node in rig["nodes"]:
+        if "hole" in node and not id.startswith("_"):
+            holes.setdefault(node["hole"]["way"], []).append(id)
         for word, value in node.items():
             if isinstance(value, dict) and word not in parts:
                 errors.append(f"{id}: {node['name']}: nothing here is called {word!r}; docs/RIG.md has the words")
@@ -110,6 +115,12 @@ def main():
         check(folder, taken, parts, spots, palette)
         if only and folder.name not in only:
             del errors[before[0]:], warnings[before[1]:]
+    for way, ends in holes.items():
+        if len(ends) != 2 and (not only or set(ends) & set(only)):
+            errors.append(f"{ends[0]}: mouse holes come in pairs, and there are {len(ends)} called {way!r}")
+    for id in sorted(doorless - {e for ends in holes.values() for e in ends}):
+        if not only or id in only:
+            errors.append(f"{id}: room.json has no \"door\", and no mouse hole goes there")
     if not only:
         tracked = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", "-z", "--", "Assets", "Inbox", "Art"],
                                  capture_output=True, cwd=REPO, check=True).stdout.decode("utf-8").split("\0")

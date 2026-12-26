@@ -72,8 +72,9 @@
   "cabbage_3": {"shader":"Cabbage","props":{"_Degree":3,"_Rate":11,"_Second":4}},
   "cabbage_4": {"shader":"Cabbage","props":{"_Degree":4,"_Rate":14,"_Second":5}},
   "cabbage_5": {"shader":"Cabbage","props":{"_Degree":5,"_Rate":17,"_Second":6}},
-  "dither": {"shader":"Dither"},
   "doorway": {"shader":"Doorway"},
   "screen": {"shader":"Screen"},
+  "arcade_dots": {"shader":"Hidden/Udurgh/ArcadeDots"},
+  "arcade_tube": {"shader":"Arcade"},
   "mirror": {"shader":"FX/MirrorReflection"}
 }

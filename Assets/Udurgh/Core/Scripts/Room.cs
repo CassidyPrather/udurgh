@@ -23,10 +23,6 @@ public class Room : UdonSharpBehaviour
     public Vector3 boundsCenter = new Vector3(0f, 2f, 5f);
     public Vector3 boundsSize = new Vector3(10f, 4f, 10f);
 
-    [Tooltip("What is heard of it through an open door.")]
-    public AudioClip murmur;
-    public float murmurVolume = 0.3f;
-
     [Header("What is outside Visual because it is synced. Filled in when the world is put together")]
     public Renderer[] props;
     public VRCContactReceiver[] ears;

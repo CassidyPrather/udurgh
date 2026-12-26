@@ -23,7 +23,7 @@ public class Portal : UdonSharpBehaviour
     [Tooltip("Resolution against the screen's.")]
     public float quality = 1f;
     public Renderer pane;
-    public AudioSource murmur;
+    public Earshot ears;
 
     [Header("Cameras. They are never enabled; this draws with them when the pane is seen")]
     public Camera left;
@@ -46,7 +46,6 @@ public class Portal : UdonSharpBehaviour
     private float _next;
     private float _deaf;
     private float _live;
-    private float _loud;
     private int _width;
     private int _height;
     private RenderTexture _leftView;
@@ -96,7 +95,7 @@ public class Portal : UdonSharpBehaviour
             _material.SetFloat("_Live", _live);
         }
         Vector3 at = _here.InverseTransformPoint(head);
-        if (murmur.isPlaying) murmur.volume = _loud * _live * Mathf.Clamp01(1.15f - at.magnitude / shuts);
+        ears.Hear(head, _live * Mathf.Clamp01(1f - (new Vector2(at.x, at.z).magnitude - 0.6f) / (shuts - 0.6f)));
         if (Time.time < _deaf) return;
         bool front = at.z < 0f;
         if (_before && !front && Mathf.Abs(at.x) < Half + 0.1f && at.y > -0.3f && at.y < Tall + 0.4f)
@@ -149,9 +148,9 @@ public class Portal : UdonSharpBehaviour
         _door = door;
         _to = to;
         _before = through;
-        murmur.Stop();
         if (door == null)
         {
+            ears.Shut();
             pane.enabled = false;
             director.Peek(-1, Vector3.zero);
             return;
@@ -159,16 +158,8 @@ public class Portal : UdonSharpBehaviour
         _here = door.transform;
         _there = door.far;
         pane.transform.SetPositionAndRotation(_here.position, _here.rotation);
-        murmur.transform.position = _here.position + Vector3.up * 1.6f;
         director.Peek(to, _there.position);
-        Room room = director.rooms[to];
-        _loud = room.murmurVolume;
-        if (room.murmur != null)
-        {
-            murmur.clip = room.murmur;
-            murmur.volume = 0f;
-            murmur.Play();
-        }
+        ears.Open(_here, _there, to);
         _live = through ? 1f : 0f;
         _material.SetFloat("_Live", _live);
         _material.SetFloat("_Drawn", 0f);

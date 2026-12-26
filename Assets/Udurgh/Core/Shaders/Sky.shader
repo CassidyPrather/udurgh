@@ -80,8 +80,6 @@ Shader "Udurgh/Sky"
                     c += _Curtain.rgb * band * smoothstep(0.1, 0.35, d.y) * smoothstep(0.85, 0.3, d.y);
                 }
                 c = lerp(c, _Clouds.rgb * (0.7 + 0.3 * d.y), cover);
-                // A dither, or the dark gradients band.
-                c += (frac(sin(dot(i.pos.xy, float2(12.9898, 78.233))) * 43758.5) - 0.5) / 255;
                 return float4(c, 1);
             }
             ENDCG

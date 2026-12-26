@@ -13,6 +13,8 @@ public class Relay : UdonSharpBehaviour
 {
     public UdonSharpBehaviour target;
     public string used = "_Use";
+    [Tooltip("Sent when the local player picks it up. Empty for nothing.")]
+    public string taken = "";
     public VRCObjectSync sync;
     public VRC_Pickup pickup;
     [Tooltip("Seconds after it is put down. 0 leaves it where it lies.")]
@@ -33,6 +35,11 @@ public class Relay : UdonSharpBehaviour
     private bool _awake = true;
     private bool _flies;
     private int _drops;
+
+    public override void OnPickup()
+    {
+        if (target != null && taken != "") target.SendCustomEvent(taken);
+    }
 
     public override void OnPickupUseDown()
     {

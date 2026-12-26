@@ -16,7 +16,7 @@ public class Quantum : UdonSharpBehaviour
     public Renderer shown;
     public Transform[] places;
     public RoomDirector director;
-    public float patience = 1.2f;
+    public float patience = 45f;
 
     [UdonSynced] private int _place;
     private int _placed = -1;

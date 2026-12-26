@@ -7,8 +7,8 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: dither
-  m_Shader: {fileID: 4800000, guid: 165f2900e31dddb44a340f419f5c46ef, type: 3}
+  m_Name: arcade_dots
+  m_Shader: {fileID: 4800000, guid: e55cdbfec5c43f045a1475a285392dcb, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -22,13 +22,12 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats:
-    - _Pixel: 2
-    m_Colors:
-    - _Color: {r: 1, g: 1, b: 1, a: 1}
-    - _Light: {r: 0.8399999, g: 0.97999996, b: 1, a: 1}
-    - _LightDir: {r: 0.4, g: 0.8, b: -0.3, a: 0}
-    - _Shadow: {r: 0.14999998, g: 0.079999976, b: 0.45, a: 1}
+    m_Floats: []
+    m_Colors: []
   m_BuildTextureStacks: []

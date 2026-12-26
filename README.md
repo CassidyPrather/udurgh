@@ -35,6 +35,9 @@ If you already have launch options, put a space and this line after them. To go 
 Choose where in the world you arrive: each room has a small **mat with a rabbit on it**. Step up to it and
 use it, and that is where you appear from then on. Use it again to forget it.
 
+To arrive anywhere else, pick up the small **round mat** that lies where you arrive, carry it there and put it down.
+You will face the way you were facing.
+
 ### If you do not arrive
 
 - **"Instance is closed" or you land in your normal home**: nobody has it open. Open the group's page in the
@@ -65,7 +68,7 @@ are open: look through one and you see the room, walk through and you are in it.
 | L1-01 | The apartment: [the apartment world](https://github.com/CassidyPrather/apartment) in one room. The computer has [wirenook.net](https://wirenook.net) open | Cassidy |
 | L1-02 | The picture house: put on a YouTube link and every screen in the building shows it | everyone |
 | L1-03 | The Hallowing Wood: a corner of [Cor's own world](https://github.com/CorVous/Hallowing-Wood) | Cor |
-| L1-04 | Pink Hill Zone | Cassidy |
+| L1-04 | Pink Hill Zone: a corner of Cor's floating island | Cassidy |
 | L1-05 | The Keelhouse | Cassidy |
 | L1-06 | Dinner for a 2014 Honda Accord. Feed it | everyone |
 | L1-07 | I just like rain | Milane |
@@ -74,6 +77,7 @@ are open: look through one and you see the room, walk through and you are in it.
 | L1-10 | Pixel's office. The pool is through there | Pixel |
 | L1-11 | Alien bloom | Cor |
 | L1-12 | Thirty-nine, for Hatsune Miku | Ceri |
+| No door | In the walls. Look for the mouse holes: there are four | Fratal |
 | L2-01 to L2-12 | Vacant. One of these is yours | you |
 
 Touch things. Nearly everything answers a hand, a foot, or something thrown: glass breaks and mends, windows
@@ -81,6 +85,14 @@ fog and can be drawn on, kettles pour and put out candles, darts stick, cups cli
 other people's avatars carry work too, because all of it listens for
 [VRChat's standard contact tags](https://creators.vrchat.com/common-components/contacts/).
 Upstairs, one door is ajar. Don't look at that.
+
+The games in the commons can be played: five arcade machines and a claw machine, chess, draughts, pool and darts. Click
+one to start. On the arcade machines, walk to steer and use is the button; jump, or walk off, to stop.
+
+By the café is a **board that takes requests**: click the slip under it, write, press enter. Give it a link to a world on
+vrchat.com instead and a portal there opens in the arch beside it; turn the globe for the other worlds people asked for.
+Writing needs **Allow Untrusted URLs** in VRChat's settings. Reading does not, as long as one person there has it on.
+What it says is kept on [a small server](server/README.md), where anybody can add to it.
 
 ## Add something
 

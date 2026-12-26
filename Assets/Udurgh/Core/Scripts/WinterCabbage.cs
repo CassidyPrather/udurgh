@@ -4,7 +4,7 @@ using VRC.SDKBase;
 
 /// <summary>
 /// A winter cabbage, after Wirenook World's: a Calabi-Yau manifold that drifts by overhead now and
-/// then, and is not to be looked at. For each person on their own: stared at, it dithers away; seen
+/// then, and is not to be looked at. For each person on their own: stared at, it fades away; seen
 /// and then lost from sight, it is gone at once; and gone, it stays gone until its next crossing.
 /// </summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.None)]

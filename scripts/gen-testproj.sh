@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Synthesizes dist/testproj/PackageTests.csproj from every committed package's
-# SDK-free core (Runtime/Core/) and test sources (Tests/), so plain dotnet can
+# Synthesizes dist/testproj/PackageTests.csproj from the SDK-free rules of the
+# games (Assets/Udurgh/Core/Rules/), every package's SDK-free core
+# (Runtime/Core/) and the test sources (tests/, Tests/), so plain dotnet can
 # compile and run them without Unity. Regenerated on every run; dist/ never
 # gets committed.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-sources=$(git ls-files -- '*.cs' | grep -E '^Packages/[^/]+/(Runtime/Core|Tests)/' || true)
+sources=$(git ls-files -co --exclude-standard -- '*.cs' | grep -E '^(Packages/[^/]+/(Runtime/Core|Tests)|Assets/Udurgh/Core/Rules|tests)/' || true)
 
 rm -rf dist/testproj
 if [ -z "$sources" ]; then

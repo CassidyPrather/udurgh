@@ -1501,6 +1501,10 @@ def cabinet(p, accent, what, k):
 
 SHOWS = ("carrot", "moon", "rabbit", "star", "heart")
 TINTS = (CORAL, BLUE, GOLD, MINT, PINK)
+NIGHTS = ("#0c0716", "#060a22", "#1c0d06", "#041820", "#1b0618")
+# Where the glass is from the middle of the deck, a little in front of the picture that is printed there.
+BACK = -math.degrees(math.atan2(.090, .573))
+TUBE = dict(at=[round(v, 5) for v in place((0, 1.2435 - .921, .160 - .325), (BACK, 0, 0)) @ Vector((0, .02125, -.0835))], tilt=round(BACK, 4), size=[.512, .384], bow=.016)
 XS = tuple(12.92 + 1.032 * k for k in range(6))
 bays = (("x", [(x, 9.0) for x in XS], ("carrot", "moon", "rabbit", "star", "heart", "carrot")),
         ("z", [(9.0, z) for z in XS], ("star", "heart", "carrot", "moon", "rabbit", "star")),
@@ -1510,7 +1514,9 @@ for wall, spots, shows in bays:
     p = r.part("cabinets", (0, RUG, 0))
     for k, (x, z) in enumerate(spots):
         into(p, corner(SE, (x, 0, z), yw), lambda p: cabinet(p, TINTS[SHOWS.index(shows[k])], shows[k], k))
-        r.spot("touch", tuple(corner(SE, (x, RUG, z), yw) @ Vector((0, .95, .33))), (0, yw, 0), name="buttons", size=[.6, .12, .28], sounds=["click"], burst="stars", count=2, burstcolour=TINTS[SHOWS.index(shows[k])], volume=.4, cooldown=.08)
+        game = SHOWS.index(shows[k])
+        r.spot("arcade", tuple(corner(SE, (x, RUG, z), yw) @ Vector((0, .921, .325))), (0, yw, 0), game=game, night=NIGHTS[game], stick=[.163, .072, -.003], glass=TUBE,
+               size=[.6, .12, .28], at_local=[0, .03, 0], sounds=["click"], burst="stars", count=2, burstcolour=TINTS[game], volume=.4, cooldown=.08)
 seats("arcade_stools", SE, both([(x, 7.86) for x in XS]) + [(8.98, 10.81), (9.90, 9.90), (10.81, 8.98)], "soft", "#343945")
 
 def starry(p, at, rot, rad, mat, thick):
@@ -1525,7 +1531,7 @@ def starry(p, at, rot, rad, mat, thick):
     p._take(b, mat, place(at, rot), smooth=False)
 
 
-# A claw machine with nothing in it but rabbits. The front is real glass.
+# A claw machine with nothing in it but rabbits. The front is real glass. ClawRules.cs knows its measurements.
 PASTEL = ("#ffffff", "#ffd0df", "#c9efe2", "#dccbff", "#ffe6b0", "#bfe3ff")
 m = place((19.42, G, -7.4), (0, -90, 0))
 q = lambda x, y, z: tuple(m @ Vector((x, y, z)))
@@ -1551,8 +1557,11 @@ for z in (-.36, .36):
     cl.box((1.04, .020, .020), (0, 1.925, z), "steel", bevel=0)
     for x in (-.46, .46):
         cl.box((.022, .034, .034), (x, 1.946, z), "ink", bevel=0)
-cl.box((.035, .025, .74), (.05, 1.905, 0), "steel", bevel=0)
-cl.box((.13, .050, .13), (.05, 1.911, 0), "ink", bevel=.010)
+# the hole they are let go over
+cl.box((.24, .004, .24), (-.38, .8145, .27), "black", bevel=0)
+for s in (-1, 1):
+    cl.box((.25, .012, .010), (-.38, .818, .27 + s * .120), "brass", bevel=0)
+    cl.box((.010, .012, .23), (-.38 + s * .120, .818, .27), "brass", bevel=0)
 cl.box((.94, .016, .03), (0, 1.952, .40), "neon", bevel=0, colour="#ffe3ef")
 # where you stand to play
 slab(cl, [(-.36, .775, .47), (-.36, .775, .53), (-.36, .715, .685), (-.36, .675, .685), (-.36, .58, .47)], (.72, 0, 0), "ink", bevel=.006)
@@ -1570,22 +1579,29 @@ cl.box((.15, .22, .012), (.30, .33, .485), "steel", bevel=.005)
 cl.box((.007, .045, .006), (.30, .385, .491), "ink", bevel=0)
 cl.lathe([(.016, 0), (.013, .010), (0, .012)], (.30, .29, .490), "brass", 10, (90, 0, 0), caps=False)
 cl.text("USAGI", .185, (0, 2.082, .487), "neon_pink", depth=.018)
-for i in range(7):
-    x, z = -.40 + .13 * i + rng.uniform(-.02, .02), (-.30, -.10, .06)[i % 3]
-    usa(cl, (x, .81, z), rng.uniform(-50, 50), rng.uniform(.19, .235), PASTEL[i % 5], tilt=rng.uniform(-22, 6), seg=13)
-cw = r.part("claw", q(.05, 1.894, .0), swing=dict(sounds=["creak_0"], volume=.2, stiffness=12, damping=.6, push=30, limit=25), idle=None, loose=True)
-cw.tube([(0, 0, 0), (0, -.32, 0)], .005, "ink", seg=6, caps=False)
-cw.lathe([(0, -.42), (.040, -.415), (.055, -.39), (.055, -.34), (.030, -.315), (.012, -.305)], (0, 0, 0), "steel", 16)
-cw.lathe([(.056, -.375), (.060, -.365), (.056, -.355)], (0, 0, 0), "brass", 16, caps=False)
-for i in range(3):
-    a = i * 2.094
-    cw.curve([(math.sin(a) * .035, -.405, math.cos(a) * .035), (math.sin(a) * .13, -.465, math.cos(a) * .13), (math.sin(a) * .115, -.55, math.cos(a) * .115), (math.sin(a) * .045, -.59, math.cos(a) * .045)], [.011, .010, .009, .006], "steel", seg=6, steps=3)
 r.part("claw_pane", q(0, 1.378, .447), (0, -90, 0), shatter=dict(count=60, blow=2.4, mends=40)).box((1.035, 1.145, .010), (0, 0, 0), "glass_clear", bevel=0)
 for sx in (-1, 1):
     r.part("claw_side", q(sx * .547, 1.378, 0), (0, -90, 0), loose=True).box((.010, 1.145, .835), (0, 0, 0), "glass_clear", bevel=0)
-for i, (x, c) in enumerate(((-.27, "#ffffff"), (.03, "#ffd0df"), (.33, "#c9efe2"))):
-    b = r.part("prize", q(x, .813, .27), (0, -90 + 12 * (i - 1), 0), grab=dict(name="Usagi", mass=.3, sounds=["squeak"], volume=.4), loose=True, smooth_angle=60)
-    usa(b, (0, 0, 0), 0, .25, c, seg=20, arms=True)
+    r.collider((.012, 1.145, .84), q(sx * .547, 1.378, 0), (0, -90, 0))
+PRIZES = ((.37, .22), (.11, .25), (-.12, .17), (.24, -.03), (-.03, -.07), (-.31, -.05), (.37, -.26), (.09, -.28))
+for i, (x, z) in enumerate(PRIZES):
+    b = r.part("prize", q(x, .813, z), (0, -90 + rng.uniform(-35, 35), 0), grab=dict(name="Usagi", mass=.3, sounds=["squeak"], volume=.4), loose=True, smooth_angle=60)
+    usa(b, (0, 0, 0), 0, rng.uniform(.195, .22), PASTEL[i % 6], seg=12)
+# What moves, as it hangs in the middle: Claw.cs takes it to pieces.
+CLAW = 1.894
+hinges = [(math.sin(i * 2.094) * .035, CLAW - .405, math.cos(i * 2.094) * .035) for i in range(3)]
+cw = r.part("claw", (19.42, G, -7.4), (0, -90, 0), loose=True, turned=True, claw=dict(
+    bridge=[0, 1.948, 0], trolley=[0, 1.905, 0], rod=[0, CLAW - .16, 0], head=[0, CLAW - .365, 0], prongs=hinges, fingers=[(x * 2.6, CLAW - .50, z * 2.6) for x, _, z in hinges],
+    prizes=["prize" if i == 0 else f"prize_{i + 1}" for i in range(len(PRIZES))], stick=[round(v, 4) for v in k_(.18, .12, -.012)], button=[round(v, 4) for v in k_(-.14, .02, 0)],
+    deck=dict(at=[0, .80, .58], size=[.74, .22, .24]), flap=[-.28, .28, .64], drop=.42))
+cw.box((.035, .022, .74), (0, 1.948, 0), "steel", bevel=0)
+cw.box((.13, .046, .13), (0, 1.905, 0), "ink", bevel=.008)
+cw.tube([(0, CLAW, 0), (0, CLAW - .32, 0)], .005, "ink", seg=6, caps=False)
+cw.lathe([(0, -.42), (.040, -.415), (.055, -.39), (.055, -.34), (.030, -.315), (.012, -.305)], (0, CLAW, 0), "steel", 16)
+cw.lathe([(.056, -.375), (.060, -.365), (.056, -.355)], (0, CLAW, 0), "brass", 16, caps=False)
+for i in range(3):
+    s_, c_ = math.sin(i * 2.094), math.cos(i * 2.094)
+    cw.curve([(s_ * d_, CLAW - y, c_ * d_) for d_, y in ((.035, .405), (.13, .465), (.115, .55), (.045, .59))], [.011, .010, .009, .006], "steel", seg=6, steps=3)
 r.light(q(0, 1.9, .2), "#fff0f6", 1.1, 2.2, bulb=.12)
 # A prize shelf at the other end, where the machine that takes your money would like you to look.
 PURPLE = dict(colour="#30205c")
@@ -1637,59 +1653,72 @@ def checkers(p, y):
 
 
 def chessman(p, x, y, z, kind, c, face):
+    """There are thirty-two of them, so they are turned no finer than they are looked at."""
     k = dict(caps=False, colour=c)
     h_ = dict(P=.066, R=.078, N=.05, B=.098, Q=.118, K=.122)[kind]
     base = [(.029, 0), (.029, .008), (.021, .016)]
     if kind == "P":
-        p.lathe(base + [(.009, .042), (.018, .051), (.014, .064), (0, .070)], (x, y, z), "lacquer", 14, **k)
+        p.lathe(base + [(.009, .042), (.018, .051), (.014, .064), (0, .070)], (x, y, z), "lacquer", 12, **k)
     elif kind == "R":
-        p.lathe(base + [(.015, .055), (.022, .062), (.022, .080), (.013, .080), (.013, .073), (0, .073)], (x, y, z), "lacquer", 18, **k)
+        p.lathe(base + [(.015, .055), (.022, .062), (.022, .080), (.013, .080), (.013, .073), (0, .073)], (x, y, z), "lacquer", 14, **k)
     elif kind == "N":
-        p.lathe(base + [(.018, .030), (0, .031)], (x, y, z), "lacquer", 18, **k)
+        p.lathe(base + [(.018, .030), (0, .031)], (x, y, z), "lacquer", 14, **k)
         o = [(-.017, .026), (.016, .026), (.013, .036), (.008, .046), (.013, .053), (.026, .056), (.031, .062), (.029, .070), (.018, .079),
              (.010, .087), (.005, .099), (-.001, .091), (-.009, .087), (-.016, .077), (-.020, .062), (-.020, .044)]
         slab(p, [(x + face * a, y + b_, z - .009) for a, b_ in o], (0, 0, .018), "lacquer", colour=c)
     elif kind == "B":
-        p.lathe(base + [(.010, .052), (.019, .058), (.018, .080), (.005, .097), (.006, .104), (0, .107)], (x, y, z), "lacquer", 18, **k)
+        p.lathe(base + [(.010, .052), (.019, .058), (.018, .080), (.005, .097), (.006, .104), (0, .107)], (x, y, z), "lacquer", 14, **k)
     else:
-        p.lathe(base + [(.011, .070), (.021, .078), (.013, .084), (.021, .108), (.008, .113), (.0, .118)], (x, y, z), "lacquer", 18, **k)
+        p.lathe(base + [(.011, .070), (.021, .078), (.013, .084), (.021, .108), (.008, .113), (.0, .118)], (x, y, z), "lacquer", 14, **k)
         if kind == "Q":
-            p.ball(.007, (x, y + .121, z), "brass", seg=10)
+            p.ball(.007, (x, y + .121, z), "brass", seg=8)
         else:
             p.box((.006, .026, .006), (x, y + .128, z), "brass", bevel=0)
             p.box((.018, .006, .006), (x, y + .131, z), "brass", bevel=0)
 
 
+TOP = .7385                           # of the table; the board stands .0305 higher
+BELL = (0, -.0305, .665)
+
+
+def gamer(name, at, yaw, game, men, beside):
+    """All the pieces where they start, as one part that GameBoard.cs takes to pieces. +x is the way the first side plays."""
+    p = r.part(name, (at[0], RUG + TOP + .0305, at[1]), (0, yaw, 0), loose=True, turned=True, smooth_angle=48, board_game=dict(
+        game=game, cell=CELL, beside=[[round(v, 4) for v in b] for b in beside], dot=[0, -.012, 0], turn=[-.50, -.0265, .30], bell=[0, .01, .665]))
+    men(p)
+    p.lathe([(.012, -.0145), (.011, -.0105), (0, -.0095)], (0, 0, 0), "lacquer", 10, caps=False, colour=GOLD)  # until it is wanted it is in the board
+    p.lathe([(.022, -.0305), (.020, -.0240), (0, -.0225)], (-.50, 0, .30), "brass", 16, caps=False)
+
+
 def chess(p):
-    y, at = checkers(p, .7385)
-    # In the middle of a game: the king's pawns are out, and a knight each.
-    lines = ("RNBKQBNR", "PPPPPPPP")
-    moves = {(0, 1): (2, 2), (1, 3): (3, 3), (7, 6): (5, 5), (6, 3): (4, 3), (0, 2): (3, 5)}
     for side in (0, 1):
-        for rank, line in enumerate(lines):
-            for fl, kind in enumerate(line):
-                i, j = moves.get((rank if side == 0 else 7 - rank, fl), (rank if side == 0 else 7 - rank, fl))
-                x, z = at(i, j)
-                chessman(p, x, y, z, kind, "#f3e4c4" if side == 0 else "#33241d", 1 if side == 0 else -1)
+        for rank, line in enumerate(("RNBKQBNR", "PPPPPPPP")):
+            for j, kind in enumerate(line):
+                chessman(p, ((rank if side == 0 else 7 - rank) - 3.5) * CELL, 0, (j - 3.5) * CELL, kind, "#f3e4c4" if side == 0 else "#33241d", 1 if side == 0 else -1)
 
 
 def draughts(p):
-    y, at = checkers(p, .7385)
-    skip = {(2, 3), (5, 4), (2, 5)}
-    more = [(3, 4, 0), (4, 5, 1), (3, 6, 0)]
-    men = [(i, j, 0 if i < 3 else 1) for i in (0, 1, 2, 5, 6, 7) for j in range(8) if (i + j) % 2 and (i, j) not in skip] + more
     coarse, p.finest = p.finest, .010
-    for i, j, side in men:
-        x, z = at(i, j)
-        p.lathe([(.034, 0), (.034, .012), (0, .009)], (x, y, z), "lacquer", 20, caps=False, colour=CREAM if side == 0 else CORAL)
+    for i in (0, 1, 2, 5, 6, 7):
+        for j in range(8):
+            if (i + j) % 2:
+                p.lathe([(.034, 0), (.034, .012), (0, .009)], ((i - 3.5) * CELL, 0, (j - 3.5) * CELL), "lacquer", 16, caps=False, colour=CREAM if i < 3 else CORAL)
     p.finest = coarse
 
 
+def table(p):
+    pedestal(p, .80, TOP, foot=.42)
+    checkers(p, TOP)
+    # a bell, to begin again
+    p.lathe([(.034, .0305), (.034, .036), (.030, .040), (.028, .052), (.016, .066), (.004, .070), (.004, .076), (0, .077)], (BELL[0], TOP - .0305, BELL[2]), "brass", 16, caps=False)
+
+
 p = r.part("game_tables", (0, RUG, 0), smooth_angle=48)
-into(p, corner(NW, (15.5, 0, 7.48)), lambda p: (pedestal(p, .80, .7385, foot=.42), chess(p)))
-into(p, corner(NW, (9.754, 0, 9.754), 45), lambda p: (pedestal(p, .80, .7385, foot=.42), draughts(p)))
-r.spot("touch", (-15.5, RUG + .82, 7.48), name="chess", size=[.72, .14, .72], sounds=["tink_0", "tink_1"], volume=.3, cooldown=.15)
-r.spot("touch", (-9.754, RUG + .79, 9.754), (0, 45, 0), name="draughts", size=[.72, .10, .72], sounds=["wood_0", "wood_1"], volume=.3, cooldown=.15)
+into(p, corner(NW, (15.5, 0, 7.48)), table)
+into(p, corner(NW, (9.754, 0, 9.754), -45), table)
+# Taken men stand on the table in two rows, each side's own along one edge.
+gamer("chessmen", (-15.5, 7.48), 0, "chess", chess, [(-.245 + .070 * (k % 8), -.0305, (.475 + .070 * (k // 8)) * (1 if s == 0 else -1)) for s in (0, 1) for k in range(16)])
+gamer("draughtsmen", (-9.754, 9.754), -45, "draughts", draughts, [(-.24 + .080 * (k % 6), -.0305 + .012 * (k // 6), .475 * (1 if s == 0 else -1)) for s in (0, 1) for k in range(12)])
 
 # The pool table. The bed is .885 above the inlay.
 BED = .885
@@ -1730,21 +1759,23 @@ for sx in (-1, 1):
         ring = [(a0 + math.radians(256) * i / 10) for i in range(11)]
         pl.tube([(x + math.sin(a) * .080, BED + .040, z + math.cos(a) * .080) for a in ring], .0125, "brass", seg=5)
         pl.sheet(lambda u, v: (x + math.sin(ring[round(u * 10)]) * .072, BED - .02 + v * .062, z + math.cos(ring[round(u * 10)]) * .072), 10, 1, "towel", colour="#5a3826")
-BALL = .031
+BALL = .031                           # PoolRules.cs knows this, and where the cushions and pockets are
 HUES = ("#e8b93c", "#2f5fb0", "#c23343", "#5a3a86", "#e0762e", "#2f7d4a", "#7c2b30", "#15171c")
-n = 0
-order = (0, 9, 1, 10, 7, 2, 3, 11, 12, 4, 13, 5, 8, 14, 6)
-for row in range(5):
-    for i in range(row + 1):
-        b_ = order[n]
-        n += 1
-        x, z = (i - row / 2) * (2 * BALL + .0006), .62 + row * BALL * 1.7325
-        hue = HUES[b_] if b_ < 8 else HUES[b_ - 8]
-        coarse, pl.finest = pl.finest, .010
-        into(pl, place((x, BED + BALL, z), (40 * n, 77 * n, 0)), lambda p: p.ball(BALL, (0, 0, 0), "enamel", seg=16, colour=hue if b_ < 8 else (lambda co: hue if abs(co.y) < BALL * .6 else "#f6efe0")))
-        pl.finest = coarse
-r.spot("touch", (-7.82, RUG + BED + .05, 15.5 + .72), name="rack", size=[.34, .10, .32], sounds=["tink_1", "tink_2"], volume=.45, cooldown=.2)
-r.part("cue_ball", (-7.82, RUG + BED + BALL, 14.66), grab=dict(name="Cue ball", mass=.17, radius=.032, sounds=["tink_2"], volume=.4), loose=True, smooth_angle=60).ball(BALL, (0, 0, 0), "enamel", seg=28, colour="#fbf4e4")
+
+
+def balls(p):
+    """The white one and the fifteen, from the middle of the cloth. Pool.cs takes them to pieces."""
+    p.ball(BALL, (0, BALL, -.84), "enamel", seg=16, colour="#fbf4e4")
+    n = 0
+    p.finest = .010
+    order = (0, 9, 1, 10, 7, 2, 3, 11, 12, 4, 13, 5, 8, 14, 6)
+    for row in range(5):
+        for i in range(row + 1):
+            b_ = order[n]
+            n += 1
+            hue = HUES[b_] if b_ < 8 else HUES[b_ - 8]
+            at = ((i - row / 2) * (2 * BALL + .0006), BALL, .62 + row * BALL * 1.7325)
+            into(p, place(at, (40 * n, 77 * n, 0)), lambda p: p.ball(BALL, (0, 0, 0), "enamel", seg=14, colour=hue if b_ < 8 else (lambda co: hue if abs(co.y) < BALL * .6 else "#f6efe0")))
 
 
 def cue(p):
@@ -1764,7 +1795,7 @@ for y, d_ in ((.40, .11), (1.36, .09)):
     cr_.box((.82, .026, d_), (0, y - .020, d_ / 2 - .002), "walnut", bevel=.006)
     for x in (-.34, .34):
         cr_.lathe([(.010, 0), (.008, .005), (0, .006)], (x, y + .016, .025), "brass", 8, (90, 0, 0), caps=False)
-for i, x in enumerate((-.30, -.18, .18)):
+for i, x in enumerate((-.30, .18)):
     into(cr_, place((x, .392, .078), (-1.2, 0, 0)), cue)
 for x in (-.30, -.18, -.06, .18):
     cr_.tube([(x - .020, 1.356, .065), (x - .020, 1.356, .100)], .004, "brass", seg=5)
@@ -1775,8 +1806,11 @@ for a, b_ in ((0, 1), (1, 2), (2, 0)):
 cr_.lathe([(.012, 0), (.007, .02), (.012, .044), (0, .049)], (0, 1.215, 0), "brass", 8, (90, 0, 0), caps=False)
 for x, c in ((.29, "#3f77b5"), (.33, "#3f77b5")):
     cr_.box((.022, .022, .022), (x, .404, .06), "paint", (0, 12, 0), bevel=.003, colour=c)
-cu = r.part("cue", q(-.06, .3925, .078), (0, facing(NW, "z"), 0), grab=dict(name="Cue", mass=.4, tags_out=["Hand"], tip=[0, 1.45, 0], radius=.012, sounds=["wood_0"], volume=.3, home_after=60), loose=True, turned=True)
-into(cu, place((0, 0, 0), (-1.2, 0, 0)), cue)
+for x in (-.06, -.18):
+    cue(r.part("cue", q(x, .3925, .078), (-1.2, facing(NW, "z"), 0), grab=dict(name="Cue", use="Hold for power", mass=.4, tags_out=["Hand"], tip=[0, 1.45, 0], radius=.012, sounds=["wood_0"], volume=.3, home_after=60), loose=True, turned=True))
+cloth = (-7.82, RUG + BED, 15.5)
+hung = [round(a - b, 4) for a, b in zip(q(0, 1.11, .03), cloth)]
+balls(r.part("pool_balls", cloth, (0, 0, 0), loose=True, turned=True, smooth_angle=60, pool=dict(cues=["cue", "cue_2"], length=1.45, triangle=dict(at=hung, size=[.08, .32, .38]))))
 
 BULL = G + 1.73
 m = place((-7.5, BULL, WALL), (0, 180, 0))
@@ -1851,6 +1885,62 @@ for i in range(3):
     for s in (0, 90):
         d.card(.034, .040, (0, .080, 0), "ribbon_", (0, s, 0))
 r.light(q(0, 1.0, 1.2), "#ffe6c0", 2.0, 4, bulb=.15)
+
+# What is left, on drums that turn. Six of them, a marker for whose turn it is, and the ring to aim with.
+SIDE_X, DRUM, ROWS = -.72, .058, .125  # a face of a drum is this far from its middle
+rk.box((.31, .30, .026), (SIDE_X - .75, .1, .013), "walnut", bevel=.006)
+# a front with two windows in it, so that only the numbers that count can be seen
+for y, h in ((.1, ROWS - .042), (.1 + .1125, .058), (.1 - .1125, .058)):
+    rk.box((.29, h, .014), (SIDE_X - .75, y, .067), "walnut", bevel=.003)
+for s in (-1, 1):
+    rk.box((.040, .28, .050), (SIDE_X - .75 + s * .125, .1, .046), "walnut", bevel=.003)
+    rk.box((.215, .004, .004), (SIDE_X - .75, .1 + s * (ROWS / 2 + .0225), .0755), "brass", bevel=0)
+    rk.box((.215, .004, .004), (SIDE_X - .75, .1 + s * (ROWS / 2 - .0225), .0755), "brass", bevel=0)
+spins = [(.066 - .066 * i, ROWS * (.5 - row), .012) for row in (0, 1) for i in range(3)]
+
+
+def drum(p, at):
+    """Ten faces with a number on each. It shows its 0, and the next one if it is turned a tenth about x."""
+    for d_ in range(10):
+        m_ = place(at, (-36 * d_, 0, 0))
+        half = DRUM * math.tan(math.pi / 10)
+        for w, h, z, col, off in ((.058, half * 2, DRUM, "#efe6d2", (0, 0)),):
+            b = bmesh.new()
+            b.faces.new([b.verts.new(v) for v in ((-w / 2, -h / 2, z), (w / 2, -h / 2, z), (w / 2, h / 2, z), (-w / 2, h / 2, z))])
+            turned(b, m_)
+            p._take(b, "board", m_, smooth=False, colour=col)
+        for e in STROKES[str(d_)]:
+            (x1, y1), (x2, y2) = SEGS[e]
+            x1, x2, y1, y2 = (.5 - x1) * .014, (.5 - x2) * .014, (y1 - 1) * .0125, (y2 - 1) * .0125
+            x1, x2, y1, y2 = min(x1, x2) - .0019, max(x1, x2) + .0019, min(y1, y2) - .0019, max(y1, y2) + .0019
+            b = bmesh.new()
+            b.faces.new([b.verts.new(v) for v in ((x1, y1, DRUM + .0012), (x2, y1, DRUM + .0012), (x2, y2, DRUM + .0012), (x1, y2, DRUM + .0012))])
+            turned(b, m_)
+            p._take(b, "board", m_, smooth=False, colour="#1a1d22")
+    for s in (-1, 1):
+        b = bmesh.new()
+        b.faces.new([b.verts.new((s * .029, math.sin(math.radians(36 * k + 18)) * DRUM / math.cos(math.pi / 10), math.cos(math.radians(36 * k + 18)) * DRUM / math.cos(math.pi / 10))) for k in range(10)])
+        b.normal_update()
+        if b.faces[:][0].normal.x * s < 0:
+            bmesh.ops.reverse_faces(b, faces=b.faces[:])
+        p._take(b, "brass", place(at), smooth=False)
+
+
+def turned(b, m_):
+    """Round the right way, to be seen from +z."""
+    b.normal_update()
+    if b.faces[:][0].normal.z < 0:
+        bmesh.ops.reverse_faces(b, faces=b.faces[:])
+
+
+dr = r.part("drums", q(SIDE_X, 0, 0), (0, 180, 0), loose=True, turned=True, darts=dict(
+    board="dartboard", darts=["dart", "dart_2", "dart_3"], drums=[[round(v, 4) for v in s_] for s_ in spins], turn=[.125, ROWS / 2, .13], ring=[0, -.4, -.03], face=FACE, rows=ROWS,
+    rack=dict(at=[.75, -.09, .05], size=[.38, .13, .10])))
+for at in spins:
+    drum(dr, at)
+dr.box((.020, .020, .012), (.125, ROWS / 2, .077), "brass", (0, 0, 45), bevel=.003)
+# far enough from the drums that none of their numbers are taken for part of it
+dr.lathe([(.017, 0), (.022, 0)], (0, -.4, -.03), "neon", 20, (90, 0, 0), caps=False, colour="#ffd34d")
 # The far end of the games: a window seat with no window and a great many cushions.
 m = place((-WALL, G, 7.5), (0, 90, 0))
 q = lambda x, y, z: tuple(m @ Vector((x, y, z)))
@@ -1900,8 +1990,55 @@ r.light(q(0, 1.6, 1.3), "#ffe6c0", 1.6, 3.2, bulb=.15)
 
 f.paper_fan(r, (-19.10, G + .543, 6.35), (90, -110, 0), home_after=60)
 
+# -- the board that takes requests, and the way out --------------------------------------------------------------
+# On the bare end wall by the cafe: what people asked for, a slip to write on under it, and an arch where a portal stands.
+# WorldTools puts the words on it. Everything here is seen from the south, so x goes to the left.
+bx = 8.35, G + 1.72, WALL
+nb = r.part("notice_board", bx, (0, 180, 0), smooth_angle=40)
+nb.box((1.89, 1.246, .030), (0, 0, .015), "deco_blue", bevel=0)
+for s in (-1, 1):
+    nb.box((.085, 1.50, .062), (s * .985, 0, .031), "brass", bevel=.010)
+    nb.box((.024, 1.38, .066), (s * .985, 0, .045), "deco_blue_gloss", bevel=0)
+    nb.box((2.06, .066, .052), (0, s * .655, .026), "brass", bevel=.008)
+for i, w in enumerate((2.04, 1.52, .94)):
+    nb.box((w, .072, .060 - .010 * i), (0, .735 + .071 * i, .030 - .005 * i), "deco_blue_gloss" if i % 2 == 0 else "brass", bevel=.008)
+for i in range(5):
+    a = math.radians(-46 + 23 * i)
+    nb.box((.022, .19, .014), (math.sin(a) * .15, .890 + math.cos(a) * .15, .008), "brass", (0, 0, -math.degrees(a)), bevel=0)
+nb.box((1.98, .230, .018), (0, -.804, .009), "ink", bevel=0)
+nb.box((2.02, .030, .060), (0, -.934, .030), "brass", bevel=.006)
+nb.box((1.60, .150, .012), (.10, -.815, .024), "white", bevel=0)
+nb.lathe([(.094, 0), (.094, .020), (.086, .032), (.074, .032), (.070, .026)], (-.83, -.815, .017), "brass", 24, (90, 0, 0), caps=False)
+nb.lathe([(.072, .010), (.064, .036), (0, .040)], (-.83, -.815, .017), "deco_blue_gloss", 24, (90, 0, 0), caps=False)
+nr = r.part("board_ready", (bx[0], bx[1], bx[2] - .050), (0, 180, 0), loose=True)
+nr.plate([(-.83 + x, -.815 + y) for x, y in ((0, .046), (-.042, -.002), (-.016, -.002), (-.016, -.042), (.016, -.042), (.016, -.002), (.042, -.002))], .012, (0, 0, 0), "lamp_glass")
+r.spot("board", (bx[0], bx[1], bx[2] - .036), (0, 180, 0), name="board")
+
+WX = 6.15
+arch_ = [(math.cos(math.pi * k / 14) * .74, 1.58 + math.sin(math.pi * k / 14) * .74) for k in range(15)]
+wf = r.part("way_frame", (WX, G, WALL), (0, 180, 0), smooth_angle=40)
+wf.plate([(-.74, 0), (.74, 0), *arch_], .014, (0, 0, 0), "deco_blue")
+wf.tube([(.74, 0, .030), *((x, y, .030) for x, y in arch_), (-.74, 0, .030)], .038, "brass", seg=8, caps=False, _smooth=True)
+for s in (-1, 1):
+    wf.box((.15, .17, .105), (s * .74, .085, .0525), "deco_blue_gloss", bevel=.010)
+for i in range(7):
+    a = math.radians(-60 + 20 * i)
+    ln = (.12, .17, .23, .30, .23, .17, .12)[i]
+    wf.box((.030, ln, .020), (math.sin(a) * (.80 + ln / 2), 1.58 + math.cos(a) * (.80 + ln / 2), .010), "brass", (0, 0, -math.degrees(a)), bevel=0)
+r.spot("way", (WX, G, WALL - .78), (0, 180, 0), name="way")
+
+# Turn the globe, and the arch leads to another of the worlds that people asked for.
+gb = r.part("way_globe", (7.10, G + 1.16, WALL), (0, 180, 0), press=dict(message="_Another", text="Somewhere else", sound="tink_0"), loose=True)
+gb.box((.070, .24, .018), (0, -.02, .009), "brass", bevel=.006)
+gb.tube([(0, -.09, .012), (0, -.135, .070), (0, -.065, .122)], .010, "brass", seg=6)
+gb.ball(.078, (0, 0, .122), "deco_blue_gloss", seg=14)
+gb.tube([(math.sin(.41) * math.sin(a) * .100, math.cos(.41) * math.sin(a) * .100, .122 + math.cos(a) * .100) for a in (2 * math.pi * k / 18 for k in range(19))], .008, "brass", seg=6, caps=False)
+r.light((7.5, G + 2.9, WALL - 1.3), "#ffe2b8", 1.6, 4.2, bulb=.2)
+
 # -- odds and ends ------------------------------------------------------------------------------------------------------------------
 f.home_mat(r, (-14.6, G + .002, -3.6), 90, "velvet_blue", "brass_dull")
+f.mouse_hole(r, "kitchen", (18.95, G, 9.9), 180)
+f.mouse_hole(r, "hall", (-19.0, G, -4.88), 0)
 rn = r.part("runner", (-13.2, G, 0))
 rn.box((8.6, .016, 2.3), (0, 0, 0), "brass_dull", bevel=.003)
 rn.box((8.5, .016, 2.2), (0, .0032, 0), "velvet_blue", bevel=.002)
@@ -1911,11 +2048,11 @@ for i in range(9):
 for s in (-1, 1):
     rn.box((8.3, .010, .030), (0, .0088, s * .98), "brass_dull", bevel=0)
 r.spawn((-17.2, G + .05, 0), 90)
-for i, (at, yw) in enumerate((((-17.9, G, 3.9), 120), ((17.8, G, 3.6), -100), ((3.4, G, -17.5), 10), ((-9.0, L1, -5.1), 30), ((8.8, L2, 4.6), 210))):
-    r.spot("bunny", at, (0, yw, 0))
+f.carried_mat(r, (-17.2, G, 0), 90)
+r.spot("bunny", (8.8, L2, 4.6), (0, 210, 0))
 r.spot("cabbage", (-6.4, 15.2, -5.6), to=[6.2, 17.6, 5.8], degree=5, size=1.5, period=780, crossing=260, offset=0, reach=12)
 r.spot("cabbage", (5.8, 16.4, -6.2), to=[-6.0, 14.9, 6.0], degree=3, size=1.2, period=1100, crossing=300, offset=430, reach=12)
-r.spot("sound", (0, 8, 0), clip="loop_wind", volume=.035, reach=45, near=25)
+r.spot("sound", (0, 8, 0), clip="loop_hall", volume=.30, reach=45, near=25)
 r.spot("probe", (0, 8.2, 0), size=[45, 16, 45], centre=[0, 0, 0], open=True, resolution=256)
 for sx, sz in (NE, SE, SW, NW):
     r.spot("probe", (15.3 * sx, G + 1.7, 7.4 * sz), size=[9.4, 4.4, 5.4])

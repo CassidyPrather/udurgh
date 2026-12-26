@@ -596,6 +596,8 @@ def tee(x0, x1, z0, z1, y, w=.012):
     return [(q, None) for q in [down(x0, x1, z0, z1, y)] + sides]
 
 
+# Narrower than a point of the lightmap, which gets nonsense there: they take the light of the air instead.
+runners = r.part("ceiling_grid", lm=0)
 rail = []
 for i in range(-13, 14):
     x = G0 + i * CELL
@@ -615,10 +617,10 @@ for j in range(0, 33):
                 start = b
         if t - start > .02:
             rail += tee(start, t, z, z, HT - .0055)
-skin(lid, rail, "grid", smooth=False)
+skin(runners, rail, "grid", smooth=False)
 ANGLE = [(-.002, HT - .0085), (.022, HT - .0085), (.022, HT + .001)]
 for ring in [office] + islands:
-    sweep(lid, ring, ANGLE, "grid", closed=True)
+    sweep(runners, ring, ANGLE, "grid", closed=True)
 # Lights lie in the grid like tiles do: a frame, and a pane with two tubes behind it.
 trays, panes, hot = [], [], []
 for x, z in fixtures:
@@ -1215,6 +1217,63 @@ for k in range(2):
 bar(hw, (.10, .012, .022), tuple(pap @ Vector((0, .012, .143))), "steel", (0, hyaw + 9, 0), .004)
 bar(hw, (.0075, .0075, .145), tuple(pap @ Vector((.02, .0118, -.03))), "carbon", (0, hyaw + 50, 0), .002)
 
+# -- a club, with strips -------------------------------------------------------------------------------------------
+# On the hatch's counter: three slices of toast 115 mm square, cut once from corner to corner, and too much chicken.
+r.mat("lunch", "#ffffff", gloss=.30, wrap=.45)
+plate_at = place(q(.06, y0 + .012, -.10), (0, hyaw + 180, 0))
+pl = r.part("club_plate", tuple(plate_at @ Vector((0, 0, 0))), (0, hyaw + 180, 0), lm=0, smooth_angle=50)
+pl.lathe([(.085, 0), (.088, .003), (.142, .016), (.146, .019), (.142, .020), (.092, .008), (0, .007)], (0, 0, 0), "white", 48, caps=False)
+pl.lathe([(.024, 0), (.030, .026), (.032, .027), (.029, .027), (.027, .020), (0, .021)], (0, .0075, -.075), "lunch", 24, caps=False, colour=lambda co: "#d99a26" if (co.x ** 2 + (co.z + .075) ** 2) ** .5 < .0275 else "#f4efe2")
+CLUB, TOAST = .081, .0120
+PALE, DARK = (.90, .64, .27), (.71, .40, .11)
+
+
+def crumbed(co):
+    t = .5 + .5 * math.sin(co.x * 610 + co.z * 420 + co.y * 530)
+    return "#" + "".join(f"{round(255 * (d + (l - d) * t)):02x}" for d, l in zip(DARK, PALE))
+
+
+def club(p, bitten=False):
+    """Half of one, lying down. The cut faces +z, and what is in it comes out there."""
+    leg = lambda t: (t, -(CLUB - abs(t)))
+    cut = [(-CLUB, 0), *([(.022, 0), (.016, -.013), (.028, -.023), (.022, -.034), leg(.040)] if bitten else [(CLUB, 0)]), (0, -CLUB)]
+    ends = -CLUB, .040 if bitten else CLUB
+    for k in range(3):
+        y = .042 * k
+        p.prism(cut, TOAST, (0, y, 0), "lunch", colour=("#e2b871", "#eccb8c", "#d9a75c")[k])
+        for e in ends:
+            s = math.copysign(.0035, e)
+            a, b = leg(e), (0, -CLUB)
+            p.prism([a, b, (b[0] + s * .3, b[1] - .0045), (a[0] + s, a[1] - .0035)], TOAST + .0012, (0, y - .0006, 0), "lunch", colour="#8f5423")
+    for k in range(2):
+        y = TOAST + .042 * k
+        # A leaf, wider than the bread and never flat at the edge.
+        edge = [(-CLUB - .004, .008), *((x * .001, .009 + .004 * math.sin(x * .55 + k)) for x in range(-72, 17 if bitten else 73, 8)), *([(.020, -.02), (.036, -.040)] if bitten else [(CLUB + .004, .006)]), (.004, -CLUB - .003), (-.004, -CLUB - .003)]
+        p.prism(edge, .0022, (0, y + .0005, 0), "lunch", colour="#7fae3c" if k else "#93bd4b")
+        for i, x in enumerate((-.051, -.0195, .0115, .0425)):
+            if bitten and i > 1:
+                continue
+            back, out = -(CLUB - abs(x)) + .012, .010 + .009 * ((i * 2 + k) % 3) / 2
+            steps = [back + (out - back) * j / 5 for j in range(6)]
+            wob = lambda j, m: .0016 * math.sin(j * 2.3 + i * 1.7 + k * 2.9 + m)
+            p.tube([(x + wob(j, 0), y + .0150 + wob(j, 2), z) for j, z in enumerate(steps)], [.0062, .0112, .0122, .0110, .0118, .0066], "lunch", seg=9,
+                   colour=lambda co: crumbed(co))
+        for x in ((-.030,) if bitten else (-.030, .028)):
+            p.lathe([(.020, 0), (.0235, .0005), (.0235, .0028), (.020, .0033)], (x, y + .0265, -.013), "lunch", 20, colour="#c93a24")
+    p.tube([(-.012, .060, -.030), (-.012, .128, -.030)], .0012, "lunch", seg=6, colour="#dcb67c")
+    p.ball(.0085, (-.012, .116, -.030), "lunch", (1, 1.2, 1), seg=12, colour="#7c8b2e")
+
+
+for i, a in enumerate((-45, 45)):
+    tail = "" if i == 0 else "_2"
+    lie_ = tuple(plate_at @ Vector((math.sin(math.radians(a)) * (CLUB + .010), .0100, math.cos(math.radians(a)) * (CLUB + .010))))
+    turn_ = 0, hyaw + 180 + a, 0
+    club(r.part("club", lie_, turn_, smooth_angle=40, edible=dict(stages=["club_bit" + tail, "club_pick" + tail], returns=30, name="Chicken strip club", bite="bite", crumbcolour="#d99a4e")))
+    club(r.part("club_bit", lie_, turn_, smooth_angle=40, loose=True), True)
+    left = r.part("club_pick", lie_, turn_, smooth_angle=40, loose=True)
+    left.tube([(-.040, .0012, -.030), (.028, .0012, -.030)], .0012, "lunch", seg=6, colour="#dcb67c")
+    left.prism([(-.030, -.046), (0, -.076), (.012, -.064), (.004, -.056), (-.004, -.060), (-.022, -.040)], .010, (0, 0, 0), "lunch", colour="#b9793a")
+
 # Four minutes past four, as it was yesterday.
 clock = r.part("clock", through((hatch_back[1], hatch_back[0]), 2.25, 0, 2.62), (0, wall_at((hatch_back[1], hatch_back[0]), (1, 10))[2], 0), touch=dict(sounds=["tink_1"], volume=.25))
 clock.lathe([(.165, 0), (.168, .010), (.166, .032), (.158, .040), (.150, .036), (.148, .024)], (0, 0, 0), "carbon", 48, (90, 0, 0), caps=False)
@@ -1576,4 +1635,110 @@ stacker(c, (0, 0, 0), 176, n=2)
 r.spot("seat", (1.40, .47, -.46), (0, 180, 0), name="porch_chair", porch=True)
 r.spot("bunny", (6.3, .02, 6.0), (0, -120, 0))
 r.spot("bunny", (-6.2, .02, 13.2), (0, 60, 0))
+
+# -- a mirror by the bed ----------------------------------------------------------------------------------------------
+# Long enough to see all of yourself, across from an opening. There is nobody else here. See Lurker.cs.
+x, z, yaw = wall_at(west, (-7.5, 13.65))
+mw, mh, my = .95, 1.95, 1.17
+fr = r.part("tall_mirror_frame", (x, my, z), (0, yaw, 0), lm=0)
+bar(fr, (mw + .02, mh + .02, .016), (0, 0, .008), "screen_dark", bevel=0)
+for s in (-1, 1):
+    bar(fr, (.055, mh + .11, .036), (s * (mw / 2 + .0275), 0, .018), "veneer", bevel=.004)
+    bar(fr, (mw, .055, .034), (0, s * (mh / 2 + .0275), .017), "veneer", bevel=.004)
+r.spot("mirror", tuple(place((x, my, z), (0, yaw, 0)) @ Vector((0, 0, .022))), (0, yaw, 0), name="tall_mirror", size=[mw, mh], lurks=True)
+
+# -- and round the back of the desk, a bed ------------------------------------------------------------------------
+# One from a sickbay or a hostel: bent tube, enamelled, 0.93 by 1.96, made for a mattress of 0.90 by 1.88 by 0.15.
+# Its head is to the wall and there is a way round the rest of it. It stands quite still.
+x, z, yaw = wall_at(spur, (-6.28, 9.5), 1.045)
+bed_at = place((x, 0, z), (0, yaw, 0))
+bd = r.part("bed", (x, 0, z), (0, yaw, 0), solid=True, lm=0,
+            touch=dict(sounds=["cloth_0", "cloth_1", "creak_0"], volume=.3, cooldown=.8, size=[1.0, .30, 1.9], at_local=[0, .45, 0]))
+BW, BL, DECK = .452, .985, .285
+for s, tall, n in ((-1, .93, 5), (1, .67, 5)):
+    q_, arch = .13, []
+    for cx, a0 in ((1, 0), (-1, 90)):
+        for i in range(7):
+            a = math.radians(a0 + 15 * i)
+            arch.append((cx * (BW - q_) + math.cos(a) * q_, tall - q_ + math.sin(a) * q_, s * BL))
+    bd.tube([(BW, .02, s * BL), *arch, (-BW, .02, s * BL)], .0145, "putty", seg=10, _smooth=True)
+    low_ = DECK + .02
+    bd.tube([(-BW, low_, s * BL), (BW, low_, s * BL)], .011, "putty", seg=10)
+    bd.tube([(-BW, tall - .15, s * BL), (BW, tall - .15, s * BL)], .009, "putty", seg=10)
+    for i in range(n):
+        u = (i - (n - 1) / 2) * .148
+        bd.tube([(u, low_, s * BL), (u, tall - .15, s * BL)], .0065, "putty", seg=6)
+    for e in (-1, 1):
+        bd.lathe([(.017, 0), (.0215, .004), (.0205, .038), (.0155, .042)], (e * BW, 0, s * BL), "void", 14)
+        # Where the side hooks on to the end.
+        bar(bd, (.034, .070, .030), (e * BW, DECK - .012, s * (BL - .004)), "putty", bevel=.004)
+for e in (-1, 1):
+    bar(bd, (.005, .042, BL * 2 - .03), (e * (BW - .004), DECK - .012, 0), "putty", bevel=.001)
+    bar(bd, (.036, .005, BL * 2 - .03), (e * (BW - .024), DECK - .031, 0), "putty", bevel=.001)
+for i in range(11):
+    bar(bd, (BW * 2 - .03, .004, .038), (0, DECK - .0245, (i - 5) * .172), "steel", bevel=0)
+MX, MZ, MT = .450, .940, DECK - .021 + .150
+pad(bd, (MX * 2, .150, MZ * 2), (0, MT - .075, 0), "linen", r_=.045, puff=(.002, .010, .002), n=5, pipe=.0035)
+LIE = MT + .012
+
+
+def drape(a, b, lift):
+    """Where a point of a cloth goes that is laid over the bed: flat on it, round its edge, and down in folds."""
+    R, fold = .07, .055
+    cx, cz = max(R - MX, min(MX - R, a)), max(R - MZ, min(MZ - R, b))
+    over = Vector((a - cx, b - cz))
+    if over.length < 1e-6:
+        return Vector((a, LIE + lift, b))
+    # Measured nearly as a square is, so that the corners do not hang to the floor.
+    far = (over.x ** 4 + over.y ** 4) ** .25
+    way, past = over / far, far - (R - fold)
+    if past <= 0:
+        return Vector((a, LIE + lift, b))
+    turn_ = min(past / fold, math.pi / 2)
+    out, fall = math.sin(turn_) * (fold + lift), (fold + lift) * math.cos(turn_) - fold
+    drop = max(0, past - fold * math.pi / 2)
+    # Fuller towards the hem at the sides; the end is close against the foot of the bed.
+    side_ = abs(way.x)
+    along_ = b * 21 + 2.1 * math.sin(b * 5 + a) + math.atan2(way.y, way.x) * 1.5
+    full = min(1, drop / .16)
+    out += full * side_ * (.012 + .013 * math.sin(along_)) + .002
+    return Vector((cx + way.x * (R - fold + out), LIE + fall - drop, cz + way.y * (R - fold + out)))
+
+
+# The quilt: patches of whatever there was, sewn through at every seam, so that each stands up a little.
+PATCH, FINE, NX, NZ = .168, 3, 8, 9
+HEAD_ = MZ + .205 - NZ * PATCH
+puffed = lambda t: abs(math.sin(math.pi * t)) ** .7
+sew = lambda i, j: (.007 + .015 * puffed(i / FINE) * puffed(j / FINE), (i / FINE - NX / 2) * PATCH, HEAD_ + j / FINE * PATCH)
+rows, cols = NZ * FINE, NX * FINE
+top_ = [[drape(a, b, up) for up, a, b in (sew(i, j) for j in range(rows + 1))] for i in range(cols + 1)]
+under_ = [[drape(a, b, .001) for up, a, b in (sew(i, j) for j in range(rows + 1))] for i in range(cols + 1)]
+HUES = ("#a9bcb2", "#e8b659", "#f6eed8", "#8a9270", "#d08d5c")
+patches = {c: [] for c in HUES}
+for i in range(cols):
+    for j in range(rows):
+        c = HUES[(i // FINE * 2 + j // FINE) % 5]
+        patches[c].append(([top_[i][j], top_[i][j + 1], top_[i + 1][j + 1], top_[i + 1][j]], None))
+for c, some in patches.items():
+    skin(bd, some, "soft", colour=c, smooth=True)
+# Its wrong side, as far in as anybody can see up under it.
+back_ = [([under_[a][b] for a, b in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))], None) for i in range(cols) for j in range(rows)
+         if not (4 < i < cols - 5 and 2 < j < rows - 5)]
+skin(bd, back_, "soft", colour="#cfc4a4", smooth=True)
+hem = [(i, 0) for i in range(cols)] + [(cols, j) for j in range(rows)] + [(i, rows) for i in range(cols, 0, -1)] + [(0, j) for j in range(rows, 0, -1)]
+hoop(bd, [(top_[i][j] + under_[i][j]) / 2 for i, j in hem], .0062, "mustard", 5)
+
+
+def turned(u, v):
+    """The sheet, folded back over the top of the quilt."""
+    b = HEAD_ - .055 + .265 * v
+    rise = min(1, v / .22)
+    return drape((u - .5) * (NX * PATCH - .05), b, .006 + .022 * rise * rise * (3 - 2 * rise) + .0015 * math.sin(u * 40 + v * 5))
+
+
+leaf(bd, turned, 26, 8, "linen", .004)
+# Two pillows, one up on the other.
+pillow(bd, (.70, .44), (-.015, LIE + .052, -.690), (-88, 2, 0), "linen", thick=.34, n=8, pipe=.003)
+pillow(bd, (.66, .42), (.030, LIE + .172, -.800), (-52, -4, 2), "linen", thick=.32, n=8, pipe=.003, colour="#f3ecd8")
+r.spot("seat", tuple(bed_at @ Vector((0, LIE + .01, .05))), (0, yaw, 0), name="bed", lie=True, text="Lie down")
 r.save()

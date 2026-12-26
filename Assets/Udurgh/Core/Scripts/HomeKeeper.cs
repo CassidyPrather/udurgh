@@ -17,6 +17,8 @@ public class HomeKeeper : UdonSharpBehaviour
 
     public RoomDirector director;
     public HomeMat[] mats;
+    [Tooltip("Lies where the local player arrives, and can be carried off somewhere else.")]
+    public HomeToken token;
     [Tooltip("The scene's spawn point. It is moved to the player's home, so Respawn goes there as well.")]
     public Transform arrival;
 
@@ -89,5 +91,6 @@ public class HomeKeeper : UdonSharpBehaviour
     {
         foreach (HomeMat mat in mats)
             if (mat != null) mat.Look();
+        if (token != null) token.Lie();
     }
 }

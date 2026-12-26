@@ -50,6 +50,9 @@ UdurghLight UdurghLighting(float3 worldPos, float3 normal, float3 view, float2 l
     o.diffuse = DecodeLightmap(UNITY_SAMPLE_TEX2D(unity_Lightmap, lightmapUV));
     #ifdef DIRLIGHTMAP_COMBINED
     float4 direction = UNITY_SAMPLE_TEX2D_SAMPLER(unity_LightmapInd, unity_Lightmap, lightmapUV);
+    // It divides by w, which is .5 or more where light falls. A point the lightmapper gave no direction has none,
+    // and would come out ten thousand times too bright.
+    direction.w = max(direction.w, 0.4);
     o.diffuse = DecodeDirectionalLightmap(o.diffuse, direction, normal);
     #endif
     // Where the bake is dark a probe cannot know it is; let the lightmap say so.

@@ -19,6 +19,8 @@ public class Idle : UdonSharpBehaviour
     private Quaternion _facing;
     private Renderer _shown;
     private bool _started;
+    private int _held;
+    private float _much = 1f;
 
     private void Start()
     {
@@ -28,11 +30,18 @@ public class Idle : UdonSharpBehaviour
         _started = true;
     }
 
+    /// <summary>Somebody sat down in it (1) or got up (-1). It lies still with anybody in it.</summary>
+    public void Hold(int by)
+    {
+        _held = Mathf.Max(0, _held + by);
+    }
+
     private void Update()
     {
         if (!_started || (_shown != null && !_shown.isVisible)) return;
+        _much = Mathf.MoveTowards(_much, _held > 0 ? 0f : 1f, Time.deltaTime);
         float a = (Time.time / period + offset) * 2f * Mathf.PI;
-        transform.localPosition = _at + new Vector3(bob.x * Mathf.Sin(a * 0.7f), bob.y * Mathf.Sin(a), bob.z * Mathf.Cos(a * 0.6f));
-        transform.localRotation = Quaternion.Euler(rock * Mathf.Sin(a * 0.9f)) * _facing * Quaternion.Euler(spin * Time.time);
+        transform.localPosition = _at + new Vector3(bob.x * Mathf.Sin(a * 0.7f), bob.y * Mathf.Sin(a), bob.z * Mathf.Cos(a * 0.6f)) * _much;
+        transform.localRotation = Quaternion.Euler(rock * (Mathf.Sin(a * 0.9f) * _much)) * _facing * Quaternion.Euler(spin * Time.time);
     }
 }

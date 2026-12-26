@@ -1,0 +1,3 @@
+#!/bin/sh
+# usagi list | done 3 | undo 3 | delete 3
+exec sudo -u udurgh STATE_DIRECTORY=/var/lib/udurgh /usr/bin/python3 -I /opt/udurgh/board.py "${@:-list}"

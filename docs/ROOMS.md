@@ -14,6 +14,9 @@ A room is a folder, `Assets/Udurgh/Rooms/<Id>/`, with a `room.json`:
 Pick a door nobody has: `scripts/check-rooms.py` complains if it is taken. L2-01 to L2-12 are free. Take L2-09
 last; somebody is rehearsing in there.
 
+A room can do without a door if there are holes that lead to it, as there are to the one in the walls. Leave `door` out of
+`room.json`, put `r.rig["doorless"] = True` in the script, and give it a [`hole`](RIG.md) for every way in.
+
 ## From a script
 
 Needs [uv](https://docs.astral.sh/uv/) or Blender 5.0. No Unity, so it works in a cloud session and on a Mac.

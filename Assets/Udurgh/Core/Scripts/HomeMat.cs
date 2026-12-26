@@ -15,31 +15,17 @@ public class HomeMat : UdonSharpBehaviour
     [Tooltip("Shown while this is the local player's home.")]
     public GameObject lit;
     public AudioSource voice;
-    [Tooltip("Set on the loose mats: they are carried about and settle where they are used.")]
-    public bool carried;
 
     public override void Interact()
     {
-        if (!carried) Use();
-    }
-
-    public override void OnPickupUseDown()
-    {
-        Use();
-    }
-
-    private void Use()
-    {
-        VRCPlayerApi me = Networking.LocalPlayer;
-        if (keeper == null || !Utilities.IsValid(me)) return;
-        Vector3 at = carried ? me.GetPosition() : arrive.position;
-        if (keeper.LivesAt(at)) keeper.Forget();
-        else keeper.Settle(at, carried ? me.GetRotation() : arrive.rotation);
+        if (keeper == null) return;
+        if (keeper.LivesAt(arrive.position)) keeper.Forget();
+        else keeper.Settle(arrive.position, arrive.rotation);
         if (voice != null) voice.PlayOneShot(voice.clip);
     }
 
     public void Look()
     {
-        if (lit != null) lit.SetActive(!carried && keeper.LivesAt(arrive.position));
+        if (lit != null) lit.SetActive(keeper.LivesAt(arrive.position));
     }
 }

@@ -274,10 +274,10 @@ def deck(what, name, a, b, dark):
 
 
 def card():
-    """Two instruction cards, that nobody reads."""
+    """Two instruction cards. The first one is true."""
     im = Image.new("RGB", (680, 142), "#14161f")
     d = ImageDraw.Draw(im)
-    for x, lines in ((0, ("HOW TO PLAY", "PUT IN A COIN", "PRESS 1 OR 2", "MIND YOUR EARS")), (340, ("BONUS RABBIT", "AT 10000", "AND NEVER", "AGAIN"))):
+    for x, lines in ((0, ("HOW TO PLAY", "CLICK TO BEGIN", "KEYS OR STICK", "JUMP TO LEAVE")), (340, ("BONUS RABBIT", "AT 10000", "AND NEVER", "AGAIN"))):
         d.rounded_rectangle([x + 8, 8, x + 330, 133], 10, "#f3e6c8")
         for k, t in enumerate(lines):
             z = Image.new("L", (sum(len(FONT[q].split()[0]) + 1 for q in t), 7))
