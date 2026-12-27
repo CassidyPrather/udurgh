@@ -1,7 +1,6 @@
 # Pictures
 
-Put photographs here and they are hung in the Commons: beside the group's picture first, then at the other end of the
-hall.
+Put photographs here and they are hung in the Commons, in the two arms to either side of the tree.
 
 1. Copy in `.jpg` or `.png` files, any size and either way up. iPhone `.heic` files need saving as `.jpg` first.
 2. **Udurgh > Put the world together**, or `scripts/world.sh`.
