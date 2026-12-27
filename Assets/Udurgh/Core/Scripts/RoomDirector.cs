@@ -47,13 +47,14 @@ public class RoomDirector : UdonSharpBehaviour
         VRCPlayerApi me = Networking.LocalPlayer;
         if (!Utilities.IsValid(me)) return;
         Vector3 at = me.GetPosition();
-        if (here >= 0 && rooms[here].Under(at))
+        int now = Find(at);
+        if (here >= 0 && rooms[here].Under(at) && !rooms[now].Contains(at))
         {
             // Off the end of a pier, say. Back to the door they came in by, before there is nothing to see.
             Send(here, rooms[here].spawn.position, rooms[here].spawn.rotation);
             return;
         }
-        Enter(Find(at));
+        Enter(now);
         Things(at, 16);
     }
 
