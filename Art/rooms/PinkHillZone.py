@@ -16,6 +16,7 @@ from mathutils import Matrix, Vector
 
 import flora
 import furniture as f
+import horizon
 from kit import REPO, Room, mix, place, rgb
 
 r = Room("PinkHillZone", seed=12)
@@ -216,7 +217,7 @@ leafy = flora.foliage(r, sway=0.05)
 strings = r.mat("strings", (1.7, 1.7, 1.7), tex="strings_cut", cutout=.45, gloss=.12, wrap=.9, sway=.06, twosided=True, relief=False)
 blade = r.mat("blade", "#ffffff", gloss=.12, wrap=.9, sway=.05, twosided=True)
 r.mat("sky_teal", shader="Sky", props={
-    "_Top": "#2f8494*0.85", "_Middle": "#6fb7b8*0.95", "_Low": "#f3cfae*1.15", "_Curve": 1.25, "_BakeBoost": 0.62,
+    "_Top": "#2f8494*0.85", "_Middle": "#6fb7b8*0.95", "_Low": "#f3cfae*1.08", "_Curve": 1.25, "_BakeBoost": 0.62,
     "_Clouds": "#ffe9da*0.95@0.7", "_CloudScale": 1.5, "_CloudSpeed": 0.012})
 r.mat("hill", "#ffffff", tex="hill_big", tile=5.5, gloss=.08, relief=1.0, wrap=.4)
 r.mat("knit", "#ffffff", tex="knit", tile=.62, gloss=.08, relief=1.0, wrap=.5)
@@ -426,7 +427,18 @@ def level(x, z):
 
 g = r.part("hills", solid=True, **ROUND)
 g.sheet(lambda u, v: (LINE[round(u * GRID)], LAND[round(u * GRID)][round(v * GRID)], 10 + LINE[round(v * GRID)]), GRID, GRID, "hill", uv_all=rows)
-r.sky(30, "sky_teal", 0.7, (0, -2, 10))
+r.sky(63, "sky_teal", 0.85, (0, -2, 10), segments=36).rig["lm"] = .015
+# Two more rows of hills behind, in the same stripes, that the air has nearly had.
+AIR = horizon.linear("#f3cfae", 1.08)
+far = horizon.Far(r, "far_hills", AIR, 1.0, seed=6)
+swell = lambda a, k: math.sin(math.radians(a * 2 + k)) * .5 + math.sin(math.radians(a * 5 + k * 1.7)) * .32 + math.sin(math.radians(a * 11 + k * 3)) * .14
+STRIPES = ("#c4486c", "#dc8094", "#8c2550", "#d86a84", "#c4843a", "#bd3f68", "#6c2350", "#d4748c")
+for away, tall, k, haze in ((52, 14.5, 130, .10), (38, 9.6, 20, 0)):
+    n, m = 72, 15
+    top = [tall * (1 + .30 * swell(360 * i / n, k)) for i in range(n)]
+    lines = [[(math.sin(TAU * i / n) * (away + 4 * (j / m) ** 1.5), top[i] * (.25 + .75 * math.sin(j / m * math.pi / 2)), 10 + math.cos(TAU * i / n) * (away + 4 * (j / m) ** 1.5)) for i in range(n)] for j in range(m + 1)]
+    far.strip(lines, [[horizon.blend(STRIPES[(j + (away > 40) * 3) % 8], AIR, haze + .35 * (1 - j / m)) for i in range(n)] for j in range(m + 1)], closed=True)
+far.done()
 
 # ---------------------------------------------------------------- the way in: a hut that is one long coil of rope
 hut = r.part("hut", solid=True, **ROUND)
@@ -1161,7 +1173,7 @@ r.spot("probe", (0, 2.4, 9), size=[44, 14, 44], open=True)
 for i in range(16):
     a = TAU * (i + .5) / 16
     r.collider((5.8, 12, .4), (math.sin(a) * 14, 4, 10 + math.cos(a) * 14), (0, math.degrees(a), 0))
-r.air(ambient="#a08a90", fog="#f3cfb8", density=0.021, bounds=((0, 4, 10), (30, 14, 30)))
+r.air(ambient="#a08a90", fog=AIR, density=0.020, bounds=((0, 4, 10), (30, 14, 30)))
 
 # ---------------------------------------------------------------- on the landing
 # A spindle that somebody stood down here with the wool still on it, and flowers that did not stay on their hill.

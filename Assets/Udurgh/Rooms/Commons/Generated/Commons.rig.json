@@ -2778,6 +2778,13 @@
    "floats": true
   },
   {
+   "name": "cove",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ivory"],
+   "tris": 384
+  },
+  {
    "name": "washing",
    "at": [0.0, 4.9475, 0.0],
    "rot": [0.0, 0.0, 0.0],
@@ -4917,5 +4924,5 @@
   ]
  },
  "dressing": true,
- "triangles": 294441
+ "triangles": 294825
 }

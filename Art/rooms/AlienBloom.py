@@ -8,6 +8,7 @@ import bmesh
 import bpy
 import flora
 import furniture as f
+import horizon
 import numpy as np
 from kit import REPO, Room, mix, place, rgb
 from mathutils import Matrix, Vector, noise
@@ -15,7 +16,7 @@ from mathutils import Matrix, Vector, noise
 r = Room("AlienBloom", seed=2132)
 rng = r.random
 r.mat("sky_alien", shader="Sky", props={
-    "_Top": "#05060f*1.0", "_Middle": "#13204a*1.0", "_Low": "#1f7a86*0.85", "_Curve": 1.4, "_BakeBoost": 2.6,
+    "_Top": "#05060f*1.0", "_Middle": "#13204a*1.0", "_Low": "#1e727f*0.82", "_Curve": 1.4, "_BakeBoost": 2.6,
     "_Stars": "#d8f4ff*1.6", "_StarSize": 170, "_Clouds": "#7d3fa8*0.6@0.8", "_CloudScale": 1.2, "_CloudSpeed": .006,
     "_Curtain": "#38f0c8*0.55"})
 r.mat("basalt", "#8f96b4", tex="basalt", tile=1.3, gloss=.5, relief=1.0)
@@ -354,7 +355,8 @@ def soil(x, y, z):
     wet = max(ease((shore(x, z) + 1.3) / 1.6), max(ease((1.35 - math.hypot(x - px, z - pz) / pr) / .4) for px, pz, pr, _ in POOLS))
     return tuple(v * (1 - .55 * wet) * (1 + .22 * flora.bumps(x, z, 1.1, 9)) for v in c)
 mesh(g, points, squares, "silt", cols=[soil(*q) for q in points])
-r.part("sea", (0, -.62, 8), water=dict(deep=1, volume=.5), loose=True).sheet(lambda u, v: ((u - .5) * 84, 0, (v - .5) * 84), 6, 6, "tide", uv_scale=(1, 1))
+SEA = [0, 7, 13, 20, 28, 38, 49, 61]
+r.part("sea", (0, -.62, 7), water=dict(deep=1, volume=.5), loose=True).sheet(lambda u, v: (math.cos(6.28319 * u) * SEA[round(v * 7)], 0, -math.sin(6.28319 * u) * SEA[round(v * 7)]), 40, 7, "tide", uv_scale=(1, 1))
 for i, (px, pz, pr) in enumerate(((-3.6, 5.2, 1.50), (3.5, 6.6, 1.20), (-2.4, 11.0, 1.25))):
     r.part("pool", (px, -.13, pz), water=dict(deep=.4, sounds=["splash_0", f"chime_{i * 2}", "splash_2"]), loose=True).lathe([(pr, 0), (0, .001)], (0, 0, 0), "tide", 40, caps=False)
 
@@ -764,7 +766,79 @@ for i in range(6):
         long = R * (1.3 + .9 * abs(math.sin(k * 2.3)))
         s.curve([(math.cos(b) * R * .95, -R * .33, math.sin(b) * R * .95), (math.cos(b + .1) * R * 1.0, -R * .33 - long * .35, math.sin(b + .1) * R * 1.0), (math.cos(b + .25) * R * .84, -R * .33 - long * .7, math.sin(b + .25) * R * .84), (math.cos(b + .2) * R * .9, -R * .33 - long, math.sin(b + .2) * R * .9)],
                 [R * .016, R * .012, R * .008, R * .004], "jelly_lace", seg=3, steps=3, caps=False, colour=pale, sway=lambda c_, R=R: min(1, max(0, -c_.y / R / 2.4)))
-r.sky(40, "sky_alien", .7, (0, -3, 7))
+r.sky(63, "sky_alien", 1, (0, -3, 7), segments=36).rig["lm"] = .02
+
+# Further off than anybody has been: islands that cooled in steps, and what grows on them, up to its knees in mist.
+AIR = horizon.linear("#1e727f", .82)
+off = horizon.Far(r, "far_isles", AIR, .60, seed=11)
+wild = off.rng
+
+
+def flat(a, d, u, h, near=0):
+    """A place on an upright sheet that faces the island: u along it, h above the sea, near metres nearer."""
+    s, c = math.sin(math.radians(a)), math.cos(math.radians(a))
+    return s * (d - near) + c * u, h - .62, 7 + c * (d - near) - s * u
+
+
+def isle(a, d, half, tall, colour, haze):
+    steps, line_ = 15, []
+    marks = sorted(wild.uniform(-1, 1) for _ in range(steps - 1))
+    peak = wild.uniform(-.45, .45)
+    hump = lambda k: tall * (.04 + .96 * (1 - abs((k - peak) / (1 + (peak if k < peak else -peak)))) ** 1.25)
+    for m0, m1 in zip([-1, *marks], [*marks, 1]):
+        k = wild.uniform(.80, 1.08)
+        line_ += [(m0 * half, hump(m0) * k), (m1 * half - .02, hump(m1) * k)]
+    c = [horizon.blend(colour, AIR, haze + (1 - haze) * m) for m in (1, .55, 0)]
+    off.strip([[flat(a, d, u, h * k) for u, h in line_] for k in (0, .4, 1)], [[q] * len(line_) for q in c])
+
+
+def growth(a, d, tall, kind, haze):
+    """A stem that comes up out of the water, and a bud, a bell or a parasol on it."""
+    tone = lambda c, h: horizon.blend(c, AIR, haze + (1 - haze) * max(0, 1 - h / (tall * .55)) ** 1.3)
+    way, bow = wild.choice((-1, 1)), wild.uniform(.10, .24)
+    line_ = [(way * bow * tall * math.sin(k * 1.7) * k, tall * k) for k in (i / 9 for i in range(10))]
+    if kind == 1:  # the end of it hangs over
+        u, h = line_[-1]
+        line_ += [(u + way * tall * .075 * (1 - math.cos(q)) + way * tall * .012, h + tall * .085 * math.sin(q)) for q in (.45, .95, 1.5, 2.1, 2.7, 3.14)]
+    edges = []
+    for i, (u, h) in enumerate(line_):
+        way_ = Vector(line_[min(i + 1, len(line_) - 1)]) - Vector(line_[max(i - 1, 0)])
+        q = Vector((way_.y, -way_.x)).normalized() * tall * (.040 - .029 * min(1, i / 9))
+        edges.append([flat(a, d, u - q.x, h - q.y), flat(a, d, u + q.x, h + q.y)])
+    off.strip(edges,
+              [[tone("#142b4c", q[1]), tone("#1c4660", q[1])] for q in line_])
+    u, h = line_[-1]
+    body, rim = (("#33285f", "#70459a"), ("#1f3a6e", "#3f7fae"), ("#4a2560", "#a04f8e"))[wild.randrange(3)]
+    if kind == 0:  # a bud, half open
+        size = tall * wild.uniform(.20, .27)
+        for k, turn in enumerate((-44, 44, -23, 23, 0)):
+            q = math.radians(turn + wild.uniform(-4, 4))
+            p_ = lambda s, t: flat(a, d, u + size * (s * math.cos(q) + t * math.sin(q)), h + size * (t * math.cos(q) - s * math.sin(q)) - size * .08, .3 + .2 * k)
+            off.add([p_(0, 0), p_(-.17, .28), p_(-.15, .62), p_(0, 1), p_(.15, .62), p_(.17, .28), p_(0, .45)],
+                    [tone(body, h)] * 3 + [tone(rim, h)] + [tone(body, h)] * 2 + [tone(horizon.blend(body, rim, .45), h)], [(6, i, (i + 1) % 6) for i in range(6)])
+        off.add([flat(a, d, u + size * .10 * math.cos(q), h + size * (.25 + .16 * math.sin(q)), 1.6) for q in (i * .7854 for i in range(8))] + [flat(a, d, u, h + size * .25, 1.6)],
+                [tone(horizon.blend(body, rim, .45), h)] * 8 + [tone("#7fe6d2", h)], [(8, i, (i + 1) % 8) for i in range(8)])
+    elif kind == 1:  # a bell, and its light
+        size = tall * .13
+        side_ = [(-.16, 0), (-.50, -.32), (-.66, -.82), (-.95, -1.12), (-.5, -1.02), (0, -1.16), (.5, -1.02), (.95, -1.12), (.66, -.82), (.50, -.32), (.16, 0)]
+        off.add([flat(a, d, u + size * x, h + size * y, .3) for x, y in side_] + [flat(a, d, u, h - size * .5, .3)], [tone(horizon.blend(body, rim, min(1, -y)), h) for _, y in side_] + [tone(body, h)], [(11, i, (i + 1) % 11) for i in range(11)])
+        off.add([flat(a, d, u + size * .24 * math.cos(q), h - size * 1.16 + size * .24 * math.sin(q), .1) for q in (i * .7854 for i in range(8))] + [flat(a, d, u, h - size * 1.16, .1)],
+                [tone("#2c8f8a", h)] * 8 + [tone("#8ff0dc", h)], [(8, i, (i + 1) % 8) for i in range(8)])
+    else:  # a parasol
+        size = tall * wild.uniform(.24, .32)
+        top_ = [(math.cos(q), .42 * math.sin(q) ** .8) for q in (math.pi * i / 10 for i in range(11))]
+        hem = [(x * .98, -.05 - .05 * (i % 2)) for i, (x, _) in enumerate(top_)][::-1]
+        off.add([flat(a, d, u + size * x, h + size * y, .3) for x, y in top_ + hem] + [flat(a, d, u, h + size * .1, .3)], [tone(horizon.blend(body, rim, y * 1.6), h) for _, y in top_] + [tone(body, h)] * 11 + [tone(body, h)], [(22, i, (i + 1) % 22) for i in range(22)])
+
+
+for count, d0, d1, small, large, haze in ((9, 50, 54, 14, 20, .30), (12, 36, 45, 8, 15, .04)):
+    for i in range(count):
+        a, d = 360 * (i + wild.uniform(-.3, .3)) / count + d0, wild.uniform(d0, d1)
+        half = wild.uniform(4, 8) * d / 40
+        isle(a, d + .8, half, wild.uniform(1.1, 2.6) * d / 40, "#17304f", haze)
+        for k in range(1 + (i % 3 > 0)):
+            growth(a + (k * 2 - .6) * wild.uniform(.2, .8) * half * 57 / d * .6, d - k, wild.uniform(small, large) * (1 - .35 * k), (i + k) % 3, haze)
+off.done()
 
 # -- where people are ---------------------------------------------------------------------------------------------
 
@@ -799,7 +873,7 @@ r.spot("bits", (0, 2.2, 7), of="fireflies", size=[14, 4, 14], colour="#7dffe0", 
 r.spot("sound", (0, 0, 14), clip="loop_sea", volume=.28, reach=30, near=10, pitch=.8)
 r.spot("sound", (bx, 2, bz), clip="loop_night", volume=.25, reach=18, near=4, pitch=.7)
 r.spot("probe", (0, 1.9, 6), size=[40, 20, 40], open=True)
-r.air(ambient="#4a4a78", fog="#1d5668", density=.017, bounds=((0, 3, 7), (20, 10, 20)))
+r.air(ambient="#4a4a78", fog=AIR, density=.020, bounds=((0, 3, 7), (20, 10, 20)))
 
 # On the landing: a cutting. It took.
 p = r.part("porch_pot", (-1.40, 0, -.50), porch=True, solid=True)

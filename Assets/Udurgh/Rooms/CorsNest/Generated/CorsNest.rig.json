@@ -45,6 +45,13 @@
    "wrap": 0.7,
    "colour": "#ffffff"
   },
+  "far_canopy": {
+   "gloss": 0,
+   "glow": "#ffffff",
+   "power": 0.82,
+   "twosided": true,
+   "colour": "#000000"
+  },
   "feather": {
    "gloss": 0.35,
    "wrap": 0.7,
@@ -140,7 +147,7 @@
    "props": {
     "_Top": "#5f9fae*1.0",
     "_Middle": "#a9cfae*1.1",
-    "_Low": "#ecdca0*0.95",
+    "_Low": "#dddaa2*0.95",
     "_Curve": 1.2,
     "_BakeBoost": 1.1,
     "_Clouds": "#fff8dc*1.0@0.6",
@@ -172,7 +179,7 @@
    "tex": "grass",
    "tile": 5,
    "gloss": 0.05,
-   "colour": "#7f9a58"
+   "colour": "#76a052"
   }
  },
  "nodes": [
@@ -588,16 +595,26 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["valley"],
-   "tris": 1040,
+   "tris": 874,
    "lm": 0.1
+  },
+  {
+   "name": "far_canopy",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["far_canopy"],
+   "tris": 5788,
+   "loose": true,
+   "thin": true
   },
   {
    "name": "sky",
    "at": [0.0, -4.0, 8.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["sky_canopy"],
-   "tris": 624,
-   "sky": true
+   "tris": 960,
+   "sky": true,
+   "lm": 0.02
   },
   {
    "name": "home_mat",
@@ -869,12 +886,12 @@
  ],
  "air": {
   "ambient": [0.21223075741405523, 0.25415209433082675, 0.12213877222960187],
-  "fog": [0.6239603916750761, 0.6938717612919899, 0.3712376804741491],
-  "density": 0.017,
+  "fog": [0.6869023724758708, 0.6660467973363244, 0.343241440794334],
+  "density": 0.0165,
   "bounds": [
    [0, 2, 6],
    [11, 9, 14]
   ]
  },
- "triangles": 125764
+ "triangles": 131722
 }

@@ -2538,6 +2538,22 @@ for floor, (y, glass, away, posts, mat, ends) in enumerate(FLOORS):
                         for v in itertools.islice(part.bm.verts, n, None):
                             v.co = here @ v.co
 
+# -- a cove where the walls upstairs stand ------------------------------------------------------------------------------------------
+# Their base hangs 45 mm out of the ceiling below, and showed as a black line with no reason. w: how far the line of it is
+# from the middle of an arm, c: from the middle of the hall, where the line turns.
+co = r.part("cove", (0, 0, 0))
+for w, c, low, top in ((2.260, 9.396, 4.6545, 4.7005), (1.460, 8.596, 9.1545, 9.2005)):
+    for qx, qz in (NW, NE, SE, SW):
+        def edge(i, d):
+            return ((20, w + d), (c + .4142 * d, w + d), (w + d, c + .4142 * d), (w + d, 20))[i]
+        for i in range(3):
+            def strip(u, v, i=i):
+                d, y = .062 * (1 - math.cos(v * math.pi / 2)), low + (top - low) * math.sin(v * math.pi / 2)
+                u = u if qx * qz > 0 else 1 - u
+                (ax, az), (bx, bz) = edge(i, d - .001), edge(i + 1, d - .001)
+                return qx * (ax + (bx - ax) * u), y, qz * (az + (bz - az) * u)
+            co.sheet(strip, 1, 4, "ivory")
+
 # -- somebody's washing --------------------------------------------------------------------------------------------------------
 # From post to post across the halls, over everybody's heads. All of it is one mesh with one material, and the wind is in
 # the shader (vertex alpha is how far down the cloth one is), so a line full costs what a rug does.

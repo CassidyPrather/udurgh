@@ -18,6 +18,13 @@
    "power": 2.4,
    "colour": "#ff7a2a"
   },
+  "far_wood": {
+   "gloss": 0,
+   "glow": "#ffffff",
+   "power": 0.35,
+   "twosided": true,
+   "colour": "#000000"
+  },
   "floor_boards": {
    "tex": "boards",
    "tile": 1.9,
@@ -99,9 +106,9 @@
    "props": {
     "_Top": "#27343f*1.0",
     "_Middle": "#4a5d68*1.0",
-    "_Low": "#8398a0*0.95",
+    "_Low": "#74898f*0.95",
     "_Curve": 1.1,
-    "_BakeBoost": 2.1,
+    "_BakeBoost": 2.2,
     "_Clouds": "#9fb0b6*0.75@0.95",
     "_CloudScale": 2.3,
     "_CloudSpeed": 0.03
@@ -181,8 +188,8 @@
   "wet_glass": {
    "shader": "RainGlass",
    "props": {
-    "_Low": "#1d2b30",
-    "_High": "#4a5f69",
+    "_Low": "#141f20",
+    "_High": "#566b73",
     "_LightA": "#ffb768*1.1",
     "_LightB": "#7fc7d8*0.6",
     "_Horizon": -0.15,
@@ -730,7 +737,15 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["wet_leaf_ground"],
-   "tris": 2158
+   "tris": 2156
+  },
+  {
+   "name": "garden_far",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["wet_leaf_ground"],
+   "tris": 540,
+   "lm": 0.05
   },
   {
    "name": "pond",
@@ -757,16 +772,26 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["foliage", "quilt", "rubber", "leaf_dark", "gum", "bark"],
-   "tris": 12801,
+   "tris": 12549,
    "lm": 0
+  },
+  {
+   "name": "far_wood",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["far_wood"],
+   "tris": 5232,
+   "loose": true,
+   "thin": true
   },
   {
    "name": "sky",
    "at": [8.0, -2.0, 3.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["sky_wet"],
-   "tris": 528,
-   "sky": true
+   "tris": 960,
+   "sky": true,
+   "lm": 0.013
   },
   {
    "name": "barometer",
@@ -1174,12 +1199,12 @@
  ],
  "air": {
   "ambient": [0.18116424424986022, 0.21586050011389926, 0.20155625379439707],
-  "fog": [0.1119324278369056, 0.162029375639111, 0.18782077230067787],
-  "density": 0.012,
+  "fog": [0.16591503347280578, 0.23765037049345575, 0.2609434464573654],
+  "density": 0.027,
   "bounds": [
    [3, 2, 3.8],
    [15, 8, 11]
   ]
  },
- "triangles": 134405
+ "triangles": 140355
 }

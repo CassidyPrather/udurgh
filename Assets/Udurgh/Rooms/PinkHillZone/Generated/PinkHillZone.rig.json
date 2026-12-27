@@ -49,6 +49,13 @@
    "wrap": 0.5,
    "colour": "#ffffff"
   },
+  "far_hills": {
+   "gloss": 0,
+   "glow": "#ffffff",
+   "power": 1.0,
+   "twosided": true,
+   "colour": "#000000"
+  },
   "foliage": {
    "tex": "leaves_cut",
    "cutout": 0.45,
@@ -85,7 +92,7 @@
    "props": {
     "_Top": "#2f8494*0.85",
     "_Middle": "#6fb7b8*0.95",
-    "_Low": "#f3cfae*1.15",
+    "_Low": "#f3cfae*1.08",
     "_Curve": 1.25,
     "_BakeBoost": 0.62,
     "_Clouds": "#ffe9da*0.95@0.7",
@@ -148,8 +155,18 @@
    "at": [0.0, -2.0, 10.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["sky_teal"],
-   "tris": 960,
-   "sky": true
+   "tris": 1224,
+   "sky": true,
+   "lm": 0.015
+  },
+  {
+   "name": "far_hills",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["far_hills"],
+   "tris": 4320,
+   "loose": true,
+   "thin": true
   },
   {
    "name": "hut",
@@ -1225,12 +1242,12 @@
  ],
  "air": {
   "ambient": [0.35153259950043936, 0.25415209433082675, 0.2788942634768104],
-  "fog": [0.8962693533742664, 0.6239603916750761, 0.4793201831008268],
-  "density": 0.021,
+  "fog": [0.9679709016442077, 0.6738772230090823, 0.45712908358495746],
+  "density": 0.02,
   "bounds": [
    [0, 4, 10],
    [30, 14, 30]
   ]
  },
- "triangles": 127994
+ "triangles": 132578
 }

@@ -7,7 +7,8 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
 import flora
 import furniture as f
-from kit import Room, mix, place
+import horizon
+from kit import Room, mix, place, through
 from mathutils import Matrix, Vector, noise
 from shell import along, shell
 
@@ -15,7 +16,7 @@ r = Room("CorsNest", seed=21)
 rng = r.random
 leafy = flora.foliage(r, sway=.07)
 r.mat("sky_canopy", shader="Sky", props={
-    "_Top": "#5f9fae*1.0", "_Middle": "#a9cfae*1.1", "_Low": "#ecdca0*0.95", "_Curve": 1.2, "_BakeBoost": 1.1,
+    "_Top": "#5f9fae*1.0", "_Middle": "#a9cfae*1.1", "_Low": "#dddaa2*0.95", "_Curve": 1.2, "_BakeBoost": 1.1,
     "_Clouds": "#fff8dc*1.0@0.6", "_CloudScale": 1.6, "_CloudSpeed": .012})
 r.mat("trunk", "#fff0d8", tex="bark", tile=1.7, gloss=.15, relief=1.4)
 r.mat("twig", "#c79f74", tex="cedar", tile=.8, gloss=.15)
@@ -40,7 +41,7 @@ r.mat("gourd", "#d98a35", tex="skim", tile=.8, gloss=.45, relief=.4)
 r.mat("gourd_skin", "#ffffff", tex="skim", tile=.8, gloss=.5, relief=.4)
 r.mat("gourd_in", "#f2c777", gloss=.2)
 r.mat("heart", "#ffffff", gloss=.05, wrap=.8)
-r.mat("valley", "#7f9a58", tex="grass", tile=5, gloss=.05)
+r.mat("valley", "#76a052", tex="grass", tile=5, gloss=.05)
 r.mat("amber_lamp", "#a87a3a", glow="#ffb35a", power=1.05)
 TEX = dict(trunk="bark", twig="cedar", twig_pale="cedar", boards_old="planks", plank="planks", shingle="planks_dark", green_paint="planks")
 # -- how things are put together here ---------------------------------------------------------------------------
@@ -1155,8 +1156,39 @@ for a, b in (((2.3, 5.9, 5.4), (5.0, 4.4, 9.1)), ((1.8, 5.8, 5.6), (-4.9, 4.7, 8
     a, b = Vector(a), Vector(b)
     limb(can, [tuple(a), tuple(a.lerp(b, .5) + Vector((0, .55, 0))), tuple(b)], [.20, .13, .06], 8, 3)
 ground_ = r.part("valley", lm=.1)
-flora.ground(ground_, (90, 90), "valley", lambda x, z: -13 + 2.5 * flora.bumps(x, z, .06, 4) + .10 * max(0, math.hypot(x, z - 12) - 14), 20, (0, 0, 12))
-r.sky(44, "sky_canopy", .7, (0, -4, 8), segments=26)
+deep = lambda x, z: -13 + 2.5 * flora.bumps(x, z, .06, 4) + .10 * max(0, math.hypot(x, z - 12) - 14)
+flora.ground(ground_, (90, 90), "valley", deep, 20, (0, 0, 12))
+# Further off it is one roof of leaves, going up the far side of the valley and into the haze, with two ridges behind.
+AIR, EYE = horizon.linear("#dddaa2", .95), (0, 1.6, 9)
+off = horizon.Far(r, "far_canopy", AIR, .82, seed=8)
+wild, SHADE = off.rng, "#2a5727"
+GREEN = ("#7f9a45", "#98a24c", "#5f8a48", "#8a9a44")
+polar_ = lambda a, d, y=0: (math.sin(math.radians(a)) * d, y, 8 + math.cos(math.radians(a)) * d)
+under_ = lambda d: -12.2 + .30 * (d - 24)
+for a0, d0, haze in ((62, 56, .52), (48, 49, .36)):
+    top_ = lambda a: d0 * (.17 if d0 > 50 else .10) + 1.9 * math.sin(math.radians(a * 2.3 + a0)) + 1.0 * math.sin(math.radians(a * 5.1 + a0 * 3)) + .35 * math.sin(math.radians(a * 17)) + .3 * math.sin(math.radians(a * 31 + a0))
+    off.ridge((0, -6, 8), d0, lambda a: 4 + top_(a), 0, horizon.blend(horizon.blend("#4f7f4a", "#5b8a72", d0 / 60), AIR, haze), n=120, mist=(.75, .4, 0))
+off.strip([[polar_(a, d, under_(d) - .6 - 2.5 * (d < 23)) for a in range(0, 360, 15)] for d in (22, 34, 50)], [[horizon.blend(SHADE, AIR, m)] * 24 for m in (0, .12, .35)], closed=True)
+for count, d0, d1, small, large, haze in ((48, 40, 47, 2.6, 4.2, .20), (44, 31, 38, 2.2, 3.7, .09), (40, 23.5, 29, 1.8, 3.2, 0)):
+    for i in range(count):
+        a, d, rad = 360 * (i + wild.uniform(-.35, .35)) / count, wild.uniform(d0, d1), wild.uniform(small, large)
+        off.crown(polar_(a, d, under_(d) + rad * wild.uniform(.2, .9)), EYE, rad, SHADE, GREEN[wild.randrange(4)], wild.uniform(.62, .84), 9, haze)
+# And below: what grows in the shade, and a stream through it.
+course = [(-27, 36), (-13, 23.5), (-7.5, 18.5), (-2, 17), (3.2, 14.2), (6.5, 9.5), (12.5, 6.5), (21, 6), (33, 2)]
+line_ = through([(x, 0, z) for x, z in course], 0, 5)[0]
+rows_ = []
+for i, q in enumerate(line_):
+    way_ = (line_[min(i + 1, len(line_) - 1)] - line_[max(i - 1, 0)]).normalized()
+    l_, r_ = ((.62 + .30 * math.sin(i * .83 + k) + .16 * math.sin(i * 1.9 + k * 2)) for k in (0, 2.2))
+    rows_.append([(q.x + way_.z * w_, deep(q.x, q.z) + .40 - .55 * (k in (0, 3)), q.z - way_.x * w_) for k, w_ in enumerate((-l_ - .35, -l_, r_, r_ + .35))])
+off.strip(rows_, [["#33452a", *(horizon.blend("#4a6757", "#7f9f8c", .5 + .5 * math.sin(i * 1.7 + k * 1.1)) for k in (0, 1)), "#33452a"] for i in range(len(rows_))])
+for i in range(70):
+    a, d, rad = wild.uniform(-125, 125), wild.uniform(4.5, 22), wild.uniform(.8, 2.1)
+    x, _, z = polar_(a, d)
+    if min(math.hypot(q.x - x, q.z - z) for q in line_) > rad + .9:
+        off.bush((x, deep(x, z), z), rad, "#263f1f", ("#5f7f3a", "#4d7a3c", "#748440")[i % 3])
+off.done()
+r.sky(64, "sky_canopy", .7, (0, -4, 8), segments=32).rig["lm"] = .02
 r.light((-14, 17, 26), "#ffe0a0", 26, 60, bulb=1.4)
 r.light((-.3, 3.2, 3.4), "#ffd29a", 5.5, 10, bulb=.5)
 r.light((-1.6, 2.6, 6.6), "#fff0c4", 5, 8, bulb=.6)
@@ -1169,7 +1201,7 @@ r.spot("sound", (0, 4, 9), clip="loop_leaves", volume=.5, reach=26, near=8)
 r.spot("sound", (0, 3, 13), clip="loop_wind", volume=.22, reach=30, near=8)
 r.spot("probe", (0, 1.7, 4.3), size=[9.6, 6, 9.6])
 r.spot("probe", (0, 1.8, 10), size=[40, 26, 34], open=True)
-r.air(ambient="#7f8a62", fog="#cfd9a4", density=.017, bounds=((0, 2, 6), (11, 9, 14)))
+r.air(ambient="#7f8a62", fog=AIR, density=.0165, bounds=((0, 2, 6), (11, 9, 14)))
 
 # On the landing: somebody was carrying these and got distracted.
 p = r.part("porch_books", (-1.40, 0, -.50), porch=True, solid=True)

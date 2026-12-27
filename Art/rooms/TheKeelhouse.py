@@ -10,6 +10,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
 import flora
 import furniture as f
+import horizon
 from kit import Room, mix, place
 
 import bmesh
@@ -149,13 +150,21 @@ def coil(p, x, z, rad=.28, thick=.022, tail=0, second=True):
 
 
 # -- sky, sea and the yard ------------------------------------------------------------------------------
-r.sky(42, "sky_night", .6, (0, -3, 8))
-far = r.part("far_hills", lm=.05)
-for i in range(17):
-    a = TAU * i / 17 + .1
-    if abs((a + math.pi) % TAU - math.pi + .16) < .62:
-        continue
-    far.rock(rng.uniform(5.5, 8.5), (math.sin(a) * 37, -3.6, 8 + math.cos(a) * 37), "hills", (1.7, rng.uniform(.45, .8), .7), .42, 2, rot=(0, math.degrees(a), 0))
+r.sky(64, "sky_night", .6, (0, -3, 8), segments=36).rig["lm"] = .02
+# Islands with their feet in the mist, and others behind them that are hardly there. On two of them somebody is up.
+AIR = horizon.linear("#b0567f", .85)
+far = horizon.Far(r, "far_isles", AIR, .95, seed=4)
+wander = lambda a, k: math.sin(math.radians(a * 3 + k)) * .5 + math.sin(math.radians(a * 7 + k * 2.3)) * .3 + math.sin(math.radians(a * 17 + k * 5)) * .12 + math.sin(math.radians(a * 41 + k)) * .05
+clear_ = lambda a: smooth((abs((a + 11 + 180) % 360 - 180) - 32) / 14)  # not behind the yard
+far.ridge((0, -1.3, 8), 53, lambda a: .3 + 7.5 * smooth(.42 + .8 * wander(a, 200)) * (.35 + .65 * clear_(a)), 0, horizon.blend("#33264c", AIR, .30), n=120, mist=(1, .55, 0))
+near_ = lambda a: 5.4 * smooth(.30 + .85 * wander(a, 40)) * (1 + .30 * wander(a, 90)) * clear_(a)
+far.ridge((0, -1.3, 8), 40, near_, 0, "#2a2144", n=144, mist=(1, .42, 0), rows=(0, .5, 1))
+for a, up in ((78, .42), (-112, .5)):
+    a = max((a + k for k in range(-20, 21)), key=lambda q: near_(q - 5) + near_(q) + near_(q + 5))
+    s, c, h = math.sin(math.radians(a)), math.cos(math.radians(a)), near_(a) * up - 1.3
+    spot_ = lambda u, v: (s * 39.8 + c * u, h + v, 8 + c * 39.8 - s * u)
+    far.add([spot_(.34 * math.cos(q), .30 * math.sin(q)) for q in (TAU * i / 10 for i in range(10))] + [spot_(0, 0)], [horizon.blend("#2a2144", AIR, .3)] * 10 + ["#ffdca0"], [(10, i, (i + 1) % 10) for i in range(10)])
+far.done()
 # The Keelhouse: a double shell a kilometre long, open along the top, with the flood head and its pipes at one end.
 yard = r.part("yard", lm=.05, loose=True)
 Y0, Z0, X0 = -2.6, 39.0, -6.0
@@ -180,7 +189,8 @@ for i in range(30):
     u, v = .08 + .84 * ((i * .6180) % 1), (.10, .17, .30, .42)[i % 4]
     q = shell_at(u, v, .02)
     yard.ball(rng.uniform(.045, .075), q, "yard_light", (1.4, .8, .6), 4)
-r.part("water", (0, -1.05, 8), water=dict(rain=1.5, deep=1.5, volume=.6), loose=True).sheet(lambda u, v: ((u - .5) * 78, 0, (v - .5) * 78), 6, 6, "black_water", uv_scale=(1, 1))
+SEA = [0, 8, 14, 21, 29, 39, 50, 62]
+r.part("water", (0, -1.05, 8), water=dict(rain=1.5, deep=1.5, volume=.6), loose=True).sheet(lambda u, v: (math.cos(TAU * u) * SEA[round(v * 7)], 0, -math.sin(TAU * u) * SEA[round(v * 7)]), 40, 7, "black_water", uv_scale=(1, 1))
 
 # -- the pier, which narrows and turns a little as it goes out --------------------------------------------
 END = 17.55
@@ -971,7 +981,7 @@ r.spot("sound", (0, -1, 9), clip="loop_sea", volume=.5, reach=40, near=14)
 r.spot("sound", (4.8, 0, 9), clip="loop_wind", volume=.18, reach=30, near=8, pitch=.8)
 r.spot("bits", (0, 1.5, 9), of="fireflies", size=[16, 4, 20], colour="#7fe8ff", rate=5)
 r.spot("probe", (0, 1.8, 8), size=[60, 20, 60], open=True)
-r.air(ambient="#6a5f8e", fog="#3d2f55", density=.013, bounds=((0, 3, 8.5), (16, 12, 24)))
+r.air(ambient="#6a5f8e", fog=AIR, density=.016, bounds=((0, 3, 8.5), (16, 12, 24)))
 
 # On the landing: rope, coiled by somebody who knows how, and a ring for people who fall off buildings.
 p = r.part("porch_rope", (-1.38, 0, -.50), porch=True, solid=True)

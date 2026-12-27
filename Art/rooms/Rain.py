@@ -7,6 +7,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
 import flora
 import furniture as f
+import horizon
 from kit import Room, mix, place
 from mathutils import Matrix, Vector, noise
 from shell import along, shell
@@ -15,7 +16,7 @@ r = Room("Rain", seed=5)
 rng = r.random
 leafy = flora.foliage(r, sway=.06)
 r.mat("sky_wet", shader="Sky", props={
-    "_Top": "#27343f*1.0", "_Middle": "#4a5d68*1.0", "_Low": "#8398a0*0.95", "_Curve": 1.1, "_BakeBoost": 2.1,
+    "_Top": "#27343f*1.0", "_Middle": "#4a5d68*1.0", "_Low": "#74898f*0.95", "_Curve": 1.1, "_BakeBoost": 2.2,
     "_Clouds": "#9fb0b6*0.75@0.95", "_CloudScale": 2.3, "_CloudSpeed": .03})
 r.mat("wall_teal", "#4f6f6c", tex="plaster", tile=2.4, gloss=.15, relief=.8)
 r.mat("wall_boards", "#b9c2ae", tex="boards", tile=1.5, gloss=.25)
@@ -26,7 +27,7 @@ r.mat("turned", "#c99a74", tex="cedar", tile=.8, gloss=.5)
 r.mat("wet_deck", "#8b8478", tex="planks", tile=2.1, gloss=.78)
 r.mat("tin", "#6d7a7c", tex="rust", tile=2.6, metal=.5, gloss=.6)
 r.mat("zinc", "#9aa6a8", tex="skim", tile=.9, metal=.75, gloss=.55, relief=False)
-r.mat("wet_glass", shader="RainGlass", props={"_Low": "#1d2b30", "_High": "#4a5f69", "_LightA": "#ffb768*1.1", "_LightB": "#7fc7d8*0.6", "_Horizon": -.15, "_Rain": .8, "_Scale": 5})
+r.mat("wet_glass", shader="RainGlass", props={"_Low": "#141f20", "_High": "#566b73", "_LightA": "#ffb768*1.1", "_LightB": "#7fc7d8*0.6", "_Horizon": -.15, "_Rain": .8, "_Scale": 5})
 r.mat("puddle", shader="Water", colour="#5d7d80", alpha=.55, props={"_Deep": "#0d1b1e@0.92", "_WaveSize": 1.1, "_WaveHeight": .07})
 r.mat("spill", "#7f8f8c", shader="Glass", alpha=.22, gloss=.97)
 r.mat("glaze", "#cfc2a6", gloss=.68)
@@ -1020,6 +1021,7 @@ def low(x, z):
     """The garden, with a hollow in it for the pond."""
     e = math.hypot((x - 10.3) / 2.55, (z - 2.6) / 2.1)
     lie = -.53 + .10 * flora.bumps(x, z, .35, 3) * min(1, max(0, e - 1) * 1.5) + .09 * max(0, math.hypot(x - 8, z - 3) - 7) * min(1, max(0, (x - 4) / 3 if -2 < z < 9.5 else 1))
+    lie += .0042 * max(0, math.hypot(x - 8, z - 3) - 17) ** 2  # and up into the wood
     t = min(1, max(0, (e - .72) / .36))
     return lie * t * t * (3 - 2 * t) + (WY - .32) * (1 - t * t * (3 - 2 * t))
 
@@ -1186,6 +1188,8 @@ def land(u, v):
 
 
 g.sheet(land, 52, len(RINGS) - 1, "wet_leaf_ground")
+RINGS = [21, 25, 30, 36, 43, 50]
+r.part("garden_far", lm=.05).sheet(land, 52, len(RINGS) - 1, "wet_leaf_ground")
 pd = r.part("pond", (10.3, WY, 2.6), water=dict(rain=8, deep=.4), loose=True)
 pd.sheet(lambda u, v: (2.62 * v * math.cos(2 * math.pi * u), 0, -2.16 * v * math.sin(2 * math.pi * u)), 48, 5, "puddle")
 st_ = r.part("stones", lm=.4)
@@ -1233,19 +1237,23 @@ for i in range(10):
     d = rng.uniform(10.5, 13) if abs(a) < 1.7 else rng.uniform(10, 12)
     x, z = 7 + math.cos(a) * d, 2.6 + math.sin(a) * d
     flora.conifer(pl, (x, low(x, z), z), rng.uniform(6, 10), rng.uniform(1.7, 2.6), leafy, tiers=7, boughs=6, colour="#1f3f34", tip="#4a7560", bare=.06)
-for i in range(54):  # the rest of the wood, which nobody will ever stand beside
-    a, d = -2.5 + 5 * i / 53, rng.uniform(14, 18.5)
-    x, z, t = 7 + math.cos(a) * d, 2.6 + math.sin(a) * d, rng.uniform(6, 11)
-    c = mix("#1c3830", "#3b5f55", rng.random())
-    turn = rng.uniform(0, 60)
-    for k in range(3):
-        flora.leaf(pl, (x, low(x, z) - .3, z), (-90, turn + 60 * k, 0), t, t * .52, leafy, c, bend=0, fold=0, tip=mix(c, "#6d8c84", .45), sway=.25, nu=1, nv=1, cell=flora.FIR)
+# The rest of the wood, which nobody will ever stand beside: three lots of firs up a slope, each further into the mist.
+AIR = horizon.linear("#74898f", .95)
+wood_ = horizon.Far(r, "far_wood", AIR, .35, seed=5)
+for count, near_, far_, small, large, dark, tip, tiers, tips, mist in (
+        (28, 14.5, 19, 7, 12, "#152420", "#2c443d", 10, 6, 0), (42, 21, 28, 9, 15, "#192a26", "#2a403a", 9, 3, .3), (50, 31, 42, 11, 18, "#1f302d", "#2a3e39", 8, 2, .5)):
+    for i in range(count):
+        a, d = -2.95 + 5.9 * (i + wood_.rng.uniform(-.3, .3)) / (count - 1), wood_.rng.uniform(near_, far_)
+        x, z, t = 7 + math.cos(a) * d, 2.6 + math.sin(a) * d, wood_.rng.uniform(small, large)
+        c = wood_.rng.random() * .35
+        wood_.fir((x, low(x, z), z), (6, 0, 2.6), t, t * wood_.rng.uniform(.16, .23), horizon.blend(dark, tip, c * .5), horizon.blend(tip, "#456058", c), tiers, tips, mist, 7)
+wood_.done()
 for i in range(32):
     a, d = rng.uniform(-1.6, 1.6), rng.uniform(2.2, 7)
     x, z = 7.9 + math.cos(a) * d, 2.6 + math.sin(a) * d
     if math.hypot((x - 10.3) / 2.8, (z - 2.6) / 2.4) > 1.05:
         flora.tuft(pl, (x, low(x, z) - .01, z), rng.uniform(.25, .45), leafy, blades=4, colour="#4b7040", tip="#93ac62")
-r.sky(27, "sky_wet", .7, (8, -2, 3), segments=24)
+r.sky(62, "sky_wet", .7, (8, -2, 3), segments=32).rig["lm"] = .013
 
 # -- on the walls, and in the last corner -------------------------------------------------------------------------
 
@@ -1304,7 +1312,7 @@ r.spawn((0, .03, 1.25), 0)
 r.spot("bits", (0, 1.8, 4), of="motes", size=[5, 2.5, 6], rate=4)
 r.spot("probe", (0, 1.6, 3.8), size=[7.6, 4.4, 8.2], centre=[-.1, .5, 0])
 r.spot("probe", (5.8, 1.2, 2.6), size=[24, 12, 26], open=True)
-r.air(ambient="#76807c", fog="#5e7078", density=.012, bounds=((3, 2, 3.8), (15, 8, 11)))
+r.air(ambient="#76807c", fog=AIR, density=.027, bounds=((3, 2, 3.8), (15, 8, 11)))
 
 # -- on the landing: umbrellas, and what they brought in with them -------------------------------------------------
 
