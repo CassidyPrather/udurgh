@@ -16,13 +16,14 @@ public class Toggle : UdonSharpBehaviour
     public AudioClip click;
 
     [UdonSynced] private bool _on;
+    // Whether anybody has. It is sent with the other, which may be here before Start is.
+    [UdonSynced] private bool _touched;
     private bool _now;
-    private bool _told;
 
     private void Start()
     {
-        // As it was built, for everybody, unless something has arrived already.
-        if (!_told) _on = on;
+        // As it was built, for everybody, until somebody touches it.
+        if (!_touched) _on = on;
         _now = everyone ? _on : on;
         Look();
     }
@@ -34,6 +35,7 @@ public class Toggle : UdonSharpBehaviour
         {
             Networking.SetOwner(Networking.LocalPlayer, gameObject);
             _on = _now;
+            _touched = true;
             RequestSerialization();
         }
         Look();
@@ -47,7 +49,6 @@ public class Toggle : UdonSharpBehaviour
 
     public override void OnDeserialization()
     {
-        _told = true;
         if (!everyone || _now == _on) return;
         _now = _on;
         Look();

@@ -35,12 +35,6 @@ public class Relay : UdonSharpBehaviour
     private bool _awake = true;
     private bool _flies;
     private int _drops;
-    private Vector3 _built;
-
-    private void Start()
-    {
-        _built = transform.position;
-    }
 
     public override void OnPickup()
     {
@@ -106,10 +100,10 @@ public class Relay : UdonSharpBehaviour
         if (goesHome > 0f) SendCustomEventDelayedSeconds(nameof(_Orphan), 1.5f);
     }
 
-    /// <summary>Whoever left may have had this with them, or have been the one to send it home.</summary>
+    /// <summary>Whoever left may have had this with them, or have been the one to send it home. If not, no harm done.</summary>
     public void _Orphan()
     {
-        if (pickup.IsHeld || !Networking.IsOwner(gameObject) || (transform.position - _built).sqrMagnitude < 0.01f) return;
+        if (pickup.IsHeld || !Networking.IsOwner(gameObject)) return;
         _drops++;
         SendCustomEventDelayedSeconds(nameof(_Home), goesHome);
     }

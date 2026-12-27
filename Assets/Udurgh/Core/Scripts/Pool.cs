@@ -322,8 +322,8 @@ public class Pool : UdonSharpBehaviour
         {
             Read();
             _shotAt = Time.time;
-            if (near) Begin();
-            else Place(99f);
+            // From afar as well: if whoever shot leaves now, it is for one of us to say where the balls came to rest.
+            Begin();
             return;
         }
         if (_rolling && near)

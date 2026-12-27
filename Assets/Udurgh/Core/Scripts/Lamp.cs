@@ -31,8 +31,9 @@ public class Lamp : UdonSharpBehaviour
     private MaterialPropertyBlock _block;
     private int _emission;
     private int _flickers;
+    // Whether anybody has. It is sent with the other, which may be here before Start is.
+    [UdonSynced] private bool _touched;
     private bool _started;
-    private bool _told;
 
     private void Start()
     {
@@ -50,7 +51,7 @@ public class Lamp : UdonSharpBehaviour
         _full = new float[lights.Length];
         for (int i = 0; i < lights.Length; i++) _full[i] = lights[i].Intensity;
         // As it was built, for everybody: nothing need ever arrive about a lamp that nobody has touched.
-        if (!_told) _on = on;
+        if (!_touched) _on = on;
     }
 
     public override void Interact()
@@ -82,6 +83,7 @@ public class Lamp : UdonSharpBehaviour
         if (_on == on_) return;
         Networking.SetOwner(Networking.LocalPlayer, gameObject);
         _on = on_;
+        _touched = true;
         RequestSerialization();
         OnDeserialization();
     }
@@ -92,12 +94,12 @@ public class Lamp : UdonSharpBehaviour
         Wake();
         if (_on == on_) return;
         _on = on_;
+        _touched = true;
         OnDeserialization();
     }
 
     public override void OnDeserialization()
     {
-        _told = true;
         Wake();
         if (voice != null && click != null && Time.timeSinceLevelLoad > 3f) voice.PlayOneShot(click);
         Level(_on ? 1f : 0f);

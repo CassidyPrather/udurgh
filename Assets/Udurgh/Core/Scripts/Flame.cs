@@ -25,13 +25,14 @@ public class Flame : UdonSharpBehaviour
     public Lamp lamp;
 
     [UdonSynced] private bool _lit;
+    // Whether anybody has. It is sent with the other, which may be here before Start is.
+    [UdonSynced] private bool _touched;
     private bool _shown;
-    private bool _told;
 
     private void Start()
     {
-        // As it was built, for everybody, unless something has arrived already.
-        if (!_told) _lit = lit;
+        // As it was built, for everybody, until somebody touches it.
+        if (!_touched) _lit = lit;
         _shown = _lit;
         Look();
     }
@@ -53,6 +54,7 @@ public class Flame : UdonSharpBehaviour
         if (_lit == on) return;
         Networking.SetOwner(Networking.LocalPlayer, gameObject);
         _lit = on;
+        _touched = true;
         RequestSerialization();
         OnDeserialization();
         if (!on && relights > 0f) SendCustomEventDelayedSeconds(nameof(_Relight), relights);
@@ -71,7 +73,6 @@ public class Flame : UdonSharpBehaviour
 
     public override void OnDeserialization()
     {
-        _told = true;
         if (_shown == _lit) return;
         _shown = _lit;
         Look();
