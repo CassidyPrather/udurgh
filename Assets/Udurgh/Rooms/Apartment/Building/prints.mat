@@ -44,8 +44,9 @@ Material:
     - _BumpScale: 1
     - _Cull: 2
     - _Cutoff: 0.5
+    - _Dims: 0
     - _GlossFromTexture: 0
-    - _Glossiness: 0.28
+    - _Glossiness: 0.12
     - _Metallic: 0
     - _Relief: 0
     - _Sway: 0.05
