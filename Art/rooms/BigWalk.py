@@ -254,14 +254,15 @@ def mound(p, x, z, wide, high, cell, colours, count, long):
     """A bush: a dark heart, and sprigs all over it that point the way it bulges."""
     y = level(x, z) - .12
     dark, colour, tip = colours
-    p.ball(1, (x, y + high * .30, z), "scrub_heart", (wide * .52, high * .34, wide * .52), 10, colour=mix(dark, colour, .55))
+    p.ball(1, (x, y + high * .25, z), "scrub_heart", (wide * .38, high * .30, wide * .38), 10, (0, rng.uniform(0, 360), 0), rough=.16, colour=mix(dark, colour, .30))
     for i in range(count):
-        a, up = i * 2.39996 + rng.uniform(-.2, .2), 1 - (i + .5) / count * 1.22
+        a, up = i * 2.39996 + rng.uniform(-.2, .2), 1 - (i + .5) / count * 1.55
         q = math.sqrt(max(0, 1 - up * up))
         d = Vector((math.sin(a) * q, up, math.cos(a) * q))
         s = long * rng.uniform(.8, 1.25)
-        at = Vector((x, y + high * .40, z)) + Vector((d.x * wide * .50, d.y * high * .36, d.z * wide * .50))
-        sprig(p, tuple(at), (-math.degrees(math.asin(max(-1, min(1, d.y * .8 + .22)))) + rng.uniform(-16, 16), math.degrees(a) + rng.uniform(-14, 14), rng.uniform(-60, 60)), s, cell, mix(dark, colour, rng.uniform(.45, 1)), tip, 1.0, .2)
+        # Laid like shingles, rising across the heart. One that points straight at you is a line, and hides nothing.
+        at = Vector((x, y + high * .33, z)) + Vector((d.x * wide * .40, d.y * high * .34, d.z * wide * .40))
+        sprig(p, tuple(at), (-math.degrees(math.asin(max(-1, min(1, d.y * .85 + .30)))) + rng.uniform(-18, 14), math.degrees(a) + rng.uniform(-14, 14), rng.uniform(-60, 60)), s, cell, mix(dark, colour, rng.uniform(.45, 1)), tip, 1.0, .2)
 
 
 TEAS = (("#4c6638", "#7b9c50", "#bccd6c"), ("#52693f", "#89a259", "#d0d076"), ("#476240", "#6d955c", "#a6c47c"))
