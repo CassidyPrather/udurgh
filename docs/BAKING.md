@@ -15,6 +15,10 @@ The lightmapper sometimes writes a few points thousands of times too bright. One
 probe turns the whole room white. The end of the bake fills them in and takes the reflections again; the log says
 `mended` when it did.
 
+A lightmap holds no highlights, and brass is nothing else. Baked metal therefore takes its highlights from the light
+volume and what it mirrors from the nearest reflection probe. Where a room has metal and neither, it comes out black:
+give it a `probe`.
+
 **Use `--cpu`.** On the graphics card (without it) the same bake usually never ends: Unity 2022.3's GPU
 lightmapper sits at full load with the card's 10 GB full, in a fresh editor as well as an old one. It has worked
 once, in a minute. The reason is not known. How far apart the rooms stand makes no difference.

@@ -1006,6 +1006,29 @@ for n in range(8):
     f.picture(family, tuple(m @ Vector((0, y, .012))), (1.20, .76), "black", "brass", yaw=turn, border=.085, deep=.05)
     family.card(1.20, .76, tuple(m @ Vector((0, y, .030))), "portraits", (0, turn, 0), uv_box=(n % 4 / 4 + .001, 1 - (n // 4 + 1) / 2 + .002, n % 4 / 4 + .249, 1 - n // 4 / 2 - .002))
 
+# And the next one, who is not to be seen yet. The sheet has slipped a little.
+heir = r.part("heir", (-2.93, 2.12, .032), solid=False, smooth_angle=60, touch=dict(sounds=["cloth_0", "cloth_1"], volume=.35), lm=1.5)
+f.picture(heir, (0, 0, 0), (1.20, .76), "black", "brass", border=.085, deep=.05)
+heir.card(1.20, .76, (0, 0, .018), "portraits", uv_box=(.751, .002, .999, .498))
+
+
+def dust_sheet(u, v):
+    x = (u - .5) * 1.50
+    ends = .56 + .30 * abs(2 * u - 1) ** 2.4 + .035 * math.sin(u * 19 + .6)           # corners hang lowest
+    ends = .56 - .40 * max(0, (u - .60) / .40) ** 1.3 if u > .60 else ends             # but this one has ridden up
+    run_ = v * (.09 + .47 + ends)
+    over = .012 + .072 * math.sin(min(1, run_ / .09) * math.pi / 2)
+    y = .485 - max(0, run_ - .09) + .010 * math.sin(min(1, run_ / .09) * math.pi)
+    down = max(0, min(1, (run_ - .09) / .9))
+    folds = (.030 * math.sin(u * 31 + 1.4 * math.sin(v * 2.1)) + .016 * math.sin(u * 53 + 2 * v)) * down ** .7
+    side = max(0, abs(x) - .66) / .09                                                  # past the frame it falls in, to the wall
+    z = over + folds + .010 - .052 * min(1, side) * (1 - .5 * down)
+    pull = 1 - .045 * down + .02 * math.sin(v * 5)
+    return x * pull, y - .03 * min(1, side), max(.006, z)
+
+
+heir.sheet(dust_sheet, 48, 15, "linen", both=True, uv_scale=(2.2, 2.2))
+
 # Curtains either side of the garage door, on rings, on a pole.
 drape = r.part("drapes", smooth_angle=85)
 POLE = (4.17, D - .42)

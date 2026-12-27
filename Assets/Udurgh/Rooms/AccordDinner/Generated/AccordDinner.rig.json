@@ -296,6 +296,19 @@
    "lm": 2
   },
   {
+   "name": "heir",
+   "at": [-2.93, 2.12, 0.032],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["brass", "ink", "black", "portraits", "linen"],
+   "tris": 5056,
+   "solid": false,
+   "touch": {
+    "sounds": ["cloth_0", "cloth_1"],
+    "volume": 0.35
+   },
+   "lm": 1.5
+  },
+  {
    "name": "drapes",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
@@ -889,5 +902,5 @@
    [10.0, 5, 13.799999999999999]
   ]
  },
- "triangles": 134604
+ "triangles": 139660
 }
