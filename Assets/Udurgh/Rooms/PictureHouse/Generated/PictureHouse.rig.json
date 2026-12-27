@@ -276,7 +276,7 @@
    "at": [0.2, 0.0, 8.3],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ochre", "drape_gold", "sofa_teal", "sofa_red", "velvet_blue", "padding"],
-   "tris": 11174,
+   "tris": 12462,
    "solid": true,
    "lm": 0,
    "touch": {
@@ -939,5 +939,5 @@
    [14.8, 6.2, 14.4]
   ]
  },
- "triangles": 124024
+ "triangles": 125312
 }

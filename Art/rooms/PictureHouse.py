@@ -156,18 +156,21 @@ def pillow(p, size, at, rot, mat, thick=.32, n=7, pipe=.006, pipe_mat=None, chop
 
     def at_(a, b, k):
         x, y = edge(a, b)
-        fat = max(0, (1 - a ** 4) * (1 - b ** 4)) ** .55
+        fat = max(0, (1 - a * a) * (1 - b * b)) ** .45      # full in the middle and round to the seam
         crease = .012 * s_ * math.sin(9 * math.atan2(b, a)) * (a * a + b * b) * fat
         y -= chop * h_ * math.exp(-(a / .28) ** 2) * max(0, b) ** 2 * (1 if abs(b) < 1 else 1)
         return m @ Vector((x, y, k * s_ * thick / 2 * fat + crease))
     # Closer together towards the seam, where it turns.
-    t = [math.copysign(abs(-1 + 2 * i / n) ** .75, -1 + 2 * i / n) for i in range(n + 1)]
+    t = [-math.cos(math.pi * i / n) for i in range(n + 1)]
     faces = []
     for k in (1, -1):
         for i in range(n):
             for j in range(n):
                 quad = [at_(t[i], t[j], k), at_(t[i + 1], t[j], k), at_(t[i + 1], t[j + 1], k), at_(t[i], t[j + 1], k)]
-                faces.append((quad if k > 0 else quad[::-1], None))
+                # A corner is creased from its tip inwards; across, front and back would lie in one place there.
+                two = {(0, 0): ((0, 1, 2), (0, 2, 3)), (n - 1, n - 1): ((0, 1, 2), (0, 2, 3)), (n - 1, 0): ((0, 1, 3), (1, 2, 3)), (0, n - 1): ((0, 1, 3), (1, 2, 3))}.get((i, j), ((0, 1, 2, 3),))
+                faces += [([quad[q] for q in (f_ if k > 0 else f_[::-1])], None) for f_ in two]
+    kw.setdefault("soft_to", 100)
     skin(p, faces, mat, **kw)
     if pipe:
         round_ = [(a, -1) for a in t[:-1]] + [(1, b) for b in t[:-1]] + [(-a, 1) for a in t[:-1]] + [(-1, -b) for b in t[:-1]]
@@ -828,7 +831,7 @@ for i in range(14):
         q, up = rim(a, 0) * dice.uniform(.18, .62), dice.uniform(-86, -76)
         yaw = dice.uniform(0, 360)
     size = .42 + .055 * (i % 4)
-    settle(nest, lambda: pillow(nest, size, (q.x, 1.2, q.z), (up, yaw, dice.uniform(-12, 12)), COLOURS[i % 6], thick=.34, n=6, pipe=.006, pipe_mat="drape_gold" if i % 6 != 1 else "sofa_red"), .018)
+    settle(nest, lambda: pillow(nest, size, (q.x, 1.2, q.z), (up, yaw, dice.uniform(-12, 12)), COLOURS[i % 6], thick=.40, n=7, pipe=.006, pipe_mat="drape_gold" if i % 6 != 1 else "sofa_red"), .018)
 for x, z in ((-.9, 7.9), (.35, 7.6), (1.4, 8.1)):
     r.spot("seat", (x, .36, z), (0, 0, 0), name="nest", lie=True)
 

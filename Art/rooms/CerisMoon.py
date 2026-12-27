@@ -1151,7 +1151,7 @@ for i, (seg_i, y) in enumerate(((4, 1.52), (5, 1.95), (13, 1.66))):
 r.mat("papers", "#ffffff", tex="papers_x", relief=False, gloss=.12)
 r.mat("string_red", "#c2303f", gloss=.15)
 r.mat("lacquer_pin", "#e0455a", gloss=.8)
-r.mat("bolster", "#cdb9ee", tex="teddy", tile=.35, gloss=.06, wrap=.9)
+r.mat("bolster", "#cdb9ee", tex="teddy", tile=.34, gloss=.06, wrap=.9)
 cat = place((3.10, 0, 7.02), (0, 207, 0))
 cb = r.part("cat_bed", tuple(cat @ Vector((0, 0, 0))), (0, 207, 0), solid=True, lm=0, touch=dict(sounds=["cloth_0"], volume=.4, burst="notes", count=2))
 
@@ -1181,17 +1181,19 @@ for i in range(rim_n):
         cols.append(mix("#b49ade", "#f3e9ff", ease(.25 + y / (fat * 2) + .25 * noise.noise(pts[-1] * 14))))
 mesh(cb, pts, [(i * tube_n + j, i * tube_n + (j + 1) % tube_n, (i + 1) % rim_n * tube_n + (j + 1) % tube_n, (i + 1) % rim_n * tube_n + j) for i in range(rim_n) for j in range(tube_n)], "bolster", cols=cols, soft_to=180)
 # A cushion inside, with the shape of whoever was last in it.
-ring_n = 9
+ring_n, round_n = 12, 48
 pts, cols = [Vector((.02, .058, .01))], [mix("#f3cf8e", "#fff6df", .1)]
 for j in range(1, ring_n):
-    for i in range(36):
-        a = i / 36 * math.tau
-        x, z = oval(a, .84 * j / (ring_n - 1))
+    for i in range(round_n):
+        a, k = i / round_n * math.tau, .84 * j / (ring_n - 1)
+        x, z = oval(a, k)
         lain = math.hypot((x - .02) / .19, (z - .01) / .145)
-        y = .058 + .040 * ease(lain - .35) - .055 * ease((j / (ring_n - 1) - .86) / .14) + .004 * noise.noise(Vector((x * 16, 0, z * 16)))
+        # Its edge goes down inside the bolster, below where that is fattest.
+        y = .058 + .034 * ease(lain - .35) - .070 * ease((k - .47) / .20) + .004 * noise.noise(Vector((x * 16, 0, z * 16)))
         pts.append(Vector((x, y, z)))
         cols.append(mix("#f3cf8e", "#fff6df", ease(.1 + lain * .7)))
-faces = [(0, 1 + (i + 1) % 36, 1 + i) for i in range(36)] + [(1 + j * 36 + i, 1 + j * 36 + (i + 1) % 36, 1 + (j + 1) * 36 + (i + 1) % 36, 1 + (j + 1) * 36 + i) for j in range(ring_n - 2) for i in range(36)]
+faces = [(0, 1 + (i + 1) % round_n, 1 + i) for i in range(round_n)]
+faces += [(1 + j * round_n + i, 1 + j * round_n + (i + 1) % round_n, 1 + (j + 1) * round_n + (i + 1) % round_n, 1 + (j + 1) * round_n + i) for j in range(ring_n - 2) for i in range(round_n)]
 mesh(cb, pts, faces, "cotton", cols=cols, soft_to=180)
 # Whose it is, sewn on at the front.
 tag = place((0, .062, .303), (-14, 0, 0))

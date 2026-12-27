@@ -3,7 +3,7 @@
  "materials": {
   "bolster": {
    "tex": "teddy",
-   "tile": 0.35,
+   "tile": 0.34,
    "gloss": 0.06,
    "wrap": 0.9,
    "colour": "#cdb9ee"
@@ -973,7 +973,7 @@
    "at": [3.1, 0.0, 7.02],
    "rot": [0.0, 207.0, 0.0],
    "mats": ["bolster", "cotton", "papers", "gold"],
-   "tris": 3404,
+   "tris": 3838,
    "solid": true,
    "lm": 0,
    "touch": {
@@ -1256,5 +1256,5 @@
    [10.4, 7.6, 10.4]
   ]
  },
- "triangles": 168587
+ "triangles": 169021
 }

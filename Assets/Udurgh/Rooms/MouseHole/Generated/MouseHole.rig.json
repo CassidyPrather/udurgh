@@ -1227,7 +1227,7 @@
    "at": [1.0878, 1.363, 10.63],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bakelite"],
-   "tris": 440,
+   "tris": 782,
    "grab": {
     "name": "Marble",
     "mass": 0.5,
@@ -1244,7 +1244,7 @@
    "at": [1.1278, 1.363, 10.82],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bakelite"],
-   "tris": 440,
+   "tris": 782,
    "grab": {
     "name": "Marble",
     "mass": 0.5,
@@ -1342,7 +1342,7 @@
    "at": [0.7, 0.0, 14.25],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["popped", "bean"],
-   "tris": 2249,
+   "tris": 2901,
    "solid": true,
    "lm": 0,
    "touch": {
@@ -2040,5 +2040,5 @@
   ]
  },
  "doorless": true,
- "triangles": 132249
+ "triangles": 133585
 }

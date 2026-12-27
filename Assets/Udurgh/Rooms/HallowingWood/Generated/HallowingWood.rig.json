@@ -221,12 +221,6 @@
    "twosided": true,
    "colour": "#c9ccc0"
   },
-  "hw_stump": {
-   "tex": "hw_stump",
-   "gloss": 0.25,
-   "twosided": true,
-   "colour": "#cbc6bb"
-  },
   "hw_table_legs": {
    "tex": "hw_table_legs",
    "gloss": 0.35,
@@ -380,8 +374,8 @@
    "name": "chopping_block",
    "at": [3.75, -0.0754, 0.15],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["hw_stump"],
-   "tris": 999,
+   "mats": ["hw_bark", "hw_wood_end"],
+   "tris": 250,
    "solid": true
   },
   {
@@ -1671,5 +1665,5 @@
    [32, 14, 32]
   ]
  },
- "triangles": 122281
+ "triangles": 121532
 }

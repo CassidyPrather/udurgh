@@ -12,7 +12,7 @@ import flora
 import furniture as f
 import bmesh
 from kit import Room, mix, place
-from mathutils import Vector
+from mathutils import Vector, noise
 from models import load, put
 
 r = Room("HallowingWood", seed=31)
@@ -174,7 +174,17 @@ for z in (-1.02, 1.0):
     logs.tube([(0, -.3, z), (.02, .78, z)], [.03, .024], "hw_bark", seg=7)
 x, z = 3.75, .15
 block = r.part("chopping_block", (x, level(x, z) - .05, z), solid=True)
-put(block, "wood/stump", scale=(.62, .8, .62))
+# A round sawn off something thick, level enough to stand a log on.
+RIM = [(.246, 0), (.232, .05), (.222, .20), (.224, .395), (.217, .424)]
+block.lathe(RIM, (0, 0, 0), "hw_bark", 28, wobble=.09, caps=False)
+b = bmesh.new()
+layer = b.loops.layers.uv.new("UVMap")
+sawn = [Vector((cos(a), 0, sin(a))) for a in (360 * i / 28 for i in range(28))][::-1]
+sawn = [(q, RIM[-1][0] * (1 + .09 * noise.noise(Vector((q.x * 1.7, RIM[-1][1] * 3 + len(RIM) - 1, q.z * 1.7))))) for q in sawn]
+top = b.faces.new([b.verts.new((q.x * k, RIM[-1][1], q.z * k)) for q, k in sawn])
+for l, (q, k) in zip(top.loops, sawn):
+    l[layer].uv = (.5 + q.x * .398, .5 + q.z * .398)
+block._take(b, "hw_wood_end", place(), uv="keep")
 axe = r.part("axe", (x - .02, level(x, z) + .40, z + .02), (0, 30, 0), grab=dict(name="Axe", mass=1.2, sounds=["wood_0", "wood_1"]))
 put(axe, "camp/axe", (0, .41, -.387), (125, 0, 0))
 

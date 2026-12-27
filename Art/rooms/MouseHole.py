@@ -740,7 +740,13 @@ for k in range(9):
     y += t + .0004
 for x, z, c in ((.17, SZ + .28, "#3f86a8"), (.13, SZ + .47, "#b8552f")):
     b = r.part("marble", (sx(x), shelf_y + .080, z), grab=dict(name="Marble", mass=.5, sounds=["glass_0", "tink_1"], home_after=60), touch=dict(sounds=["tink_1"], volume=.2))
-    b.ball(.080, (0, 0, 0), "bakelite", seg=22, colour=lambda q, c=c: c if abs(noise.noise(Vector((q.x * 9 + q.y * 7, q.y * 11, q.z * 9 + q.y * 9)))) < .16 else "#dfe8e4")
+    # China, with ribbons of colour wound into it from one end to the other.
+    lie = place((0, 0, 0), (0, -14 if c == "#3f86a8" else 22, 0)) @ place((0, 0, 0), (74, 0, 0))
+    for a, wide, n, hue in ((0, .10, 2, c), (.10, .07, 2, "#e6ebe2"), (.17, .035, 1, c), (.205, .315, 7, "#e6ebe2"), (.52, .12, 3, c), (.64, .36, 8, "#e6ebe2")):
+        def ribbon(u, v, a=a, wide=wide):
+            turn_, down = 2 * math.pi * (a + wide * u) + 4.4 * v, math.pi * v
+            return lie @ Vector((math.cos(turn_) * math.sin(down), math.cos(down), -math.sin(turn_) * math.sin(down))) * .080
+        b.sheet(ribbon, n, 18, "bakelite", colour=hue, normal=lambda q: q.normalized())
 cup = r.part("cup", (sx(.15), shelf_y + .0005, SZ + .70), solid=True, touch=dict(sounds=["metal_2"], volume=.3))
 cup.lathe([(.024, .0), (.060, .005), (.082, .024), (.095, .090), (.103, .195), (.112, .202), (.114, .214), (.108, .219), (.104, .214), (.098, .195), (.090, .090), (.076, .030), (0, .018)], (0, 0, 0), "brass_dull", 26, caps=False)
 for k, (a, b) in enumerate(((20, .30), (140, .33), (260, .28))):
@@ -819,8 +825,11 @@ rows = [(hx, .0), (hx, .215), ([(x * .94, z * .94) for x, z in hx], .228), ([(x 
 strip(nut, [[(x, y, z) for x, z in o] for o, y in rows[:6]], "nickel", soft=0)
 nut.lathe([(.066, .015), (.066, .021), (0, .021)], (0, 0, 0), "gap_dark", 12)
 pop = r.part("popcorn_pouf", (.70, 0, 14.25), solid=True, lm=0, touch=dict(sounds=["cloth_1", "pop"], volume=.3, burst="crumbs", burstcolour="#fff0cc"), smooth_angle=80)
+toasted = lambda q: mix("#c98f45", "#fffaf0", min(1, max(0, (math.hypot(q.x, (q.y - .15) * 1.1, q.z) - .125) * 11)))      # brown in the folds
 for k, (x, y, z, rad) in enumerate(((0, .17, 0, .17), (.13, .15, .08, .13), (-.12, .15, .09, .135), (.02, .14, -.14, .13), (-.09, .27, -.04, .11), (.09, .28, .03, .115), (.0, .24, .12, .10))):
-    pop.rock(rad, (x, y, z), "popped", (1, .92, 1), .34, 3, colour=lambda q: mix("#ffe3a0", "#ffffff", min(1, max(0, (q.y - .04) * 6))))
+    pop.rock(rad, (x, y, z), "popped", (1, .92, 1), .22, 3, colour=toasted)
+for x, y, z, rad in ((.17, .23, -.06, .085), (-.17, .24, .02, .080), (.10, .10, .17, .085)):      # it burst every way at once
+    pop.ball(rad, (x, y, z), "popped", (1, .94, 1), 16, rough=.3, colour=toasted)
 pop.ball(.055, (.02, .035, .03), "bean", (1, .7, 1), 12, colour="#8a4a1c")
 r.spot("seat", (.70, .37, 14.25), (0, -110, 0), name="popcorn seat")
 

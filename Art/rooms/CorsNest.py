@@ -525,7 +525,8 @@ def down(u, v):
     return math.cos(a) * rad, bed(rad) - .02 + .028 * n * (1 - .4 * v), math.sin(a) * rad * OVAL
 
 
-nest.sheet(down, 34, 9, "teddy", colour="#efe4cd")
+r.mat("fleece", "#f3e6d6", tex="teddy", tile=.34, gloss=.05, wrap=.6)     # its curls as large as they are
+nest.sheet(down, 34, 9, "fleece", colour="#efe4cd")
 for (deg, d, c, s, t, roll) in ((152, .80, "#7a4a33", .52, .19, 5), (193, .80, "#cfa75c", .44, .17, -7), (118, .81, "#4d7a55", .48, .18, -5), (84, .80, "#e8dcc0", .40, .16, 8)):
     q = math.radians(deg)
     x, z = math.cos(q) * d, math.sin(q) * d * OVAL

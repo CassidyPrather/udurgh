@@ -58,6 +58,13 @@
    "twosided": true,
    "colour": "#ffffff"
   },
+  "fleece": {
+   "tex": "teddy",
+   "tile": 0.34,
+   "gloss": 0.05,
+   "wrap": 0.6,
+   "colour": "#f3e6d6"
+  },
   "foliage": {
    "tex": "leaves_cut",
    "cutout": 0.45,
@@ -241,7 +248,7 @@
    "name": "nest",
    "at": [-1.95, 0.0, 5.35],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["twig", "twig_pale", "trunk", "teddy", "cloth_"],
+   "mats": ["twig", "twig_pale", "trunk", "fleece", "cloth_"],
    "tris": 11776,
    "solid": true,
    "lm": 0

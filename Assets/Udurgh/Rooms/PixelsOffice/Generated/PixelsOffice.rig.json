@@ -122,7 +122,7 @@
   },
   "rug": {
    "tex": "teddy",
-   "tile": 0.8,
+   "tile": 0.34,
    "gloss": 0.05,
    "wrap": 0.6,
    "colour": "#ffffff"
