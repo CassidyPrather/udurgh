@@ -94,6 +94,8 @@ public class Claw : UdonSharpBehaviour
         // One at a time.
         if (controls.game == this || !Utilities.IsValid(_me)) return;
         if (_taken && Utilities.IsValid(who) && !who.isLocal && (who.GetPosition() - transform.position).sqrMagnitude < 9f) return;
+        // Nor while the last one's rabbit is on its way.
+        if (_t > -1f && !Networking.IsOwner(gameObject)) return;
         Networking.SetOwner(_me, gameObject);
         _mine = true;
         _taken = true;
@@ -224,9 +226,51 @@ public class Claw : UdonSharpBehaviour
         prizes[i].SetPositionAndRotation(_home[i], _homeTurn[i]);
     }
 
+    /// <summary>Somebody else pressed at the same moment, and it is theirs.</summary>
+    public override void OnOwnershipTransferred(VRCPlayerApi player)
+    {
+        if (!Utilities.IsValid(player) || player.isLocal) return;
+        Lose();
+    }
+
+    private void Lose()
+    {
+        if (!_mine) return;
+        _mine = false;
+        if (_prize >= 0 && _hang != Vector3.zero && Networking.IsOwner(prizes[_prize].gameObject)) syncs[_prize].SetKinematic(false);
+        _hang = Vector3.zero;
+        _prize = -1;
+        if (controls.game == this) controls.Leave();
+    }
+
+    public override void OnPlayerLeft(VRCPlayerApi player)
+    {
+        // What was theirs has gone to somebody else by then.
+        SendCustomEventDelayedSeconds(nameof(_Gone), 1.5f);
+    }
+
+    /// <summary>Whoever left may have been playing, with a rabbit in the claw.</summary>
+    public void _Gone()
+    {
+        if (_homeAt == null || !Utilities.IsValid(_me)) return;
+        if (_taken && controls.game != this && Networking.IsOwner(gameObject))
+        {
+            _taken = false;
+            RequestSerialization();
+        }
+        for (int i = 0; i < prizes.Length; i++)
+        {
+            if (_mine && i == _prize || pickups[i].IsHeld || !Networking.IsOwner(prizes[i].gameObject)) continue;
+            Vector3 p = transform.InverseTransformPoint(prizes[i].position);
+            bool hangs = prizes[i].GetComponent<Rigidbody>().isKinematic && (prizes[i].position - _home[i]).sqrMagnitude > 0.0004f;
+            if (hangs && Mathf.Abs(p.x) < 0.52f && Mathf.Abs(p.z) < 0.43f && p.y > 0f && p.y < 1.95f) Return(i);
+        }
+    }
+
     public override void OnDeserialization()
     {
         if (_homeAt == null) return;
+        if (!Networking.IsOwner(gameObject)) Lose();
         _mine = false;
         bool near = Utilities.IsValid(_me) && (_me.GetPosition() - transform.position).sqrMagnitude < 225f;
         if (_seen >= 0 && _seen != _drops && near)

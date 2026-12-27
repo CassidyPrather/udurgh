@@ -30,7 +30,8 @@ public class Earshot : UdonSharpBehaviour
     private int _many;
     private float _next;
     private readonly VRCPlayerApi[] _people = new VRCPlayerApi[100];
-    private readonly bool[] _near = new bool[100];
+    // By player id, which goes up with everybody who comes in.
+    private readonly bool[] _near = new bool[4096];
     private VRCPlayerApi _up;
 
     /// <summary>A door stands open: here on this side of it, there on the other.</summary>

@@ -48,8 +48,6 @@ public class Reactor : UdonSharpBehaviour
         kind = tags != null && tags.Length > 0 ? tags[0] : "";
         VRCPlayerApi player = contactInfo.contactSender.player;
         byPlayer = Utilities.IsValid(player);
-        // A thing with no player behind it (a pickup, the rain) is the instance master's to report.
-        bool mine = byPlayer ? player.isLocal : Networking.IsMaster;
 
         float strength = Mathf.Clamp01(speed / 3f);
         if (byPlayer && player.isLocal && player.IsUserInVR()) Buzz(player, strength);
@@ -65,7 +63,27 @@ public class Reactor : UdonSharpBehaviour
         }
         if (target == null) return;
         if (!string.IsNullOrEmpty(anyEvent)) target.SendCustomEvent(anyEvent);
-        if (mine && !string.IsNullOrEmpty(mineEvent)) target.SendCustomEvent(mineEvent);
+        if (string.IsNullOrEmpty(mineEvent)) return;
+        // A thing with no player behind it (a pickup, the rain) is whoever's is nearest. The instance master may be in
+        // another room, where none of this can be felt.
+        if (byPlayer ? player.isLocal : Nearest(at)) target.SendCustomEvent(mineEvent);
+    }
+
+    private bool Nearest(Vector3 to)
+    {
+        VRCPlayerApi[] people = new VRCPlayerApi[VRCPlayerApi.GetPlayerCount()];
+        VRCPlayerApi.GetPlayers(people);
+        VRCPlayerApi best = null;
+        float least = 0f;
+        foreach (VRCPlayerApi one in people)
+        {
+            if (!Utilities.IsValid(one)) continue;
+            float off = (one.GetPosition() - to).sqrMagnitude;
+            if (best != null && off >= least) continue;
+            best = one;
+            least = off;
+        }
+        return best != null && best.isLocal;
     }
 
     /// <summary>The hand that did it feels it.</summary>
