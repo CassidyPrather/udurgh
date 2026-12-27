@@ -101,8 +101,8 @@ r.spot("seat", (1.62, .86, 6.6), (0, 90, 0), name="bed", lie=True)
 r.spot("seat", (3.52, .58, 5.59), (0, 90, 0), name="office_chair")
 r.spot("seat", (4.36, .42, 2.0), (0, -90, 0), name="bean_bag", lie=True)
 r.spot("seat", (2.76, .15, 2.4), (0, 0, 0), name="futon", lie=True)
-for x, z, y in ((-1.95, 3.22, 180), (-1.50, 1.78, 0), (-1.13, 2.80, 180)):
-    r.spot("seat", (x, .52, z), (0, y, 0), name="dining_chair")
+for x, z, y in ((-1.95, 3.30, 180), (-1.48, 1.72, 0), (-1.17, 3.03, 180), (-.40, 2.30, -90)):
+    r.spot("seat", (x, .54, z), (0, y, 0), name="dining_chair")
 
 # Late morning, from the garden side.
 for x, z, w in ((5.02, 5.68, 1.04), (5.02, 2.18, 2.13)):

@@ -38,6 +38,7 @@ public class Portal : UdonSharpBehaviour
     private VRCPlayerApi _me;
     private bool _vr;
     private bool _draws;
+    private bool _may = true;
     private Doorway _door;
     private int _to = -1;
     private Transform _here;
@@ -60,7 +61,7 @@ public class Portal : UdonSharpBehaviour
 #if UNITY_ANDROID || UNITY_IOS
         _draws = false;
 #else
-        _draws = true;
+        _draws = _may;
 #endif
         _material = pane.material;
         pane.enabled = false;
@@ -104,6 +105,16 @@ public class Portal : UdonSharpBehaviour
             return;
         }
         _before = front && at.z > -1.5f;
+    }
+
+    /// <summary>From the Comforts: off, every door shows its baked picture, which costs nothing.</summary>
+    public void Allow(bool on)
+    {
+        _may = on;
+#if !UNITY_ANDROID && !UNITY_IOS
+        _draws = on;
+        if (_material != null) pane.enabled = _draws && _door != null;
+#endif
     }
 
     /// <summary>The nearest door of this room that the player is in front of, if one is near.</summary>

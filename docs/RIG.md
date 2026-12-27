@@ -41,6 +41,9 @@ takes the [touch settings](#touch-settings).
 | `pool` | Balls that roll, on a part that has all sixteen as `PoolRules` racks them. The part starts at the middle of the cloth | `cues`: parts with `grab`, `length` of a cue, `triangle`: `at` and `size` of what racks them again |
 | `darts` | Keeps the score, on a part that has six drums of numbers, a marker and a ring to aim with | `board`, `darts`: parts with `grab`, `drums`, `turn`, `ring`, `face`, `rows`, `rack`: `at` and `size` |
 | `claw` | A claw machine's works. Its grip depends on the aim, never on luck | `bridge`, `trolley`, `rod`, `head`, `fingers`, `prongs`: where they are hinged, `prizes`: parts with `grab`, `stick`, `button`, `deck`, `flap`, `drop` |
+| `collector` | Comes for whoever takes a prize through the claw machine's glass, and only while they are not looking. The part stands on its feet, facing +z, and is hidden until then | `bench`: `at` and `yaw` of where it leaves people |
+| `launcher` | Pick up, aim, shoot. Its pins stay where they land for a while. The part's origin is where the hand closes, +z the way it shoots | `muzzle`: where the point of a loaded pin is, `ready`: the part that is that pin, `pin`: a loose one to copy, its point at its origin and its length back along -z |
+| `comfort` | A switch for how the world treats whoever turns it, kept for them from visit to visit. `which`: 0 solid furniture, 1 seats, 2 how loud rooms are, 3 open doors. Furniture is off until somebody turns it on: people pass through, things still land on it. What always stays solid is the list `Stays` in `WorldTools.cs` | `from`, `step`: degrees about z, `words`: one to a place |
 | `guest` | Eats what it is offered. See the Honda | `mouth`, `needle`, `courses` (8) |
 | `shy` | Ajar until looked at | `ajar`, `clip`, `light`, `mark`: where looking counts, `nerve`: seconds before it dares again |
 

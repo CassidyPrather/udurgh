@@ -54,7 +54,6 @@ namespace Udurgh.Editor
                         if (filter.name.StartsWith("Glazing_")) { Keep(filter, r, prefab.transform); continue; }
                         Take(filter, r, social, zones);
                     }
-                    if (social) Seats(root, prefab.transform);
                     foreach (var box in root.GetComponentsInChildren<BoxCollider>())
                     {
                         if (box.name.StartsWith("Level ")) continue;
@@ -75,46 +74,6 @@ namespace Udurgh.Editor
             {
                 Object.DestroyImmediate(prefab);
                 if (opened) EditorSceneManager.CloseScene(scene, true);
-            }
-        }
-
-        /// <summary>Every stool and sofa Pixel put out can be sat on, facing whatever it stands at.</summary>
-        private static void Seats(GameObject social, Transform parent)
-        {
-            var seats = new GameObject("seats").transform;
-            seats.SetParent(parent, false);
-            var rig = new RoomRig { Root = parent.gameObject, Visual = seats, Logic = seats };
-            foreach (Transform bay in social.transform)
-            {
-                var boxes = bay.GetComponentsInChildren<BoxCollider>();
-                foreach (var box in boxes)
-                {
-                    Vector3 size = Vector3.Scale(box.size, box.transform.lossyScale), at = box.bounds.center;
-                    bool stool = Mathf.Abs(size.y - 0.12f) < 0.02f, sofa = size.x > 3.4f && Mathf.Abs(size.y - 0.41f) < 0.02f;
-                    if (!stool && !sofa) continue;
-                    Vector3 facing = Vector3.zero;
-                    foreach (var other in boxes)
-                    {
-                        Vector3 to = other.bounds.center - at;
-                        to.y = 0;
-                        if (other == box || Mathf.Abs(Vector3.Scale(other.size, other.transform.lossyScale).y - 0.12f) < 0.02f) continue;
-                        if (facing == Vector3.zero || to.sqrMagnitude < facing.sqrMagnitude) facing = to;
-                    }
-                    if (sofa)
-                    {
-                        // A sofa looks away from the wall, whatever its little table is doing.
-                        Vector3 out_ = box.transform.forward;
-                        facing = Vector3.Dot(out_, facing) < 0 ? -out_ : out_;
-                    }
-                    for (int i = sofa ? -1 : 0; i <= (sofa ? 1 : 0); i++)
-                    {
-                        var go = new GameObject(sofa ? "sofa" : "stool");
-                        go.transform.SetParent(seats, false);
-                        go.transform.position = new Vector3(at.x, at.y + size.y * 0.5f + (sofa ? 0.02f : 0), at.z) + box.transform.right * i * 1.1f + (sofa ? facing.normalized * 0.12f : Vector3.zero);
-                        go.transform.rotation = Quaternion.LookRotation(facing);
-                        rig.Spot(go, JObject.Parse("{\"kind\":\"seat\"}"));
-                    }
-                }
             }
         }
 

@@ -25,11 +25,15 @@ public class DontLook : UdonSharpBehaviour
     public float reach = 22f;
     [Tooltip("Seconds of nobody looking before they dare to go on.")]
     public float nerve = 7f;
+    [Tooltip("How much of it comes through a wall.")]
+    public float through = 0.25f;
 
     private bool _playing;
     private float _quiet;
     private float _turned;
     private float _volume;
+    private float _next;
+    private bool _behind;
 
     private void Start()
     {
@@ -62,11 +66,21 @@ public class DontLook : UdonSharpBehaviour
             light.SetActive(true);
             voice.PlayOneShot(creak, 0.4f);
         }
-        if (_playing) orchestra.volume = Mathf.MoveTowards(orchestra.volume, _volume, Time.deltaTime * 0.2f);
+        if (_playing) orchestra.volume = Mathf.MoveTowards(orchestra.volume, Behind() ? _volume * through : _volume, Time.deltaTime * 0.3f);
         float to = _playing ? ajar : 0f;
         if (Mathf.Approximately(_turned, to)) return;
         _turned = Mathf.MoveTowards(_turned, to, Time.deltaTime * (_playing ? 9f : 260f));
         leaf.localRotation = Quaternion.Euler(0f, _turned, 0f);
+    }
+
+    // Whether there is a wall, a floor or a pane between them and the local player's ears.
+    private bool Behind()
+    {
+        if (Time.time < _next) return _behind;
+        _next = Time.time + 0.3f;
+        VRCPlayerApi me = Networking.LocalPlayer;
+        if (Utilities.IsValid(me)) _behind = Physics.Linecast(me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position, mark.position, walls, QueryTriggerInteraction.Ignore);
+        return _behind;
     }
 
     private bool Looked()

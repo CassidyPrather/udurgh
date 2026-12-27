@@ -38,11 +38,11 @@ namespace Udurgh.Editor
 
         /// <summary>Whether anything on this object has to go on running, for everyone, while nobody looks.</summary>
         public static bool NeedsNetwork(JObject o) =>
-            new[] { "lamp", "shatter", "flame", "edible", "grab", "toggle", "dimmer", "board_game", "pool", "darts", "claw" }.Any(k => o[k] != null)
+            new[] { "lamp", "shatter", "flame", "edible", "grab", "toggle", "dimmer", "board_game", "pool", "darts", "claw", "collector", "launcher" }.Any(k => o[k] != null)
             || (string)o["kind"] == "flame" || (string)o["kind"] == "arcade";
 
         public static bool Moves(JObject o) =>
-            new[] { "swing", "idle", "edible", "grab", "shatter", "loose", "guest", "bloom", "shy", "carry_home" }.Any(k => o[k] != null) || o["parent"] != null;
+            new[] { "swing", "idle", "edible", "grab", "shatter", "loose", "guest", "bloom", "shy", "carry_home", "comfort", "collector", "launcher" }.Any(k => o[k] != null) || o["parent"] != null;
 
         /// <summary>Second pass, once every part exists: gives one part what its rig asks for.</summary>
         public void Dress(GameObject go, JObject o)
@@ -84,6 +84,9 @@ namespace Udurgh.Editor
                     case "pool": Pool(go, s); break;
                     case "darts": Darts(go, s); break;
                     case "claw": Claw(go, s); break;
+                    case "comfort": Comfort(go, s); break;
+                    case "collector": Collector(go, s); break;
+                    case "launcher": Launcher(go, s); break;
                 }
             }
         }
@@ -112,7 +115,8 @@ namespace Udurgh.Editor
                     break;
                 case "board":
                 case "way":
-                    // Boards hangs the words here, and stands the portal there.
+                case "directory":
+                    // Boards hangs the words here, and stands the portal there. Residents hangs who lives where.
                     go.name = (string)o["kind"] + " place";
                     break;
                 case "pictures":
@@ -1311,6 +1315,13 @@ namespace Udurgh.Editor
                 c.slips = Clip("cloth_0");
                 c.wins = Clip("chime_4");
             }, "Play", 2);
+            // Picking a prize up tells the claw, which knows whether it came out at the flap.
+            foreach (GameObject prize in prizes) Udon.Add<Relay>(prize, r =>
+            {
+                r.target = claw;
+                r.taken = nameof(global::Claw._Taken);
+                r.used = "";
+            });
             var button = new GameObject("button");
             button.transform.SetParent(go.transform, false);
             button.transform.localPosition = V(s["button"], Vector3.zero);
@@ -1384,7 +1395,127 @@ namespace Udurgh.Editor
             return mesh;
         }
 
+        /// <summary>
+        /// What comes for people who reach through the glass of the claw machine: the part, standing on its feet and facing
+        /// +z. Nobody sees it until then. s: bench (at, yaw: where it leaves people, in the room).
+        /// </summary>
+        private void Collector(GameObject go, JObject s)
+        {
+            var keeper = new GameObject(go.name + " keeper");
+            keeper.transform.SetParent(Logic, false);
+            keeper.transform.SetPositionAndRotation(go.transform.position, go.transform.rotation);
+            var body = new GameObject("body").transform;
+            body.SetParent(keeper.transform, false);
+            go.transform.SetParent(body, true);
+            var bench = new GameObject("bench").transform;
+            bench.SetParent(Root.transform, false);
+            bench.localPosition = V(s["bench"]["at"], Vector3.zero);
+            bench.localRotation = Quaternion.Euler(0, (float)s["bench"]["yaw"], 0);
+            bench.SetParent(Logic, true);
+            var hum = new GameObject("motor");
+            // On the figure itself, so that it is only there when that is.
+            hum.transform.SetParent(go.transform, false);
+            hum.transform.localPosition = Vector3.up;
+            var motor = Voice(hum, 0.6f, 14, 1);
+            motor.clip = Clip("loop_motor");
+            motor.loop = true;
+            motor.playOnAwake = true;
+            var says = new GameObject("voice");
+            says.transform.SetParent(keeper.transform, false);
+            var voice = Voice(says, 0.7f, 14, 1);
+            // It has to touch people to be noticed by them.
+            Send(hum, new JObject { ["tags"] = new JArray("Hand", "Cold"), ["radius"] = 0.35f, ["at_local"] = new JArray(0, 0.1f, 0.25f) });
+            Udon.Add<Collector>(keeper, c =>
+            {
+                c.body = body;
+                c.shown = go;
+                c.bench = bench;
+                c.motor = motor;
+                c.voice = voice;
+                c.wakes = Clip("collector_wakes");
+                c.takes = Clip("collector_takes");
+                c.leaves = Clip("creak_1");
+            });
+        }
+
+        /// <summary>
+        /// Shoots pins. s: muzzle (where the point of one lies ready), ready (that one), pin (a loose one to copy, its point
+        /// at its origin and its length back along -z). The part's origin is where the hand closes, +z the way it shoots.
+        /// </summary>
+        private void Launcher(GameObject go, JObject s)
+        {
+            GameObject pin = Made[(string)s["pin"]], ready = Made[(string)s["ready"]];
+            CopyBounds(go, go, out Vector3 centre, out Vector3 size);
+            // The pickup's object belongs to its VRCObjectSync, so the brain is on a child of it.
+            var works = new GameObject("works");
+            works.transform.SetParent(go.transform, false);
+            var muzzle = new GameObject("muzzle").transform;
+            muzzle.SetParent(works.transform, false);
+            muzzle.localPosition = V(s["muzzle"], Vector3.forward * 0.3f);
+            var grip = new GameObject("grip").transform;
+            grip.SetParent(go.transform, false);
+            var voice = Voice(works, 0.6f, 12);
+
+            var rack = new GameObject(go.name + " pins").transform;
+            rack.SetParent(Logic, false);
+            var hit = new GameObject("tick");
+            hit.transform.SetParent(rack, false);
+            var tick = Voice(hit, 0.5f, 14);
+            var pins = new List<Transform>();
+            var points = new List<GameObject>();
+            for (int i = 0; i < 10; i++)
+            {
+                var one = UnityEngine.Object.Instantiate(pin, rack);
+                one.name = "pin " + i;
+                GameObjectUtility.SetStaticEditorFlags(one, 0);
+                var point = new GameObject("point");
+                point.transform.SetParent(one.transform, false);
+                Send(point, new JObject { ["tags"] = new JArray("Projectile", "Weapon", "Damage", "DamageSharp"), ["radius"] = 0.05f });
+                point.SetActive(false);
+                pins.Add(one.transform);
+                points.Add(point);
+            }
+            pin.SetActive(false);
+            var brain = Udon.Add<Launcher>(works, l =>
+            {
+                l.muzzle = muzzle;
+                l.ready = ready;
+                l.pins = pins.ToArray();
+                l.points = points.ToArray();
+                l.tick = tick;
+                l.ticks = new[] { Clip("wood_0"), Clip("wood_1") };
+                l.voice = voice;
+                l.twang = Clip("twang");
+            });
+            var pickup = MakePickup(go, new Bounds(centre, size), s, brain, "Shoot");
+            pickup.orientation = VRC.SDKBase.VRC_Pickup.PickupOrientation.Gun;
+            pickup.ExactGun = grip;
+        }
+
         // -- odds and ends ------------------------------------------------------------------------------
+
+        /// <summary>
+        /// One of the switches that set how the world treats whoever turns it; see Comforts.cs, which WorldTools wires it to.
+        /// s: which, from and step (degrees about z), words (one to a place).
+        /// </summary>
+        private void Comfort(GameObject go, JObject s)
+        {
+            var voice = Voice(go, 0.4f, 5);
+            string[] words = s["words"].Select(w => (string)w).ToArray();
+            var one = Udon.Add<ComfortSwitch>(go, c =>
+            {
+                c.which = (int)s["which"];
+                c.knob = go.transform;
+                c.from = F(s, "from", 32);
+                c.step = F(s, "step", -64);
+                c.words = words;
+                c.voice = voice;
+                c.click = Clip("click");
+            }, words[0], 2);
+            Interactable(go, new JObject { ["handle"] = 0.13f });
+            var finger = Listen(go, new JObject { ["radius"] = 0.07f, ["cooldown"] = 0.4f }, one, "", "_Mine", new[] { "Finger" });
+            Udon.Add<ComfortSwitch>(go, c => c.reactor = finger);
+        }
 
         /// <summary>Who it tells is filled in when the world is put together.</summary>
         private void Press(GameObject go, JObject s)

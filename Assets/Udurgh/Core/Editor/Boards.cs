@@ -17,7 +17,7 @@ namespace Udurgh.Editor
     public static class Boards
     {
         // Pixels to a metre of canvas.
-        private const float Fine = 1000;
+        public const float Fine = 1000;
 
         public static void Hang(JObject settings, Room commons)
         {
@@ -108,7 +108,7 @@ namespace Udurgh.Editor
             portal.SetActive(false);
         }
 
-        private static RectTransform Canvas(Transform place, string name, Vector3 at, Vector2 size, bool touched)
+        public static RectTransform Canvas(Transform place, string name, Vector3 at, Vector2 size, bool touched)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
             var rect = (RectTransform)go.transform;
@@ -129,7 +129,7 @@ namespace Udurgh.Editor
             return rect;
         }
 
-        private static Text Say(RectTransform on, string name, float height, TextAnchor anchor, string colour)
+        public static Text Say(RectTransform on, string name, float height, TextAnchor anchor, string colour)
         {
             var text = new GameObject(name, typeof(RectTransform)).AddComponent<Text>();
             var rect = (RectTransform)text.transform;

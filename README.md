@@ -36,7 +36,13 @@ Choose where in the world you arrive: each room has a small **mat with a rabbit 
 use it, and that is where you appear from then on. Use it again to forget it.
 
 To arrive anywhere else, pick up the small **round mat** that lies where you arrive, carry it there and put it down.
-You will face the way you were facing.
+You will face the way you were facing. A place that no longer has a floor, or is outside the room, is not used: you arrive at the
+room's door instead.
+
+Respawning takes you to where you arrive. Respawning when you are already in that room takes you to the commons.
+
+The brass switches in the commons change the world for you alone, and are kept for your next visit: solid furniture and
+seats (both off until you turn them on), how loud the rooms are, and whether you see through the doors.
 
 ### If you do not arrive
 

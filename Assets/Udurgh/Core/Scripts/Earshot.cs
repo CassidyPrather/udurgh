@@ -31,6 +31,7 @@ public class Earshot : UdonSharpBehaviour
     private float _next;
     private readonly VRCPlayerApi[] _people = new VRCPlayerApi[100];
     private readonly bool[] _near = new bool[100];
+    private VRCPlayerApi _up;
 
     /// <summary>A door stands open: here on this side of it, there on the other.</summary>
     public void Open(Transform here, Transform there, int index)
@@ -112,7 +113,7 @@ public class Earshot : UdonSharpBehaviour
         for (int i = 0; i < count; i++)
         {
             VRCPlayerApi one = _people[i];
-            if (!Utilities.IsValid(one) || one.isLocal) continue;
+            if (!Utilities.IsValid(one) || one.isLocal || one == _up) continue;
             Vector3 at = one.GetPosition();
             float walk = mine + Vector3.Distance(at, _there.position);
             if (walk > Far || much <= 0f || director.Find(at) != room)
@@ -129,9 +130,26 @@ public class Earshot : UdonSharpBehaviour
         }
     }
 
+    /// <summary>From the Intercom: this one is heard everywhere, from nowhere in particular. Null for nobody.</summary>
+    public void Lift(VRCPlayerApi one)
+    {
+        VRCPlayerApi before = _up;
+        _up = one;
+        if (Utilities.IsValid(before))
+        {
+            _near[before.playerId % _near.Length] = true;
+            Plain(before);
+        }
+        if (!Utilities.IsValid(one) || one.isLocal) return;
+        one.SetVoiceVolumetricRadius(1000f);
+        one.SetVoiceDistanceNear(100000f);
+        one.SetVoiceDistanceFar(1000000f);
+        one.SetVoiceGain(Gain * 0.8f);
+    }
+
     private void Plain(VRCPlayerApi one)
     {
-        if (!Utilities.IsValid(one) || one.isLocal || !_near[one.playerId % _near.Length]) return;
+        if (!Utilities.IsValid(one) || one.isLocal || one == _up || !_near[one.playerId % _near.Length]) return;
         _near[one.playerId % _near.Length] = false;
         one.SetVoiceVolumetricRadius(0f);
         one.SetVoiceDistanceNear(0f);

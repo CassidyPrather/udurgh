@@ -148,6 +148,9 @@ namespace Udurgh.Editor
             Bunny(director);
             Cinema(director);
             Boards.Hang(settings, commons);
+            Residents.Hang(entries, commons);
+            House(director);
+            Comfort(director);
             Pictures.Hang(Object.FindObjectsOfType<Transform>(true).Where(t => t.name.StartsWith("pictures ")));
             foreach (Room room in director.rooms)
             {
@@ -272,6 +275,122 @@ namespace Udurgh.Editor
             });
         }
 
+        /// <summary>The intercom's stations, and what comes for thieves.</summary>
+        private static void House(RoomDirector director)
+        {
+            var claw = Object.FindObjectOfType<Claw>(true);
+            var collector = Object.FindObjectOfType<Collector>(true);
+            if (claw != null && collector != null)
+            {
+                claw.collector = collector;
+                Udon.Apply(claw);
+                collector.claw = claw;
+                collector.director = director;
+                Udon.Apply(collector);
+            }
+
+            var stations = Object.FindObjectsOfType<Press>(true).Where(p => p.message == nameof(Intercom._Talk)).ToArray();
+            if (stations.Length == 0) return;
+            AudioSource Everywhere(string name, float volume)
+            {
+                var a = new GameObject(name).AddComponent<AudioSource>();
+                a.playOnAwake = false;
+                a.spatialBlend = 0;
+                a.volume = volume;
+                a.priority = 20;
+                var spatial = a.gameObject.AddComponent<VRCSpatialAudioSource>();
+                spatial.EnableSpatialization = false;
+                spatial.Gain = 0;
+                return a;
+            }
+            var go = new GameObject("Intercom");
+            AudioSource voice = Everywhere("bells", 0.45f), line = Everywhere("line", 0.22f);
+            voice.transform.SetParent(go.transform, false);
+            line.transform.SetParent(go.transform, false);
+            line.clip = RoomRig.Clip("loop_line");
+            line.loop = true;
+            var intercom = Udon.Add<Intercom>(go, i =>
+            {
+                i.ears = Object.FindObjectOfType<Earshot>(true);
+                i.voice = voice;
+                i.bells = RoomRig.Clip("four_bells");
+                i.over = RoomRig.Clip("over");
+                i.line = line;
+                i.lit = director.rooms[0].GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("intercom_lit")).Select(t => t.gameObject).ToArray();
+            });
+            foreach (Press station in stations)
+            {
+                station.target = intercom;
+                Udon.Apply(station);
+            }
+        }
+
+        // What people have to be stopped or carried by, whatever they have set: the ground, the walls, and what they climb.
+        // Any other solid thing is furniture. "box" is what a room asks for with r.collider.
+        private static readonly string[] Stays =
+        {
+            "box", "floor", "ground", "first", "second", "roof", "wall", "walls", "wall_front", "shell", "doors", "step", "stop", "stage", "riser", "rails",
+            "balcony", "proscenium", "porch", "porch_posts", "porch_doors", "window_frames", "beach", "boulders", "frame", "gums", "steps", "boardwalk",
+            "hills", "hut", "holdfast", "loom_tree", "yarn_tree", "bay", "hatch", "machine", "partitions", "pool_deck", "pool_walls", "dream_pool",
+            "cloud_skirting", "island", "rocks", "great_stem", "deck", "pier_house", "ironwork", "boat", "jetty", "shack", "shed", "stones", "shutter",
+            "branches", "old_tree", "ruler", "ladder", "matchboxes", "dominoes", "pipes", "claw_pane keeper", "Crosswalk", "L1 gallery", "L2 gallery",
+            "Crown", "Jamb", "Threshold", "Stair foundation", "Commons elbow", "vacant", "claw_machine", "phantom_door"
+        };
+
+        /// <summary>
+        /// What each person can set for themselves. Furniture goes on the Walkthrough layer, which stops things and not
+        /// people; what is drawn stays where it was, because doors are looked through with that layer off.
+        /// </summary>
+        private static void Comfort(RoomDirector director)
+        {
+            var switches = Object.FindObjectsOfType<ComfortSwitch>(true).OrderBy(s => s.which).ToArray();
+            if (switches.Length == 0) return;
+            int through = LayerMask.NameToLayer("Walkthrough");
+            var furniture = new List<GameObject>();
+            var stays = new SortedSet<string>();
+            foreach (Room room in Object.FindObjectsOfType<Room>(true))
+                foreach (Collider c in room.GetComponentsInChildren<Collider>(true))
+                {
+                    if (c.isTrigger || c.gameObject.layer != 0 || c.GetComponentInParent<Rigidbody>(true) != null) continue;
+                    string name = c.name;
+                    if (Stays.Any(s => name == s || name.StartsWith(s + " ") || name.StartsWith(s + "_") && int.TryParse(name.Substring(s.Length + 1), out _))) continue;
+                    if (c.GetComponent<Renderer>() == null)
+                    {
+                        c.gameObject.layer = through;
+                        furniture.Add(c.gameObject);
+                        continue;
+                    }
+                    // Something that is clicked, or switches its own collider, needs the one it has.
+                    if (c.GetComponents<UdonSharp.UdonSharpBehaviour>().Any(b => !(b is Reactor) && !(b is Swinger) && !(b is Idle)))
+                    {
+                        stays.Add(room.id + "/" + name);
+                        continue;
+                    }
+                    var solid = new GameObject(name + " solid") { layer = through };
+                    solid.transform.SetParent(c.transform, false);
+                    var copy = (Collider)solid.AddComponent(c.GetType());
+                    EditorUtility.CopySerialized(c, copy);
+                    c.enabled = false;
+                    furniture.Add(solid);
+                }
+            var seats = Object.FindObjectsOfType<Seat>(true).Select(s => s.GetComponent<Collider>()).ToArray();
+            foreach (Collider seat in seats) seat.enabled = false;
+            var comforts = Udon.Add<Comforts>(new GameObject("Comforts"), c =>
+            {
+                c.switches = switches;
+                c.portal = Object.FindObjectOfType<Portal>(true);
+                c.furniture = furniture.ToArray();
+                c.seats = seats;
+                c.loops = Object.FindObjectsOfType<AudioSource>(true).Where(a => a.loop && a.playOnAwake && a.name.StartsWith("loop ")).ToArray();
+            });
+            foreach (ComfortSwitch one in switches)
+            {
+                one.comforts = comforts;
+                Udon.Apply(one);
+            }
+            Debug.Log($"[Udurgh] {furniture.Count} pieces of furniture and {seats.Length} seats can be switched; solid all the same: {string.Join(", ", stays)}");
+        }
+
         private static void Bunny(RoomDirector director)
         {
             // One place to a room, so that meeting it is rare.
@@ -365,6 +484,8 @@ namespace Udurgh.Editor
         {
             var porch = room.transform.Find("Porch");
             return room.GetComponentsInChildren<T>(true).Where(c => c.GetComponentInParent<Relay>(true) == null
+                // That one goes wherever its prey does.
+                && c.GetComponentInParent<Collector>(true) == null
                 && !c.transform.IsChildOf(room.visual.transform) && (porch == null || !c.transform.IsChildOf(porch)));
         }
 
@@ -447,7 +568,9 @@ namespace Udurgh.Editor
         {
             var go = new GameObject("Earshot");
             var loops = Object.FindObjectsOfType<AudioSource>(true)
-                .Where(a => a.loop && a.clip != null && a.volume > 0.01f && a.GetComponentInParent<Room>(true) != null && a.GetComponentInParent<Relay>(true) == null)
+                .Where(a => a.loop && a.clip != null && a.volume > 0.01f && a.GetComponentInParent<Room>(true) != null && a.GetComponentInParent<Relay>(true) == null
+                    // What is meant to be come upon is not to be heard in every room round about.
+                    && a.GetComponentInParent<DontLook>(true) == null && a.GetComponentInParent<Lurker>(true) == null && a.GetComponentInParent<Collector>(true) == null)
                 .OrderByDescending(a => a.volume * a.maxDistance).ToArray();
             var doubles = loops.Select(loop =>
             {

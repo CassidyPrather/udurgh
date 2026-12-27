@@ -44,6 +44,9 @@ public class Claw : UdonSharpBehaviour
     public AudioClip slips;
     public AudioClip wins;
 
+    [Tooltip("Comes for whoever reaches through the glass.")]
+    public Collector collector;
+
     [UdonSynced] private Vector2 _sent;
     [UdonSynced] private int _drops;
     [UdonSynced] private float _holds;
@@ -64,6 +67,7 @@ public class Claw : UdonSharpBehaviour
     private Quaternion[] _homeTurn;
     private float _headAt;
     private int _said;
+    private int _stolen = -1;
 
     private void Start()
     {
@@ -128,7 +132,7 @@ public class Claw : UdonSharpBehaviour
         {
             if (pickups[i].IsHeld) continue;
             Vector3 p = transform.InverseTransformPoint(prizes[i].position);
-            if (Mathf.Abs(p.x) > 0.52f || Mathf.Abs(p.z) > 0.43f || p.y < 0.75f || p.y > 1.3f) continue;
+            if (!Inside(p) || p.y > 1.3f) continue;
             any = true;
             float off = new Vector2(p.x - _at.x, p.z - _at.y).magnitude;
             if (off >= best) continue;
@@ -147,6 +151,53 @@ public class Claw : UdonSharpBehaviour
         _seen = _drops;
         RequestSerialization();
         Begin(0f);
+    }
+
+    /// <summary>From the prizes' Relays: the local player has picked one up. It ought to have come out at the flap.</summary>
+    public void _Taken()
+    {
+        for (int i = 0; i < prizes.Length; i++)
+        {
+            if (!Mine(i) || !Inside(transform.InverseTransformPoint(prizes[i].position))) continue;
+            _stolen = i;
+            if (_prize == i) _prize = -1;
+            if (collector != null) collector._Wake();
+            return;
+        }
+    }
+
+    /// <summary>Whether what the local player stole is still out of the machine.</summary>
+    public bool Missing()
+    {
+        if (_stolen < 0) return false;
+        if (!pickups[_stolen].IsHeld && Inside(transform.InverseTransformPoint(prizes[_stolen].position))) _stolen = -1;
+        return _stolen >= 0;
+    }
+
+    /// <summary>Out of the local player's hands and back in. What they gave to somebody else is somebody else's.</summary>
+    public void Confiscate()
+    {
+        if (_stolen < 0) return;
+        if (Mine(_stolen)) pickups[_stolen].Drop();
+        // Being dropped wakes it; it can be put back once that is over.
+        SendCustomEventDelayedSeconds(nameof(_Back), 0.3f);
+    }
+
+    public void _Back()
+    {
+        if (_stolen >= 0 && !pickups[_stolen].IsHeld) Return(_stolen);
+        _stolen = -1;
+    }
+
+    private bool Mine(int i)
+    {
+        VRCPlayerApi who = pickups[i].currentPlayer;
+        return pickups[i].IsHeld && Utilities.IsValid(who) && who.isLocal;
+    }
+
+    private bool Inside(Vector3 p)
+    {
+        return Mathf.Abs(p.x) < 0.52f && Mathf.Abs(p.z) < 0.43f && p.y > 0.75f && p.y < 1.95f;
     }
 
     private void Begin(float t)

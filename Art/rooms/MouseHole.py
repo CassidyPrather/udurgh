@@ -866,4 +866,240 @@ r.spot("bits", (0, 2.0, 11.8), name="dust 2", of="motes", size=[1.8, 3, 7], rate
 r.spot("bunny", (-.75, .02, 2.95), (0, 60, 0))
 r.spot("probe", (.1, 1.7, 7.4), size=[3.4, 5.6, L + .6], centre=[-.1, .9, L / 2 - 7.4], resolution=256)
 r.air(ambient="#3b3128", bounds=((0, 2.4, L / 2), (3.1, 5.2, L + .3)))
+
+# -- something to shoot with, and something to shoot at ------------------------------------------------------------------------
+def needle(p, point, way, colour, seg=10, long=.40):
+    """A glass-headed pin. point: its sharp end, way: from there to the head. Thirty-four to forty millimetres, by six tenths."""
+    point, way = Vector(point), Vector(way).normalized()
+    p.tube([point, point + way * .030, point + way * (long - .024)], [.0005, .0030, .0030], "nickel", 5)
+    yaw, pitch = math.degrees(math.atan2(way.x, way.z)), -math.degrees(math.asin(max(-1, min(1, way.y))))
+    p.ball(.020, point + way * (long - .020), "bakelite", seg=seg, rot=(pitch + 90, yaw, 0), colour=colour)
+
+
+GLASS = "#3d8fa6"                   # the ones that are shot
+# It hangs by its bow from two spent matches, nose up. Everything below is in its own axes: +z the way it shoots,
+# +y up, and nought where the hand closes.
+LS = at_z(LEFT, 11.27)
+lq, lyaw = on(LEFT, LS, 1.13, .275)
+lrot = (-90, lyaw + 180, 0)
+AXIS, ROOF, NOTCH = .100, .1585, .285    # the middle of the pencil, the top of the rails, where the bow goes through
+LOAD = ROOF + .0183                      # a head of 20 lies this high in a groove of 16
+BACK = .0595                             # where the back of the head is, against the band
+TIP = BACK + .40
+bow = r.part("launcher", lq, lrot, turned=True, loose=True, smooth_angle=50, launcher=dict(muzzle=[0, round(LOAD, 4), round(TIP, 4)], ready="launcher_ready", pin="launcher_pin", name=""))
+
+# The stock: the last six centimetres of a pencil. Where the paint stops it goes in and out, as sharpening leaves it.
+FLAT, SIDES_ = .035, 24
+six = lambda a: min(FLAT / math.cos((a - math.pi / 2 + math.pi / 6) % (math.pi / 3) - math.pi / 6), .0398)
+CONE = .27                               # how fast the point narrows
+mouth = lambda a: .335 - (six(a) - FLAT) / CONE
+ring_at = lambda f_: [f_(math.tau * k / SIDES_) for k in range(SIDES_)]
+polar = lambda a, rad, z: (math.cos(a) * rad, AXIS + math.sin(a) * rad, z)
+bow.loft([ring_at(lambda a: polar(a, six(a), -.1025)), ring_at(lambda a: polar(a, six(a), mouth(a)))], "bakelite", soft=False, colour="#3c7f6c")
+strip(bow, [ring_at(lambda a: polar(a, rad(a), z(a))) for rad, z in (
+    (lambda a: .0115, lambda a: .335 + (FLAT - .0115) / CONE), (lambda a: six(a) - .0002, lambda a: mouth(a) + .0002))], "matchwood")
+bow.lathe([(.0117, .4215), (.0065, .4405), (.0035, .4435), (0, .4445)], (0, AXIS, 0), "ink", 12, (90, 0, 0), caps=False)
+bow.lathe([(.0372, -.172), (.0392, -.168), (.0392, -.152), (.0372, -.148), (.0372, -.142), (.0392, -.137), (.0392, -.126), (.0378, -.121), (.0416, -.112), (.0418, -.105), (.0405, -.1018), (.034, -.1016)], (0, AXIS, 0), "brass_dull", 16, (90, 0, 0), caps=False)
+bow.lathe([(0, -.231), (.022, -.230), (.031, -.224), (.0355, -.212), (.0362, -.168)], (0, AXIS, 0), "wick_wax", 16, (90, 0, 0), caps=False, colour="#cf8580")
+
+# Two matches make the groove. Their heads are what one aims between.
+for s in (-1, 1):
+    bow.box((.0235, .0235, .412), (s * .01975, ROOF - .01175, .124), "matchwood", bevel=.002, colour="#fff2da")
+    bow.ball(.0165, (s * .0205, ROOF - .0100, -.084), "card_", (1, 1, 1.45), 12, colour="#a83226")
+
+# The bow: a hairpin, opened out. It is let into the pencil under the matches.
+half_ = [(0, .127, NOTCH), (.055, .1275, NOTCH + .001), (.110, .136, .272), (.165, .149, .247), (.215, .163, .214), (.246, .172, .180), (.262, LOAD, .150), (.277, LOAD, .137), (.291, LOAD, .143), (.297, LOAD, .158)]
+limb, _ = through(half_, steps=5)
+wire = []
+for k, q in enumerate(limb):
+    t = (k - 11) / 13                    # the crimps that hold hair
+    wire.append(q + Vector((.35, 0, 1)).normalized() * (.0065 * math.sin(t * math.tau * 2.5) * math.sin(math.pi * t) ** .5 if 0 < t < 1 else 0))
+flip = lambda q: Vector((-q[0], q[1], q[2]))
+wire = [q for k, q in enumerate(wire) if 10 < k < 26 or k % 2 == 0 or k > 34]
+bow.tube([flip(q) for q in wire[:0:-1]] + wire, .0080, "brass_dull", 7, _smooth=True)
+for s in (1, -1):
+    bow.ball(.0135, (s * .297, LOAD, .163), "bakelite", seg=12, colour="#2a1a14")
+
+# The band goes round both ends of it, and back behind the two fingers of the catch.
+POST = (.0465, .065)                     # the fingers, x and z
+hold = Vector((.262, LOAD, .150))
+to = Vector((hold.x - POST[0], 0, hold.z - POST[1])).normalized()       # from a finger to the end of the bow
+square = Vector((to.z, 0, -to.x))        # behind it, and level
+path = []                                # middle, which way is outward, which way is broad
+UP = Vector((0, 1, 0))
+for a in (90, 45, 0, -45, -90):
+    o = to * math.cos(math.radians(a)) + UP * math.sin(math.radians(a))
+    path.append((hold + o * .0118, o, square))
+def quarter(low):
+    """From one end of the bow to the middle, over (1) or under (-1)."""
+    end, turn_ = hold + UP * .0118 * low, Vector((POST[0], LOAD + .0062 * low, POST[1]))
+    out = []
+    for a in (0, 1):
+        n_ = (square * (1 - a) + Vector((0, 0, -1)) * a).normalized()
+        out.append((turn_ + n_ * .0092, n_, UP))
+    first = out[0][0]
+    for t in (.75, .4):
+        n_ = (square * t + UP * low * (1 - t)).normalized()
+        out.insert(0, (end.lerp(first, t), n_, n_.cross(to)))
+    return out
+under, over = quarter(-1), quarter(1)
+mirror = lambda e: (flip(e[0]), flip(e[1]), flip(e[2]))
+loop = path + under + [mirror(e) for e in under[::-1]] + [mirror(e) for e in path[::-1]] + [mirror(e) for e in over] + over[::-1]
+points, last = [], None
+for c, o, w_ in loop:
+    o = o.normalized()
+    w_ = (w_ - o * w_.dot(o)).normalized()
+    if last is not None and w_.dot(last) < 0:
+        w_ = -w_
+    last = w_
+    points.append((c, o, w_))
+twist_ = points[0][2].dot(points[-1][2]) < 0
+verts = [c + o * .0036 * math.copysign(abs(math.sin(a)) ** .7, math.sin(a)) + w_ * .0058 * math.copysign(abs(math.cos(a)) ** .7, math.cos(a)) for c, o, w_ in points for a in (math.tau * (k + .5) / 6 for k in range(6))]
+faces_ = []
+for i in range(len(points)):
+    for k in range(6):
+        j, e = (i + 1) % len(points), (k + 1) % 6
+        # Half a turn too many comes to the same, for a thing with two sides alike.
+        far_ = [(q + 3) % 6 if twist_ and j == 0 else q for q in (k, e)]
+        faces_.append((i * 6 + k, i * 6 + e, j * 6 + far_[1], j * 6 + far_[0]))
+bow.mesh(verts, faces_, "wick_wax", _round=True, colour="#c98d55")
+
+# The catch and the trigger: one paper clip, round a pin that goes through the pencil. Pull it and the fingers bow.
+clip_ = [(POST[0], LOAD + .024, POST[1] - .003), (POST[0], LOAD + .016, POST[1]), (POST[0], AXIS + .012, POST[1])]
+for k in range(9):                       # once round
+    a = math.radians(140 - 40 * k)
+    clip_.append((POST[0] + .0115 * (k + 1) / 9, AXIS + math.sin(a) * .0097, POST[1] + .0097 + math.cos(a) * .0097))
+clip_ += through([(.0585, .080, .067), (.055, .062, .075), (.038, .046, .084), (.018, .036, .088), (.0115, .018, .085), (.0100, -.008, .078)], steps=2)[0] + [Vector((.0088, -.0185, .0772)), Vector((.0055, -.0245, .0774)), Vector((0, -.0268, .0775))]
+bow.tube(clip_ + [tuple(flip(q)) for q in clip_[-2::-1]], .0055, "nickel", 7, _smooth=True, ends="round")
+PIVOT = POST[1] + .0097
+bow.tube([(-.069, AXIS, PIVOT), (.069, AXIS, PIVOT)], .0042, "iron", 7)
+for s in (-1, 1):
+    bow.ball(.0105, (s * .072, AXIS, PIVOT), "bakelite", seg=10, colour="#e8dcc0")
+
+# Thread, wound round pencil and matches both. The nose of a pin lies on it.
+THREAD, YARN = .0041, "#dccfae"
+hull = [(.0315, ROOF), (-.0315, ROOF), (-.0398, AXIS), (-.0200, AXIS - FLAT), (.0200, AXIS - FLAT), (.0398, AXIS)]
+
+
+def winding(z0, turns, layer=0):
+    """Round and round, from z0 on. The ends go in under it."""
+    n, off, one = len(hull), THREAD + layer * .0071, []
+    for i, (x, y) in enumerate(hull):
+        (x0, y0), (x1, y1) = hull[i - 1], hull[(i + 1) % n]
+        ways_ = [(ay / math.hypot(ax, ay), -ax / math.hypot(ax, ay)) for ax, ay in ((x - x0, y - y0), (x1 - x, y1 - y))]
+        if y == AXIS:                    # hardly a corner: one bend will do
+            m_ = Vector(ways_[0]) + Vector(ways_[1])
+            ways_ = [m_ / m_.length_squared * 2]
+        one += [(x + w_[0] * off, y + w_[1] * off) for w_ in ways_]
+    line_ = [Vector((*one[k % len(one)], z0 + k / len(one) * THREAD * 2)) for k in range(5, 5 + turns * len(one) + 1)]
+    dip = lambda q: Vector((q.x * .5, AXIS + (q.y - AXIS) * .5, q.z))
+    return [dip(line_[0]), *line_, dip(line_[-1])]
+
+
+for z0, turns, layer in ((.2480, 3, 0), (.2521, 2, 1), (.2935, 3, 0), (.2976, 2, 1), (-.062, 3, 0)):
+    bow.tube(winding(z0, turns, layer), THREAD, "thread", 5, caps=False, _smooth=True, colour=YARN)
+for s in (1, -1):                        # and round the bow, close up on either side
+    a_, b_ = limb[4], limb[7]
+    d_ = (b_ - a_).normalized()
+    e_ = d_.cross(UP).normalized()
+    u_ = e_.cross(d_)
+    coil = [a_ + d_ * THREAD * 2 * k / 8 + (e_ * math.cos(math.tau * k / 8) + u_ * math.sin(math.tau * k / 8)) * (.0084 + THREAD) for k in range(21)]
+    coil = [Vector((.034, .134, NOTCH - .018)), *coil, Vector((.034, .120, NOTCH + .017))]
+    bow.tube([q if s > 0 else flip(q) for q in coil], THREAD, "thread", 5, caps=False, _smooth=True, colour=YARN)
+
+# The grip: four matches in a bundle, bound, and stuck on with a drop of candle.
+RAKE = 14.8
+gm = place((0, 0, 0), (RAKE, 0, 0))
+for k, (x, z) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
+    low = (-.086, -.090, -.083, -.088)[k]
+    bow.box((.0214, .070 - low, .0214), gm @ Vector((x * .0108, (.070 + low) / 2, z * .0108)), "matchwood", (RAKE, 0, 0), bevel=.002, colour=("#ffffff", "#f3deb8", "#fff4e0", "#ecd2a2")[k])
+bow.lathe([(.0150, -.0650), (.0270, -.0665), (.0325, -.0650), (.0340, -.0610), (.0325, -.0570), (.0322, -.0550), (.0338, -.030), (.0345, 0), (.0330, .028), (.0322, .0400), (.0340, .0440), (.0325, .0485), (.0150, .0490)], (0, 0, 0), "thread", 16, (RAKE, 0, 0), caps=False, colour="#c8963c")
+bow.ball(1, gm @ Vector((0, .064, 0)), "wick_wax", (.036, .016, .042), 14, (RAKE * .4, 0, 0), colour="#efe3c8")
+
+ready = r.part("launcher_ready", lq, lrot, turned=True, loose=True, smooth_angle=50, parent=bow)
+needle(ready, (0, LOAD, TIP), (0, 0, -1), GLASS, 12)
+
+# Two matches to hang it on, let into the board, and a slice of cork with the rest of the pins.
+hang = place(lq, lrot)
+rack = r.part("launcher_rack", smooth_angle=50, touch=dict(sounds=["wood_0", "tink_1"], volume=.25, radius=.17, at_local=list(on(LEFT, LS - .56, 1.20, .30)[0])))
+for s in (-1, 1):
+    i = min(range(len(limb)), key=lambda k: abs(limb[k].x - .088))
+    q = limb[i]
+    d_ = (limb[i + 1] - limb[i - 1]).normalized()
+    down = Vector((d_.z, 0, -d_.x)) * (.008 + .0118)
+    at_ = hang @ (q + down if s > 0 else flip(q + down))
+    way = Vector((math.sin(math.radians(lyaw)), 0, math.cos(math.radians(lyaw))))
+    match(rack, at_ - way * .31, at_ + way * .058, s < 0)
+cq, cyaw = on(LEFT, LS - .56, 1.20, .178)
+rack.lathe([(.118, 0), (.126, .006), (.128, .050), (.126, .094), (.119, .100), (0, .101)], cq, "popped", 20, (90, cyaw, 0), caps=False, colour="#c99e6e")
+cm = place(cq, (0, cyaw, 0))
+for x, y, wide_ in ((-.082, -.018, 0), (-.030, .088, 1), (.078, -.048, 1), (.030, -.092, 0), (.010, -.012, 0), (-.092, .040, 1)):   # what makes it look like cork
+    rack.lathe([(.011, .1005), (.009, .1018), (0, .1018)], cm @ Vector((x, y, 0)), "bean", 6, (90, cyaw, 0), caps=False, colour="#ffffff", scale=(1, 1, .5) if wide_ else (.45, 1, 1))
+SPARE = (((-.055, .045), (-9, 17), "#e6d9b8"), ((.060, .020), (13, 21), "#c8923a"), ((-.020, -.062), (-4, 9), "#b5563c"))
+def stuck(at_, lean, deep=.035):
+    """Where the point of a pin in the cork is, and which way its head is."""
+    a, b = (math.radians(e) for e in lean)
+    way = Vector((math.sin(a) * math.cos(b), math.sin(b), math.cos(a) * math.cos(b)))
+    return cm @ (Vector((*at_, .101)) - way * deep), cm.to_3x3() @ way
+for at_, lean, c in SPARE:
+    needle(rack, *stuck(at_, lean), c)
+point, way = stuck((.018, .062), (3, 27))
+shot = r.part("launcher_pin", point, (math.degrees(math.asin(way.y)), math.degrees(math.atan2(-way.x, -way.z)), 0), turned=True, loose=True, smooth_angle=50)
+needle(shot, (0, 0, 0), (0, 0, -1), GLASS, 12)
+
+# What there is to hit: the tomato that everybody's grandmother had, crown outwards, down at the far end.
+TR, TD = .345, .40
+FS = math.dist(*wall(FAR)) / 2
+tq, tyaw = on(FAR, FS, 1.95, .17)
+tm = place(tq, (0, tyaw, 0)) @ place((0, 0, 0), (84, 0, 0))    # its +y comes out into the room, and a little down
+tom = r.part("pincushion", solid=True, touch=dict(sounds=["cloth_0", "cloth_1"], volume=.3), smooth_angle=60)
+
+
+def plump(a, t):
+    """A place on it: a round the crown, t from the back (0) to the crown (1)."""
+    b = math.pi * (t - .5)
+    out = abs(math.cos(b)) ** .72
+    pinch = 1 - .115 * (1 - abs(math.sin(a * 4)) ** .62) * min(1, out * 1.6)
+    up = TD / 2 * (1 + math.copysign(abs(math.sin(b)) ** .86, b))
+    return Vector((math.cos(a) * TR * out * pinch, up - .055 * max(0, 1 - out / .55) ** 1.5 * (t > .5) - .030 * (1 - pinch) / .115 * (t > .5) * out, math.sin(a) * TR * out * pinch))
+
+
+steps_ = (.16, .35, .48, .60, .71, .81, .895, .96, .9995)
+strip(tom, [[tuple(tm @ plump(math.tau * k / 40, t)) for k in range(40)] for t in steps_], "satin", colour="#cc4030")
+tom.mesh([tuple(tm @ plump(math.tau * k / 40, .16)) for k in range(40)], [range(40)], "satin", closed=False, colour="#cc4030")
+for k in range(8):                       # pulled in with thread
+    tom.tube([tm @ ((plump(math.tau * k / 8, t) - Vector((0, TD / 2, 0))) * 1.012 + Vector((0, TD / 2, 0))) for t in steps_[1:-1]], .0062, "thread", 4, caps=False, _smooth=True, colour="#3e6a42")
+crown = tm @ plump(0, .9995)
+for k in range(6):                       # a star of felt
+    a = math.tau * (k + .5) / 6 + .12
+    rows_ = []
+    for t, wd in ((0, .030), (.35, .044), (.7, .030), (1, .002)):
+        rad = .012 + .150 * t
+        b_ = next((e / 200 for e in range(200, 100, -1) if math.hypot(*plump(a, e / 200).xz) >= rad), .8)
+        for s in (-1, 0, 1):
+            q = plump(a, b_)
+            rows_.append(Vector((math.cos(a) * rad - math.sin(a) * wd * s, q.y + .011 + .010 * t + (.003 if s == 0 else 0), math.sin(a) * rad + math.cos(a) * wd * s)))
+    tom.sheet(lambda u, v, g=rows_: tuple(tm @ g[round(v * 3) * 3 + round(u * 2)]), 2, 3, "fluff", thick=.007, colour="#4d7a45")
+tom.ball(.026, crown + tm.to_3x3() @ Vector((0, .016, 0)), "fluff", (1, 1, .7), 10, colour="#3f6a3c")
+# Its loop, its nail, and the strawberry, which is for sharpening.
+top_q = Vector(on(FAR, FS + .02, 2.44, SEE + .20)[0])
+nail(nails, top_q + Vector((0, .015, 0)), Vector(on(FAR, FS + .02, 2.42, -.10)[0]), .017)
+high = max((math.pi / 2, -math.pi / 2), key=lambda a: (tm @ plump(a, .42)).y)
+rim = [tm @ plump(high + d, .42) for d in (-.22, .22)]
+tom.curve([rim[0] - Vector((0, .02, 0)), rim[0].lerp(top_q, .55), top_q + Vector((-.026 if rim[0].x < rim[1].x else .026, .012, 0)), top_q + Vector((0, .040, 0)), top_q + Vector((.026 if rim[0].x < rim[1].x else -.026, .012, 0)), rim[1].lerp(top_q, .55), rim[1] - Vector((0, .02, 0))], .0085, "thread", 5, 2, colour="#3e6a42")
+berry = tm @ plump(high + math.pi + .40, .42)
+tom.tube([berry + Vector((0, .03, 0)), berry - Vector((0, .085, 0))], .0062, "thread", 5, caps=False, colour="#3e6a42")
+tom.lathe([(0, -.265), (.012, -.260), (.034, -.225), (.054, -.180), (.062, -.140), (.054, -.110), (.030, -.096), (0, -.092)], berry, "satin", 12, caps=False, colour="#cc4030")
+cap = lambda rad, y: [tuple(berry + Vector((math.cos(math.tau * k / 12) * rad[k % 2], y[k % 2], math.sin(math.tau * k / 12) * rad[k % 2]))) for k in range(12)]
+strip(tom, [cap((.071, .0625), (-.152, -.114)), cap((.0605, .0605), (-.107, -.107)), cap((.036, .036), (-.091, -.091)), cap((.0005, .0005), (-.084, -.084))], "fluff", colour="#4d7a45")
+needles = ((1.15, .84, .10), (2.75, .72, -.12), (4.45, .80, .16), (5.60, .66, .05))
+for (a, t, skew), c in zip(needles, ("#e6d9b8", "#c8923a", "#5b7f4a", "#e6d9b8")):
+    q = plump(a, t)
+    n_ = (plump(a + .05, t) - plump(a - .05, t)).cross(plump(a, t + .02) - plump(a, t - .02)).normalized()
+    n_ = n_ if n_.dot(q - Vector((0, TD * .4, 0))) > 0 else -n_
+    n_ = (n_ + Vector((skew, .55, -skew))).normalized()
+    needle(tom, tm @ (q - n_ * .13), tm.to_3x3() @ n_, c)
+# What the string of lights sends into the corners where these are.
+r.light((-.42, 2.05, 11.15), "#ffd2a0", .55, 2.6, bulb=.12)
+r.light((.10, 2.35, 14.75), "#ffd2a0", .6, 2.6, bulb=.12)
 r.save()

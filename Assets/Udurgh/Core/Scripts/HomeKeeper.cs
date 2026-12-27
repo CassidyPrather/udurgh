@@ -25,6 +25,10 @@ public class HomeKeeper : UdonSharpBehaviour
     private bool _ready;
     private Vector3 _lobby;
     private Quaternion _lobbyFacing;
+    private float _lately = -99f;
+
+    // Default and Environment: what people stand on.
+    private const int Floors = 1 | 1 << 11;
 
     private void Start()
     {
@@ -38,6 +42,41 @@ public class HomeKeeper : UdonSharpBehaviour
         _ready = true;
         if (Aim()) director.Send(director.Find(arrival.position), arrival.position, arrival.rotation);
         Tell();
+    }
+
+    /// <summary>
+    /// Respawn goes home, and from home it goes to the lobby. Twice in a few seconds means home is no place to be, and
+    /// goes there as well. The director still has the room they were in when they asked.
+    /// </summary>
+    public override void OnPlayerRespawn(VRCPlayerApi player)
+    {
+        if (!Utilities.IsValid(player) || !player.isLocal) return;
+        bool again = Time.time - _lately < 6f;
+        _lately = Time.time;
+        if (LivesAt(_lobby)) return;
+        if (again || director.here == director.Find(arrival.position)) SendCustomEventDelayedFrames(nameof(_Lobby), 1);
+    }
+
+    public void _Lobby()
+    {
+        director.Send(0, _lobby, _lobbyFacing);
+    }
+
+    /// <summary>
+    /// Whether somebody can arrive there: inside the room, with floor underneath and air to stand up in. Rooms get
+    /// rebuilt, and what people save in them does not move with that.
+    /// </summary>
+    public bool Fits(int index, Vector3 at)
+    {
+        Room room = director.rooms[index];
+        Vector3 p = room.transform.InverseTransformPoint(at) - room.boundsCenter;
+        if (Mathf.Abs(p.x) > room.boundsSize.x * 0.5f || Mathf.Abs(p.z) > room.boundsSize.z * 0.5f || Mathf.Abs(p.y) > room.boundsSize.y * 0.5f + 1f) return false;
+        RaycastHit under;
+        return Physics.Raycast(at + Vector3.up * 0.4f, Vector3.down, out under, 2.5f, Floors, QueryTriggerInteraction.Ignore)
+            && under.normal.y > 0.6f
+            // The bit of floor behind a door is not a place.
+            && under.collider != null && under.collider.name != "step"
+            && !Physics.CheckCapsule(at + Vector3.up * 0.5f, at + Vector3.up * 1.4f, 0.15f, Floors, QueryTriggerInteraction.Ignore);
     }
 
     /// <summary>Saves a spot, given in the world, as the local player's home.</summary>
@@ -77,11 +116,10 @@ public class HomeKeeper : UdonSharpBehaviour
         Vector3 place = PlayerData.GetVector3(me, PlaceKey);
         Quaternion facing = room.transform.rotation * Quaternion.Euler(0f, PlayerData.GetFloat(me, FacingKey), 0f);
         Vector3 at = room.transform.TransformPoint(place);
-        // A room that was rebuilt smaller must not leave anyone outside it.
-        if (index > 0 && !room.Contains(at))
+        if (!Fits(index, at))
         {
-            at = room.spawn.position;
-            facing = room.spawn.rotation;
+            at = index > 0 ? room.spawn.position : _lobby;
+            facing = index > 0 ? room.spawn.rotation : _lobbyFacing;
         }
         arrival.SetPositionAndRotation(at, facing);
         return true;

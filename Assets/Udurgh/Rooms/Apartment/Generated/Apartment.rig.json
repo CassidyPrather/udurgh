@@ -775,20 +775,26 @@
   {
    "kind": "seat",
    "name": "dining_chair",
-   "at": [-1.95, 0.52, 3.22],
+   "at": [-1.95, 0.54, 3.3],
    "rot": [0, 180, 0]
   },
   {
    "kind": "seat",
    "name": "dining_chair",
-   "at": [-1.5, 0.52, 1.78],
+   "at": [-1.48, 0.54, 1.72],
    "rot": [0, 0, 0]
   },
   {
    "kind": "seat",
    "name": "dining_chair",
-   "at": [-1.13, 0.52, 2.8],
+   "at": [-1.17, 0.54, 3.03],
    "rot": [0, 180, 0]
+  },
+  {
+   "kind": "seat",
+   "name": "dining_chair",
+   "at": [-0.4, 0.54, 2.3],
+   "rot": [0, -90, 0]
   },
   {
    "kind": "bunny",

@@ -296,7 +296,7 @@ for i, (a, dist) in enumerate([(-70, 2.1), (25, 2.3), (150, 2.2)]):
         for k, turn in ((-.42, 12), (.42, -20)):
             put(s, "camp/stool", (k, 0, 0), (0, turn, 0))
     for k in (-.45, .45):
-        r.spot("seat", (x + cos(a) * k, 0.45, z - sin(a) * k), (0, a + 180, 0), name="log")
+        r.spot("seat", (x + cos(a) * k, (.32, .35, .44)[i], z - sin(a) * k), (0, a + 180, 0), name="log")
 
 # The tent, lit from inside.
 ty = level(*TENT) + .005
@@ -315,7 +315,7 @@ put(bags, "bag/bag", (.55, .0, .12), (0, 183, 0), (.98, 1.1, 1), only=["hw_bag_s
 put(bags, "bag/bag", (-.52, .0, .15), (0, 176, 0), (.98, 1.1, 1), colour="#5f8aa8")
 put(bags, "camp/sack", (.55, .10, .98), (0, 4, 0), (1, .95, 1), colour="#b0503a")
 r.light((TENT[0], ty + .85, TENT[1]), "#ffb060", 1.3, 4)
-r.spot("seat", (TENT[0], ty + .2, TENT[1]), (0, 106, 0), name="tent", text="Get in out of the rain")
+r.spot("seat", (TENT[0], ty + .10, TENT[1]), (0, 106, 0), name="tent", text="Get in out of the rain")
 
 # The camp kitchen under its tarp: a stove whose rings light, a kettle, mugs that can be drunk from.
 TOP = .748

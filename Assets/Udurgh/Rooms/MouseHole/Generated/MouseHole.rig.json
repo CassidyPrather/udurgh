@@ -323,7 +323,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["iron"],
-   "tris": 1040
+   "tris": 1120
   },
   {
    "name": "fairy",
@@ -1469,6 +1469,65 @@
    "mats": ["brass_line"],
    "tris": 958,
    "loose": true
+  },
+  {
+   "name": "launcher",
+   "at": [-1.1635, 1.13, 11.2734],
+   "rot": [-90.0, 269.2996, 0.0],
+   "mats": ["bakelite", "matchwood", "ink", "brass_dull", "wick_wax", "card_", "nickel", "iron", "thread"],
+   "tris": 5595,
+   "turned": true,
+   "loose": true,
+   "launcher": {
+    "muzzle": [0, 0.1768, 0.4595],
+    "ready": "launcher_ready",
+    "pin": "launcher_pin",
+    "name": ""
+   }
+  },
+  {
+   "name": "launcher_ready",
+   "at": [-1.1635, 1.13, 11.2734],
+   "rot": [-90.0, 269.2996, 0.0],
+   "mats": ["nickel", "bakelite"],
+   "tris": 143,
+   "turned": true,
+   "loose": true,
+   "parent": "launcher"
+  },
+  {
+   "name": "launcher_rack",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["matchwood", "card_", "popped", "bean", "nickel", "bakelite"],
+   "tris": 837,
+   "touch": {
+    "sounds": ["wood_0", "tink_1"],
+    "volume": 0.25,
+    "radius": 0.17,
+    "at_local": [-1.1453764265800965, 1.2, 11.833625366575566]
+   }
+  },
+  {
+   "name": "launcher_pin",
+   "at": [-1.1973, 1.2461, 11.8166],
+   "rot": [27.0, -87.7004, 0.0],
+   "mats": ["nickel", "bakelite"],
+   "tris": 143,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "pincushion",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["satin", "thread", "fluff", "nickel", "bakelite"],
+   "tris": 2159,
+   "solid": true,
+   "touch": {
+    "sounds": ["cloth_0", "cloth_1"],
+    "volume": 0.3
+   }
   }
  ],
  "lights": [
@@ -1746,6 +1805,28 @@
    "size": [1, 1],
    "angle": 70,
    "bulb": 0.05
+  },
+  {
+   "at": [-0.42, 2.05, 11.15],
+   "colour": [1.0, 0.6444796819705821, 0.35153259950043936],
+   "power": 0.55,
+   "reach": 2.6,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 0.12
+  },
+  {
+   "at": [0.1, 2.35, 14.75],
+   "colour": [1.0, 0.6444796819705821, 0.35153259950043936],
+   "power": 0.6,
+   "reach": 2.6,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 0.12
   }
  ],
  "colliders": [
@@ -1959,5 +2040,5 @@
   ]
  },
  "doorless": true,
- "triangles": 123300
+ "triangles": 132257
 }

@@ -279,8 +279,66 @@ def ones():
     save("squeak", np.sin(2 * np.pi * np.cumsum(1500 + 900 * np.sin(np.pi * time / 0.3)) / RATE) * np.sin(np.pi * time / 0.3) ** 2, 0.4)
 
 
+
+def house():
+    """The intercom, what comes after thieves, and a rubber band let go."""
+    # Four bells going up, as a department store has them, out of a loudspeaker that was cheap in 1931.
+    notes, apart = (349.2, 440.0, 523.3, 698.5), 0.48
+    def bells(order, tail):
+        x = np.zeros(int(RATE * (apart * len(order) + tail)))
+        for k, f in enumerate(order):
+            time = t(tail + apart)
+            one = sum(a * np.sin(2 * np.pi * f * r * time) * np.exp(-time * d) for r, a, d in ((1, 1, 1.5), (2.0, .28, 2.6), (2.76, .20, 5), (5.4, .10, 11)))
+            at = int(RATE * apart * k)
+            x[at:at + len(one)] += one * np.minimum(1, time * 500)
+        wet = np.concatenate([np.zeros(int(RATE * .031)), x])[:len(x)]
+        x = np.tanh((x + .35 * wet) * .8)
+        return band(x, 280, 4200) * np.minimum(1, (len(x) - np.arange(len(x))) / (RATE * .25))
+    save("four_bells", bells(notes, 1.9), .55)
+    click = band(noise(.05), 800, 4000) * np.exp(-t(.05) * 90)
+    end = bells((698.5, 523.3), 1.2) * .7
+    end[:len(click)] += click * .6
+    save("over", end, .4)
+    # The line itself: hiss as wide as a telephone, a breath of mains, and dust.
+    s = 9
+    x = band(noise(s + 1), 500, 3000) * .055 * (.7 + .5 * np.resize(slow(s, 1.5), int(RATE * (s + 1)))) + .012 * np.sin(2 * np.pi * 120 * t(s + 1))
+    for _ in range(110):
+        at, n = rng.integers(0, len(x) - 700), rng.integers(12, 160)
+        x[at:at + n] += rng.standard_normal(n) * np.exp(-np.arange(n) / n * 4) * rng.uniform(.05, .45) ** 1.6
+    save("loop_line", loop(band(x, 400, 3600), s, .5), .5)
+    # A claw machine's motor, walking.
+    s = 4
+    time = t(s + .5)
+    step = .5 + .5 * np.sin(2 * np.pi * 2 * time)
+    turn = 2 * np.pi * np.cumsum(62 + 9 * step) / RATE
+    x = np.tanh(sum(np.sin(k * turn) / k for k in (1, 2, 3, 5, 8))) * (.35 + .65 * step ** 2) * .5
+    for k in range(int((s + .5) * 2)):
+        at = int(RATE * (k * .5 + .02))
+        n = min(int(.12 * RATE), len(x) - at)
+        tt = np.arange(n) / RATE
+        x[at:at + n] += (np.sin(2 * np.pi * 1870 * tt) + .6 * np.sin(2 * np.pi * 3110 * tt)) * np.exp(-tt * 60) * .5
+    save("loop_motor", loop(band(x + band(noise(s + .5), 900, 5000) * .05, 50, 6000), s, .5), .55)
+    # The machine's own little tune, going down instead of up, on a battery that is going too.
+    x = np.zeros(int(RATE * 3.4))
+    for k, f in enumerate((1046.5, 987.8, 784.0, 622.3, 466.2)):
+        tt = t(1.2)
+        f = f * (1 - .035 * k * tt)
+        one = (np.sin(2 * np.pi * np.cumsum(f) / RATE) + .3 * np.sin(2 * np.pi * np.cumsum(f * 3) / RATE)) * np.exp(-tt * 4)
+        at = int(RATE * (.30 * k + .05 * k * k * .5))
+        x[at:at + len(one)] += one[:len(x) - at]
+    save("collector_wakes", x, .5)
+    tt = t(.9)
+    clank = sum(np.sin(2 * np.pi * f * tt) * np.exp(-tt * d) for f, d in ((410, 9), (1130, 14), (1790, 18), (2950, 26)))
+    save("collector_takes", clank * .6 + band(noise(.9), 200, 3000) * np.exp(-tt * 16), .7)
+    # Elastic, and the pin on its way.
+    tt = t(.45)
+    x = np.sin(2 * np.pi * np.cumsum(150 + 240 * np.exp(-tt * 26)) / RATE) * np.exp(-tt * 15)
+    x += .4 * np.sin(2 * np.pi * np.cumsum(320 + 420 * np.exp(-tt * 30)) / RATE) * np.exp(-tt * 22)
+    save("twang", x + .35 * band(noise(.45), 1500, 7000) * np.exp(-tt * 45), .6)
+
+
 if __name__ == "__main__":
-    makers = [rain, fire, pour, wind, leaves, sea, hum, night, orchestra, neon, crowd, hall, ones]
+    makers = [rain, fire, pour, wind, leaves, sea, hum, night, orchestra, neon, crowd, hall, ones, house]
     wanted = set(sys.argv[1:])
     for make in makers:
         if not wanted or make.__name__ in wanted:

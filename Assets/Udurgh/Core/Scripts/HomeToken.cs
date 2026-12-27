@@ -23,11 +23,9 @@ public class HomeToken : UdonSharpBehaviour
         if (keeper == null || !Utilities.IsValid(me)) return;
         RaycastHit under;
         bool fits = Physics.Raycast(transform.position + Vector3.up * 0.2f, Vector3.down, out under, 5f, Floors, QueryTriggerInteraction.Ignore)
-            && under.normal.y > 0.7f
-            // The bit of floor behind a door is not a place.
-            && under.collider != null && under.collider.name != "step"
-            // Room for somebody to stand up in.
-            && !Physics.CheckCapsule(under.point + Vector3.up * 0.45f, under.point + Vector3.up * 1.5f, 0.2f, Floors, QueryTriggerInteraction.Ignore);
+            && keeper.Fits(keeper.director.Find(under.point), under.point + Vector3.up * 0.02f)
+            // A hand goes through a wall, and what it holds goes with it.
+            && !Physics.Linecast(me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position, under.point + Vector3.up * 0.25f, Floors, QueryTriggerInteraction.Ignore);
         if (fits) keeper.Settle(under.point + Vector3.up * 0.02f, me.GetRotation());
         voice.PlayOneShot(fits ? settles : refuses);
         Lie();
