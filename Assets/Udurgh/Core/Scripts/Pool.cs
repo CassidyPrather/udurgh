@@ -303,6 +303,16 @@ public class Pool : UdonSharpBehaviour
         }
     }
 
+    /// <summary>Whoever took the shot has left before it came to rest. The rest of it is ours to say.</summary>
+    public override void OnOwnershipTransferred(VRCPlayerApi player)
+    {
+        if (_x == null || _rest || _mine || !Utilities.IsValid(player) || !player.isLocal) return;
+        _mine = true;
+        if (_rolling) return;
+        Rested();
+        Run();
+    }
+
     public override void OnDeserialization()
     {
         if (_x == null || _sent == null || _sent.Length != PoolRules.Balls) return;

@@ -26,10 +26,12 @@ public class Flame : UdonSharpBehaviour
 
     [UdonSynced] private bool _lit;
     private bool _shown;
+    private bool _told;
 
     private void Start()
     {
-        if (Networking.IsOwner(gameObject)) _lit = lit;
+        // As it was built, for everybody, unless something has arrived already.
+        if (!_told) _lit = lit;
         _shown = _lit;
         Look();
     }
@@ -56,6 +58,12 @@ public class Flame : UdonSharpBehaviour
         if (!on && relights > 0f) SendCustomEventDelayedSeconds(nameof(_Relight), relights);
     }
 
+    /// <summary>Whoever put it out has left, and it is for somebody else to light it again.</summary>
+    public override void OnOwnershipTransferred(VRCPlayerApi player)
+    {
+        if (relights > 0f && !_lit && Utilities.IsValid(player) && player.isLocal) SendCustomEventDelayedSeconds(nameof(_Relight), relights);
+    }
+
     public void _Relight()
     {
         if (Networking.IsOwner(gameObject)) Set(true);
@@ -63,6 +71,7 @@ public class Flame : UdonSharpBehaviour
 
     public override void OnDeserialization()
     {
+        _told = true;
         if (_shown == _lit) return;
         _shown = _lit;
         Look();
@@ -75,6 +84,6 @@ public class Flame : UdonSharpBehaviour
     private void Look()
     {
         if (burning != null) burning.SetActive(_lit);
-        if (lamp != null) lamp.Set(_lit);
+        if (lamp != null) lamp.Follow(_lit);
     }
 }

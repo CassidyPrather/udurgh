@@ -176,6 +176,12 @@ public class Arcade : UdonSharpBehaviour
         RequestSerialization();
     }
 
+    /// <summary>Somebody else pressed at the same moment, and it is theirs.</summary>
+    public override void OnOwnershipTransferred(VRCPlayerApi player)
+    {
+        if (_playing && Utilities.IsValid(player) && !player.isLocal) controls.Leave();
+    }
+
     public override void OnDeserialization()
     {
         if (_playing || _sent == null) return;

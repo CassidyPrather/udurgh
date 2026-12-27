@@ -32,11 +32,11 @@ public class Lamp : UdonSharpBehaviour
     private int _emission;
     private int _flickers;
     private bool _started;
+    private bool _told;
 
     private void Start()
     {
         Wake();
-        if (Networking.IsOwner(gameObject)) _on = on;
         Level(_on ? 1f : 0f);
     }
 
@@ -49,6 +49,8 @@ public class Lamp : UdonSharpBehaviour
         if (lights == null) lights = new PointLightVolumeInstance[0];
         _full = new float[lights.Length];
         for (int i = 0; i < lights.Length; i++) _full[i] = lights[i].Intensity;
+        // As it was built, for everybody: nothing need ever arrive about a lamp that nobody has touched.
+        if (!_told) _on = on;
     }
 
     public override void Interact()
@@ -84,8 +86,18 @@ public class Lamp : UdonSharpBehaviour
         OnDeserialization();
     }
 
+    /// <summary>From what it goes with, which everybody hears of for themselves. Nothing is sent.</summary>
+    public void Follow(bool on_)
+    {
+        Wake();
+        if (_on == on_) return;
+        _on = on_;
+        OnDeserialization();
+    }
+
     public override void OnDeserialization()
     {
+        _told = true;
         Wake();
         if (voice != null && click != null && Time.timeSinceLevelLoad > 3f) voice.PlayOneShot(click);
         Level(_on ? 1f : 0f);

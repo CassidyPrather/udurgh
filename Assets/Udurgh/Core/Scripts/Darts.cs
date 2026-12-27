@@ -50,6 +50,7 @@ public class Darts : UdonSharpBehaviour
     private int _flying = -1;
     private float _time;
     private Vector3 _from, _to;
+    private float _deaf;
 
     private void Start()
     {
@@ -58,6 +59,12 @@ public class Darts : UdonSharpBehaviour
         _turnAt = turn.localPosition.y;
         ring.gameObject.SetActive(false);
         DisableInteractive = !Utilities.IsValid(_me) || _me.IsUserInVR();
+        // A turn may take longer than other things are left lying for.
+        foreach (Transform dart in darts)
+        {
+            Relay relay = dart.GetComponent<Relay>();
+            if (relay != null) relay.goesHome = 900f;
+        }
         SendCustomEventDelayedSeconds(nameof(_Count), 3f);
         Turn();
     }
@@ -192,8 +199,14 @@ public class Darts : UdonSharpBehaviour
     /// <summary>The rack: that was your turn.</summary>
     public void _Collect()
     {
+        // The turn has just passed, and the last one's darts may still stand here. They are paid for.
+        if (Time.time < _deaf) return;
         _Count();
-        if (_stuck > 0)
+        // Three on the floor are a turn as well.
+        bool thrown = _stuck > 0;
+        for (int i = 0; i < darts.Length; i++)
+            if (!pickups[i].IsHeld && i != _flying && !Home(i)) thrown = true;
+        if (thrown)
         {
             int left = DartRules.Left(Left(), _sum);
             if (_second == 1) _left2 = left;
@@ -256,6 +269,7 @@ public class Darts : UdonSharpBehaviour
     {
         if (_shows == null) return;
         // The darts go home by themselves, and not in the same moment.
+        _deaf = Time.time + 1.5f;
         _sum = 0;
         Turn();
         SendCustomEventDelayedSeconds(nameof(_Count), 1f);

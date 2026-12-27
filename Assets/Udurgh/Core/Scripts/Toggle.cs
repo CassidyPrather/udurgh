@@ -17,12 +17,13 @@ public class Toggle : UdonSharpBehaviour
 
     [UdonSynced] private bool _on;
     private bool _now;
+    private bool _told;
 
     private void Start()
     {
-        _now = on;
-        if (Networking.IsOwner(gameObject)) _on = on;
-        else if (everyone) _now = _on;
+        // As it was built, for everybody, unless something has arrived already.
+        if (!_told) _on = on;
+        _now = everyone ? _on : on;
         Look();
     }
 
@@ -46,6 +47,7 @@ public class Toggle : UdonSharpBehaviour
 
     public override void OnDeserialization()
     {
+        _told = true;
         if (!everyone || _now == _on) return;
         _now = _on;
         Look();

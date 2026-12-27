@@ -17,6 +17,8 @@ public class Traces : UdonSharpBehaviour
     private const int Marks = 16;
     private const int Fingers = 8;
     private const int People = 80;
+    // Between two lines in what is sent: no board is this wide.
+    private const float Lift = 1000f;
 
     public Renderer shown;
     [Tooltip("Hidden/Udurgh/TraceStep")]
@@ -34,7 +36,6 @@ public class Traces : UdonSharpBehaviour
     public AudioClip squeak;
 
     [UdonSynced] private Vector2[] _sent = new Vector2[0];
-    [UdonSynced] private bool _sentStart;
 
     private RenderTexture _a, _b;
     private MaterialPropertyBlock _block;
@@ -55,10 +56,8 @@ public class Traces : UdonSharpBehaviour
     private Vector2 _penLast;
     private Vector2[] _batch;
     private int _batched;
-    private bool _batchStart;
     private float _nextSend;
     private float _nextFeet;
-    private Vector2 _theirs;
 
     private VRCPlayerApi[] _people;
     private Vector2[] _step;
@@ -161,7 +160,6 @@ public class Traces : UdonSharpBehaviour
         _pen = true;
         _penNew = true;
         _batched = 0;
-        _batchStart = true;
     }
 
     public override void InputUse(bool value, UdonInputEventArgs args)
@@ -183,14 +181,25 @@ public class Traces : UdonSharpBehaviour
         if (t < 0f || t > 4f) return;
         Vector2 at = new Vector2(from.x + along.x * t, from.y + along.y * t);
         if (Mathf.Abs(at.x) > size.x * 0.5f || Mathf.Abs(at.y) > size.y * 0.5f) { _penNew = true; return; }
-        if (_penNew) _penLast = at;
+        if (_penNew)
+        {
+            _penLast = at;
+            if (_batched > 0) Add(new Vector2(Lift, 0f));
+        }
         else if ((at - _penLast).sqrMagnitude < 0.00002f) return;
+        // Every batch begins where the last one ended, because somebody else's may come between.
+        else if (_batched == 0) Add(_penLast);
         _penNew = false;
         Mark(_penLast, at, 0.013f);
         _penLast = at;
+        Add(at);
+        if (_batched > _batch.Length - 2 || Time.time > _nextSend) Send();
+    }
+
+    private void Add(Vector2 at)
+    {
         _batch[_batched] = at;
         _batched++;
-        if (_batched == _batch.Length || Time.time > _nextSend) Send();
     }
 
     private void Send()
@@ -200,8 +209,6 @@ public class Traces : UdonSharpBehaviour
         Networking.SetOwner(Networking.LocalPlayer, gameObject);
         _sent = new Vector2[_batched];
         for (int i = 0; i < _batched; i++) _sent[i] = _batch[i];
-        _sentStart = _batchStart;
-        _batchStart = false;
         _batched = 0;
         RequestSerialization();
     }
@@ -212,8 +219,11 @@ public class Traces : UdonSharpBehaviour
         if (_marks == null || _sent == null || Time.timeSinceLevelLoad < 5f || !shown.gameObject.activeInHierarchy) return;
         for (int i = 0; i < _sent.Length; i++)
         {
-            Mark(i == 0 && _sentStart ? _sent[i] : _theirs, _sent[i], 0.013f);
-            _theirs = _sent[i];
+            if (_sent[i].x >= Lift) continue;
+            bool first = i == 0 || _sent[i - 1].x >= Lift;
+            // The start of a line that goes on is drawn with the rest of it.
+            if (first && i + 1 < _sent.Length && _sent[i + 1].x < Lift) continue;
+            Mark(first ? _sent[i] : _sent[i - 1], _sent[i], 0.013f);
         }
     }
 
