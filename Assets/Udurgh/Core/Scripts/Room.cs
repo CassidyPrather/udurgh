@@ -46,6 +46,15 @@ public class Room : UdonSharpBehaviour
             && Mathf.Abs(p.z) <= boundsSize.z * 0.5f + 0.5f;
     }
 
+    /// <summary>Whether a point is where people end up who have gone over the edge of this room.</summary>
+    public bool Under(Vector3 world)
+    {
+        Vector3 p = transform.InverseTransformPoint(world) - boundsCenter;
+        return p.y < -boundsSize.y * 0.5f - 0.5f
+            && Mathf.Abs(p.x) <= boundsSize.x * 0.5f + 10f
+            && Mathf.Abs(p.z) <= boundsSize.z * 0.5f + 10f;
+    }
+
     public void Show(bool on)
     {
         if (visual != null && visual.activeSelf != on) visual.SetActive(on);
