@@ -155,7 +155,7 @@ put(shed, "shed/roof", (0, -.03, .10 - 1.47 * S), scale=S)
 moss = r.part("shed_moss")
 for i in range(5):
     x = rng.uniform(.3, 1.6) * rng.choice((-1, 1))
-    put(moss, "plants/moss_" + "ac"[i % 2], (x, 4.36 - abs(x) * .768 - .03, rng.uniform(-3.1, -.4)), (0, 0, -37.5 if x > 0 else 37.5), rng.uniform(.5, .9))
+    put(moss, "plants/moss_" + "ac"[i % 2], (x, 4.36 - abs(x) * .768 - .022, rng.uniform(-3.1, -.4)), (0, 0, -37.5 if x > 0 else 37.5), rng.uniform(.5, .9))
 r.doorframe("cedar_wood", "iron")
 
 # Split wood along the side of it, and where it is split.
@@ -302,7 +302,14 @@ for i, (a, dist) in enumerate([(-70, 2.1), (25, 2.3), (150, 2.2)]):
 ty = level(*TENT) + .005
 tent = r.part("tent", (TENT[0], ty, TENT[1]), (0, -74, 0))
 put(tent, "tent/body")
-put(tent, "tent/trim")
+def seam(c):
+    """The long seams over the outside, and not the frames of the door and the windows, which show from inside too."""
+    m = min(abs(c.x), abs(c.z))
+    return c.y > (.65 if m > .86 else .82 if m > .48 else 1.02)
+
+
+put(tent, "tent/trim", keep=lambda c: not seam(c))
+put(tent, "tent/trim", scale=1.0015, keep=seam)  # a hair larger, so that they stand clear of the cloth
 put(tent, "tent/poles")
 tent.box((2.44, .02, 2.44), (0, .012, 0), "ink", bevel=0)
 for sx in (-1, 1):

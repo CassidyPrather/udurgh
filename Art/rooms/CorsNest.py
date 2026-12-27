@@ -222,7 +222,7 @@ def book(p, at, rot, t, h, d, colour, gilt=True):
         b.sheet(lambda u, v: (lambda q: (q[0], y, d / 2 - .007 + (q[2] - d / 2 + .007) * v))(back(0)(.5 + (u - .5) * s, 0)), 3, 1, "book", colour=colour)
     if gilt:
         for y in (.16, .8):
-            b.sheet(lambda u, v: (lambda q: (q[0], h * (y + .025 * v), q[2]))(back(.0015)(u, v)), 3, 1, "brass_dull")
+            b.sheet(lambda u, v: (lambda q: (q[0], h * (y + .025 * v), q[2]))(back(.0025)(u, v)), 3, 1, "brass_dull")
 
 
 COVERS = ("#8e3b36", "#c9a24b", "#2f5d73", "#e6dcc3", "#4f6f4a", "#6b4a6e", "#c4703f", "#1f2f46", "#b9b09a", "#3f2f2a", "#7f8f6a")

@@ -201,6 +201,12 @@
    "relief": 0.3,
    "colour": "#28564b"
   },
+  "portraits": {
+   "tex": "portraits_x",
+   "relief": false,
+   "gloss": 0.35,
+   "colour": "#ffffff"
+  },
   "red_wine_fuel": {
    "gloss": 0.95,
    "glow": "#7a4a08",
@@ -279,6 +285,15 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["panel_dark", "brass_dull", "ceiling", "brass", "panel_rich", "alabaster", "bulb_warm"],
    "tris": 7856
+  },
+  {
+   "name": "family",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["brass", "ink", "black", "portraits"],
+   "tris": 832,
+   "thin": true,
+   "lm": 2
   },
   {
    "name": "drapes",
@@ -874,5 +889,5 @@
    [10.0, 5, 13.799999999999999]
   ]
  },
- "triangles": 133772
+ "triangles": 134604
 }

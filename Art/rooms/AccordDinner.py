@@ -57,6 +57,7 @@ r.mat("oil_ring", "#e2b010", gloss=.6)
 r.mat("ice", "#e8f6fa", shader="Glass", alpha=.22, gloss=.95)
 r.mat("dial", "#b9ae90", tex="dial_x", gloss=.4)
 r.mat("menu", "#ffffff", tex="menu_x", gloss=.3)
+r.mat("portraits", "#ffffff", tex="portraits_x", relief=False, gloss=.35)
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -995,6 +996,15 @@ for s in (-1, 1):
             trim.lathe([(.050, .036), (.084, .062), (.108, .105), (.118, .150), (.113, .151), (.080, .072), (0, .050)], q(0, 1.895, .150), "alabaster", 14, caps=False)
             trim.lathe([(.016, .046), (.020, .062), (.028, .085), (.020, .112), (0, .120)], q(0, 1.895, .150), "bulb_warm", 8, caps=False)
             r.light(q(0, 2.22, .30), "#ffbf78", 2.6, 7)
+
+# The family, oldest by the door. They hang in the arches, a wall each by turns, and all look towards the guest.
+family = r.part("family", thin=True, lm=2)
+for n in range(8):
+    s, i = (1, -1)[n % 2], n // 2
+    m, turn = on_wall(s, 1.5 + i * 2.45), -s * (90 + lean)
+    y = 1.98 + .06 * i
+    f.picture(family, tuple(m @ Vector((0, y, .012))), (1.20, .76), "black", "brass", yaw=turn, border=.085, deep=.05)
+    family.card(1.20, .76, tuple(m @ Vector((0, y, .030))), "portraits", (0, turn, 0), uv_box=(n % 4 / 4 + .001, 1 - (n // 4 + 1) / 2 + .002, n % 4 / 4 + .249, 1 - n // 4 / 2 - .002))
 
 # Curtains either side of the garage door, on rings, on a pole.
 drape = r.part("drapes", smooth_angle=85)

@@ -231,7 +231,7 @@ def book(p, at, rot, t, h, d, colour, gilt=True):
         b.sheet(lambda u, v: (lambda q: (q[0], y, d / 2 - .007 + (q[2] - d / 2 + .007) * v))(back(0)(.5 + (u - .5) * s, 0)), 3, 1, "book", colour=colour)
     if gilt:
         for y in (.16, .8):
-            b.sheet(lambda u, v: (lambda q: (q[0], h * (y + .025 * v), q[2]))(back(.0015)(u, v)), 3, 1, "brass_dull")
+            b.sheet(lambda u, v: (lambda q: (q[0], h * (y + .025 * v), q[2]))(back(.0025)(u, v)), 3, 1, "brass_dull")
 
 
 COVERS = ("#8e3b36", "#c9a24b", "#2f5d73", "#e6dcc3", "#4f6f4a", "#6b4a6e", "#c4703f", "#1f2f46", "#b9b09a", "#3f2f2a", "#7f8f6a")
@@ -505,7 +505,7 @@ def drape(s, q, out=0):
     return x, y - down + out * (1 - a), z + out * a + (fold + .018) * min(1, down * 5) + .012 * a
 
 
-slab(w2, lambda u, v: drape(1.27 * u, 1.13 * v, -.006), 12, 24, "quilt", .008, colour="#e9d9b7")
+slab(w2, lambda u, v: drape(1.27 * u, 1.13 * v, -.002), 12, 24, "quilt", .008, colour="#e9d9b7")
 PATCH = ("#b5533f", "#2f5a5c", "#d79b45", "#7c8f6a", "#5b3f55", "#c9b48c", "#8a3a34")
 for i in range(8):
     for j in range(7):
@@ -606,7 +606,7 @@ for s in (-.48, .48):
     for y in (.32, 1.42):
         w.lathe([(.016, 0), (.016, .008), (.010, .012), (.010, .030), (.016, .034), (.016, .044)], (sc + s, y, 0), "ivory", 16, rot=(90, 0, 0))
         blob(w, (sc + s, y, .0625), .010, "iron", 10, rot=(90, 0, 0))
-for y in (.175, 1.565):
+for y in (.172, 1.568):              # 3 mm past the edges of the sheet
     timber(w, (sc - .57, y, .056), (sc + .57, y, .056), .03, .026, "iron", up=UP, bevel=.004)
 
 k = r.part("kettle", tuple(m2 @ Vector((.07, .84, .07))), (0, 30, 0), grab=dict(name="Kettle", mass=1, pour=dict(lip=[.17, .16, 0]), sounds=["metal_1"], home_after=40), touch=dict(sounds=["metal_0", "metal_1"], volume=.3), turned=True)
@@ -782,7 +782,7 @@ ra.box((.318, .018, .168), (0, .009, 0), "timber", bevel=.005)
 ra.plate(arch(.118, .118), .004, (0, .112, .0765), "linen", bevel=0)
 for x in (-.075, -.0375, 0, .0375, .075):
     ra.box((.007, .115 - abs(x) * .55, .007), (x, .1695 - abs(x) * .27, .079), "timber", bevel=.002)
-ra.lathe([(.036, 0), (.036, .004), (.032, .007), (.031, .004), (0, .004)], (0, .066, .0745), "brass_dull", 32, (90, 0, 0), caps=False)
+ra.lathe([(.036, 0), (.036, .004), (.032, .007), (.031, .002), (0, .002)], (0, .066, .0745), "brass_dull", 32, (90, 0, 0), caps=False)
 ra.lathe([(.031, 0), (0, .0005)], (0, .066, .0795), "paper", 28, (90, 0, 0), caps=False)
 for i in range(13):
     a = math.radians(-120 + 20 * i)
@@ -1261,7 +1261,7 @@ r.sky(62, "sky_wet", .7, (8, -2, 3), segments=32).rig["lm"] = .013
 r.mat("prints", "#ffffff", tex="prints_x", relief=False, gloss=.4)
 pi_ = r.part("print", W(tb, 1).q(2.42, 1.60, 0), (0, along(plan[1], plan[2], 0)[2], 0), thin=True)
 f.picture(pi_, (0, 0, .002), (.52, .52), "ink", "timber", border=.045)
-pi_.card(.52, .52, (0, 0, .0160), "prints", uv_box=(.002, .252, .248, .498))
+pi_.card(.52, .52, (0, 0, .0185), "prints", uv_box=(.002, .252, .248, .498))
 ba = r.part("barometer", W(tb, 1).q(1.62, 1.55, 0), (0, along(plan[1], plan[2], 0)[2], 0), touch=dict(sounds=["tink_0", "tink_1"], volume=.35))
 ba.lathe([(0, 0), (.150, 0), (.150, .010), (.143, .020), (.128, .026), (.118, .024), (.112, .018), (0, .018)], (0, 0, 0), "timber", 44, (90, 0, 0), caps=False)
 ba.lathe([(.112, .017), (.112, .032), (.106, .037), (.099, .036), (.097, .022)], (0, 0, 0), "brass_dull", 40, (90, 0, 0), caps=False)

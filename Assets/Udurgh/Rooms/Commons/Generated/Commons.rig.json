@@ -175,7 +175,7 @@
    "twosided": true,
    "sway": 0.05,
    "glow": "#ffffff",
-   "power": 0.2,
+   "power": 1.4,
    "colour": "#ffffff"
   }
  },
@@ -2428,14 +2428,16 @@
    "at": [0.0, 0.4475, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "brass_dull", "ink", "enamel"],
-   "tris": 4026
+   "tris": 4026,
+   "lm": 0
   },
   {
    "name": "hares_down",
    "at": [0.0, 0.4475, 0.0],
    "rot": [0.0, 180.0, 0.0],
    "mats": ["brass", "brass_dull", "ink", "enamel"],
-   "tris": 3992
+   "tris": 3992,
+   "lm": 0
   },
   {
    "name": "medallion",
@@ -2732,7 +2734,7 @@
    "mats": ["brass"],
    "tris": 516,
    "thin": true,
-   "lm": 0.3
+   "lm": 0
   },
   {
    "name": "hall_clock",
@@ -2904,33 +2906,69 @@
    "name": "stairs",
    "at": [0.0, 0.4475, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["board", "brass", "moon"],
-   "tris": 810,
+   "mats": ["board", "moon"],
+   "tris": 206,
    "thin": true
+  },
+  {
+   "name": "stair_rail",
+   "at": [0.0, 0.4475, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["brass"],
+   "tris": 612,
+   "thin": true,
+   "lm": 0
   },
   {
    "name": "stairs_2",
    "at": [0.0, 4.9475, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["board", "brass", "moon"],
-   "tris": 814,
+   "mats": ["board", "moon"],
+   "tris": 206,
    "thin": true
+  },
+  {
+   "name": "stair_rail_2",
+   "at": [0.0, 4.9475, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["brass"],
+   "tris": 618,
+   "thin": true,
+   "lm": 0
   },
   {
    "name": "stairs_3",
    "at": [0.0, 0.4475, 0.0],
    "rot": [0.0, 180.0, 0.0],
-   "mats": ["board", "brass", "moon"],
-   "tris": 810,
+   "mats": ["board", "moon"],
+   "tris": 206,
    "thin": true
+  },
+  {
+   "name": "stair_rail_3",
+   "at": [0.0, 0.4475, 0.0],
+   "rot": [0.0, 180.0, 0.0],
+   "mats": ["brass"],
+   "tris": 612,
+   "thin": true,
+   "lm": 0
   },
   {
    "name": "stairs_4",
    "at": [0.0, 4.9475, 0.0],
    "rot": [0.0, 180.0, 0.0],
-   "mats": ["board", "brass", "moon"],
-   "tris": 814,
+   "mats": ["board", "moon"],
+   "tris": 206,
    "thin": true
+  },
+  {
+   "name": "stair_rail_4",
+   "at": [0.0, 4.9475, 0.0],
+   "rot": [0.0, 180.0, 0.0],
+   "mats": ["brass"],
+   "tris": 618,
+   "thin": true,
+   "lm": 0
   },
   {
    "name": "washing",
@@ -4929,6 +4967,24 @@
   {
    "kind": "probe",
    "name": "probe",
+   "at": [0, 4.4475, -27.7],
+   "rot": [0, 0, 0],
+   "size": [4.6, 13.2, 6.4],
+   "centre": [0, 2.4, 2.0],
+   "open": true
+  },
+  {
+   "kind": "probe",
+   "name": "probe",
+   "at": [0, 4.4475, 27.7],
+   "rot": [0, 0, 0],
+   "size": [4.6, 13.2, 6.4],
+   "centre": [0, 2.4, -2.0],
+   "open": true
+  },
+  {
+   "kind": "probe",
+   "name": "probe",
    "at": [15.3, 2.1475, 7.4],
    "rot": [0, 0, 0],
    "size": [9.4, 4.4, 5.4]
@@ -5072,5 +5128,5 @@
   ]
  },
  "dressing": true,
- "triangles": 299612
+ "triangles": 299648
 }

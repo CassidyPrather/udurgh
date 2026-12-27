@@ -2071,6 +2071,8 @@ r.spot("cabbage", (-6.4, 15.2, -5.6), to=[6.2, 17.6, 5.8], degree=5, size=1.5, p
 r.spot("cabbage", (5.8, 16.4, -6.2), to=[-6.0, 14.9, 6.0], degree=3, size=1.2, period=1100, crossing=300, offset=430, reach=12)
 r.spot("sound", (0, 8, 0), clip="loop_hall", volume=.30, reach=45, near=25)
 r.spot("probe", (0, 8.2, 0), size=[45, 16, 45], centre=[0, 0, 0], open=True, resolution=256)
+for sz in (-1, 1):      # and the stairs, or brass goes black there, and so does anybody who wears it
+    r.spot("probe", (0, G + 4.0, 27.7 * sz), size=[4.6, 13.2, 6.4], centre=[0, 2.4, -2.0 * sz], open=True)
 for sx, sz in (NE, SE, SW, NW):
     r.spot("probe", (15.3 * sx, G + 1.7, 7.4 * sz), size=[9.4, 4.4, 5.4])
     r.spot("probe", (7.4 * sx, G + 1.7, 15.3 * sz), size=[5.4, 4.4, 9.4])
@@ -2159,7 +2161,7 @@ def hare(p, at, size, lean, pose, mat):
 
 for name, yaw, lay in (("up", 0, ((-4.36, .42, 1.42, 8, 0, "brass"), (-3.02, 1.06, 1.18, 16, 1, "brass"), (-1.66, 1.42, 1.44, 13, 0, "brass"), (2.86, 1.56, 1.26, 6, 1, "brass"))),
                        ("down", 180, ((-4.82, .30, .88, 12, 1, "brass"), (-3.44, 1.06, 1.34, 11, 0, "brass"), (-1.62, 1.58, 1.24, 18, 1, "brass"), (2.80, 1.70, 1.26, -4, 0, "brass")))):
-    p = r.part("hares_" + name, (0, G, 0), (0, yaw, 0), smooth_angle=30)
+    p = r.part("hares_" + name, (0, G, 0), (0, yaw, 0), smooth_angle=30, lm=0)
     for x, y, s, lean, pose, mat in lay:
         hare(p, (x, y, 22.478 if x < -2.3 or x > 2.4 else 22.598), s, lean, pose, mat)
     # A moon for the last one to be in front of, and what stars there was brass for.
@@ -2842,7 +2844,7 @@ co.tube([(top[0], top[1], top[2]), (top[0] + .02, top[1] + .35, top[2] - .02), (
 # -- the end walls, over everybody's heads -------------------------------------------------------------------------------------
 # The narrow wall over each end of the hall had nothing on it. Brass, like organ pipes, on all four,
 # and over the lift a clock that is right for whoever looks.
-pipes = r.part("end_pipes", (0, L1, 0), thin=True, lm=.3)
+pipes = r.part("end_pipes", (0, L1, 0), thin=True, lm=0)
 for x, z, yaw in ((-19.92, 0, 90), (19.92, 0, -90), (0, 19.92, 180), (0, -19.92, 0)):
     def organ(p, clock=x > 0):
         for k in range(-4, 5):
@@ -2874,7 +2876,7 @@ for name, out, ln, wd, mat in (("hall_hour", .092, .56, .074, "ink"), ("hall_min
 # Each bay gets a light over it with two bars, and a good many get a box of flowers outside, on the edge of the floor. glass:
 # from the middle of a hall to the outside of the glass; turn_: where that line turns the corner; away: how far the cut
 # corner is from the middle; posts: how far along a hall.
-r.mat("washing", "#ffffff", tex="cloth", tile=.4, gloss=.08, wrap=1, twosided=True, sway=.05, glow="#ffffff", power=.20)
+r.mat("washing", "#ffffff", tex="cloth", tile=.4, gloss=.08, wrap=1, twosided=True, sway=.05, glow="#ffffff", power=1.4)
 FLOORS = ((L1, 1.97, 7.95, (10.385, 12.525, 14.655, 16.795, 18.935), "verdigris", (9.31, 20)), (L2, 1.17, 6.82, (9.665, 11.965, 14.255, 16.555, 18.855), "deco_blue", (8.51, 20)))
 CUT = (-4.105, -2.045, .005, 2.055, 4.115)
 BLOOMS = ((CORAL, "#ffb09a"), (PINK, "#ffd0e4"), (GOLD, "#fff0c0"), ("#f4efe4", "#ffffff"), ("#8f6ad0", "#cdb6f2"))
@@ -3015,24 +3017,25 @@ for yaw in (0, 180):
         st = r.part("stairs", (0, floor, 0), (0, yaw, 0), thin=True, smooth_angle=40)
         for s in (-1, 1):
             st.box((.012, 4.30 if floor < L1 else 4.42, 3.80), (s * .102, 2.16 if floor < L1 else 2.22, 24.62), "board", bevel=0, colour="#e2d6c2")
+        br_ = r.part("stair_rail", (0, floor, 0), (0, yaw, 0), thin=True, smooth_angle=40, lm=0)     # brass is only what it mirrors
         up = lambda z: .1875 + climb * (z - 22.6) + .90                     # over the noses of the steps, going up to the landing
         back = lambda z: 2.25 + .1875 + climb * (26.56 - z) + .90
         rail = [(.185, up(22.72), 22.72), (.185, up(26.44), 26.44), (.185, up(26.50), 26.62), (.12, up(26.52), 26.72), (-.12, up(26.52), 26.72), (-.185, up(26.54), 26.62), (-.185, back(26.40), 26.40), (-.185, back(22.72), 22.72)]
-        st.tube(rail, .021, "brass", 7, _smooth=True)
+        br_.tube(rail, .021, "brass", 7, _smooth=True)
         for z in (23.1, 24.6, 26.1):
-            st.tube([(.185, up(z) - .012, z), (.185, up(z) - .065, z), (.10, up(z) - .085, z)], .008, "brass", 4, caps=False)
+            br_.tube([(.185, up(z) - .012, z), (.185, up(z) - .065, z), (.10, up(z) - .085, z)], .008, "brass", 4, caps=False)
             y, top = back(z), 4.50 if floor == L1 else 99
             # The wall stops at the top floor, and from there on the rail stands on it.
-            st.tube([(-.185, y - .012, z), (-.185, y - .065, z), (-.10, y - .085, z)] if y < top else [(-.185, y - .012, z), (-.185, y - .10, z), (-.08, y - .20, z), (-.08, 4.40, z)], .008 if y < top else .012, "brass", 4, caps=False)
+            br_.tube([(-.185, y - .012, z), (-.185, y - .065, z), (-.10, y - .085, z)] if y < top else [(-.185, y - .012, z), (-.185, y - .10, z), (-.08, y - .20, z), (-.08, 4.40, z)], .008 if y < top else .012, "brass", 4, caps=False)
         moon = place((0, 2.25 + 1.95, 28.855))
-        st.lathe([(1.25, 0), (1.245, .036), (1.19, .036), (1.19, .010)], tuple(moon.translation), "brass", 36, (-90, 0, 0), caps=False)
+        br_.lathe([(1.25, 0), (1.245, .036), (1.19, .036), (1.19, .010)], tuple(moon.translation), "brass", 36, (-90, 0, 0), caps=False)
         st.lathe([(1.20, .012), (0, .013)], tuple(moon.translation), "moon", 36, (-90, 0, 0), caps=False, colour="#ffffff")
         for x, y, q, c in ((-.42, .38, .26, "#eee3c4"), (.30, .62, .15, "#f2e8ce"), (.55, -.10, .30, "#ebdfbd"), (-.62, -.35, .17, "#f2e8ce"), (.02, -.62, .22, "#eee3c4")):
             st.lathe([(q, 0), (0, .0010)], (x, 4.20 + y, 28.841), "moon", 12, (-90, 0, 0), caps=False, colour=c)
         for i, (x, y) in enumerate(((-1.92, 3.55), (1.75, 5.62), (-1.62, 5.55), (2.02, 3.20), (-2.02, 4.72), (1.98, 4.62))):
             q = .055 + .030 * (i * 7 % 3)
             tips = [(x + math.sin(a) * q * (1, .44)[k % 2], y + math.cos(a) * q * (1, .44)[k % 2], 28.858) for k in range(10) for a in (math.radians(36 * k + 11 * i),)]
-            st.mesh([(x, y, 28.838), *tips], [(0, 1 + k, 1 + (k + 1) % 10) for k in range(10)], "brass", closed=False, smooth=False)
+            br_.mesh([(x, y, 28.838), *tips], [(0, 1 + k, 1 + (k + 1) % 10) for k in range(10)], "brass", closed=False, smooth=False)
 
 # -- somebody's washing --------------------------------------------------------------------------------------------------------
 # From post to post across the halls, over everybody's heads. All of it is one mesh with one material, and the wind is in

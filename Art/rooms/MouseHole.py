@@ -363,11 +363,11 @@ def matchbox(p, m, size, colour, out=0.0, sleeve=True, pull=None, mark="#f0e2c0"
         # A sun coming up, which is what there is on every box of matches ever sold.
         s = min(w, d)
         disc = [(math.cos(a) * s * .24, math.sin(a) * s * .24) for a in (math.pi * k / 14 for k in range(15))]
-        p.prism(disc, .0016, P(0, h - .0002, -s * .10), "card_", rot, colour=mark)
+        p.prism(disc, .0028, P(0, h - .0002, -s * .10), "card_", rot, colour=mark)
         for k in range(5):
             a = math.pi * (k + .5) / 5
-            p.box((s * .032, .0016, s * .10), P(math.cos(a) * s * .335, h + .0006, -s * .10 + math.sin(a) * s * .335), "card_", (rot[0], rot[1] + 90 - math.degrees(a), rot[2]), bevel=0, colour=mark)
-        p.box((w * .80, .0016, .018), P(0, h + .0006, -s * .15), "card_", rot, bevel=0, colour=mark)
+            p.box((s * .032, .0028, s * .10), P(math.cos(a) * s * .335, h + .0012, -s * .10 + math.sin(a) * s * .335), "card_", (rot[0], rot[1] + 90 - math.degrees(a), rot[2]), bevel=0, colour=mark)
+        p.box((w * .80, .0028, .018), P(0, h + .0012, -s * .15), "card_", rot, bevel=0, colour=mark)
     iw, ih, id_ = w - .012, h - 2 * t - .006, d - 2 * t - .006
     y0 = t + .003 if sleeve else 0
     c = "#d9cdb4"
@@ -500,7 +500,7 @@ BW, BH, BD = .58, .17, .36          # 58 mm by 36, and 17 deep
 for k, (c, out, turn_) in enumerate((("#2f6b5c", .0, 1.5), ("#a8452f", .09, -2.5), ("#c8923a", .02, 2), ("#345a80", .14, -1))):
     m = place((at_right(3.15, .31), k * (BH + .0045), 3.15), (0, 180 + turn_, 0))
     matchbox(chest, m, (BW, BH, BD), c, out, pull=("#f0e2c0", "#1f4a63", "#7a2a2a", "#e0b25c")[k])
-CT = 4 * (BH + .0045)
+CT = 4 * (BH + .0045) - .006         # so that the thimble stands on the lid
 top_ = r.part("thimble", (at_right(3.15, .42), CT + .003, 3.10), touch=dict(sounds=["metal_2", "tink_0"], volume=.35), solid=True)
 thimble = [(.108, .000), (.114, .006), (.112, .018), (.103, .024), (.095, .130), (.082, .192), (.060, .212), (.030, .219), (.024, .219), (.0235, .205)]
 top_.lathe(thimble, (0, 0, 0), "nickel", 26, caps=False)

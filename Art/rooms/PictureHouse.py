@@ -655,7 +655,7 @@ r.mat("prints", "#ffffff", tex="prints_x", relief=False, gloss=.4)
 bills = r.part("bills", thin=True)
 for x, k in ((-1.86, 3), (1.95, 15)):
     f.picture(bills, (x, 2.16, .002), (1.0, 1.0), "black", "brass", border=.075, deep=.04)
-    bills.card(1.0, 1.0, (x, 2.16, .0160), "prints", uv_box=(k % 4 / 4 + .002, 1 - (k // 4 + 1) / 4 + .002, k % 4 / 4 + .248, 1 - k // 4 / 4 - .002))
+    bills.card(1.0, 1.0, (x, 2.16, .0185), "prints", uv_box=(k % 4 / 4 + .002, 1 - (k // 4 + 1) / 4 + .002, k % 4 / 4 + .248, 1 - k // 4 / 4 - .002))
     bills.tube([(x, 2.80, .004), (x, 2.86, .10), (x, 2.84, .17)], .008, "brass", 6, caps=False)
     bills.tube([(x - .22, 2.83, .175), (x + .22, 2.83, .175)], .024, "brass", 10)
     r.light((x, 2.72, .42), "#ffd9a8", .5, 2.4, bulb=.12)
