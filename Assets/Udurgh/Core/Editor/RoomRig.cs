@@ -38,7 +38,7 @@ namespace Udurgh.Editor
 
         /// <summary>Whether anything on this object has to go on running, for everyone, while nobody looks.</summary>
         public static bool NeedsNetwork(JObject o) =>
-            new[] { "lamp", "shatter", "flame", "edible", "grab", "toggle", "dimmer", "board_game", "pool", "darts", "claw", "collector", "launcher" }.Any(k => o[k] != null)
+            new[] { "lamp", "shatter", "flame", "edible", "grab", "toggle", "dimmer", "board_game", "pool", "darts", "claw", "collector", "launcher", "carry_home" }.Any(k => o[k] != null)
             || (string)o["kind"] == "flame" || (string)o["kind"] == "arcade";
 
         public static bool Moves(JObject o) =>

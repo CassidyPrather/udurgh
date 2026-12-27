@@ -97,7 +97,6 @@ namespace Udurgh.Editor
                 {
                     porch.SetPositionAndRotation(at, facing);
                     also.Add(porch.gameObject);
-                    porch.Find("Solid").SetParent(e.Room.transform, true);
                 }
                 var vacant = commons.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "vacant " + e.Door);
                 if (vacant != null) vacant.gameObject.SetActive(false);
@@ -139,7 +138,6 @@ namespace Udurgh.Editor
             var token = Object.FindObjectsOfType<HomeToken>(true).FirstOrDefault();
             if (token != null)
             {
-                token.transform.SetParent(keeper.transform, true);
                 token.keeper = keeper;
                 Udon.Apply(token);
                 keeper.token = token;
@@ -483,9 +481,11 @@ namespace Udurgh.Editor
         private static IEnumerable<T> Outside<T>(Room room) where T : Component
         {
             var porch = room.transform.Find("Porch");
+            var pins = room.GetComponentsInChildren<Launcher>(true).SelectMany(l => l.pins).ToArray();
             return room.GetComponentsInChildren<T>(true).Where(c => c.GetComponentInParent<Relay>(true) == null
-                // That one goes wherever its prey does.
-                && c.GetComponentInParent<Collector>(true) == null
+                // These go wherever somebody takes them, or runs from them.
+                && c.GetComponentInParent<Collector>(true) == null && c.GetComponentInParent<HomeToken>(true) == null
+                && !pins.Any(pin => c.transform.IsChildOf(pin))
                 && !c.transform.IsChildOf(room.visual.transform) && (porch == null || !c.transform.IsChildOf(porch)));
         }
 
