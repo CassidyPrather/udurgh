@@ -1257,6 +1257,11 @@ r.sky(62, "sky_wet", .7, (8, -2, 3), segments=32).rig["lm"] = .013
 
 # -- on the walls, and in the last corner -------------------------------------------------------------------------
 
+# An umbrella, for whoever would like to be reminded of one.
+r.mat("prints", "#ffffff", tex="prints_x", relief=False, gloss=.4)
+pi_ = r.part("print", W(tb, 1).q(2.42, 1.60, 0), (0, along(plan[1], plan[2], 0)[2], 0), thin=True)
+f.picture(pi_, (0, 0, .002), (.52, .52), "ink", "timber", border=.045)
+pi_.card(.52, .52, (0, 0, .0160), "prints", uv_box=(.002, .252, .248, .498))
 ba = r.part("barometer", W(tb, 1).q(1.62, 1.55, 0), (0, along(plan[1], plan[2], 0)[2], 0), touch=dict(sounds=["tink_0", "tink_1"], volume=.35))
 ba.lathe([(0, 0), (.150, 0), (.150, .010), (.143, .020), (.128, .026), (.118, .024), (.112, .018), (0, .018)], (0, 0, 0), "timber", 44, (90, 0, 0), caps=False)
 ba.lathe([(.112, .017), (.112, .032), (.106, .037), (.099, .036), (.097, .022)], (0, 0, 0), "brass_dull", 40, (90, 0, 0), caps=False)

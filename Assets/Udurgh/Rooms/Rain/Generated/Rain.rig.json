@@ -68,6 +68,12 @@
    "gloss": 0.1,
    "colour": "#efe3c6"
   },
+  "prints": {
+   "tex": "prints_x",
+   "relief": false,
+   "gloss": 0.4,
+   "colour": "#ffffff"
+  },
   "puddle": {
    "shader": "Water",
    "alpha": 0.55,
@@ -794,6 +800,14 @@
    "lm": 0.013
   },
   {
+   "name": "print",
+   "at": [2.5747, 1.6, 6.6361],
+   "rot": [0.0, -112.4794, 0.0],
+   "mats": ["timber", "ink", "prints"],
+   "tris": 104,
+   "thin": true
+  },
+  {
    "name": "barometer",
    "at": [2.8806, 1.55, 5.8969],
    "rot": [0.0, -112.4794, 0.0],
@@ -1206,5 +1220,5 @@
    [15, 8, 11]
   ]
  },
- "triangles": 140355
+ "triangles": 140459
 }

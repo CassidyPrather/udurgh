@@ -183,6 +183,34 @@ for i, n_ in ((0, 3), (1, 5), (2, 2), (4, 2), (5, 5), (6, 3)):
         for y in (.985, 1.015 + hh):
             bf.box((w + .06, .03, .028), (x, y, z), "stage_black", (0, yaw, 0), bevel=0)
 
+# Between the panels the level meter from behind the stage goes on round the hall, tallest by the stage, and up to the door.
+tb = r.part("wall_tubes", thin=True)
+
+
+def tube_(i, s, high, k):
+    a, b_ = plan[i], plan[(i + 1) % len(plan)]
+    x, z, yaw = along(a, b_, s, .030)
+    colour = ("neon_teal", "neon_teal", "neon_pink")[k % 3]
+    for y in (.93, 1.07 + high):
+        tb.box((.090, .070, .062), (x, y, z), "housing", (0, yaw, 0), bevel=0)
+    tb.box((.046, high + .10, .034), (x, 1.0 + high / 2, z), colour, (0, yaw, 0), bevel=0)
+    x, z, _ = along(a, b_, s, .55)
+    r.light((x, 1.0 + high * .6, z), "#5ff2e6" if colour == "neon_teal" else "#ff6fb0", 1.1, 3.6, bulb=.2)
+
+
+k = 0
+for i, n_ in ((0, 3), (1, 5), (2, 2), (4, 2), (5, 5), (6, 3)):
+    total = math.dist(plan[i], plan[i + 1])
+    for j in range(1, n_):
+        s = total * j / n_
+        near = along(plan[i], plan[i + 1], s)[1] / 14
+        tube_(i, s, 1.5 + 2.3 * near + .5 * math.sin(k * 2.3), k)
+        k += 1
+total = math.dist(plan[7], plan[0])
+for off, high, c in ((1.45, 2.5, 0), (2.05, 1.7, 2), (2.65, 1.0, 1)):
+    for s in (-1, 1):
+        tube_(7, 4.0 + s * off, high, c)
+
 # The stage: a deck with a lip, a cloth-covered front set back under it, and light tucked beneath the lip.
 def front(d=0.0, n=42):
     """The curve of the front, drawn in by d, from the right to the left."""

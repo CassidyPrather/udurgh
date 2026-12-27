@@ -2975,6 +2975,37 @@ for w, c, low, top in ((2.260, 9.396, 4.6545, 4.7005), (1.460, 8.596, 9.1545, 9.
                 return qx * (ax + (bx - ax) * u), y, qz * (az + (bz - az) * u)
             co.sheet(strip, 1, 4, "ivory")
 
+# -- pictures between the front doors ----------------------------------------------------------------------------------------------
+r.mat("prints", "#ffffff", tex="prints_x", relief=False, gloss=.35)
+
+
+def print_(p, x, y, w, k, mat, tilt=0):
+    """Print k of the sixteen on the sheet, w wide, on the wall at z = 0 and facing +z."""
+    b = .030 + .022 * w
+    a = w / 2
+    p.sweep([(0, .005), (0, .024), (b, .017), (b, 0)], [(-a, a, 0), (-a, -a, 0), (a, -a, 0), (a, a, 0)], mat, up=(0, 0, 1), closed=True, at=(x, y, 0), rot=(0, 0, tilt))
+    p.card(w + .004, w + .004, (x, y, .007), "prints", (0, 0, tilt), uv_box=(k % 4 / 4 + .002, 1 - (k // 4 + 1) / 4 + .002, k % 4 / 4 + .248, 1 - k // 4 / 4 - .002))
+
+
+# How each place is hung: sizes and where, from its middle. Some have nothing. Somebody has brushed past one or two.
+HANGS = (((0, 0, .74),), ((-.31, .02, .46), (.31, .02, .46)), (), ((0, .25, .42), (0, -.29, .42)), ((-.20, 0, .62), (.40, .15, .32), (.40, -.23, .32)), ((0, 0, .58),), ())
+order = [3, 10, 0, 8, 5, 12, 2, 15, 9, 7, 4, 13, 1, 11, 14, 6]
+hung = place_ = 0
+for n, y0 in (("1", L1), ("2", L2)):
+    p = r.part("prints", (0, y0, 0), thin=True, lm=.5)
+    for name, (at, yaw) in DOORS.items():
+        if name[1] != n:
+            continue
+        out = -.104 if abs(abs(at[0]) - abs(at[2])) < .1 else -.100
+        for s in (-1, 1):
+            def wall(p):
+                global hung
+                for x, y, w in HANGS[place_ * 3 % 7]:
+                    print_(p, x, y, w, order[hung % 16], ("brass", "walnut", "ink", "brass_dull")[place_ % 4], (0, 0, 0, 1.6, 0, 0, -2.2, 0, 0)[hung % 9])
+                    hung += 1
+            into(p, place((at[0], 0, at[2]), (0, yaw, 0)) @ place((s * 2.75, 1.66, out), (0, 180, 0)), wall)
+            place_ += 1
+
 # -- the stairs ----------------------------------------------------------------------------------------------------------------------
 # They climb at x > 0, turn on a landing in front of a wall that had nothing on it, and come back at x < 0, round a wall that
 # was nearly black. At the other end of the hall the same, turned about. Half a moon shows from below, and all of it halfway.

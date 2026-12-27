@@ -650,6 +650,16 @@ padding = r.part("padding")
 for e, s, wide in ((0, 1.02, 1.35), (0, 3.45, 1.45), (1, 1.28, 1.6), (1, 3.70, 1.05), (2, .95, 1.35), (2, 2.75, 1.35), (4, 2.95, 1.2), (4, 4.45, 1.2), (5, .62, .95), (5, 3.0, 1.75), (5, 5.45, .95), (6, .98, 1.4), (6, 3.42, 1.35)):
     quilt(e, s, wide, y1=3.42 if e != 2 else 3.3)
 
+# What has been on, or will be, either side of the door, each with its own small lamp.
+r.mat("prints", "#ffffff", tex="prints_x", relief=False, gloss=.4)
+bills = r.part("bills", thin=True)
+for x, k in ((-1.86, 3), (1.95, 15)):
+    f.picture(bills, (x, 2.16, .002), (1.0, 1.0), "black", "brass", border=.075, deep=.04)
+    bills.card(1.0, 1.0, (x, 2.16, .0160), "prints", uv_box=(k % 4 / 4 + .002, 1 - (k // 4 + 1) / 4 + .002, k % 4 / 4 + .248, 1 - k // 4 / 4 - .002))
+    bills.tube([(x, 2.80, .004), (x, 2.86, .10), (x, 2.84, .17)], .008, "brass", 6, caps=False)
+    bills.tube([(x - .22, 2.83, .175), (x + .22, 2.83, .175)], .024, "brass", 10)
+    r.light((x, 2.72, .42), "#ffd9a8", .5, 2.4, bulb=.12)
+
 # -- the screen, and the wall it hangs on ----------------------------------------------------------------------
 r.part("picture", (0, SY, SZ), (0, 180, 0), loose=True, lm=0, screen=dict(light=dict(colour="#c79ac0", power=14, reach=15, bulb=1.4, at=[0, 0, 1.4]))).card(SW, SH_, (0, 0, 0), "screen")
 back = r.part("proscenium", solid=True)

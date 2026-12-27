@@ -76,7 +76,13 @@ public class Intercom : UdonSharpBehaviour
 
     public override void OnPlayerLeft(VRCPlayerApi player)
     {
-        if (Utilities.IsValid(player) && player.playerId == _who && Networking.IsOwner(gameObject)) Say(-1);
+        // Whose it is then is only settled a little later.
+        if (_who >= 0) SendCustomEventDelayedSeconds(nameof(_Gone), 1.5f);
+    }
+
+    public void _Gone()
+    {
+        if (_who >= 0 && Networking.IsOwner(gameObject) && !Utilities.IsValid(VRCPlayerApi.GetPlayerById(_who))) Say(-1);
     }
 
     private void Hear()

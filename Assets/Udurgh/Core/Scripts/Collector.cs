@@ -57,7 +57,7 @@ public class Collector : UdonSharpBehaviour
     /// <summary>From the Claw, on the machine of whoever did it.</summary>
     public void _Wake()
     {
-        if (_prey >= 0) return;
+        if (_prey >= 0 && Utilities.IsValid(VRCPlayerApi.GetPlayerById(_prey))) return;
         VRCPlayerApi me = Networking.LocalPlayer;
         Networking.SetOwner(me, gameObject);
         _prey = me.playerId;
@@ -166,7 +166,13 @@ public class Collector : UdonSharpBehaviour
 
     public override void OnPlayerLeft(VRCPlayerApi player)
     {
-        if (!Utilities.IsValid(player) || player.playerId != _prey || !Networking.IsOwner(gameObject)) return;
+        // Whose it is then is only settled a little later.
+        if (_prey >= 0) SendCustomEventDelayedSeconds(nameof(_Gone), 1.5f);
+    }
+
+    public void _Gone()
+    {
+        if (_prey < 0 || !Networking.IsOwner(gameObject) || Utilities.IsValid(VRCPlayerApi.GetPlayerById(_prey))) return;
         _prey = -1;
         _here = false;
         RequestSerialization();

@@ -142,6 +142,12 @@
    "wrap": 0.6,
    "colour": "#ffffff"
   },
+  "prints": {
+   "tex": "prints_x",
+   "relief": false,
+   "gloss": 0.35,
+   "colour": "#ffffff"
+  },
   "ribbon_": {
    "gloss": 0.4,
    "twosided": true,
@@ -2877,6 +2883,24 @@
    "tris": 384
   },
   {
+   "name": "prints",
+   "at": [0.0, 4.9475, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["brass", "prints", "walnut", "ink", "brass_dull"],
+   "tris": 1080,
+   "thin": true,
+   "lm": 0.5
+  },
+  {
+   "name": "prints_2",
+   "at": [0.0, 9.4475, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["walnut", "prints", "ink", "brass_dull", "brass"],
+   "tris": 1080,
+   "thin": true,
+   "lm": 0.5
+  },
+  {
    "name": "stairs",
    "at": [0.0, 0.4475, 0.0],
    "rot": [0.0, 0.0, 0.0],
@@ -5048,5 +5072,5 @@
   ]
  },
  "dressing": true,
- "triangles": 297452
+ "triangles": 299612
 }
