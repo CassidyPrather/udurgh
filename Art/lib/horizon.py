@@ -88,21 +88,43 @@ class Far:
                 cols.append(air(blend(dark, tip, rng.uniform(.55, 1) if out else .22), h))
             self.add(pts, cols, [(0, i, i + 1) for i in range(1, n)])
 
-    def crown(self, at, eye, rad, dark, tip, squash=.8, n=11, mist=0):
-        """The head of a tree, or a cloud: a lumpy round thing with the light on top of it. It turns to face eye, bulging."""
-        rng, (x, y, z) = self.rng, at
-        face, lift = math.atan2(eye[0] - x, eye[2] - z), .28 * rad
-        side = (math.cos(face), -math.sin(face))
-        out, turn, lump = (math.sin(face), math.cos(face)), rng.uniform(0, 6.28), rng.choice((3, 4, 5))
-        pts, cols = [(x + out[0] * lift, y + rad * squash * .30, z + out[1] * lift)], [blend(blend(dark, tip, .7), self.air, mist)]
-        for k, away, bright in ((.62, .8, .42), (1, 0, .12)):
-            for i in range(n):
-                a = 6.2832 * i / n + rng.uniform(-.12, .12)
-                q = rad * k * (1 + .10 * math.sin(a * lump + turn) + rng.uniform(-.13, .13))
-                u, h = math.cos(a) * q, math.sin(a) * q * squash + (1 - k) * rad * .25
-                pts.append((x + side[0] * u + out[0] * lift * away, y + h, z + side[1] * u + out[1] * lift * away))
-                cols.append(blend(blend(dark, tip, bright + .75 * h / rad + rng.uniform(-.08, .08)), self.air, mist))
-        self.add(pts, cols, [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)] + [(1 + i, 1 + n + i, 1 + n + (i + 1) % n, 1 + (i + 1) % n) for i in range(n)])
+    def crown(self, at, eye, rad, dark, tip, squash=.8, lobes=6, leaves=7, mist=0):
+        """The head of a leafy tree, on the side that eye can see: a dark mass with a ragged edge, and sprays of hanging leaves
+        over it, the light on the upper ones. lobes: how many sprays; leaves: how many in each."""
+        rng, at = self.rng, Vector(at)
+        near = (Vector(eye) - at).normalized()
+        side = Vector((0, 1, 0)).cross(near).normalized()
+        up = near.cross(side)
+        put = lambda u, v, w: at + side * u + up * v + near * w
+        tone = lambda f: blend(blend(dark, tip, max(0, min(1, f))), self.air, mist)
+        turn, n = rng.uniform(0, 6.28), 6 if lobes > 2 else 5
+        pts, cols = [put(0, .1 * rad, 0)], [tone(.12)]
+        for i in range(2 * n):
+            a, k = turn + 3.1416 * (i + rng.uniform(-.3, .3)) / n, rad * (rng.uniform(.62, .84) if i % 2 else rng.uniform(.46, .58))
+            pts.append(put(math.cos(a) * k, math.sin(a) * k * squash, 0))
+            cols.append(tone(.05 + .12 * math.sin(a)))
+        self.add(pts, cols, [(0, 1 + i, 1 + (i + 1) % (2 * n)) for i in range(2 * n)])
+        first = rng.uniform(0, 6.28)
+        for k in range(lobes):  # from the top at the back to the bottom in front
+            f = (k + .5) / lobes
+            a, q = first + k * 2.4, rad * rng.uniform(.52, .72)
+            u, v, w = math.cos(a) * rad * rng.uniform(.35, .58), (.58 - .95 * f) * rad * squash, rad * (.14 + .34 * f)
+            light, spin = rng.uniform(.62, 1) - .42 * f, rng.uniform(0, 6.28)
+            for i in range(leaves):
+                b = spin + 6.2832 * (i + rng.uniform(-.34, .34)) / leaves
+                down = .5 - .5 * math.sin(b)
+                size = q * (.62 + .42 * down) * rng.uniform(.75, 1.25)
+                wide = size * rng.uniform(.23, .30)
+                c, s = math.cos(b), math.sin(b)
+                rise = lambda t: v + (s * t * (.55 + .45 * down) - .16 * t * t) * size  # they hang
+                back = w - .10 * rad * (i % 2)
+                root, mid, end = (u + c * size * .06, rise(.06)), (u + c * size * .5, rise(.5)), (u + c * size, rise(1))
+                dx, dy = end[0] - root[0], end[1] - root[1]
+                m = max(.01, math.hypot(dx, dy))
+                dx, dy = -dy / m * wide, dx / m * wide
+                lit = light + rng.uniform(-.14, .14) - .20 * down
+                self.add([put(*root, back + .10 * rad), put(mid[0] + dx, mid[1] + dy, back), put(*end, back - .06 * rad), put(mid[0] - dx, mid[1] - dy, back)],
+                         [tone(lit - .38), tone(lit + .08), tone(lit + .02), tone(lit - .12)], [(0, 1, 2), (0, 2, 3)])
 
     def bush(self, at, rad, dark, tip, tall=.5, n=8):
         """Something low with its leaves spread out, to look down on."""

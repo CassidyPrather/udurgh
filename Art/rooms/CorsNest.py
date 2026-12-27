@@ -1156,37 +1156,56 @@ for a, b in (((2.3, 5.9, 5.4), (5.0, 4.4, 9.1)), ((1.8, 5.8, 5.6), (-4.9, 4.7, 8
     a, b = Vector(a), Vector(b)
     limb(can, [tuple(a), tuple(a.lerp(b, .5) + Vector((0, .55, 0))), tuple(b)], [.20, .13, .06], 8, 3)
 ground_ = r.part("valley", lm=.1)
-deep = lambda x, z: -13 + 2.5 * flora.bumps(x, z, .06, 4) + .10 * max(0, math.hypot(x, z - 12) - 14)
-flora.ground(ground_, (90, 90), "valley", deep, 20, (0, 0, 12))
+deep = lambda x, z: -13 + 2.5 * flora.bumps(x, z, .06, 4) + .10 * max(0, math.hypot(x, z - 12) - 14) - .45 * max(0, math.hypot(x, z - 8) - 25.5)
+flora.ground(ground_, (62, 62), "valley", deep, 14, (0, 0, 10))  # as far as the roof of leaves, and under the edge of it
 # Further off it is one roof of leaves, going up the far side of the valley and into the haze, with two ridges behind.
 AIR, EYE = horizon.linear("#dddaa2", .95), (0, 1.6, 9)
 off = horizon.Far(r, "far_canopy", AIR, .82, seed=8)
-wild, SHADE = off.rng, "#2a5727"
+wild, SHADE = off.rng, "#234a22"
 GREEN = ("#7f9a45", "#98a24c", "#5f8a48", "#8a9a44")
 polar_ = lambda a, d, y=0: (math.sin(math.radians(a)) * d, y, 8 + math.cos(math.radians(a)) * d)
 under_ = lambda d: -12.2 + .30 * (d - 24)
 for a0, d0, haze in ((62, 56, .52), (48, 49, .36)):
-    top_ = lambda a: d0 * (.17 if d0 > 50 else .10) + 1.9 * math.sin(math.radians(a * 2.3 + a0)) + 1.0 * math.sin(math.radians(a * 5.1 + a0 * 3)) + .35 * math.sin(math.radians(a * 17)) + .3 * math.sin(math.radians(a * 31 + a0))
-    off.ridge((0, -6, 8), d0, lambda a: 4 + top_(a), 0, horizon.blend(horizon.blend("#4f7f4a", "#5b8a72", d0 / 60), AIR, haze), n=120, mist=(.75, .4, 0))
-off.strip([[polar_(a, d, under_(d) - .6 - 2.5 * (d < 23)) for a in range(0, 360, 15)] for d in (22, 34, 50)], [[horizon.blend(SHADE, AIR, m)] * 24 for m in (0, .12, .35)], closed=True)
-for count, d0, d1, small, large, haze in ((48, 40, 47, 2.6, 4.2, .20), (44, 31, 38, 2.2, 3.7, .09), (40, 23.5, 29, 1.8, 3.2, 0)):
+    top_ = lambda a: d0 * (.17 if d0 > 50 else .10) + 1.9 * math.sin(math.radians(a * 2 + a0)) + 1.0 * math.sin(math.radians(a * 5 + a0 * 3)) + .35 * math.sin(math.radians(a * 17)) + .3 * math.sin(math.radians(a * 31 + a0))
+    off.ridge((0, -6, 8), d0, lambda a: 4 + top_(a), 0, horizon.blend(horizon.blend("#4f7f4a", "#5b8a72", d0 / 60), AIR, haze), n=96, mist=(.75, .4, 0))
+roll_ = lambda a, d: math.sin(math.radians(a * 9) + d * .55) * math.sin(math.radians(a * 4) - d * .35)
+off.strip([[polar_(a, d, under_(d) + (1.1 * roll_(a, d) + .5 if d > 23 else -3)) for a in range(0, 360, 12)] for d in (22, 25.5, 30, 35, 41, 50)],
+          [[horizon.blend(horizon.blend(SHADE, GREEN[2], .16 + .16 * roll_(a, d)) if d > 26 else "#37391f", AIR, m) for a in range(0, 360, 12)] for d, m in ((22, 0), (25.5, 0), (30, .03), (35, .10), (41, .18), (50, .32))], closed=True)
+for count, d0, d1, small, large, haze, lobes, leaves in ((42, 40, 47, 3.0, 4.6, .20, 3, 4), (40, 31, 38, 2.8, 4.0, .09, 4, 5), (36, 23.5, 29, 2.4, 3.5, 0, 6, 6)):
     for i in range(count):
         a, d, rad = 360 * (i + wild.uniform(-.35, .35)) / count, wild.uniform(d0, d1), wild.uniform(small, large)
-        off.crown(polar_(a, d, under_(d) + rad * wild.uniform(.2, .9)), EYE, rad, SHADE, GREEN[wild.randrange(4)], wild.uniform(.62, .84), 9, haze)
+        off.crown(polar_(a, d, under_(d) + rad * wild.uniform(.2, .9)), EYE, rad, SHADE, GREEN[wild.randrange(4)], wild.uniform(.66, .84), min(lobes, 2) if 152 < a % 360 < 208 else lobes, leaves, haze)  # the house hides the back
 # And below: what grows in the shade, and a stream through it.
 course = [(-27, 36), (-13, 23.5), (-7.5, 18.5), (-2, 17), (3.2, 14.2), (6.5, 9.5), (12.5, 6.5), (21, 6), (33, 2)]
 line_ = through([(x, 0, z) for x, z in course], 0, 5)[0]
 rows_ = []
 for i, q in enumerate(line_):
     way_ = (line_[min(i + 1, len(line_) - 1)] - line_[max(i - 1, 0)]).normalized()
-    l_, r_ = ((.62 + .30 * math.sin(i * .83 + k) + .16 * math.sin(i * 1.9 + k * 2)) for k in (0, 2.2))
+    l_, r_ = ((.42 + .20 * math.sin(i * .83 + k) + .16 * math.sin(i * 2.4 + k * 2)) for k in (0, 2.2))
     rows_.append([(q.x + way_.z * w_, deep(q.x, q.z) + .40 - .55 * (k in (0, 3)), q.z - way_.x * w_) for k, w_ in enumerate((-l_ - .35, -l_, r_, r_ + .35))])
-off.strip(rows_, [["#33452a", *(horizon.blend("#4a6757", "#7f9f8c", .5 + .5 * math.sin(i * 1.7 + k * 1.1)) for k in (0, 1)), "#33452a"] for i in range(len(rows_))])
-for i in range(70):
-    a, d, rad = wild.uniform(-125, 125), wild.uniform(4.5, 22), wild.uniform(.8, 2.1)
+off.strip(rows_, [["#34421f", *(horizon.blend("#26331f", "#33432c", .5 + .5 * math.sin(i * 1.7 + k * 1.1)) for k in (0, 1)), "#34421f"] for i in range(len(rows_))])
+FERNS = ("#5f7f3a", "#4d7a3c", "#748440")
+for i in range(5, len(line_) - 6):  # which you find by what grows along it, and a stone or a bit of sky here and there
+    s = i % 2
+    bank = Vector(rows_[i][2 if s else 1])
+    away = (bank - Vector(rows_[i][1 if s else 2])).normalized()
+    if i % 5 < 3:
+        rad = wild.uniform(.9, 1.6)
+        c = bank + away * rad * .25
+        off.bush((c.x, bank.y + .08, c.z), rad, "#263f1f", FERNS[i % 3])
+    else:
+        c, rad = bank - away * wild.uniform(-.05, .15), wild.uniform(.20, .36)
+        off.add([(c.x + math.cos(a) * rad * wild.uniform(.8, 1.2), bank.y - .05, c.z + math.sin(a) * rad * wild.uniform(.8, 1.2)) for a in (6.2832 * k / 6 for k in range(6))] + [(c.x, bank.y + rad * .6, c.z)],
+                ["#3a4030"] * 6 + ["#7b8068"], [(6, k, (k + 1) % 6) for k in range(6)])
+    if i % 4 == 1:
+        way_, c = (line_[i + 1] - line_[i - 1]).normalized(), Vector(rows_[i][1]).lerp(Vector(rows_[i][2]), wild.uniform(.35, .65))
+        long, wide_ = wild.uniform(.35, .6), wild.uniform(.09, .14)
+        off.add([(c.x + way_.x * u + way_.z * w, c.y + .05, c.z + way_.z * u - way_.x * w) for u, w in ((-long, 0), (0, wide_), (long, 0), (0, -wide_))], ["#33432c", "#5c705a", "#33432c", "#5c705a"], [(0, 1, 2, 3)])
+for i in range(48):  # some near the stream, and thickly where the roof of leaves comes down to the ground
+    a, d, rad = (wild.uniform(-125, 125), wild.uniform(4.5, 20), wild.uniform(.8, 2.1)) if i % 2 else (-132 + 5.5 * i, wild.uniform(22, 25.5), wild.uniform(2, 3.2))
     x, _, z = polar_(a, d)
-    if min(math.hypot(q.x - x, q.z - z) for q in line_) > rad + .9:
-        off.bush((x, deep(x, z), z), rad, "#263f1f", ("#5f7f3a", "#4d7a3c", "#748440")[i % 3])
+    if min(math.hypot(q.x - x, q.z - z) for q in line_) > rad + .5:
+        off.bush((x, deep(x, z), z), rad, "#263f1f", FERNS[wild.randrange(3)], .5, 7 if i % 2 else 6)
 off.done()
 r.sky(64, "sky_canopy", .7, (0, -4, 8), segments=32).rig["lm"] = .02
 r.light((-14, 17, 26), "#ffe0a0", 26, 60, bulb=1.4)

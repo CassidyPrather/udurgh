@@ -782,7 +782,8 @@ namespace Udurgh.Editor
                 b.stays = F(s, "stays", 7);
                 b.heart = s["heart"] != null ? Made[(string)s["heart"]].transform : null;
             });
-            var r = Listen(go, s, bloom, "_Touched", null, Reach.Concat(new[] { "Water", "Wet", "Fire", "Hot", "Freezer", "Cold" }).ToArray());
+            // Sixteen tags is all there is room for, and whatever is DamageBlunt says Damage too.
+            var r = Listen(go, s, bloom, "_Touched", null, Reach.Where(t => t != "DamageBlunt").Concat(new[] { "Water", "Wet", "Fire", "Hot", "Freezer", "Cold" }).ToArray());
             Udon.Add<Bloom>(go, b => b.reactor = r);
         }
 

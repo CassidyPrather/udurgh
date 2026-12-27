@@ -462,7 +462,7 @@ jet = r.part("jetty", (.4, 0, 11.9), (0, 68, 0), solid=True)
 put(jet, "pier/deck", (0, -3.315 * Q, .9), (0, 0, 0), Q, above=-1.9)
 put(jet, "pier/landing", (.02, -3.215 * Q - .03, 4.52), (0, 0, 1.1), Q, above=-2.2)
 out = lambda *p: tuple(place((.4, 0, 11.9), (0, 68, 0)) @ Vector(p))
-r.spot("seat", out(0, -.01, 5.7), (0, 68, 0), name="jetty_end", text="Dangle your feet")
+r.spot("seat", out(0, -.19, 5.7), (0, 68, 0), name="jetty_end", text="Dangle your feet")
 # Toys for the water.
 toy = dict(floats=True, home_after=90)
 duck = r.part("duck", out(-.55, .0, 3.4), (0, 200, 0), grab=dict(name="Duck", mass=.1, sounds=["squeak"], **toy))

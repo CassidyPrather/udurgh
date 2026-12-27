@@ -42,6 +42,9 @@ namespace Udurgh.Editor
                 if (line == "") continue;
                 Text text = Boards.Say(on, name + " " + i, height, TextAnchor.UpperLeft, colour);
                 text.text = line;
+                // What is too long for its column is written smaller, not over the next one.
+                float over = text.preferredWidth / ((to - from) * Boards.Fine);
+                if (over > 1) text.fontSize = Mathf.FloorToInt(text.fontSize / over);
                 var rect = (RectTransform)text.transform;
                 rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
                 rect.anchoredPosition = new Vector2(from, -top) * Boards.Fine;

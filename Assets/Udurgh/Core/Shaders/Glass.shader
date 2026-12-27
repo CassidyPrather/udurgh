@@ -52,7 +52,8 @@ Shader "Udurgh/Glass"
                 float body = saturate(_Color.a + pattern.a);
                 float3 colour = lerp(_Color.rgb, pattern.rgb, pattern.a) * light * body;
                 colour += UdurghReflection(i.world, n, view, 1 - _Glossiness) * fresnel * _Shine;
-                colour += LightVolumeSpecular(0.04, _Glossiness, n, view, L0, L1r, L1g, L1b) * _Shine;
+                // What is only a direction in the volume is no lamp: polished, it drew a hard white band across a dome.
+                colour += min(0.3, LightVolumeSpecular(0.04, min(_Glossiness, 0.8), n, view, L0, L1r, L1g, L1b)) * _Shine;
                 colour += _EmissionColor.rgb * (0.4 + pattern.a);
                 UNITY_APPLY_FOG_COLOR(i.fogCoord, colour, unity_FogColor * body);
                 return float4(colour, saturate(body + fresnel * 0.5));
