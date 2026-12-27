@@ -96,7 +96,11 @@ other people's avatars carry work too, because all of it listens for
 Upstairs, one door is ajar. Don't look at that.
 
 The games in the commons can be played: five arcade machines and a claw machine, chess, draughts, pool and darts. Click
-one to start. On the arcade machines, walk to steer and use is the button; jump, or walk off, to stop.
+one to start. On the arcade machines, walk to steer and use is the button; jump, or walk off, to stop. The claw machine
+is played with the claw. Reach through the glass instead, and somebody will want a word.
+
+The board by the entrance says who lives behind which door. The **intercoms** speak to the whole building: click one,
+wait for the four bells, and talk; click again, or walk away, to stop.
 
 By the café is a **board that takes requests**: click the slip under it, write, press enter. Give it a link to a world on
 vrchat.com instead and a portal there opens in the arch beside it; turn the globe for the other worlds people asked for.
