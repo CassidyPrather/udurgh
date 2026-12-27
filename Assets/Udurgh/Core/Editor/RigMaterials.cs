@@ -30,7 +30,10 @@ namespace Udurgh.Editor
             {
                 string[] was = AssetImporter.GetAtPath(path).userData.Split(' ');
                 bool touched = was.Length == 2 && was[1] != State(path);
-                if (touched || (was.Length == 2 && was[0] == described)) return material;
+                // Made while its shader did not compile, a material keeps none of what it was told.
+                bool lost = spec["tex"] != null && material.HasProperty("_MainTex") && material.GetTexture("_MainTex") == null
+                    && (Texture((string)spec["tex"] + "_c", folder) ?? Texture((string)spec["tex"], folder)) != null;
+                if (touched || (was.Length == 2 && was[0] == described && !lost)) return material;
             }
             bool isNew = material == null;
             if (isNew) material = new Material(Shader.Find("Udurgh/Surface"));

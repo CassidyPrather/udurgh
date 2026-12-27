@@ -22,8 +22,20 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _MainTex:
+        m_Texture: {fileID: 2800000, guid: c09eb7accf9441d4ebf4deba4386f877, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
-    m_Colors: []
+    m_Floats:
+    - _Bend: 0.09
+    - _Glossiness: 0.35
+    - _RingLife: 2.4
+    - _RingSpeed: 1.5
+    m_Colors:
+    - _Across: {r: 0, g: 0, b: 0, a: 0}
+    - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _Metres: {r: 1, g: 1, b: 0, a: 0}
+    - _Up: {r: 0, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
