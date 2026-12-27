@@ -1399,12 +1399,12 @@ def number_plate(at, face):
         for y in (-.058, .058):
             car.lathe([(.004, 0), (.004, .002), (0, .003)], q(s * .10, y, .0088), "chrome", 8, (90, face[1], 0), caps=False)
     # Knife to the right of the fork as you read it, which is towards -x.
-    car.plate([(.036, -.046), (.043, -.046), (.043, .012), (.036, .012)], .0015, q(0, 0, .0092), "ink", face)
+    car.plate([(.036, -.046), (.043, -.046), (.043, .012), (.036, .012)], .0030, q(0, 0, .0092), "ink", face)
     for x in (.0305, .0365, .0425, .0485):
-        car.plate([(x - .0015, .010), (x + .0015, .010), (x + .0015, .046), (x - .0015, .046)], .0015, q(0, 0, .0092), "ink", face)
-    car.plate([(.029, .012), (.0395, .000), (.050, .012), (.050, .016), (.029, .016)], .0015, q(0, 0, .0092), "ink", face)
-    car.plate([(-.044, -.046), (-.037, -.046), (-.037, -.004), (-.044, -.004)], .0015, q(0, 0, .0092), "ink", face)
-    car.plate([(-.050, -.006), (-.037, -.006), (-.037, .046), (-.043, .042), (-.049, .020)], .0015, q(0, 0, .0092), "ink", face)
+        car.plate([(x - .0015, .010), (x + .0015, .010), (x + .0015, .046), (x - .0015, .046)], .0030, q(0, 0, .0092), "ink", face)
+    car.plate([(.029, .012), (.0395, .000), (.050, .012), (.050, .016), (.029, .016)], .0030, q(0, 0, .0092), "ink", face)
+    car.plate([(-.044, -.046), (-.037, -.046), (-.037, -.004), (-.044, -.004)], .0030, q(0, 0, .0092), "ink", face)
+    car.plate([(-.050, -.006), (-.037, -.006), (-.037, .046), (-.043, .042), (-.049, .020)], .0030, q(0, 0, .0092), "ink", face)
 
 
 s, n = NOSE.solid((0, .486))
@@ -1429,7 +1429,7 @@ house = [(AXLE_R + .398 * math.cos(a), .345 + .398 * math.sin(a)) for a in [math
 panel(car, SIDE, side([(.98, .28), (.98, .60), (.93, .93), (.40, .958), (-.4, .968), (-1.41, .985)] + house, 1), "cabin", off=-.095, turn=0, back=True, sides=BOTH, cell=.2, gap=0)
 for sx in BOTH:
     loft(car, [[(sx * x, y, z) for x, y in ((.748, .955), (.752, .925), (.772, .830))][:: (-1 if sx > 0 else 1)] for z in (.86, 0, -1.42)], "cabin", ends=(False, False), closed=False)
-    loft(car, [[(sx * (.80 - .06 * k), y, z) for z, y in ((.80, .970 - .018 * k), (.0, .985 - .018 * k), (-1.42, 1.005 - .018 * k))][:: (1 if sx > 0 else -1)] for k in (0, 1)], "cabin", ends=(False, False), closed=False)
+    loft(car, [[(sx * (.80 - .06 * k), y, z) for z, y in ((.80, .960 - .018 * k), (.0, .975 - .018 * k), (-1.42, .995 - .018 * k))][:: (1 if sx > 0 else -1)] for k in (0, 1)], "cabin", ends=(False, False), closed=False)
     for z0 in (.12, -.84):
         car.box((.07, .05, .46), (sx * .800, .70, z0), "cabin", bevel=.016)
         car.tube([(sx * .825, .775, z0 + .14), (sx * .795, .785, z0 + .10), (sx * .795, .785, z0 + .02), (sx * .825, .775, z0 - .02)], .007, "chrome", seg=6)
@@ -1454,7 +1454,7 @@ for sx in BOTH:  # and over them, what is left of the back of the seat
     pad(car, (.20, .24, .16), (sx * .645, .885, -1.385), "cabin_light", (-22, 0, 0), .4, 10)
 car.box((1.36, .02, .50), (0, 1.000, -1.60), "cabin", bevel=.006)
 car.box((1.10, .72, .02), (0, .64, -1.44), "cabin", (-16, 0, 0), bevel=0)
-car.box((1.44, .24, .02), (0, .871, -1.506), "cabin", (-16, 0, 0), bevel=0)
+car.box((1.44, .24, .02), (0, .871, -1.510), "cabin", (-16, 0, 0), bevel=0)
 dash = [(1.02, .952), (.80, .958), (.56, .945), (.475, .915), (.455, .86), (.50, .74), (.52, .60), (1.02, .60)]
 loft(car, [[(x * k, y - .012 * abs(x / .74) ** 3, z) for z, y in dash] for x, k in ((.74, 1), (.40, 1), (.12, 1), (-.12, 1), (-.40, 1), (-.74, 1))], "cabin", closed=True)
 loft(car, [[(x, y + .042 * math.exp(-((x + .37) / .14) ** 2), z) for z, y in ((.62, .935), (.50, .945), (.455, .925), (.50, .90))] for x in [-.14 - .046 * k for k in range(11)]], "cabin")
@@ -1596,7 +1596,7 @@ def dish(name, x, z, food, r_=.15, drink=False, **kw):
         food(q, empty=True)
     else:
         china(q, (0, 0, 0), r_, seg=18)
-        q.lathe([(.034, .0082), (.030, .0094), (0, .0096)], (r_ * .12, 0, -r_ * .1), "jus", 16, caps=False, wobble=.5)
+        q.lathe([(.034, .0082), (.030, .0106), (0, .0108)], (r_ * .12, 0, -r_ * .1), "jus", 16, caps=False, wobble=.5)
         for k in range(6):
             a = rng.uniform(0, 6.28)
             q.ball(rng.uniform(.002, .0042), (math.cos(a) * r_ * rng.uniform(.2, .55), .0092, math.sin(a) * r_ * rng.uniform(.2, .55)), "jus", (1, .55, 1), seg=5)
@@ -1768,12 +1768,12 @@ def spritz(p, empty=False):
         c_ = (-.0360, .1470, .004)
         p.lathe([(.0205, -.0024), (.0220, -.0014), (.0220, .0014), (.0205, .0024)], c_, "oil", 24, (90, 0, 0))
         for s in (-1, 1):
-            p.lathe([(.0196, 0), (.0196, .0012), (0, .0012)], (c_[0], c_[1], c_[2] + s * .0020), "cream_sauce", 24, (90 * s, 0, 0), caps=False)
+            p.lathe([(.0196, 0), (.0196, .0024), (0, .0024)], (c_[0], c_[1], c_[2] + s * .0020), "cream_sauce", 24, (90 * s, 0, 0), caps=False)
             for k in range(8):
                 a0, a1, t = k * math.pi / 4 + .09, (k + 1) * math.pi / 4 - .09, []
                 wedge = [(.0030, (a0 + a1) / 2), (.0176, a0), (.0184, (a0 + a1) / 2), (.0176, a1)]
                 b = bmesh.new()
-                face = b.faces.new([b.verts.new((c_[0] + rr * math.cos(a), c_[1] + rr * math.sin(a), c_[2] + s * .0046)) for rr, a in wedge][::s])
+                face = b.faces.new([b.verts.new((c_[0] + rr * math.cos(a), c_[1] + rr * math.sin(a), c_[2] + s * .0062)) for rr, a in wedge][::s])
                 p._take(b, "oil", Matrix())
 
 

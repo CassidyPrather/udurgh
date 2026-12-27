@@ -36,6 +36,7 @@ r.mat("bread", "#ffffff", gloss=.22, wrap=.5)
 r.mat("choc", "#4a2a1c", gloss=.5)
 r.mat("cream", "#fff4e2", gloss=.4)
 r.mat("lamp_glass", "#fff3dc", glow="#ffcf93", power=.85, gloss=.5)
+r.mat("moon", "#a89a7c", glow="#ffe0a8", power=.36, gloss=.2)
 r.mat("deco_glass", "#dff3ff", glow="#9fd0f0", power=.55, gloss=.6)
 r.mat("neon_pink", "#ffd3e6", glow="#ff4f9a", power=1.0)
 r.mat("neon_teal", "#d6fffb", glow="#2fe0cf", power=.9)
@@ -283,8 +284,8 @@ for y, lid in ((G, 4.70), (L1, 9.155), (L2, 13.655)):
                 a = i * 2.0944
                 b.tube([(math.sin(a) * .05, -.03, math.cos(a) * .05), (math.sin(a) * .325, -.30, math.cos(a) * .325)], .006, "brass", seg=4, caps=False)
             b.lathe([(0, -.468), (.02, -.45), (.03, -.43)], (0, 0, 0), "brass", 8, caps=False)
-            b.lathe([(0, -.435), (.15, -.42), (.27, -.375), (.335, -.30)], (0, 0, 0), "lamp_glass", 13, caps=False)
-            b.lathe([(.326, -.315), (.348, -.300), (.05, -.294)], (0, 0, 0), "brass", 13, caps=False)
+            b.lathe([(0, -.435), (.15, -.42), (.27, -.375), (.335, -.30)], (0, 0, 0), "lamp_glass", 12, caps=False)
+            b.lathe([(.326, -.315), (.348, -.300), (.05, -.294)], (0, 0, 0), "brass", 12, caps=False)
         into(bw, place((x, 0, z)), bowl)
         r.light((x, lid - .85, z), "#ffdfb8", 3.0, 9, bulb=.3)
 # The ends of the ground floor's arms, which nothing else reaches.
@@ -296,8 +297,8 @@ def pendant(p):
     """Hangs from the ceiling at its own origin."""
     p.lathe([(.012, -.07), (.06, -.045), (.078, 0)], (0, 0, 0), "brass", 7, caps=False)
     p.tube([(0, -.06, 0), (0, -1.02, 0)], .012, "ink", seg=4, caps=False)
-    p.lathe([(.29, -1.20), (.358, -1.20), (.350, -1.11), (.012, -1.0)], (0, 0, 0), "brass", 11, caps=False)
-    p.lathe([(0, -1.355), (.18, -1.345), (.27, -1.318), (.295, -1.198)], (0, 0, 0), "lamp_glass", 11, caps=False)
+    p.lathe([(.29, -1.20), (.358, -1.20), (.350, -1.11), (.012, -1.0)], (0, 0, 0), "brass", 10, caps=False)
+    p.lathe([(0, -1.355), (.18, -1.345), (.27, -1.318), (.295, -1.198)], (0, 0, 0), "lamp_glass", 10, caps=False)
 
 
 # One pendant over the middle of each bay, and the light each gives.
@@ -307,9 +308,9 @@ for q, tint in ((SW, "#ffc98a"), (SE, "#e9a8ff"), (NE, "#ffd2a0"), (NW, "#ffe2b8
         into(p, place((x * q[0], 0, z * q[1])), pendant)
     for x, z in ((15.3, 7.6), (7.6, 15.3), (9.4, 9.4)):
         r.light((x * q[0], G + 2.0, z * q[1]), tint, 3.6, 8.5, bulb=.3)
-for sz in (-1, 1):
-    for y in (G + 3.2, L1 + 2.2, L2 + 2.6):
-        r.light((-3.0, y, sz * 25.4), "#ffe0bb", 2.4, 8, bulb=.25)
+for sz in (-1, 1):      # the stairs: one in front of each landing's moon, and one at the top
+    for y, z in ((G + 4.2, 27.6), (L1 + 4.2, 27.6), (L2 + 3.2, 24.6)):
+        r.light((0, y, sz * z), "#ffe0bb", 2.0, 8, bulb=.35)
 
 # -- front doors ------------------------------------------------------------------------------------
 LOWER = ((-5.20, -15.10), (-7.91, -7.91), (-15.10, -5.20), (15.10, -5.20), (7.91, -7.91), (5.20, -15.10), (5.20, 15.10), (7.91, 7.91), (15.10, 5.20), (-15.10, 5.20), (-7.91, 7.91), (-5.20, 15.10))
@@ -1488,7 +1489,7 @@ def cabinet(p, accent, what, k):
     for i in range(6):
         x, z = u_(268 + 35 * (i % 3)), v_(66 + 36 * (i // 3) + (8, 0, 2)[i % 3])
         c = (CORAL, CREAM, CREAM, accent, CREAM, CORAL)[i]
-        p.lathe([(.0165, .001), (.0165, .006), (.0125, .008), (.0115, .012), (0, .0128)], q_(x, 0, z), "lacquer", 8, (tip, 0, 0), caps=False, colour=c)
+        p.lathe([(.0165, .001), (.0160, .0065), (.0118, .0115), (0, .0128)], q_(x, 0, z), "lacquer", 8, (tip, 0, 0), caps=False, colour=c)
     for x in (178, 230):
         p.lathe([(.0125, .001), (.0125, .005), (.0088, .007), (0, .009)], q_(u_(x), 0, v_(42)), "lacquer", 8, (tip, 0, 0), caps=False, colour=CREAM)
     # the tube lies back behind a dark surround; two cards on the slope under it
@@ -2905,12 +2906,12 @@ def flower_box(p, g, long, trail, k):
     p.card(long - .02, front - back - .02, (0, y0 + .197, (front + back) / 2), "soil", (-90, 0, 0))
     lip = y0 + .19
     petals = BLOOMS[k % 5]
-    n = round(long * 11)
+    n = round(long * 10)
     for i in range(n):
         x = (i + .5) / n * long - long / 2
         size = rng.uniform(.19, .29)
         flora.leaf(g, (x, lip, back + .07 + .10 * rng.random()), (rng.uniform(-78, -32), rng.uniform(-75, 75) + (180 if i % 3 == 0 else 0), rng.uniform(-30, 30)), size, size * .72, foliage, "#2d6a38", bend=.35, fold=.15, tip="#83b455", sway=.35, nu=1, nv=1, cell=flora.BROAD)
-    for i in range(round(long * 7)):
+    for i in range(round(long * 6.6)):
         x, y, z = rng.uniform(-.47, .47) * long, lip + rng.uniform(.06, .22), rng.uniform(back + .10, front + .09)
         a = rng.uniform(0, 120)
         for j in range(3):
@@ -2973,6 +2974,34 @@ for w, c, low, top in ((2.260, 9.396, 4.6545, 4.7005), (1.460, 8.596, 9.1545, 9.
                 (ax, az), (bx, bz) = edge(i, d - .001), edge(i + 1, d - .001)
                 return qx * (ax + (bx - ax) * u), y, qz * (az + (bz - az) * u)
             co.sheet(strip, 1, 4, "ivory")
+
+# -- the stairs ----------------------------------------------------------------------------------------------------------------------
+# They climb at x > 0, turn on a landing in front of a wall that had nothing on it, and come back at x < 0, round a wall that
+# was nearly black. At the other end of the hall the same, turned about. Half a moon shows from below, and all of it halfway.
+for yaw in (0, 180):
+    for floor in (G, L1):
+        half, climb = floor + 2.25, .1875 / .33
+        st = r.part("stairs", (0, floor, 0), (0, yaw, 0), thin=True, smooth_angle=40)
+        for s in (-1, 1):
+            st.box((.012, 4.30 if floor < L1 else 4.42, 3.80), (s * .102, 2.16 if floor < L1 else 2.22, 24.62), "board", bevel=0, colour="#e2d6c2")
+        up = lambda z: .1875 + climb * (z - 22.6) + .90                     # over the noses of the steps, going up to the landing
+        back = lambda z: 2.25 + .1875 + climb * (26.56 - z) + .90
+        rail = [(.185, up(22.72), 22.72), (.185, up(26.44), 26.44), (.185, up(26.50), 26.62), (.12, up(26.52), 26.72), (-.12, up(26.52), 26.72), (-.185, up(26.54), 26.62), (-.185, back(26.40), 26.40), (-.185, back(22.72), 22.72)]
+        st.tube(rail, .021, "brass", 7, _smooth=True)
+        for z in (23.1, 24.6, 26.1):
+            st.tube([(.185, up(z) - .012, z), (.185, up(z) - .065, z), (.10, up(z) - .085, z)], .008, "brass", 4, caps=False)
+            y, top = back(z), 4.50 if floor == L1 else 99
+            # The wall stops at the top floor, and from there on the rail stands on it.
+            st.tube([(-.185, y - .012, z), (-.185, y - .065, z), (-.10, y - .085, z)] if y < top else [(-.185, y - .012, z), (-.185, y - .10, z), (-.08, y - .20, z), (-.08, 4.40, z)], .008 if y < top else .012, "brass", 4, caps=False)
+        moon = place((0, 2.25 + 1.95, 28.855))
+        st.lathe([(1.25, 0), (1.245, .036), (1.19, .036), (1.19, .010)], tuple(moon.translation), "brass", 36, (-90, 0, 0), caps=False)
+        st.lathe([(1.20, .012), (0, .013)], tuple(moon.translation), "moon", 36, (-90, 0, 0), caps=False, colour="#ffffff")
+        for x, y, q, c in ((-.42, .38, .26, "#eee3c4"), (.30, .62, .15, "#f2e8ce"), (.55, -.10, .30, "#ebdfbd"), (-.62, -.35, .17, "#f2e8ce"), (.02, -.62, .22, "#eee3c4")):
+            st.lathe([(q, 0), (0, .0010)], (x, 4.20 + y, 28.841), "moon", 12, (-90, 0, 0), caps=False, colour=c)
+        for i, (x, y) in enumerate(((-1.92, 3.55), (1.75, 5.62), (-1.62, 5.55), (2.02, 3.20), (-2.02, 4.72), (1.98, 4.62))):
+            q = .055 + .030 * (i * 7 % 3)
+            tips = [(x + math.sin(a) * q * (1, .44)[k % 2], y + math.cos(a) * q * (1, .44)[k % 2], 28.858) for k in range(10) for a in (math.radians(36 * k + 11 * i),)]
+            st.mesh([(x, y, 28.838), *tips], [(0, 1 + k, 1 + (k + 1) % 10) for k in range(10)], "brass", closed=False, smooth=False)
 
 # -- somebody's washing --------------------------------------------------------------------------------------------------------
 # From post to post across the halls, over everybody's heads. All of it is one mesh with one material, and the wind is in

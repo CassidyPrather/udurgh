@@ -344,7 +344,7 @@ def main(id, *more):
     r = scene.render
     r.engine = "CYCLES"
     fast(scene)
-    scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.max_bounces = SAMPLES, True, 5
+    scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.max_bounces, scene.cycles.transparent_max_bounces = SAMPLES, True, 5, 64
     scene.view_settings.view_transform = "Standard"
     r.resolution_x, r.resolution_y, r.image_settings.file_format = W, H, "PNG"
     spawn = next((s["at"] for s in rig["spots"] if s["kind"] == "spawn"), (0, 0, 1.5))

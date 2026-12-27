@@ -18,7 +18,8 @@ r.mat("sky_dream", shader="Sky", props={
     "_Top": "#2a2456*1.0", "_Middle": "#7a5fa8*1.0", "_Low": "#ffb0cf*1.15", "_Curve": 1.35, "_BakeBoost": .85,
     "_Stars": "#fff4e0*2.4", "_StarSize": 120, "_Clouds": "#ffc4dd*0.95@0.75", "_CloudScale": 1.5, "_CloudSpeed": .008})
 r.mat("cloud", "#e9dfe8", gloss=.04, wrap=.8, glow="#ffcfe2", power=.06)
-r.mat("cloud_soft", "#e4d6f2", gloss=.05, wrap=1)
+# Out there no lamp reaches them: they are lit by themselves, in the colours that are on them.
+r.mat("cloud_far", "#050505", gloss=0, glow="#ffffff", power=.7)
 r.mat("moonstone", "#f4e9f4", tex="skim", tile=2.4, gloss=.35, relief=.4)
 r.mat("pink_wall", "#ffc3d6", tex="skim", tile=2.6, gloss=.2, relief=.35)
 # Cloth of any colour: the colour comes with the shape.
@@ -716,7 +717,7 @@ banks = r.part("cloud_banks", lm=0, floats=True)
 for i, (deg, d, y, w) in enumerate(((78, 17, 7.6, 7), (118, 19, 9.6, 6), (158, 16, 7.4, 7.5), (205, 18, 9.0, 6), (250, 17, 7.6, 7), (300, 19, 9.2, 6.5), (345, 16, 7.4, 7), (32, 20, 8.4, 6))):
     a = math.radians(deg)
     balls = heap(math.cos(a) * d, C[1] + math.sin(a) * d, w, w * .34, math.pi / 2 - a, .8, y)
-    cloud(banks, balls, 380, .22, ("#d89ac8", "#b49ae0", "#e8a6c4")[i % 3], mat="cloud_soft")
+    cloud(banks, balls, 380, .22, ("#d89ac8", "#b49ae0", "#e8a6c4")[i % 3], "#ffdcec", mat="cloud_far")
 
 # -- the bed is a cloud that agreed to it ---------------------------------------------------------------------------------
 
@@ -1195,7 +1196,7 @@ mesh(cb, pts, faces, "cotton", cols=cols, soft_to=180)
 # Whose it is, sewn on at the front.
 tag = place((0, .062, .303), (-14, 0, 0))
 cb.box((.155, .040, .004), tuple(tag @ Vector((0, 0, 0))), "cotton", (-14, 0, 0), bevel=.0015, colour="#fff6e6")
-cb.sheet(lambda u, v: tag @ Vector(((.5 - u) * .140, (v - .5) * .031, .0032)), 1, 1, "papers", uv_at=(126 / 1024, 1 - 101 / 1024), uv_scale=(132 / 1024, 31 / 1024))
+cb.sheet(lambda u, v: tag @ Vector(((.5 - u) * .140, (v - .5) * .031, .0045)), 1, 1, "papers", uv_at=(126 / 1024, 1 - 101 / 1024), uv_scale=(132 / 1024, 31 / 1024))
 for x in (-.070, .070):
     cb.ball(.0035, tuple(tag @ Vector((x, 0, .003))), "gold", seg=8)
 r.spot("seat", tuple(cat @ Vector((0, .12, 0))), (0, 207, 0), name="cat_bed", text="Curl up (dibs permitting)")

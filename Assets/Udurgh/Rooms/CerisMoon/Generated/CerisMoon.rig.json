@@ -23,6 +23,12 @@
    "power": 0.06,
    "colour": "#e9dfe8"
   },
+  "cloud_far": {
+   "gloss": 0,
+   "glow": "#ffffff",
+   "power": 0.7,
+   "colour": "#050505"
+  },
   "cloud_floor": {
    "tex": "fur",
    "tile": 0.62,
@@ -31,11 +37,6 @@
    "relief": 0.8,
    "trace": ["#b04a86", "#4a3f8f"],
    "colour": "#ffe4f3"
-  },
-  "cloud_soft": {
-   "gloss": 0.05,
-   "wrap": 1,
-   "colour": "#e4d6f2"
   },
   "cotton": {
    "tex": "cotton",
@@ -272,7 +273,7 @@
    "name": "cloud_banks",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["cloud_soft"],
+   "mats": ["cloud_far"],
    "tris": 3040,
    "lm": 0,
    "floats": true

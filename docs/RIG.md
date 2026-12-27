@@ -30,7 +30,7 @@ takes the [touch settings](#touch-settings).
 | `toggle` | Click to show some parts and hide others | `shows`, `hides`, `on`: starts on, `everyone`: synced, `text`, `sound` |
 | `screen` | Shows whatever the picture house is playing | `light`: a glow that goes with it. Use a flat card |
 | `home` | Click to arrive here from now on | `yaw`, `lit`: a part shown while it is yours. `furniture.home_mat(r, at)` makes one |
-| `press` | Click, and something elsewhere is told | `message`, `text`, `sound`. Whoever is told is wired up in the editor code |
+| `press` | Click, and something elsewhere is told | `message`, `text`, `sound`, `handle`: how wide the place to click is. Whoever is told is wired up in the editor code |
 | `hole` | Click to be on the far side of the other hole with the same `way`, wherever that is. A `way` has two ends. With `size` it is a painting: a flat part facing +z with a `shader="Painting"` material, that ripples, and can be walked or jumped into | `way`, `yaw`: which way it faces, `out`: how far from it people land (1), `text`, `size`: width and height, `down`: how far its middle is above the floor. `furniture.mouse_hole(r, way, at, yaw)` makes one for the foot of a wall |
 | `clock` | Tells the time where each person really is | `hour`, `minute`, `second`: parts that point at twelve, `turned`, `loose`, with this one as `parent` |
 | `dimmer` | Click to turn the whole room down a step, baked light and all, for everybody. Only in a room without a door: the shaders dim all they draw | `levels` ([1, .3, .08]), `knob`: a part to turn, `turn`: degrees a step, `text`, `sound`. Lamps in view want `dims=True` on their material |
@@ -80,6 +80,7 @@ These change how a part is built and do nothing by themselves:
 | `pictures` | A wall for photographs from [`Assets/Udurgh/Pictures`](../Assets/Udurgh/Pictures/README.md) | `size` of the wall. Walls fill in order of `name` |
 | `controls` | The video player's buttons | `width` |
 | `board`, `way` | The board that takes requests, and where the portal beside it stands. The world has one of each, in the commons. `Boards.cs` puts the words on it; [server/README.md](../server/README.md) has the rest | |
+| `directory` | The board that says who lives where. The world has one, in the commons, and `Residents.cs` fills it from every `room.json` | |
 | `arcade` | An arcade machine that plays, at the middle of its deck | `game`: 0 to 4, as in `ArcadeRules`, `stick`, `night`: the colour behind the game, `glass`: `at`, `tilt`, `size` and `bow` of the tube, and touch settings |
 | `cabbage` | A winter cabbage's crossing | `to`, `degree` 3 to 5, `period`, `crossing` |
 

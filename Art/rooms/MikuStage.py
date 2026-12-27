@@ -582,7 +582,7 @@ def horn(p, m, cx, cy, z, w, hh, deep, seg=6):
         a, b_ = w / 2 * ((1 - t) ** 1.7 * .86 + .14), hh / 2 * ((1 - t) ** 1.4 * .72 + .28)
         rings.append([tuple(m @ V((cx + a * math.copysign(abs(math.cos(u)) ** .45, math.cos(u)), cy + b_ * math.copysign(abs(math.sin(u)) ** .45, math.sin(u)), z - deep * t))) for u in [2 * math.pi * (i + .5) / (seg * 4) for i in range(seg * 4)]])
     strip(p, rings, "housing", inside=True)
-    p.box((w * .18, hh * .36, .006), tuple(m @ V((cx, cy, z - deep - .002))), "rubber", turn(p, m), bevel=0)
+    p.box((w * .18, hh * .36, .006), tuple(m @ V((cx, cy, z - deep + .0005))), "rubber", turn(p, m), bevel=0)
     return [(cx + w / 2 * math.copysign(abs(math.cos(u)) ** .45, math.cos(u)), cy + hh / 2 * math.copysign(abs(math.sin(u)) ** .45, math.sin(u))) for u in [2 * math.pi * (i + .5) / (seg * 4) for i in range(seg * 4)]]
 
 
@@ -608,7 +608,7 @@ for s in (-1, 1):
                 slot = box_(x_ - .235, .135, x_ + .235, .355)
                 holes.append(slot)
                 strip(sp, [[tuple(m @ V((*c, z - d_))) for c in slot] for d_ in (0, .20)], "housing", inside=True, smooth=False)
-                sp.box((.47, .22, .01), tuple(m @ V((x_, .245, z - .204))), "rubber", turn(sp, m), bevel=0)
+                sp.box((.47, .22, .01), tuple(m @ V((x_, .245, z - .2015))), "rubber", turn(sp, m), bevel=0)
         elif k == 1:
             driver(sp, m, 0, .345, z, .262, glow, .12)
             holes.append(ring_(0, .345, .262 * .95, 26))
@@ -1124,7 +1124,7 @@ for i in range(12):
     e = tuple(fm @ V((x, y, .0005)))
     sb_.box((.026, .031, .002), tuple(fm @ V((x, y, .0008))), "truss", fr_(), bevel=0)
     sb_.lathe([(.0115, 0), (.0108, .0045), (.0092, .0018)], e, "chrome", 12, fr_((90, 0, 0)), caps=False)
-    sb_.lathe([(.0094, .0021), (0, .0022)], e, "rubber", 12, fr_((90, 0, 0)), caps=False)
+    sb_.lathe([(.0094, .0036), (0, .0037)], e, "rubber", 12, fr_((90, 0, 0)), caps=False)
     if i in (1, 3, 4, 8):
         sb_.lathe([(.0090, .002), (.0092, .030), (.0070, .034), (.0052, .058)], e, "chrome", 12, fr_((90, 0, 0)))
 for s in (-1, 1):
@@ -1416,7 +1416,7 @@ r.air(ambient="#6f97a8", fog="#16323a", density=.012, bounds=((0, 3.8, 7.1), (15
 
 # On the landing: leeks for the encore. Take one in.
 p = r.part("porch_bucket", (-1.40, 0, -.50), porch=True, solid=True)
-p.lathe([(.122, .014), (.124, 0), (.131, 0), (.139, .080), (.1430, .086), (.1405, .094), (.171, .300), (.1750, .308), (.1725, .316), (.176, .342), (.185, .346), (.185, .354), (.177, .357), (.130, .030), (0, .028)],
+p.lathe([(.122, .014), (.124, 0), (.131, 0), (.139, .080), (.1430, .086), (.1405, .094), (.171, .300), (.1750, .308), (.1725, .316), (.176, .342), (.185, .346), (.185, .354), (.177, .357), (.126, .030), (0, .028)],
         (0, 0, 0), "ribbon_teal", 32, caps=False)
 p.lathe([(.1510, .167), (.1575, .168), (.1665, .232), (.1610, .234)], (0, 0, 0), "tie", 32, caps=False)
 for s in (-1, 1):

@@ -400,7 +400,7 @@ def on_walk(s):
 
 for k in range(int(run[-1] / .155)):
     q, yaw = on_walk(k * .155 + .07)
-    boards.box((1.16 + rng.uniform(-.04, .04), .042, .138), (q.x, deck + rng.uniform(-.004, .004), q.z), "weathered", (rng.uniform(-.7, .7), yaw + rng.uniform(-1.2, 1.2), rng.uniform(-.6, .6)), bevel=.006, spin_uv=0, colour=mix("#ffffff", "#d3cabb", rng.random()))
+    boards.box((1.16 + rng.uniform(-.04, .04), .042, .138), (q.x, deck + (.0045 if k % 2 else -.0045) + rng.uniform(-.002, .002), q.z), "weathered", (rng.uniform(-.7, .7), yaw + rng.uniform(-1.2, 1.2), rng.uniform(-.6, .6)), bevel=.006, spin_uv=0, colour=mix("#ffffff", "#d3cabb", rng.random()))
 for s in (-1, 1):
     pts = [on_walk(run[-1] * k / 8) for k in range(9)]
     side = [q + Vector((math.cos(math.radians(y)), 0, -math.sin(math.radians(y)))) * s * .42 for q, y in pts]
@@ -470,7 +470,7 @@ def dug(q):
     return mix(mix("#d2b283", "#b8976a", .5 + noise.noise(q * 3)), "#1c140d", dark)
 
 
-burrow.sheet(heap, 60, 24, "beach_sand", colour=dug, both=True)
+burrow.sheet(heap, 60, 24, "beach_sand", colour=dug)
 
 
 def rosella(name, at, yaw, k=1.0):

@@ -918,7 +918,7 @@ arch = [(DOOR - HALF * math.cos(math.pi * k / 12), SPRING + HALF * math.sin(math
 for i, w in enumerate(WALLS):
     deep = -.30 - .01 * i  # each its own, or their buried ends meet in one plane
     foot = [(0, deep), (DOOR - HALF, deep), *arch, (DOOR + HALF, deep), (w.long, deep)] if i == 0 else [(0, deep), (w.long, deep)]
-    tops = [(w.long * k / 8, under_roof(*Vector(w(w.long * k / 8, 0)).xz) - .03) for k in range(8, -1, -1)]
+    tops = [(w.long * k / 8, under_roof(*Vector(w(w.long * k / 8, 0)).xz) - .06) for k in range(8, -1, -1)]
     own.plate(foot + tops, .08, tuple(w.a), "woven", (0, w.yaw, 0), offset=-.04, colour=("#9a5f7c", "#8b5673", "#83506d", "#915a78")[i])
     # A sill and a plate, bark side out.
     own.tube([w(0, .05), w(DOOR - HALF - .03, .05)] if i == 0 else [w(0, .05), w(w.long, .05)], .075, "bark_plum", seg=9)
@@ -926,7 +926,7 @@ for i, w in enumerate(WALLS):
         own.tube([w(DOOR + HALF + .03, .05), w(w.long, .05)], .075, "bark_plum", seg=9)
     own.tube([w(k * w.long / 6, under_roof(*Vector(w(k * w.long / 6, 0)).xz) - .12) for k in range(7)], .062, "bark_plum", seg=9)
 for i, (x, z) in enumerate(PLAN):
-    own.tube([(x, -.45, z), (x, under_roof(x, z) - .06, z)], [.125, .100], ("bark_rose", "bark_plum")[i % 2], seg=11)
+    own.tube([(x, -.45, z), (x, under_roof(x, z) - .13, z)], [.125, .100], ("bark_rose", "bark_plum")[i % 2], seg=11)
     for y, c in ((.42 + .07 * i, GOLD), (2.30 - .06 * i, (RED, GOLD, RED, SAGE)[i])):
         for k in range(3):
             round_limb(own, (x, y + k * .038, z), (0, 1, 0), .125 - .025 * (y + .45) / 3.5, .020, c, "cord_fine", 12, 4)

@@ -659,9 +659,9 @@ turn = (-SAG, 0, 0)
 bar(bad, (.565, .006, 1.15), T(0, .075, 0), "grid", turn, 0)
 for s in (-1, 1):
     bar(bad, (.006, .08, 1.16), T(s * .283, .038, 0), "grid", turn, 0)
-    bar(bad, (.03, .005, 1.178), T(s * .270, -.002, 0), "trim", turn, .001)
+    bar(bad, (.03, .005, 1.178), T(s * .273, -.002, 0), "trim", turn, .001)
     bar(bad, (.565, .08, .006), T(0, .038, s * .583), "grid", turn, 0)
-    bar(bad, (.51, .005, .03), T(0, -.002, s * .570), "trim", turn, .001)
+    bar(bad, (.51, .005, .03), T(0, -.002, s * .5735), "trim", turn, .001)
     bad.cyl(.013, 1.108, T(s * .13, .032, -.554), "tube_light" if s < 0 else "putty", seg=12, rot=(90 - SAG, 0, 0))
     for e in (-1, 1):
         bar(bad, (.03, .065, .014), T(s * .13, .043, e * .557), "key", turn, .003)
@@ -708,7 +708,7 @@ def outlet(p, x, z, yaw, y=.30, plug=False):
     for s in (-1, 1):
         bar(p, (.034, .030, .004), tuple(m @ Vector((0, s * .021, .0078))), "putty", (0, yaw, 0), .002)
         for k in (-1, 1):
-            bar(p, (.003, .010, .001), tuple(m @ Vector((k * .0065, s * .021 + .003, .0100))), "carbon", (0, yaw, 0), 0)
+            bar(p, (.003, .010, .002), tuple(m @ Vector((k * .0065, s * .021 + .003, .0110))), "carbon", (0, yaw, 0), 0)
     if plug:
         bar(p, (.028, .026, .026), tuple(m @ Vector((0, .021, .0225))), "carbon", (0, yaw, 0), .006, taper=.92)
         return m @ Vector((0, .016, .034))
@@ -1132,7 +1132,7 @@ for i in range(4):
     q = lambda a, b, c: tuple(m @ Vector((a, b, c)))
     for s in (-1, 1):
         bar(cab, (.014, top - .04, .58), q(s * .228, .04 + (top - .04) / 2, -.01), "putty", (0, yaw, 0), .002)
-    bar(cab, (.47, .014, .60), q(0, top, 0), "putty", (0, yaw, 0), .004)
+    bar(cab, (.476, .014, .606), q(0, top, 0), "putty", (0, yaw, 0), .004)
     bar(cab, (.442, top - .05, .006), q(0, .04 + (top - .04) / 2, -.297), "putty", (0, yaw, 0), 0)
     bar(cab, (.44, .05, .54), q(0, .025, -.02), "carbon", (0, yaw, 0), 0)
     for k in range(n):
@@ -1299,7 +1299,7 @@ def tin(p, at=(0, 0, 0), empty=False, seg=20):
     if seg > 14:
         x, y, z = at
         if empty:
-            p.lathe([(.0095, .1155), (0, .1156)], (x, y, z + .010), "void", 14, caps=False, scale=(1, 1, 1.1))
+            p.lathe([(.0095, .1164), (0, .1165)], (x, y, z + .010), "void", 14, caps=False, scale=(1, 1, 1.1))
         hoop(p, [(x + math.cos(a) * .0068, y + .1172, z - .008 + math.sin(a) * .0095) for a in (i / 12 * 2 * math.pi for i in range(12))], .0011, "steel", 5)
         bar(p, (.008, .0012, .006), (x, y + .1168, z + .002), "steel", bevel=0)
 
@@ -1311,7 +1311,7 @@ MW, MH, MD, B = 1.0, 1.90, .72, .035
 F_ = MD / 2
 for s in (-1, 1):
     bar(v, (B, MH, MD), (s * (MW / 2 - B / 2), B + MH / 2, 0), "carbon", bevel=.010, segments=2)
-bar(v, (MW - .01, B, MD - .004), (0, MH + B / 2, 0), "carbon", bevel=.008)
+bar(v, (MW - .01, B, MD - .004), (0, MH + B / 2 - .003, 0), "carbon", bevel=.008)
 bar(v, (MW - .02, .045, MD - .02), (0, B + .0225, 0), "carbon", bevel=.004)
 bar(v, (MW - .02, MH - .02, .012), (0, B + MH / 2, -F_ + .012), "carbon", bevel=0)
 for a in (-.44, .44):
@@ -1340,13 +1340,13 @@ for k in range(4):
 pane = r.part("machine_glass", (x, 0, z), (0, yaw, 0), loose=True, touch=dict(sounds=["tink_0", "tink_1"], volume=.3))
 pane.card(X1 - X0, Y1 - Y0, (GX, GY, F_ + .004), "glass_clear")
 # The door round it, in pieces: over, under, and a column of buttons.
-bar(v, (.70, .125, .022), (GX, Y1 + .067, F_ - .008), "carbon", bevel=.004)
+bar(v, (.70, .125, .022), (GX, Y1 + .067, F_ - .0055), "carbon", bevel=.004)
 bar(v, (.216, 1.86, .022), (-.349, 1.005, F_ - .0085), "carbon", bevel=.006)
-bar(v, (.70, .13, .022), (GX, Y0 - .068, F_ - .008), "carbon", bevel=.004)
-bar(v, (.71, .13, .022), (GX, .135, F_ - .008), "carbon", bevel=.004)
+bar(v, (.70, .13, .022), (GX, Y0 - .068, F_ - .0055), "carbon", bevel=.004)
+bar(v, (.71, .13, .022), (GX, .135, F_ - .0055), "carbon", bevel=.004)
 bar(v, (.026, 1.86, .022), (.455, 1.005, F_ - .0085), "carbon", bevel=.004)
 for s in (-1, 1):
-    bar(v, (.045, .264, .021), (GX + s * .334, .3335, F_ - .008), "carbon", bevel=.004)
+    bar(v, (.045, .264, .021), (GX + s * .334, .3335, F_ - .0105), "carbon", bevel=.004)
 bar(v, (.17, .60, .010), (-.349, 1.38, F_ + .006), "putty", bevel=.004)
 bar(v, (.12, .045, .006), (-.349, 1.62, F_ + .012), "ink", bevel=.002)
 bar(v, (.055, .012, .002), (-.330, 1.62, F_ + .0155), "screen_glow", bevel=0)
@@ -1362,7 +1362,7 @@ bar(v, (.13, .11, .010), (-.349, .74, F_ + .006), "steel", bevel=.004)
 bar(v, (.09, .07, .004), (-.349, .735, F_ + .011), "void", bevel=0)
 v.lathe([(.011, 0), (.011, .012), (.006, .014), (0, .014)], (-.349, .90, F_ + .002), "steel", 18, (90, 0, 0))
 for k in range(9):
-    bar(v, (.60, .005, .004), (GX, .095 + .010 * k, F_ + .004), "void", bevel=0)
+    bar(v, (.60, .005, .004), (GX, .095 + .010 * k, F_ + .0065), "void", bevel=0)
 # Where they drop. The flap has swung in and stayed there.
 BY, BX0, BX1 = .225, GX - .308, GX + .308
 skin(v, [([(BX0, BY, F_), (BX1, BY, F_), (BX1, BY, .06), (BX0, BY, .06)], None), ([(BX0, BY, .06), (BX1, BY, .06), (BX1, .475, .06), (BX0, .475, .06)], None),
@@ -1519,7 +1519,7 @@ sweep(deck, basin, [(0, -.034), (.012, -.034), (.021, -.022), (.021, -.004), (.0
 for x, z in ((5.625, 17.1),):
     deck.lathe([(.11, 0), (.105, .008), (.09, .010), (0, .012)], (x, -DEEP, z), "steel", 32)
     for k in range(-3, 4):
-        bar(deck, (.010, .002, .15 - .012 * abs(k) * abs(k) * .5), (x + .022 * k, -DEEP + .012, z), "void", bevel=0)
+        bar(deck, (.010, .002, .15 - .012 * abs(k) * abs(k) * .5), (x + .022 * k, -DEEP + .0135, z), "void", bevel=0)
 deck.lathe([(.115, 0), (.115, .014), (.095, .022), (.080, .022), (.074, .010)], (5.9, -.48, BZ1), "steel", 36, (-90, 0, 0), caps=False)
 deck.lathe([(.074, .010), (.04, .018), (0, .021)], (5.9, -.48, BZ1), "moon", 36, (-90, 0, 0), caps=False)
 r.light((5.9, -.45, BZ1 - .35), "#a8f0e2", .9, 5, bulb=.15)
@@ -1533,7 +1533,7 @@ for k in range(3):
     y = -.18 - .24 * k
     bar(deck, (LX[1] - LX[0] + .03, .022, .075), ((LX[0] + LX[1]) / 2, y, BZ1 - .105), "steel", bevel=.007, segments=2)
     for j in range(-2, 3):
-        bar(deck, (LX[1] - LX[0] - .05, .002, .005), ((LX[0] + LX[1]) / 2, y + .0115, BZ1 - .105 + .012 * j), "void", bevel=0)
+        bar(deck, (LX[1] - LX[0] - .05, .002, .005), ((LX[0] + LX[1]) / 2, y + .0125, BZ1 - .105 + .012 * j), "void", bevel=0)
 wt = r.part("water", ((BX0 + BX1) / 2, -.09, (BZ0 + BZ1) / 2), water=dict(deep=.5, volume=.7), loose=True)
 wt.sheet(lambda u, v: ((u - .5) * (BX1 - BX0 - .001), 0, (v - .5) * (BZ1 - BZ0 - .001)), 8, 12, "pool_water")
 rg = r.part("ring", (5.5, -.055, 15.9), (0, 0, 0), grab=dict(name="Rubber ring", mass=.4, floats=True, tags_out=[]), touch=dict(sounds=["squeak"], volume=.4))

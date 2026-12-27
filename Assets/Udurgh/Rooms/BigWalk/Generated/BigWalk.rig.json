@@ -404,7 +404,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["beach_sand"],
-   "tris": 8206
+   "tris": 2826
   },
   {
    "name": "rosella",
@@ -942,5 +942,5 @@
   ]
  },
  "doorless": true,
- "triangles": 170732
+ "triangles": 165352
 }

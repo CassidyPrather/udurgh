@@ -702,7 +702,7 @@ def loco(c):
     c.lie([(.013, -.012), (.015, 0), (.015, .010), (.0125, .012)], (0, .204, .143), "brass", 16)
     c.lie([(.0122, 0), (.008, .005), (0, .006)], (0, .204, .1552), "fairy_warm", 16, caps=False)
     # The cab: a front with two windows, low sides, posts and a roof you could stand a cup on.
-    c.box((.1225, .071, .008), (0, .119, -.075), "velvet_red", .002)
+    c.box((.118, .071, .008), (0, .119, -.075), "velvet_red", .002)
     for x in (-1, 1):
         c.box((.008, .072, .092), (x * .058, .119, -.112), "velvet_red", .002)
         for z in (-.075, -.154):
@@ -758,8 +758,8 @@ def wrapped_small(at, size, yaw, design):
     wrapped(tn, at, size, yaw, design, GOLD, False)
     w, h, d = size
     q = place(at, (0, yaw, 0)) @ Vector((0, h / 2, 0))
-    tn.box((w + .003, h + .003, .008), tuple(q), "ribbon", (0, yaw, 0), bevel=0, colour=GOLD)
-    tn.box((.008, h + .004, d + .004), tuple(q), "ribbon", (0, yaw, 0), bevel=0, colour=GOLD)
+    tn.box((w + .006, h + .006, .008), tuple(q), "ribbon", (0, yaw, 0), bevel=0, colour=GOLD)
+    tn.box((.008, h + .009, d + .006), tuple(q), "ribbon", (0, yaw, 0), bevel=0, colour=GOLD)
 
 
 gaps = [0, .335, .625, .915]
@@ -795,8 +795,8 @@ for i in range(4):
     # Fielded panels, as on a proper settle.
     for j in range(5):
         a = c + .505 * (2 * (j + .5) / 5 - 1)
-        for rad, face, wide in ((OUT - .045, 0, .56), (IN + .045, 180, .49)):
-            b.box((wide, .165, .016), (math.sin(a) * rad, .20, math.cos(a) * rad), "verdigris_gloss", (0, math.degrees(a) + face, 0), bevel=.007)
+        for rad, face, wide, deep in ((OUT - .045, 0, .56, .016), (IN + .038, 180, .49, .024)):  # the inner ones stand further out, being flat across a hollow
+            b.box((wide, .165, deep), (math.sin(a) * rad, .20, math.cos(a) * rad), "verdigris_gloss", (0, math.degrees(a) + face, 0), bevel=.007)
     around(.552, 10, [(IN, .358), (IN - .006, .372), (IN - .006, .398), (IN + .004, .412), (OUT - .004, .412), (OUT + .006, .398), (OUT + .006, .372), (OUT, .358)], "walnut")
     # Three cushions, each stuffed fuller in the middle, with a cord round them.
     for j in (-1, 0, 1):

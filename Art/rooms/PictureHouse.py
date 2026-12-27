@@ -406,7 +406,7 @@ def outlet(p, x, z, yaw, y=.30, plug=False):
     for s in (-1, 1):
         bar(p, (.034, .030, .004), tuple(m @ Vector((0, s * .021, .0078))), "ink", (0, yaw, 0), .002)
         for k in (-1, 1):
-            bar(p, (.003, .010, .001), tuple(m @ Vector((k * .0065, s * .021 + .003, .0100))), "brass", (0, yaw, 0), 0)
+            bar(p, (.003, .010, .002), tuple(m @ Vector((k * .0065, s * .021 + .003, .0110))), "brass", (0, yaw, 0), 0)
     if plug:
         bar(p, (.028, .026, .026), tuple(m @ Vector((0, .021, .0225))), "ink", (0, yaw, 0), .006, taper=.92)
         return m @ Vector((0, .016, .034))
@@ -1104,7 +1104,7 @@ for (y, z), wound in (((.33, .15), .135), ((.30, -.24), .085)):
             m = pm @ place((.163 + s * .017, y + math.cos(a) * .107, z + math.sin(a) * .107), (math.degrees(a), 0, 0))
             bar(pj, (.004, .126, .034), tuple(m.translation), "steel", (DIP + math.degrees(a), 0, 0), 0)
     pj.cyl(.010, .070, at_(.195, y, z), "steel", seg=12, rot=ax_)
-    pj.lathe([(.022, 0), (.022, .008), (.012, .012), (0, .012)], at_(.183, y, z), "brass", 18, (DIP, 0, -90))
+    pj.lathe([(.022, 0), (.022, .008), (.012, .012), (0, .012)], at_(.186, y, z), "brass", 18, (DIP, 0, -90))
     bar(pj, (.014, y - .06, .034), at_(.130, (y + .10) / 2, z * .92), "steel", tip, .004)
 pj.tube([at_(.163, .33 - .135 * .6, .15 + .135 * .8), at_(.150, .10, .200), at_(.140, -.02, .180)], .003, "ink", seg=5)
 SHELF = -.262
