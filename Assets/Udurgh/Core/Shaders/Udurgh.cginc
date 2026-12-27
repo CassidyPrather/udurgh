@@ -66,7 +66,15 @@ UdurghLight UdurghLighting(float3 worldPos, float3 normal, float3 view, float2 l
     float3 L0, L1r, L1g, L1b;
     LightVolumeAdditiveSH(worldPos, L0, L1r, L1g, L1b, normal * NEAR, normal);
     o.diffuse += LightVolumeEvaluate(normal, L0, L1r, L1g, L1b);
-    o.specular += LightVolumeSpecular(f0, smoothness, normal, view, L0, L1r, L1g, L1b);
+    // A lightmap has no highlights in it, and brass is nothing but highlights. Metal asks the volume for them too.
+    float shine = 1;
+    [branch] if (max(f0.r, max(f0.g, f0.b)) > 0.3)
+    {
+        LightVolumeSH(worldPos, L0, L1r, L1g, L1b, normal * NEAR, normal);
+        shine = o.occlusion;
+    }
+    float3 glint = LightVolumeSpecular(f0, smoothness, normal, view, L0, L1r, L1g, L1b) * shine;
+    o.specular += glint / (1 + 0.8 * max(glint.r, max(glint.g, glint.b))); // rolled off: a thin edge that clips crawls in a headset
 #else
     float3 L0, L1r, L1g, L1b;
     LightVolumeSH(worldPos, L0, L1r, L1g, L1b, normal * NEAR, normal);
