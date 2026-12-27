@@ -308,7 +308,46 @@ def seam(c):
     return c.y > (.65 if m > .86 else .82 if m > .48 else 1.02)
 
 
-put(tent, "tent/trim", keep=lambda c: not seam(c))
+def frames(p, by=.005):
+    """The rest of the trim. The frames that go round the door and the windows on the outside are strips no more than
+    a millimetre off the cloth: they come out by so much, with an edge to them down to the cloth. The inside stays."""
+    corners, groups, _ = load("tent")["trim"]
+    for mat, faces in groups.items():
+        b = bmesh.new()
+        layer, made = b.loops.layers.uv.new("UVMap"), {}
+        for vi, uvs in faces:
+            if seam(sum((corners[i] for i in vi), Vector()) / len(vi)):
+                continue
+            made.update({i: b.verts.new(corners[i]) for i in vi if i not in made})
+            one = b.faces.new([made[i] for i in vi])
+            for l, t in zip(one.loops, uvs):
+                l[layer].uv = t
+        bmesh.ops.remove_doubles(b, verts=b.verts[:], dist=1e-5)
+        b.normal_update()
+        left = set(b.faces)
+        while left:
+            strip, todo = set(), [left.pop()]
+            while todo:
+                strip.add(todo[-1])
+                near = {g for v in todo.pop().verts for g in v.link_faces} & left
+                left -= near
+                todo += near
+            edges = [e for g in strip for e in g.edges if len(e.link_faces) == 1]
+            if not edges or sum(g.normal.dot(Vector((q.x, .3, q.z)).normalized()) > .5 for g in strip for q in (g.calc_center_median(),)) < .9 * len(strip):
+                continue
+            way = {v: v.normal.copy() for g in strip for v in g.verts}
+            foot = {v: b.verts.new(v.co - way[v] * .002) for e in edges for v in e.verts}
+            for v, n in way.items():
+                v.co += n * by
+            for e in edges:
+                l = e.link_loops[0]
+                one, two = l.vert, l.link_loop_next.vert
+                for k in b.faces.new([two, one, foot[one], foot[two]]).loops:
+                    k[layer].uv = l[layer].uv
+        p._take(b, mat, place(), uv="keep")
+
+
+frames(tent)
 put(tent, "tent/trim", scale=1.0015, keep=seam)  # a hair larger, so that they stand clear of the cloth
 put(tent, "tent/poles")
 tent.box((2.44, .02, 2.44), (0, .012, 0), "ink", bevel=0)

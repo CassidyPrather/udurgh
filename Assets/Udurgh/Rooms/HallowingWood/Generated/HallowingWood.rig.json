@@ -686,7 +686,7 @@
    "at": [-6.3, 0.065, 8.6],
    "rot": [0.0, -74.0, 0.0],
    "mats": ["hw_tent", "ink", "steel"],
-   "tris": 5988
+   "tris": 6238
   },
   {
    "name": "sleeping_bags",
@@ -1671,5 +1671,5 @@
    [32, 14, 32]
   ]
  },
- "triangles": 122031
+ "triangles": 122281
 }

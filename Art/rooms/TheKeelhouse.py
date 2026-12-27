@@ -909,9 +909,9 @@ def buoy(p, c, big, small, bands=4):
     """Cork and canvas, four bands, and a grab line held off it by keepers."""
     c = Vector(c)
     for k in range(bands * 2):
-        a0 = TAU * k / (bands * 2) + (.12 if k % 2 else -.12)
-        a1 = TAU * (k + 1) / (bands * 2) + (-.12 if k % 2 else .12)
-        hoop(p, c, big, small * (1.0 if k % 2 == 0 else 1.03), "peel" if k % 2 else "canvas_white", n=4, seg=11, a0=a0, a1=a1)
+        a0 = TAU * k / (bands * 2) + (.12 if k % 2 else -.20)
+        a1 = TAU * (k + 1) / (bands * 2) + (-.12 if k % 2 else .20)      # the white goes on a little way under the red
+        hoop(p, c, big, small * (1.0 if k % 2 == 0 else 1.08), "peel" if k % 2 else "canvas_white", n=4, seg=11, a0=a0, a1=a1)
     for k in range(bands):
         a = TAU * (k * 2 + 1.5) / (bands * 2)
         o = V(math.cos(a), math.sin(a), 0)
@@ -923,7 +923,7 @@ def buoy(p, c, big, small, bands=4):
 buoy(g, (0, 0, .078), .235, .062)
 g.box((.58, .15, .016), (0, .02, .008), "hull", bevel=.004)
 for s in (-1, 1):
-    g.curve([(s * .10, .235, .012), (s * .10, .165, .05), (s * .10, .154, .10), (s * .10, .20, .15)], .007, "bell_brass", seg=6, steps=3)
+    g.curve([(s * .10, .150, .016), (s * .10, .124, .045), (s * .10, .118, .10), (s * .10, .160, .152)], .007, "bell_brass", seg=6, steps=3)
     g.box((.03, .20, .012), (s * .10, .13, .013), "bell_brass", bevel=.002)
     hoop(g, (s * .22, .180, -.037), .036, .007, "bell_brass", V(0, 0, 1), UP, n=14, seg=5)
 
@@ -990,7 +990,7 @@ b = r.part("porch_ring", (1.38, 0, -.46), (0, 184, 0), porch=True, touch=dict(so
 b.lathe([(.17, 0), (.17, .020), (.13, .032), (.045, .040), (.032, .060), (.026, .92), (.040, .93), (.040, .95), (0, .985)], (0, 0, -.02), "oxide_paint", 24, caps=False)
 b.box((.46, .12, .022), (0, .62, .014), "hull", bevel=.005)
 for s in (-1, 1):
-    b.curve([(s * .09, .70, .020), (s * .09, .66, .045), (s * .09, .652, .10), (s * .09, .70, .165)], .008, "bell_brass", seg=7, steps=3)
+    b.curve([(s * .09, .640, .030), (s * .09, .610, .060), (s * .09, .606, .115), (s * .09, .655, .178)], .008, "bell_brass", seg=7, steps=3)
     b.box((.03, .09, .010), (s * .09, .67, .028), "bell_brass", bevel=.002)
 buoy(b, (0, .520, .100), .205, .064)
 r.spot("bunny", (1.7, .01, 2.75), (0, -140, 0))

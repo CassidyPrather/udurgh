@@ -489,11 +489,11 @@ for stop, y0 in enumerate((G, L1, L2)):
 # Upstairs one steps out facing a wall, and there was no light. Now there are two, with the number of the floor between.
 for stop, y0, end in ((1, L1, 2.0), (2, L2, 1.35)):
     for s in (-1, 1):
-        into(lamps[str(stop)], place((20.092, 2.05, s * end * .62), (0, -90, 0)), sconce)
+        into(lamps[str(stop)], place((20.079, 2.05, s * end * .62), (0, -90, 0)), sconce)
         r.light((20.65, y0 + 2.35, s * end * .75), "#ffe0b8", 1.5, 5, bulb=.2)
-    fl = r.part("floor_mark", (20.092, y0 + 1.72, 0), (0, 90, 0), touch=dict(sounds=["ding"], volume=.3, burst="stars", count=3))
-    fl.lathe([(.46, 0), (.46, .020), (.435, .030), (.42, .016), (0, .016)], (0, 0, 0), "brass", 40, (90, 0, 0), caps=False)
-    fl.lathe([(.415, .0165), (0, .0168)], (0, 0, 0), "verdigris_gloss" if stop == 1 else "velvet_blue", 40, (90, 0, 0), caps=False)
+    fl = r.part("floor_mark", (20.079, y0 + 1.72, 0), (0, 90, 0), touch=dict(sounds=["ding"], volume=.3, burst="stars", count=3))
+    fl.lathe([(.46, 0), (.46, .020), (.435, .030), (.42, .012), (0, .012)], (0, 0, 0), "brass", 40, (90, 0, 0), caps=False)
+    fl.lathe([(.426, .0165), (0, .0168)], (0, 0, 0), "verdigris_gloss" if stop == 1 else "velvet_blue", 40, (90, 0, 0), caps=False)
     for k in range(stop + 1):
         # As many hares as there are floors, going round after one another.
         a = math.radians(360 * k / (stop + 1))
@@ -1118,7 +1118,7 @@ for y in (.07, .20):
     fs.lathe([(.236 + (y - .05) * .13, y - .014), (.250 + (y - .05) * .13, y), (.236 + (y - .05) * .13, y + .014)], (-1.60, 0, .40), "soft", 18, caps=False, colour="#7d5730")
 for s in (-1, 1):
     fs.curve([(-1.60 + s * .262, .25, .34), (-1.60 + s * .285, .33, .37), (-1.60 + s * .285, .33, .43), (-1.60 + s * .262, .25, .46)], .009, "soft", seg=5, steps=2, colour="#7d5730")
-for dx, dz, y, yw, tl in ((-.03, -.07, .135, 6, 7), (.02, .065, .135, -8, -6), (0, 0, .200, 62, 14)):
+for dx, dz, y, yw, tl in ((-.03, -.07, .135, 6, 7), (.02, .065, .135, -8, -6), (0, 0, .190, 62, 14)):
     log(fs, (-1.60 + dx, y, .40 + dz), yw, tl, .150 if y < .19 else .20, .050)
 fs.lathe([(.12, 0), (.115, .015), (.02, .03), (.010, .05), (.009, .62), (.02, .64), (0, .67)], (1.42, 0, .34), "brass", 16, caps=False)
 for i in range(3):
@@ -1450,7 +1450,7 @@ def cabinet(p, accent, what, k):
             n1, n2 = Vector(((c_ - a).y, -(c_ - a).x)).normalized(), Vector(((e - c_).y, -(e - c_).x)).normalized()
             o = (n1 + n2) / (1 + n1.dot(n2)) * .003
             out_, in_ = c_ + o, c_ - o * 1.5
-            strip.append([b.verts.new(q) for q in ((s * (W2 - .0015), in_.y, in_.x), (s * (W2 - .0015), out_.y, out_.x), (s * (W2 + .0215), out_.y, out_.x), (s * (W2 + .0215), in_.y, in_.x))])
+            strip.append([b.verts.new(q) for q in ((s * (W2 - .003), in_.y, in_.x), (s * (W2 - .003), out_.y, out_.x), (s * (W2 + .024), out_.y, out_.x), (s * (W2 + .024), in_.y, in_.x))])
         for i in range(n_ - 1):
             for k_ in ((0, 1, 2) if 7 <= i <= 12 else (1, 2)):  # inside, it shows beside the glass
                 b.faces.new([strip[i][k_], strip[i][k_ + 1], strip[i + 1][k_ + 1], strip[i + 1][k_]])
@@ -1477,7 +1477,7 @@ def cabinet(p, accent, what, k):
     tip = math.degrees(math.atan2(.072, .240))
     m_ = place((0, .921, .325), (tip, 0, 0))
     q_ = lambda x, y, z: tuple(m_ @ Vector((x, y, z)))
-    p.box((.62, .022, .262), q_(0, -.011, 0), "lacquer", (tip, 0, 0), bevel=0, colour="#1d2027")
+    p.box((.62, .022, .262), q_(0, -.013, 0), "lacquer", (tip, 0, 0), bevel=0, colour="#1d2027")     # 3 mm under its film
     pasted("deck", m_ @ place((0, .0012, 0), (-90, 0, 0)), .62, .262, "arcade_print")
     slab(p, [(-W2, .725, .262), (-W2, .80, .421), (-W2, .845, .448), (-W2, .876, .443), (-W2, .876, .262)], (2 * W2, 0, 0), "lacquer", colour="#1d2027")
     u_ = lambda x: (.5 - x / 408) * .62
@@ -1511,7 +1511,7 @@ def cabinet(p, accent, what, k):
     for i in range(4):
         p.box((.20, .004, .010), (0, 1.5445 + .0112 * i, .170 + .045 * i), "steel", (-14, 0, 0), bevel=0)
     p.box((.62, .20, .02), (0, 1.727, .356), "ink", bevel=0)
-    pasted("sign", place((0, 1.7265, .3672)), .616, .168, "arcade_lit")
+    pasted("sign", place((0, 1.7265, .3690)), .616, .168, "arcade_lit")
     for y in (1.638, 1.815):
         p.box((.618, .014, .010), (0, y, .3705), "steel", bevel=0)
 
@@ -2154,7 +2154,7 @@ def hare(p, at, size, lean, pose, mat):
         bmesh.ops.triangulate(b_, faces=[f_ for f_ in b_.faces if len(f_.verts) > 4])
         p._take(b_, mat if k != 1 else "brass_dull", Matrix())
     x, y = (.885, .485) if pose == 0 else (.83, .56)
-    p.lathe([(.013 * size, 0), (.010 * size, .006), (0, .008)], tuple(m @ Vector((x, y, -.036))), "ink", 10, (-90, 0, 0), caps=False)
+    p.lathe([(.013 * size, 0), (.010 * size, .006), (0, .008)], tuple(m @ Vector((x, y, -.002)) - lift * .036), "ink", 10, (-90, 0, 0), caps=False)     # as far out as the face, whatever its size
     c = m @ Vector((.03, .475, -.02) if pose == 0 else (.10, .535, -.02))
     p.ball(.052 * size, tuple(c), "enamel", (1, 1, .45), 12, colour=CREAM)      # the tail
 
@@ -2171,7 +2171,7 @@ for name, yaw, lay in (("up", 0, ((-4.36, .42, 1.42, 8, 0, "brass"), (-3.02, 1.0
     for i in range(9):
         a, d = i * 2.4 + yaw, .16 + .07 * i
         q = .05 + .045 * ((i * 5) % 3)
-        p.lathe([(q, 0), (0, .0010)], (mx + math.cos(a) * d, my + math.sin(a) * d, 22.4728), "enamel", 14, (-90, 0, 0), caps=False, colour=("#e6cd94", "#ecd6a2", "#dfc386")[i % 3])
+        p.lathe([(q, 0), (0, .0010)], (mx + math.cos(a) * d, my + math.sin(a) * d, 22.4700), "enamel", 14, (-90, 0, 0), caps=False, colour=("#e6cd94", "#ecd6a2", "#dfc386")[i % 3])
     for i, (x, y) in enumerate(((-4.45, 2.75), (-3.55, 2.36), (-2.62, 2.92), (-1.95, 2.55), (-1.12, 2.98), (-.50, 2.62), (-3.1, 3.12), (2.75, 3.12), (4.62, 1.02), (4.52, 3.02))):
         q, z_ = .062 + .026 * (i * 7 % 3), 22.598 if -2.3 < x < 2.4 else 22.478
         tips = [(x + .1 * (yaw > 0) + math.sin(a) * q * (1, .44)[k % 2], y + math.cos(a) * q * (1, .44)[k % 2], z_) for k in range(10) for a in (math.radians(36 * k + 11 * i),)]
@@ -2230,10 +2230,16 @@ SEAT = [(1.06, .262, .1), (1.135, .295, .6), (1.150, .365, 1), (1.095, .438, 1),
 BACK = [(.60, .40, .1), (.600, .52, 1), (.560, .68, 1), (.505, .83, 1), (.455, .895, .9), (.385, .885, .1)]
 stuffed(SEAT, 9, .052, "soft", CORAL, per=7)
 stuffed(BACK, 18, .034, "soft", CORAL, per=4)
-s_.tube([(math.sin(a) * 1.118, .425, math.cos(a) * 1.118) for a in (2 * math.pi * i / 54 for i in range(55))], .0075, "soft", seg=4, caps=False, colour=CREAM)
+def piped(a):
+    """On the cushions a little under their top edge, and down between them as they go down."""
+    full = abs(math.sin(a * 9 / 2)) ** .45
+    return 1.110 - .042 * (1 - full), .425 - .032 * (1 - full)
+
+
+s_.tube([(math.sin(a) * q, y, math.cos(a) * q) for a in (2 * math.pi * i / 54 for i in range(55)) for q, y in (piped(a),)], .0075, "soft", seg=4, caps=False, colour=CREAM)
 for i in range(18):
     a = 2 * math.pi * i / 18
-    s_.lathe([(.015, 0), (0, .010)], (math.sin(a) * .553, .66, math.cos(a) * .553), "brass", 8, (78, math.degrees(a), 0), caps=False)
+    s_.lathe([(.015, 0), (0, .010)], (math.sin(a) * .537, .66, math.cos(a) * .537), "brass", 8, (78, math.degrees(a), 0), caps=False)
 s_.lathe([(.392, .87), (.396, .915), (.365, .930), (.348, .890)], (0, 0, 0), "brass", 40, caps=False)
 s_.sheet(lambda u, v: (math.sin(2 * math.pi * u) * .35 * (1 - v), .895 + .03 * v, math.cos(2 * math.pi * u) * .35 * (1 - v)), 24, 2, "soil")
 g = r.part("plant", (bx, G + .91, bz), swing=dict(stands=True, sounds=["rustle_0", "rustle_1"], volume=.35, stiffness=16, damping=2, push=9, limit=7), loose=True)
@@ -2333,7 +2339,7 @@ for n, y0 in (("1", L1), ("2", L2)):
         def plate(p):
             p.box((.220, .168, .012), (0, 0, -.006), "brass", bevel=.004)
             u, v = i % 6 * 170 / 1024, 1 - (i // 6 + 1) * .25
-            p.card(.204, .1536, (0, 0, -.0135), "plates", (0, 180, 0), uv_box=(u, v, u + 170 / 1024, v + .25))
+            p.card(.204, .1536, (0, 0, -.0150), "plates", (0, 180, 0), uv_box=(u, v, u + 170 / 1024, v + .25))
         into(p, place((at[0], 0, at[2]), (0, yaw, 0)) @ place((1.32, 1.52, out)), plate)
 
 
@@ -2584,12 +2590,14 @@ for k in range(4):
 def boot(p, at, yaw, s, colour, tip=0):
     """A wellington, s times a grown-up's, its toe to +z."""
     m = place(at, (tip, yaw, 0), s)
-    n = 7 if s > .8 else 6
-    L_ = lambda y, z, a, b: [m @ Vector((math.cos(math.tau * (j + .5) / n) * a, y, z + math.sin(math.tau * (j + .5) / n) * b)) for j in range(n)]
-    p.loft([L_(0, .040, .048, .142), L_(.026, .040, .050, .146)], "ink", soft=False)
-    p.loft([L_(.024, .038, .047, .140), L_(.066, .040, .045, .126), L_(.125, -.012, .044, .068), L_(.330, -.024, .062, .068)], "enamel", colour=colour)
+    n, o = (7, .5) if s > .8 else (6, 0)        # a side to the front, and not a corner
+    L_ = lambda y, z, a, b: [m @ Vector((math.cos(math.tau * (j + o) / n) * a, y, z + math.sin(math.tau * (j + o) / n) * b)) for j in range(n)]
+    # A foot is blunt: as wide at the toes as it can be with so few corners.
+    F_ = lambda y, z, a, b: [m @ Vector((math.copysign(abs(math.cos(t)) ** .5, math.cos(t)) * a, y, z + math.copysign(abs(math.sin(t)) ** .7, math.sin(t)) * b)) for t in (math.tau * (j + o) / n for j in range(n))]
+    p.loft([F_(0, .040, .046, .134), F_(.026, .040, .048, .138)], "ink", soft=False)
+    p.loft([F_(.024, .038, .045, .132), F_(.066, .040, .043, .120), L_(.125, -.012, .044, .068), L_(.330, -.024, .062, .068)], "enamel", colour=colour)
     p.loft([L_(.322, -.024, .066, .072), L_(.347, -.024, .066, .072)], "enamel", soft=False, colour=mix(colour, "#ffffff", .45))
-    p.mesh([tuple(q) for q in L_(.3482, -.024, .054, .060)][::-1], [range(n)], "ink", closed=False)
+    p.mesh([tuple(q) for q in L_(.3502 if s > .8 else .3522, -.024, .054, .060)][::-1], [range(n)], "ink", closed=False)
 
 
 for x, yw, s, c in ((-.45, 5, .98, "#2c4a3c"), (-.58, -4, .98, "#2c4a3c"), (-.86, 8, .66, "#a8483a"), (-.955, -6, .66, "#a8483a"), (-1.20, 14, .46, "#d0a03e"), (-1.285, -9, .46, "#d0a03e")):
@@ -2734,11 +2742,11 @@ def suitcase(p, size, colour, trim, straps=(), stamps=()):
     p.tube([(-.075, h * .46, d / 2 - .004), (-.068, h * .47, d / 2 + .034), (.068, h * .47, d / 2 + .034), (.075, h * .46, d / 2 - .004)], .0110, "lacquer", 5, caps=False, colour=trim)
     for x, z, rad, c, a in stamps:      # where it has been
         if rad > 0:
-            p.lathe([(rad, 0), (0, .0012)], (x, h + .0004, z), "board", 14, caps=False, colour=c)
-            p.lathe([(rad * .62, .0011), (0, .0022)], (x, h + .0004, z), "board", 10, caps=False, colour="#efe4cc")
+            p.lathe([(rad, .0022), (0, .0024)], (x, h, z), "board", 14, caps=False, colour=c)
+            p.lathe([(rad * .62, .0046), (0, .0048)], (x, h, z), "board", 10, caps=False, colour="#efe4cc")
         else:
-            p.box((.12, .002, .080), (x, h + .0008, z), "board", (0, a, 0), bevel=0, colour=c)
-            p.box((.09, .002, .026), (x, h + .0020, z), "board", (0, a, 0), bevel=0, colour="#efe4cc")
+            p.box((.12, .0034, .080), (x, h + .0008, z), "board", (0, a, 0), bevel=0, colour=c)
+            p.box((.09, .0034, .026), (x, h + .0032, z), "board", (0, a, 0), bevel=0, colour="#efe4cc")
 
 
 def trolley(p):
@@ -3031,7 +3039,7 @@ for yaw in (0, 180):
         br_.lathe([(1.25, 0), (1.245, .036), (1.19, .036), (1.19, .010)], tuple(moon.translation), "brass", 36, (-90, 0, 0), caps=False)
         st.lathe([(1.20, .012), (0, .013)], tuple(moon.translation), "moon", 36, (-90, 0, 0), caps=False, colour="#ffffff")
         for x, y, q, c in ((-.42, .38, .26, "#eee3c4"), (.30, .62, .15, "#f2e8ce"), (.55, -.10, .30, "#ebdfbd"), (-.62, -.35, .17, "#f2e8ce"), (.02, -.62, .22, "#eee3c4")):
-            st.lathe([(q, 0), (0, .0010)], (x, 4.20 + y, 28.841), "moon", 12, (-90, 0, 0), caps=False, colour=c)
+            st.lathe([(q, 0), (0, .0010)], (x, 4.20 + y, 28.839), "moon", 12, (-90, 0, 0), caps=False, colour=c)
         for i, (x, y) in enumerate(((-1.92, 3.55), (1.75, 5.62), (-1.62, 5.55), (2.02, 3.20), (-2.02, 4.72), (1.98, 4.62))):
             q = .055 + .030 * (i * 7 % 3)
             tips = [(x + math.sin(a) * q * (1, .44)[k % 2], y + math.cos(a) * q * (1, .44)[k % 2], 28.858) for k in range(10) for a in (math.radians(36 * k + 11 * i),)]

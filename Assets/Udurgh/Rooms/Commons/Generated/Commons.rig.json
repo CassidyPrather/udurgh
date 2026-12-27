@@ -643,10 +643,10 @@
   },
   {
    "name": "floor_mark",
-   "at": [20.092, 6.6675, 0.0],
+   "at": [20.079, 6.6675, 0.0],
    "rot": [0.0, 90.0, 0.0],
    "mats": ["brass", "verdigris_gloss"],
-   "tris": 788,
+   "tris": 732,
    "touch": {
     "sounds": ["ding"],
     "volume": 0.3,
@@ -656,10 +656,10 @@
   },
   {
    "name": "floor_mark_2",
-   "at": [20.092, 11.1675, 0.0],
+   "at": [20.079, 11.1675, 0.0],
    "rot": [0.0, 90.0, 0.0],
    "mats": ["brass", "velvet_blue"],
-   "tris": 1257,
+   "tris": 1216,
    "touch": {
     "sounds": ["ding"],
     "volume": 0.3,
@@ -1700,21 +1700,21 @@
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["lacquer", "ink", "steel", "neon", "brass", "arcade_print", "arcade_lit"],
-   "tris": 6909
+   "tris": 6945
   },
   {
    "name": "cabinets_2",
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["lacquer", "ink", "steel", "neon", "brass", "arcade_print", "arcade_lit"],
-   "tris": 6903
+   "tris": 6951
   },
   {
    "name": "cabinets_3",
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["lacquer", "ink", "steel", "neon", "brass", "arcade_print", "arcade_lit"],
-   "tris": 3456
+   "tris": 3471
   },
   {
    "name": "arcade_stools",
@@ -2428,7 +2428,7 @@
    "at": [0.0, 0.4475, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "brass_dull", "ink", "enamel"],
-   "tris": 4026,
+   "tris": 4017,
    "lm": 0
   },
   {
@@ -2436,7 +2436,7 @@
    "at": [0.0, 0.4475, 0.0],
    "rot": [0.0, 180.0, 0.0],
    "mats": ["brass", "brass_dull", "ink", "enamel"],
-   "tris": 3992,
+   "tris": 3981,
    "lm": 0
   },
   {
@@ -2458,7 +2458,7 @@
    "at": [0.3, 0.4475, 16.75],
    "rot": [0.0, 14.0, 0.0],
    "mats": ["oak", "brass", "soft", "soil"],
-   "tris": 5662,
+   "tris": 5672,
    "solid": true,
    "lm": 0
   },
@@ -2693,7 +2693,7 @@
    "at": [-19.55, 0.4475, -4.897],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["walnut", "brass", "soft", "enamel", "board", "velvet_blue", "lacquer", "brass_dull", "oak", "ink", "deco_blue_gloss", "iron"],
-   "tris": 2495,
+   "tris": 2498,
    "solid": true
   },
   {
@@ -2709,7 +2709,7 @@
    "at": [20.55, 0.4475, -4.897],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "velvet_red", "ink", "brass_dull", "lacquer", "board"],
-   "tris": 1592,
+   "tris": 1568,
    "solid": true
   },
   {
@@ -5128,5 +5128,5 @@
   ]
  },
  "dressing": true,
- "triangles": 299648
+ "triangles": 299619
 }
