@@ -18,7 +18,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
 import bmesh
 import bpy
 import furniture as f
-from kit import Room, mix, place, rotation, through
+from kit import Room, mix, place, rgb, rotation, through
 from mathutils import Matrix, Vector, noise
 from mathutils.bvhtree import BVHTree
 
@@ -31,7 +31,9 @@ r.mat("beach_sand", "#ffffff", tex="sand_big", tile=3.2, gloss=.06, relief=.55, 
 r.mat("litter", "#ffffff", tex="litter_big", tile=3.0, gloss=.05, relief=.9, twosided=True)
 r.mat("wet_sand", "#ffffff", tex="ripple", tile=1.7, gloss=.84, relief=.34, twosided=True)
 r.mat("prints", "#ffffff", tex="feet_cut", cutout=.42, gloss=.06, relief=.9, twosided=True)
-r.mat("granite", "#ffffff", tex="rock_big", tile=2.4, gloss=.12, relief=.6, twosided=True)
+r.mat("granite", "#ffffff", tex="rock_big", tile=1.6, gloss=.12, relief=.45, twosided=True)
+r.mat("granite_crust", "#ffffff", tex="rock_crust_big", gloss=.10, relief=.45, twosided=True)          # the same stone, with orange lichen on it
+r.mat("granite_rings", "#ffffff", tex="rock_rings_big", gloss=.10, relief=.45, twosided=True)
 r.mat("crust", "#ffffff", tex="crust_cut", cutout=.45, gloss=.05, twosided=True, relief=False)
 r.mat("far_scrub", "#ffffff", tex="hill_big", tile=15, gloss=.03, relief=.9, wrap=.3)
 r.mat("far_isle", "#000000", gloss=0, glow="#ffffff", power=.8)      # nothing lights them, so they are the colour of the air
@@ -324,7 +326,7 @@ for a in ((15, 91, 9, 4.6, 1), (3, 98, 10, 2.5, 5), (-20, 93, 16, 3.9, 9)):
     isle(*a)
 
 # -- granite ---------------------------------------------------------------------------------------------------------
-PALE, BUFF, RUST, EMBER = "#f0e4cd", "#c9bca6", "#b57a50", "#d0a070"
+PALE, BUFF, GREY, RUST = "#fff0d8", "#d9cbb4", "#c3bdb1", "#d3ab82"
 _balls = {}
 
 
@@ -353,6 +355,12 @@ def ball_of(n):
                         tris.append((row[i + 1][j], row[i + 1][j + 1], row[i][j + 1]))
         _balls[n] = points, tris
     return _balls[n]
+
+
+UPWARD = Vector((0, 1, 0))
+# In the pictures: the box that has the lichen in it, and which point of that goes where it is wanted.
+PLACES = dict(granite_crust=((.12, .88, .06, .88), .5, .40), granite_rings=((.11, .89, .07, .51), .5, .29))
+EYES = ((-13, 1.6, 12), (-8, 1.6, 17), (4, 1.6, 20), (17, 1.6, 21), (19, 1.6, 12), (13, 6, -12), (-3, 1.6, -3))          # from about where people get to
 
 
 class Tor:
@@ -412,41 +420,120 @@ class Tor:
     def line_at(self, q):
         return self.ground + self.line + .22 * noise.noise(Vector((q.x * .5, 3, q.z * .5)) + self.off) - .10
 
-    def bare(self, q):
-        """From 0, where the orange grows, to 1, where above the line there is only stone."""
-        return ease((noise.noise(q * .55 + self.off) + .5 * noise.noise(q * 1.5 + self.off) + .22) / .42)
-
     def paint(self, q):
-        """Pale where the sea scrubs it, orange above, darker down the lines the rain takes."""
+        """Pale where the sea scrubs it, greyer above with a little rust in it, darker down the lines the rain takes. What is orange
+        is in the pictures."""
         off = self.off
-        h = q.y - self.line_at(q)
-        up = ease((h - .10) / .34)
-        orange = mix(RUST, EMBER, ease(.45 + 1.1 * noise.noise(q * 1.1 + off) + .5 * noise.noise(q * 3 + off)))
-        orange = mix(orange, BUFF, self.bare(q) * .88)
-        c = mix(mix(PALE, BUFF, ease(.4 + noise.noise(q * .9 + off))), orange, up)
+        up = ease((q.y - self.line_at(q) - .10) / .5)
+        old = mix(GREY, RUST, .75 * ease((noise.noise(q * .8 + off) + .5 * noise.noise(q * 2.1 + off) - .02) / .5))
+        c = mix(mix(PALE, BUFF, ease(.4 + noise.noise(q * .9 + off))), old, up)
         run = ease((noise.noise(Vector((q.x * 2.4, q.y * .25, q.z * 2.4)) + off) - .20) / .25)
         c = mix(c, "#6a5f52", run * .55 * ease((q.y - self.ground - .2) / .5))
         return mix("#8d7f68", c, ease((q.y - self.ground + .02 + .10 * noise.noise(q * 2)) / .22))                    # damp, where it goes into the sand
 
+    def colonies(self, points, at, kept):
+        """Where the lichen is: for some of the faces a picture of the same stone with lichen on it, and where in the picture each of their
+        corners falls. A picture is laid on flat, over every face that its lichen comes to, so that no colony ends at an edge."""
+        own = __import__("random").Random(hash((round(self.at.x, 2), round(self.at.z, 2), self.size, 7)))
+        out, taken = {}, set()
+        if self.line > 5 or self.size < .4:
+            return out
+        centre = {t: (at[t[0]] + at[t[1]] + at[t[2]]) / 3 for t in kept}
+        way = {t: (self.facing(points[t[0]]) + self.facing(points[t[1]]) + self.facing(points[t[2]])).normalized() for t in kept}
+
+        def lay(kind, n, turn, long):
+            c, m = self.point(n), self.facing(n)
+            up = UPWARD - m * m.y if abs(m.y) < .93 else Vector((0, 0, 1)) - m * m.z
+            up = Matrix.Rotation(turn, 3, m) @ up.normalized()
+            side = up.cross(m) * own.choice((-1, 1))
+            (u0, u1, v0, v1), cu, cv = PLACES[kind]
+            where = lambda q: (cu + (q - c).dot(side) / long, cv + (q - c).dot(up) / long)
+            mine = {}
+            for t in kept:
+                if (centre[t] - c).length > long * 1.3 or way[t].dot(m) < -.1:
+                    continue
+                uv = [where(at[i]) for i in t]
+                us, vs = [q[0] for q in uv], [q[1] for q in uv]
+                if max(us) < u0 or min(us) > u1 or max(vs) < v0 or min(vs) > v1:
+                    continue
+                if t in taken or way[t].dot(m) < .24 or max(us) > u0 + 1 or min(us) < u1 - 1 or max(vs) > v0 + 1 or min(vs) < v1 - 1:
+                    return False
+                mine[t] = uv
+            if not mine:
+                return False
+            hue = own.random() ** 1.5
+            for t, uv in mine.items():
+                out[t] = kind, uv, [hue * ease(min(u - u0, u1 - u, v - v0, v1 - v) / .16) for u, v in uv]
+            taken.update(mine)
+            return True
+
+        # A band above the reach of the salt, with gaps in it, on the sides it likes; and then spots of it, anywhere it is light.
+        likes, start = own.uniform(0, TAU), own.uniform(0, TAU)
+        big = min(2.1, 1.15 * self.size ** .75)
+        k = max(4, round(TAU * self.size / (.80 * big)))
+        for j in range(k):
+            a = start + (j + own.uniform(-.2, .2)) * TAU / k
+            if own.random() > .80 + .40 * math.cos(a - likes):
+                continue
+            want = min(range(25), key=lambda i: abs((lambda q: q.y - self.line_at(q) - .22 * big)(self.point(self.around(a, i / 25 - .15)))))
+            n = self.around(a, want / 25 - .15)
+            any(self.facing(n).y < .8 and lay("granite_crust", n, own.uniform(-.2, .2), big * s * own.uniform(.9, 1.1)) for s in (1, .8, .64, .5))
+        for _ in range(round(12 * self.size)):
+            n = self.around(own.uniform(0, TAU), own.uniform(.05, .97))
+            c = self.point(n)
+            if c.y > self.line_at(c) + .15:
+                any(lay("granite_rings" if own.random() < .8 else "granite_crust", n, own.uniform(0, TAU), big * s * own.uniform(.8, 1)) for s in (.9, .6, .42))
+        return out
+
+    def around(self, a, up):
+        q = math.sqrt(1 - up * up)
+        return (self.back @ (Vector((math.sin(a) * q, up, math.cos(a) * q)) * self.size)).normalized()
+
+    def cover(self, p, points, at, kept):
+        """Its skin, out of three pictures of the one stone."""
+        face = {tuple(round(k, 4) for k in at[i]): self.facing(points[i]) for i in {i for t in kept for i in t}}
+        grown = self.colonies(points, at, kept)
+        # The ball is wound one way or the other, and the turn can mirror it: one face tells for all.
+        a, b_, c = (at[i] for i in kept[0])
+        if (b_ - a).cross(c - a).dot((a + b_ + c) / 3 - self.at) < 0:
+            kept = {t: (t[0], t[2], t[1]) for t in kept}
+        else:
+            kept = {t: t for t in kept}
+        for kind in ("granite", *PLACES):
+            some = [t for t in kept if grown.get(t, ("granite",))[0] == kind]
+            if not some:
+                continue
+            b, made = bmesh.new(), {}
+            uvs = b.loops.layers.uv.new("UV")
+            hue = {}
+            for t in some:
+                for i in t:
+                    if i not in made:
+                        made[i] = b.verts.new(at[i])
+                g = b.faces.new([made[i] for i in kept[t]])
+                if kind != "granite":
+                    _, uv, warm = grown[t]
+                    for l, i in zip(g.loops, kept[t]):
+                        l[uvs].uv = uv[t.index(i)]
+                        hue[tuple(round(k, 4) for k in at[i])] = warm[t.index(i)]
+
+            def tone(q):
+                """Some colonies are yellower than others."""
+                w, c = hue.get(tuple(round(k, 4) for k in q), 0), rgb(self.paint(q))
+                return (c[0] * (1 - .05 * w), c[1], c[2] * (1 - .08 * w))
+            p._take(b, kind, Matrix(), uv="box" if kind == "granite" else "keep", colour=tone, soft_to=80,
+                    normal=lambda q: face.get(tuple(round(k, 4) for k in q), UPWARD))
+
     def draw(self, p):
         points, tris = ball_of(self.fine)
         at = [self.point(n) for n in points]
-        face = {}
         near = [t for t in Tor.all if t is not self and (t.at - self.at).length < (t.size + self.size) * 1.6]
-        lost = [q.y < min(level(q.x, q.z, 9), on(q.x, q.z)) - .16 or any(t.holds(q) for t in near) for q in at]
+        lost = [q.y < min(level(q.x, q.z, 9), on(q.x, q.z)) - .08 or any(t.holds(q) for t in near) for q in at]
         kept = [t for t in tris if not all(lost[i] for i in t)]
-        b = bmesh.new()
-        made = {}
-        for i in {i for t in kept for i in t}:
-            made[i] = b.verts.new(at[i])
-            face[(round(at[i].x, 4), round(at[i].y, 4), round(at[i].z, 4))] = self.facing(points[i])
-        for t in kept:
-            b.faces.new([made[i] for i in t])
-        b.normal_update()
-        if sum(g.normal.dot(g.calc_center_median() - self.at) for g in b.faces) < 0:
-            bmesh.ops.reverse_faces(b, faces=b.faces[:])
-        look = lambda co: face.get((round(co.x, 4), round(co.y, 4), round(co.z, 4)), Vector((0, 1, 0)))
-        p._take(b, "granite", Matrix(), colour=self.paint, soft_to=80, normal=look)
+        far_off = self.at.z > 20 or self.at.x < -15.5
+        if far_off:                               # nobody ever sees the backs of these
+            kept = [t for t in kept if any((at[t[1]] - at[t[0]]).cross(at[t[2]] - at[t[0]]).dot(at[t[0]] - self.at) * (at[t[1]] - at[t[0]]).cross(at[t[2]] - at[t[0]]).dot(Vector(eye) - at[t[0]]) > 0 for eye in EYES)]
+        self.cover(p, points, at, kept)
 
 
 # As the picture has them. The first two stand far enough apart to get between.
@@ -501,29 +588,9 @@ def top_of(x, z):
     return max(on(x, z), hit.y if hit else -9)
 
 
-# Lichen: whole colonies, each with an edge of its own, laid on the rock where it lies open to the sun; and the joints that the rock
-# has cracked along. These are pictures on a skin that lies a finger's breadth off the stone.
+# The joints that the rock has cracked along: pictures, on a skin that lies a finger's breadth off the stone.
 crust = r.part("lichen", lm=0, thin=True)
-LICHENS, CRACK = ((0, .5, .5, .5), (.5, .5, .5, .5), (0, 0, .5, .5)), (.5, .25, .5, .25)
-
-
-def skin(t, n, wide, tall, spin, cell, colour, grid=(5, 5), off=.013):
-    """A picture laid on a rock about the way n from its middle. It says no if the stone falls away under it."""
-    c, m = t.point(n), t.facing(n)
-    a = m.orthogonal().normalized()
-    a = Matrix.Rotation(spin, 3, m) @ a
-    b_ = m.cross(a)
-    spots = {}
-    for i in range(grid[0] + 1):
-        for j in range(grid[1] + 1):
-            o = c + a * (i / grid[0] - .5) * wide + b_ * (j / grid[1] - .5) * tall
-            hit, way, _, far_ = stone.ray_cast(o + m * wide * .6, -m, wide * 1.3 + .1)
-            if hit is None or abs(way.dot(m)) < .35 or hit.y < t.ground + .12 or t.holds(hit, .96) or not t.holds(hit, 1.04):
-                return False
-            way = way if way.dot(m) > 0 else -way
-            spots[i, j] = hit + way * off + m * .003
-    crust.sheet(lambda u, v: spots[round((1 - u) * grid[0]), round(v * grid[1])], *grid, "crust", uv_scale=cell[2:], uv_at=cell[:2], colour=colour, normal=lambda q: t.facing((t.back @ (q - t.at)).normalized()))
-    return True
+CRACK = (0, 0, 1, 1)
 
 
 def joint(t, axis, from_, to_, wide):
@@ -558,27 +625,11 @@ def joint(t, axis, from_, to_, wide):
             crust.sheet(lambda u, v: best[i + round(u)][round(v)], 1, 1, "crust", uv_scale=(CRACK[2] / many, CRACK[3]), uv_at=(CRACK[0] + CRACK[2] * (i % many) / many, CRACK[1]), colour="#ffffff", normal=lambda q: t.facing((t.back @ (q - t.at)).normalized()))
 
 
-patches, laid = 0, []
-for t in Tor.all:
-    if t.size < .5 or t.at.z > 15 or t.at.x < -15 or t.line > 5:
-        continue
-    near = t.at.x > -12.5
-    for k in range(round((7 if near else 2) * min(1.6, t.size) * (.5 if t.at.z < -4 else 1))):
-        a, up = rng.uniform(0, TAU), rng.uniform(.05, .95)
-        q = math.sqrt(1 - up * up)
-        n = Vector((math.sin(a) * q, up, math.cos(a) * q))
-        c = t.point(n)
-        if c.y < t.line_at(c) + .10 or t.bare(c) > .75:
-            continue
-        s = rng.uniform(.34, .95) * min(1, .45 + t.size * .35)
-        if any((c - q).length < (s + w) * .62 for q, w in laid):
-            continue                                                      # two of them in one place would flicker
-        laid.append((c, s))
-        patches += skin(t, n, s, s * rng.uniform(.8, 1.2), rng.uniform(0, TAU), rng.choice(LICHENS), mix(mix("#c9a27e", "#f2ddb8", rng.random()), "#cfd0b8", .75 if rng.random() < .25 else 0), (3, 3) if s < .5 else (4, 4) if s < .75 else (5, 5))
+rng.getrandbits(32 * 2122)                    # as many as were drawn here once, or everything that grows would move
 for k, tilt_, from_, to_ in ((0, (.9, .1, .5), .3, 2.6), (1, (.35, .15, .95), .2, 2.9), (1, (-.2, .95, .3), 2.6, 5.4), (2, (.8, .2, -.5), .3, 2.6), (4, (.95, .05, .3), .2, 2.8), (5, (.6, .3, .7), .4, 2.6), (6, (.7, .1, .7), .3, 2.8), (3, (-.3, .5, .8), .4, 2.8)):
     joint(Tor.all[k], Vector(tilt_).normalized(), from_, to_, .13 if k != 3 else .08)
 
-print("[kit] lichen", patches, len(crust.bm.faces))
+print("[kit] joints", len(crust.bm.faces))
 
 # One on top of another, as it has been for longer than anybody has been walking past.
 px, pz = 5.15, 12.2
@@ -588,14 +639,7 @@ loose = Tor(px, pz, 1.02, (1.2, .66, .95), 25, .05, (3, -4), 9, .0, y=py, keep=F
 loose.at -= Vector((px, py, pz))
 loose.ground, loose.line = -.35, .30
 points, tris = ball_of(9)
-b = bmesh.new()
-vs = [b.verts.new(loose.point(n)) for n in points]
-for t in tris:
-    b.faces.new([vs[i] for i in t])
-b.normal_update()
-if b.calc_volume(signed=True) < 0:
-    bmesh.ops.reverse_faces(b, faces=b.faces[:])
-perched._take(b, "granite", Matrix(), colour=loose.paint, soft_to=80)
+loose.cover(perched, points, [loose.point(n) for n in points], tris)
 
 # -- what grows ------------------------------------------------------------------------------------------------------------
 # Where each plant is in the pictures: left, bottom, width, height.

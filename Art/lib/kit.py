@@ -113,7 +113,8 @@ class Room:
         """A material. tex= a name in Shared/Textures; tile= metres per repeat; gloss, metal, glow
         ('#hex' or (r,g,b)), power (glow times this), shader ('Surface', 'Glass', 'Water', 'Sky',
         'Flame'), sway, wrap, cutout, relief=False to leave the normal map out, props={...} for
-        anything else the shader has. tile for tex='ceiling' is 3.6: it holds six panels each way.
+        anything else the shader has. A tint is multiplied with the picture, and most pictures are dark: 'cloth' is a
+        grey of 0.27 in linear light. Where the colours are true ones, as of books, lift them: colour=(2.4, 2.4, 2.4).
         The name has to be the room's own: Unity takes a shared material of the same name instead."""
         if name in PALETTE or (SHARED / "Materials" / f"{name}.mat").exists():
             raise ValueError(f"{name!r} is already a shared material: use it without r.mat, or call this one something else")

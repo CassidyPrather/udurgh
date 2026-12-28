@@ -8,6 +8,7 @@ from kit import mix, place
 from mathutils import Matrix, Vector, noise
 
 UP = Vector((0, 1, 0))
+END = "#cdbfa9"
 smooth = lambda f: (lambda t: t * t * (3 - 2 * t))(max(0, min(1, f)))
 lerp = lambda a, b, f: a + (b - a) * f
 
@@ -20,9 +21,15 @@ def into(p, m, make):
         v.co = m @ v.co
 
 
-def timber(p, a, b, r, mat, colour="#ffffff", lo=-180, hi=180, seg=8, nu=3, r1=None, side=None, cut=None, caps=(False, False), end="c_end", rough=.035, at=0, tile=1.5, seed=0):
+BANDS, BAND = 8, .325                    # logs_big.jpg has so many logs in it, one above the other, each so many metres round
+LONG = 2.6                              # and this much of the length of each
+
+
+def timber(p, a, b, r, mat, colour="#ffffff", lo=-180, hi=180, seg=8, nu=3, r1=None, side=None, cut=None, caps=(False, False), end="c_end", rough=.035, at=0, tile=1.5, seed=0, band=None, shade=0):
     """A log from a to b, or as much of its round as shows: from lo to hi degrees, where 0 is towards side and 90 is up. cut(x, z)
-    is a height it stops at, as under a roof. at: how far along a longer log this piece begins, so that two pieces of one match."""
+    is a height it stops at, as under a roof. at: how far along a longer log this piece begins, so that two pieces of one match.
+    band: which of the logs in logs_big.jpg it is; if all of its round shows, that is laid on forwards and back again, so give it an
+    even number of sides. shade: how much darker it gets towards lo and hi, where it goes in between its neighbours."""
     a, b = Vector(a), Vector(b)
     d = b - a
     long = d.length
@@ -33,6 +40,21 @@ def timber(p, a, b, r, mat, colour="#ffffff", lo=-180, hi=180, seg=8, nu=3, r1=N
     if up.y < 0 or abs(d.y) > .95 and up.z < 0:
         up = -up
     full = hi - lo > 359
+    if band is not None:
+        turns = 1 if not full else max(1, round(2 * math.pi * r / BAND / 2)) * 2
+        flip = -1 if (seed * 7) % 3 == 0 else 1
+
+        def lay(along, w):
+            f = (math.degrees(w) - lo) / (hi - lo) * turns
+            f = f if not full else 1 - abs(f % 2 - 1)
+            return flip * along / LONG + seed * .377, (band % BANDS + .03 + .94 * f) / BANDS
+    if shade:
+        plain, half = colour, (hi - lo) / 2
+
+        def colour(c):
+            q = c - a
+            w = math.degrees(math.atan2(q.dot(up), q.dot(side)))
+            return mix(plain(c) if callable(plain) else plain, "#0c0805", shade * smooth((abs(w - (lo + hi) / 2) / half - .55) / .45))
     r1 = r if r1 is None else r1
     ways = [math.radians(lo + (hi - lo) * k / seg) for k in range(seg + (0 if full else 1))]
 
@@ -84,7 +106,7 @@ def timber(p, a, b, r, mat, colour="#ffffff", lo=-180, hi=180, seg=8, nu=3, r1=N
                 x, y = next(c for c, v in zip(q, vs) if v is l.vert)
                 around = ways[k] + (ways[1] - ways[0]) if y == j else ways[k]
                 along = (l.vert.co - a).dot(d) + at
-                l[uv].uv = (along / tile + seed * .37, around * r / tile + seed * .618)
+                l[uv].uv = lay(along, around) if band is not None else (along / tile + seed * .37, around * r / tile + seed * .618)
             if turned:
                 face.normal_flip()
     p._take(b_, mat, Matrix(), uv="keep", colour=colour, soft_to=75)
@@ -175,20 +197,87 @@ class Walls:
             _, _, long = self.edge(i)
             way = (m.to_3x3() @ Vector((0, 0, 1)))
             roof = lambda x, z: self.h(x, z) + .012
+            last = None
             for n, y in enumerate(self.courses(i)):
                 seed = i * 31 + n
-                r = self.R * rng.uniform(.975, 1.03)
+                # A tree is thicker at one end, and they are laid with their butts at one corner and the other by turns.
+                r = self.R * rng.uniform(.985, 1.025)
+                thin, r1 = (.965, 1.02)[n % 2], lambda s: r * lerp(thin, 1.985 - thin, s / long)
                 tint, grey = in_tint(rng), out_tint(rng)
+                band = rng.choice([k for k in range(BANDS) if k != last])
+                last = band
                 line = lambda s: m @ Vector((s, y, self.BACK))
                 for s0, s1 in self.free(i, y, *(q * (0 if self.wide(c) or e in ends else 1) + w for q, c, w, e in ((-.10, i, 0, (i, 0)), (.10, i + 1, long, (i, 1))))):
                     for q0, q1 in self.but(i, s0, s1, skip, y):
-                        timber(inner, line(q0), line(q1), r, mat, tint, -60, 60, 9, max(1, round((q1 - q0) / .8)), side=way, cut=roof, at=q0 + 20, seed=seed)
+                        timber(inner, line(q0), line(q1), r1(q0), mat, tint, -60, 60, 7, max(1, round((q1 - q0) / 1.0)), r1=r1(q1), side=way, cut=roof, at=q0 + 20, seed=seed, band=band, shade=.62)
                 if i in seen:
                     for s0, s1 in self.free(i, y, 0, long):
-                        timber(outer, line(s0), line(s1), r, mat, grey, -60, 60, 8 if i in near else 5, max(1, round((s1 - s0) / (1.0 if i in near else 2.4))), side=-way, cut=roof, at=s0 + 20, seed=seed)
-                for corner, s0, s1, cap in (((i, 0), -over * rng.uniform(.9, 1.1), 0, (grey, False)), ((i, 1), long, long + over * rng.uniform(.9, 1.1), (False, grey))):
+                        timber(outer, line(s0), line(s1), r1(s0), mat, grey, -60, 60, 7 if i in near else 4, max(1, round((s1 - s0) / (1.2 if i in near else 2.4))), r1=r1(s1), side=-way, cut=roof, at=s0 + 20, seed=seed, band=band, shade=.62)
+                for corner, s0, s1, cap in (((i, 0), -over * rng.uniform(.9, 1.1), 0, (END, False)), ((i, 1), long, long + over * rng.uniform(.9, 1.1), (False, END))):
                     if corner in ends and not self.wide(i + corner[1]):
-                        timber(outer, line(s0), line(s1), r, mat, grey, -180, 180, 16, 1, side=-way, cut=roof, at=s0 + 20, seed=seed, caps=cap)
+                        timber(outer, line(s0), line(s1), r1(s0), mat, grey, -180, 180, 14, 1, r1=r1(s1), side=-way, cut=roof, at=s0 + 20, seed=seed, caps=cap, band=band)
+
+    def stopped(self, p, mat, rng, walls, out=False, skip=(), colour="#b9ae9e", deep=.100, white=None):
+        """What is pressed into the gaps, a strip in each, on the side that you see: in the room, or outside. Its edges are in the logs.
+        white: a part and a material for what snow has lodged there."""
+        way = -1 if out else 1
+        for i in walls:
+            m = self.m(i)
+            _, _, long = self.edge(i)
+            for n, low in enumerate(self.courses(i)):
+                y = low + self.COURSE / 2
+                clear = lambda s: (lambda q: self.h(q.x, q.z))(m @ Vector((s, 0, self.BACK))) - y > .0
+                for a, b in self.free(i, y, .02, long - .02):
+                    for q0, q1 in self.but(i, a, b, skip, y):
+                        steps = max(2, round((q1 - q0) / .55))
+                        at = [q0 + (q1 - q0) * k / steps for k in range(steps + 1)]
+                        at = [s for s in at if clear(s)]
+                        if len(at) < 2:
+                            continue
+                        kind = rng.choice((0, 0, 1, 1, 1, 3, 3, 4) if y > .5 else (0, 3, 4, 4))
+                        slide, turned = rng.uniform(0, 1), rng.choice((-1, 1))
+                        bmesh_ = bmesh.new()
+                        uv = bmesh_.loops.layers.uv.new("UVMap")
+                        rows = []
+                        for s in at:
+                            row = []
+                            for k, (up, sink) in enumerate(((-.043, .004), (0, 0), (.043, .006))):
+                                q = Vector((s * 2.3, k * 1.7, i * 9 + n))
+                                row.append(bmesh_.verts.new(m @ Vector((s, y + up, self.BACK + way * (deep - sink + .0035 * noise.noise(q))))))
+                            rows.append(row)
+                        for j in range(len(at) - 1):
+                            for k in range(2):
+                                q = [(j, k), (j + 1, k), (j + 1, k + 1), (j, k + 1)]
+                                face = bmesh_.faces.new([rows[x][z] for x, z in q])
+                                for l, (x, z) in zip(face.loops, q):
+                                    l[uv].uv = (turned * at[x] / 1.6 + slide, (kind + .02 + .96 * z / 2) / 6)
+                                face.normal_update()
+                                if face.normal.dot(m.to_3x3() @ Vector((0, 0, way))) < 0:
+                                    face.normal_flip()
+                        p._take(bmesh_, mat, Matrix(), uv="keep", colour=mix(colour, "#8d8272", rng.random()) if kind < 4 else "#ffffff", soft_to=80)
+                if white:
+                    self.lodged(white[0], white[1], rng, i, low, way)
+
+    def lodged(self, p, mat, rng, i, low, way):
+        """Snow on the shoulder of a log, where the one above keeps the wind off it: more of it lower down."""
+        m = self.m(i)
+        _, _, long = self.edge(i)
+        s = rng.uniform(0, 1.2)
+        while s < long - .3:
+            run = rng.uniform(.6, 2.6)
+            a, b = s, min(long, s + run)
+            s = b + rng.expovariate(1 / (.3 + .9 * max(0, low)))
+            if not any(lo < low + self.COURSE / 2 < hi and a < h1 + .13 and b > h0 - .13 for h0, h1, lo, hi in self.holes.get(i, [])) and low < 2.2:
+                k, seed = max(8, round((b - a) / .085)), rng.uniform(0, 50)
+
+                def at(u, v):
+                    x = u * (b - a)
+                    lump = .62 + .55 * noise.noise(Vector((x * 2.6, seed, 0))) + .30 * noise.noise(Vector((x * 9, seed, 3)))
+                    full = max(.02, min(1, math.sin(math.pi * u) ** .55 * lump))
+                    turn = math.radians(lerp(53, 51 - 30 * full, v))          # from the gap out over the shoulder
+                    rad = self.R * 1.02 + .034 * full ** .7 * math.sin(math.pi * (.08 + .92 * v) ** .8) - .010 * (v > .99) - .004
+                    return m @ Vector((lerp(a, b, u if way < 0 else 1 - u), low + rad * math.sin(turn), self.BACK + way * rad * math.cos(turn)))
+                p.sheet(at, k, 4, mat, colour="#ffffff")
 
     def but(self, i, s0, s1, skip, y):
         """Leaves out what stands behind something: (wall, from, to, up to)."""
@@ -304,41 +393,45 @@ def masonry(p, m, y0, y1, spans, mat, rng, rows=(.15, .27), wide=(.17, .42), pro
 
 
 # -- firs ----------------------------------------------------------------------------------------------------
-def laden(p, leaf, at, height, spread, green, white, rng, tiers=11, boughs=9, bare=.08):
-    """A fir that has been snowed on for a week: every bough bent under its own pillow, and green where it hangs out from under."""
+BARE, SNOWED, LADEN, SPRAY = (0, 0), (.5, 0), (0, .5), (.5, .5)         # where they are in firs_cut.png
+
+
+def laden(p, leaf, at, height, spread, rng, tiers=11, boughs=8, bare=.07, bark="bark"):
+    """A fir that has been snowed on for a week: every bough bent under what lies on it, dark below, with loose sprays that hang out."""
     x, y, z = at
     lean = rng.uniform(-.02, .02) * height, rng.uniform(-.02, .02) * height
     pole = lambda h: Vector((x + lean[0] * h / height, y + h, z + lean[1] * h / height))
-    p.tube([pole(h) for h in (-.4, height * .3, height * .97)], [height * .024 + .03, height * .017 + .02, .012], "bark", seg=7, caps=False, _smooth=True)
+    p.tube([pole(h) for h in (-.4, height * .3, height * .97)], [height * .017 + .03, height * .012 + .02, .010], bark, seg=7, caps=False, _smooth=True, colour="#8d8078")
+
+    def spread_out(root, a, k, wide, pitch, sag, cell, colour, nu=2, nv=3, drop=0, hump=0, roll=0):
+        out, side = Vector((math.sin(a), 0, math.cos(a))), Vector((math.cos(a), 0, -math.sin(a)))
+        own = rng.uniform(0, 9)
+
+        def point(u, v):
+            s = 2 * u - 1
+            bent = root + out * (k * v * (1 - .12 * v)) + UP * (k * (pitch * v - sag * v * v) - drop)
+            bent += side * (s * wide / 2) + UP * (s * roll * wide - abs(s) ** 1.5 * .20 * wide * (.4 + .6 * v) + hump * k * (1 - s * s) * math.sin(math.pi * min(1, v * .95 + .05)))
+            return bent + UP * (.035 * k * noise.noise(Vector((v * 3, s * 1.5, own))))
+        p.sheet(point, nu, nv, leaf, colour=colour, sway=.15, uv_scale=(.5, .5), uv_at=cell)
     for t in range(tiers):
         f = t / (tiers - 1)
-        h = height * (bare + (.93 - bare) * f ** .92)
-        long = spread * (1 - f) ** .82 + .16
-        n = max(4, round(boughs * (1 - .45 * f)))
+        h = height * (bare + (.95 - bare) * f ** .80)
+        long = spread * (1 - f) ** .80 + .10 + .03 * height
+        n = max(4, round(boughs * (1 - .30 * f)))
         off = rng.uniform(0, 360)
         for i in range(n):
-            a = math.radians(off + 360 * i / n + rng.uniform(-10, 10))
-            k = long * rng.uniform(.80, 1.16)
-            root = pole(h + rng.uniform(-.34, .34) * height / tiers * (1 - f))
-            out, side = Vector((math.sin(a), 0, math.cos(a))), Vector((math.cos(a), 0, -math.sin(a)))
-            pitch, sag, w = .06 + .55 * f, rng.uniform(.34, .56), k * rng.uniform(.62, .80) + .05 * min(1, spread / 1.6)
-            line = lambda v: root + out * (k * v * (1 - .10 * v)) + UP * (k * (pitch * v - sag * v * v))
-            shade = mix("#1a3a30", "#35694a", rng.uniform(0, 1))
-            tip = mix(shade, "#a9c8c4", .45)
-
-            def needles(u, v):
-                s = 2 * u - 1
-                return line(v * 1.06) + side * (s * w / 2) - UP * (abs(s) * .13 * w)
-            p.sheet(needles, 2, 3, leaf, colour=lambda c, root=root, k=k, shade=shade, tip=tip: mix(shade, tip, min(1, (c - root).length / k) ** 2), sway=.25, uv_scale=(.5, .5), uv_at=(0, .5))
-            wob = rng.uniform(0, 9)
-
-            def pillow(u, v):
-                s = 2 * u - 1
-                v = .06 + .82 * v
-                round_ = max(0, 1 - abs(2 * (v - .47) / .84) ** 3) ** .5         # it ends as snow does, not in a point
-                wide = w * (.16 + .50 * round_) * (1 + .40 * noise.noise(Vector((v * 5, wob, s))))
-                deep = (.05 * min(1, spread / 1.6) + .085 * k) * (1 - s * s) * round_ * (1 + .5 * noise.noise(Vector((v * 6, wob, 3)))) + .018
-                return line(v) + side * (s * wide / 2 + .05 * w * noise.noise(Vector((v * 4, wob, 7)))) - UP * (abs(s) * .13 * wide - deep)
-            p.sheet(pillow, 4, 4, white, colour="#ffffff")
-    top = pole(height * .93)
-    p.lathe([(.05 + .008 * height, -.03), (.06 + .010 * height, height * .012), (.03 + .005 * height, height * .045), (0, height * .062)], tuple(top), white, 9, caps=False, wobble=.2)
+            a = math.radians(off + 360 * i / n + rng.uniform(-13, 13))
+            k = long * rng.uniform(.74, 1.18)
+            root = pole(min(height * .985, h + rng.uniform(-.42, .42) * height / tiers * (1 - .8 * f)))
+            pitch, sag, roll = -.02 + 1.05 * f ** 2.2 + rng.uniform(-.05, .05), rng.uniform(.26, .50) * (1 - .4 * f), rng.uniform(-.10, .10)
+            wide = k * rng.uniform(.92, 1.10)
+            deep = .62 + .38 * f + rng.uniform(-.08, .08)                 # it is darker in under the lower ones
+            spread_out(root, a, k, wide, pitch, sag, rng.choice((SNOWED, LADEN, LADEN)), mix("#000000", "#f4f8ff", min(1, deep * 1.25)), nv=2, hump=.05, roll=roll)
+            spread_out(root, a, k * 1.03, wide * 1.04, pitch, sag, BARE, mix("#1c2a2a", "#7d9a90", deep), nu=2, nv=2 if f < .4 else 1, drop=.035 + .025 * k, roll=roll)
+            if f < .9 and rng.random() < .4:                            # one that has let go of its snow, and hangs
+                spread_out(root + UP * -.04 * k, a + rng.choice((-1, 1)) * rng.uniform(.3, .55), k * rng.uniform(.75, 1.0), k * .62, pitch - .12, sag * 1.3, SPRAY, mix("#24342f", "#93ab9c", deep), nu=2, nv=2, drop=.05)
+    for turn in (0, 90):                 # the top of it
+        a = math.radians(turn + rng.uniform(0, 90))
+        side = Vector((math.cos(a), 0, -math.sin(a)))
+        w = .05 * height + .06
+        p.sheet(lambda u, v: pole(height * (.90 + .115 * v)) + side * ((u - .5) * w), 1, 1, leaf, colour="#aebfbd", uv_scale=(.5, .5), uv_at=SPRAY if turn else SNOWED)

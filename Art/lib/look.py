@@ -117,18 +117,24 @@ def dress(m, spec, folder):
     if spec.get("glow"):
         p.inputs["Emission Color"].default_value = (*linear(spec["glow"]), 1)
         p.inputs["Emission Strength"].default_value = float(spec.get("power", 1)) * bright(spec["glow"])
-        shape = spec.get("glowtex") or (spec.get("tex") if shader == "Painting" else None)
-        shape = texture(shape, folder) if shape else None
-        if shape:
+        # As in the game: the glow, times its own picture, times the thing's picture.
+        shape = None
+        for name in (spec.get("glowtex"), spec.get("tex")):
+            picture = texture(name, folder) if name else None
+            if not picture:
+                continue
             t, both = n.new("ShaderNodeTexImage"), n.new("ShaderNodeMix")
-            t.image, both.data_type, both.blend_type = shape, "RGBA", "MULTIPLY"
+            t.image, both.data_type, both.blend_type = picture, "RGBA", "MULTIPLY"
             both.inputs[0].default_value, both.inputs[6].default_value = 1, (*linear(spec["glow"]), 1)
-            link(t.outputs[0], both.inputs[7]); link(both.outputs[2], p.inputs["Emission Color"])
+            if shape:
+                link(shape.outputs[2], both.inputs[6])
+            link(t.outputs[0], both.inputs[7])
+            shape = both
         # The game has the vertex colour in the glow too, which is all that far-off things are made of (horizon.py).
         own = n.new("ShaderNodeMix"); own.data_type, own.blend_type = "RGBA", "MULTIPLY"
         own.inputs[0].default_value, own.inputs[6].default_value = 1, (*linear(spec["glow"]), 1)
         if shape:
-            link(both.outputs[2], own.inputs[6])
+            link(shape.outputs[2], own.inputs[6])
         link(paint.outputs[0], own.inputs[7]); link(own.outputs[2], p.inputs["Emission Color"])
     if shader in ("Glass", "Fogged") or spec.get("alpha", 1) < 1:
         p.inputs["Alpha"].default_value = .18 if shader != "Surface" else spec["alpha"]

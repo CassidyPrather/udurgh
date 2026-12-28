@@ -1,16 +1,18 @@
 """Ceri's room: cosy, cloudy, yumekawa, tenkawa. The skylight has the Earth in it, because heaven is the moon."""
+import bisect
 import math
 import pathlib
 import random
 import sys
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[1] / "lib"), str(pathlib.Path(__file__).resolve().with_suffix(""))]
 import bmesh
 import bpy
 import furniture as f
-import numpy as np
-from kit import REPO, Room, mix, place, rgb, rotation
+from kit import Room, mix, place, rgb, rotation
+from make_textures import FACING  # its pictures are drawn there
 from mathutils import Matrix, Vector, kdtree, noise
+from mathutils.bvhtree import BVHTree
 from shell import along, shell
 
 r = Room("CerisMoon", seed=91)
@@ -18,23 +20,32 @@ rng = r.random
 r.mat("sky_dream", shader="Sky", props={
     "_Top": "#2a2456*1.0", "_Middle": "#7a5fa8*1.0", "_Low": "#ffb0cf*1.15", "_Curve": 1.35, "_BakeBoost": .85,
     "_Stars": "#fff4e0*2.4", "_StarSize": 120, "_Clouds": "#ffc4dd*0.95@0.75", "_CloudScale": 1.5, "_CloudSpeed": .008})
-r.mat("cloud", "#e9dfe8", gloss=.04, wrap=.8, glow="#ffcfe2", power=.06)
+# Cotton wool. What shade there is in its folds comes with the shape.
+r.mat("cloud", "#fff5fa", tex="wool", tile=.62, gloss=.04, wrap=.9, relief=.30, glow="#ffcfe2", power=.07, twosided=True)
 # Out there no lamp reaches them: they are lit by themselves, in the colours that are on them.
 r.mat("cloud_far", "#050505", gloss=0, glow="#ffffff", power=.7)
-r.mat("moonstone", "#f4e9f4", tex="skim", tile=2.4, gloss=.35, relief=.4)
-r.mat("pink_wall", "#ffc3d6", tex="skim", tile=2.6, gloss=.2, relief=.35)
+r.mat("moonstone", "#f4e9f4", tex="skim", tile=2.4, gloss=.48, relief=.12)
+r.mat("pink_wall", "#ffc9da", tex="washi", tile=1.7, gloss=.12, relief=.55)
+# The same paper cut into clouds, with a little light coming through it: a glow takes the fibres and the colour along.
+r.mat("washi", "#ffffff", tex="washi", tile=1.3, gloss=.10, wrap=.9, relief=.7, glow="#ffd9d2", power=.13, twosided=True)
 # Cloth of any colour: the colour comes with the shape.
 r.mat("cotton", "#ffffff", tex="cotton", tile=.32, gloss=.1, wrap=.9, relief=.5)
 r.mat("plush", "#ffffff", tex="fur", tile=.20, gloss=.04, wrap=1, relief=.7)
+r.mat("rug", "#ffffff", tex="pile", tile=.8, gloss=.04, wrap=1, relief=1.0)
 r.mat("icing", "#ffffff", gloss=.45, wrap=.8)
+r.mat("sponge", "#ffffff", tex="wool", tile=.09, gloss=.05, wrap=.7, relief=1.3)
+r.mat("berry", "#ffffff", gloss=.78, wrap=.5, twosided=True)
 r.mat("ceri_pink", "#ff91af", tex="cotton", tile=.32, gloss=.12, wrap=.9, relief=.4)
 r.mat("cream", "#fff1d2", tex="cotton", tile=.32, gloss=.08, wrap=.9, relief=.4)
 r.mat("lilac", "#cdb8f2", gloss=.12, wrap=.9)
 r.mat("gold", "#f3cf8a", metal=.9, gloss=.72)
+# Leaf: beaten thin and rubbed down, so softer than the metal.
+r.mat("gold_leaf", "#f7d694", metal=.75, gloss=.50, twosided=True)
 r.mat("star_glow", "#8a7038", glow="#ffdc8c", power=.85)
-r.mat("moon_glow", "#fff0cc", tex="craters", tile=1.1, gloss=.25, wrap=.8, relief=.9, glow="#ffdf9c", glowtex="craters_glow", power=.42)
+# As bright at its edges as in the middle, the way that dust sends light back to where it came from.
+r.mat("moon_glow", "#fff0cc", tex="craters", tile=1.1, gloss=.06, wrap=1, relief=1.0, glow="#ffdf9c", glowtex="craters_glow", power=.42)
 r.mat("fairy", "#ffffff", glow="#ffc9e2", power=1.4)
-r.mat("cloud_floor", "#ffe4f3", tex="fur", tile=.62, gloss=.04, wrap=.6, relief=.8, trace=["#b04a86", "#4a3f8f"])
+r.mat("cloud_floor", "#ffe4f3", tex="carved", tile=2.3, gloss=.04, wrap=.6, relief=.7, trace=["#b04a86", "#4a3f8f"])
 r.mat("earth", shader="Unlit/Texture", tex="globe_big_x")
 r.mat("water_dream", shader="Water", colour="#ffc6e6", alpha=.55, props={"_Deep": "#8d74d8@0.9", "_WaveSize": 1.0, "_WaveHeight": .05, "_Glow": "#ffb3e0*0.4"})
 r.mat("crystal", "#d9f4ff", gloss=.95, glow="#7ad3ff", power=.35)
@@ -44,175 +55,6 @@ r.mat("looking_glass", "#e8ecf6", metal=1, gloss=.97)
 r.mat("ribbon", "#ff91af", gloss=.45, twosided=True, wrap=.7)
 r.mat("dome_glass", shader="Glass", colour="#ffe6f6", alpha=.025, gloss=.96, props={"_Shine": .3})
 ease = lambda t: (lambda t: t * t * (3 - 2 * t))(min(1, max(0, t)))
-
-# The Earth, traced by eye from memory: longitude and latitude, round the edge of each piece of land.
-LAND = """
--168 66 -162 70 -150 71 -135 69 -125 70 -115 68 -108 68 -95 69 -88 68 -82 69 -82 67 -87 64 -94 60 -93 58 -85 55.5 -82 54 -80 51.5 -79 54 -77 57 -78 62 -73 62 -70 59.5 -65 60 -62 57 -56 52 -60 50 -66 50 -65 48 -61 46 -66 44 -70 43 -70 41.5 -74 40 -76 36 -81 31.5 -80 26 -82 27 -83.5 30 -89 30 -94 29.5 -97.5 26 -97.5 22 -95 18.5 -91 18.5 -90 21 -87 21.3 -88 16 -83.5 15 -83.5 11 -80 9 -77.5 8.5 -80 7.5 -83 8.5 -86 11.5 -92 14.5 -96 16 -102 18 -105.5 20.5 -106 23 -109.5 26.5 -112.5 30.5 -114.5 31.5 -112 27.5 -110 23.5 -112 25 -115 29 -117 32.5 -121 35 -124 40 -124 47 -128 51 -133 56 -140 60 -147 61 -152 59.5 -158 57 -162 55.5 -158 58.5 -164 60.5 -166 64
--80 73 -70 71 -62 66.5 -66 62.5 -73 65 -78 70 -88 73
--117 72 -105 73 -102 69.5 -114 69.5
--90 77 -75 78.5 -62 82.5 -80 83 -95 80.5
--73 78 -60 82 -35 83.5 -20 81.5 -19 76 -22 71 -32 68 -40 65 -43 60 -49 61.5 -53 66 -54 70 -58 75 -68 76
--77.5 8.5 -72 12 -67 10.7 -61 10 -57 6 -51 4.5 -50 0 -44 -2.5 -39 -3 -35 -6 -35 -9 -39 -13 -39 -18 -42 -23 -48 -25.5 -49 -29 -54 -34 -57 -35 -57 -38 -62 -39 -65 -43 -67 -46 -66 -48.5 -69 -52 -66 -55 -72 -54 -75 -50 -74 -44 -73 -38 -71 -30 -70 -20 -76 -14 -81 -6 -80 -2.5 -77.5 2 -77.5 7
--6 35.5 0 36 10 37.2 11 34 20 31 24 32 32 31 35 28 37 21 39 16 43 12 51 12 49 7 44 1.5 40 -3 39 -8 41 -15 35 -20 35.5 -24 32.5 -28 27 -33.5 20 -34.8 18 -32 15 -26 12 -18 13.5 -11 12 -5 9 -1 9.5 4 4 6.3 -4 5 -9 4.5 -13 8.5 -17 14.5 -16.5 20 -13 27 -9.5 31
-49 -12.5 50.3 -16 47 -25 44 -24 44.5 -17
--9 37 -9 43 -2 43.5 -1 46 -4.5 48.3 1 50 4 52 8 54 8.5 57 10.5 57.5 10 54.5 14 54 19 54.5 21 57 24 59 30 60 22 60.5 21.5 63 25 65.5 22 65.8 17.5 62 17 60 16 56.5 12.7 56 11 59 6 58 5 62 13 66 19 70 28 71 40 67.5 33 66.5 38 64 44 66 44 68.5 54 68.5 60 69 68 68.5 67 72 73 71 80 73 90 75.5 104 77.7 113 74 130 71.5 140 72.5 160 70 170 69.5 180 69 180 65 178 62.5 170 60 163 58.5 162 55 157 51 156 57 163 61.5 155 59.5 142 59 135 54.5 141 53 140 48 135 43.5 130 42.5 127.5 39.5 129.5 36 126.5 34.5 126 37.5 121.5 39 118 39 122 37 119.5 35 122 31 120 26 114 22.3 108 21.5 106 19 109 13 106.5 10 105 8.7 100.5 13.5 99.5 10 103.5 2 101 3 98.5 8 97.5 16.5 94 17 92 22 87 21.5 80 15.5 80 10.5 77.5 8 73 17 72.5 21 69 22 66.5 25 57 25.7 54 26.7 50.5 30 48.5 29.8 50.5 26 51.5 24.5 56 26 59.5 22.5 55 17.5 45 13 42.7 15 39 21 35 28 34.5 31.5 36 36 30.5 36.5 27 37.5 26.5 40 29 41 36 42 41.5 41.5 38 44.5 39 47 34 46 31 46.5 28 44 28 41.5 24 40.7 23 38 22.5 36.5 20 40 19 42 13.5 45.3 13 43.5 18.5 40 16.5 38.2 12 41.7 9 44.3 4 43.4 3 41.7 -.5 39 -2 36.8 -5.5 36
--180 69 -170 66 -175 64.5 -180 65
--5 50 1 51.2 1.5 52.8 -1.5 55 -2 57.5 -5 58.5 -5.5 56 -3 54 -5 52
--10 52 -6.3 52.3 -6 54.5 -8.5 55 -10 54
--22 64 -14 64.7 -15 66.3 -23 66
-130.5 31.5 131.5 34 136 35.7 139.5 38.5 141 41.5 142 39.5 140.5 36 137 34.7 132 33
-140 42 141.5 45.3 145 43.3 143 42
-95.5 5.5 104 -2 105.5 -5.8 101 -3
-105.5 -6.5 114.5 -7.7 114 -8.6 106 -7.4
-109 1.5 113.5 3 117 7 118.5 2 116 -3.8 110.5 -3
-119.5 -5 119.5 0 124.5 1.2 121 -1 123 -4.5
-131 -1 138 -1.8 147 -6 150.5 -10.3 143 -9 138 -8 133 -4
-120.5 18 122.3 18 122 14 126 9 125.5 6 122 7.5 120 14
-80 9.5 81.8 7.5 80.3 6
-114 -22 122 -18 129 -15 132 -11.5 136.5 -12 135.5 -15 140.5 -17.5 142.5 -10.8 146 -19 153 -25 153 -30 150 -37.5 144 -38.5 138 -35 131 -31.5 124 -33 115.5 -34.5 114 -27
-145 -41 148 -41 147 -43.5
-173 -35 178.5 -37.8 175.5 -41.5 174 -39
-173 -40.8 174 -42 169 -46.5 167 -45.5
--85 22 -74.5 20 -77 20 -82 23
--74 19.5 -68.5 18.5 -72 18
--61 -64 -56 -64 -62 -72 -75 -74 -68 -68
-"""
-SEAS = "47 45 53 46.5 52 41 54 37 49 37.5 50 41"
-FACING = (-38, 14)      # where on it is straight above us, as near as makes no difference
-
-
-def pictures():
-    """Cotton, short fur, the moon close to, and the Earth, all drawn here."""
-    folder = REPO / "Assets/Udurgh/Rooms/CerisMoon/Textures"
-    if (folder / "globe_big_x.jpg").exists():
-        return
-    folder.mkdir(parents=True, exist_ok=True)
-    dice = np.random.default_rng(11)
-
-    def cloud(w, h, power, low=1, high=9999, stretch=(1, 1)):
-        fx, fy = np.meshgrid(np.fft.fftfreq(w, 1 / w) * stretch[0], np.fft.fftfreq(h, 1 / h) * stretch[1])
-        far = np.maximum(np.hypot(fx, fy), 1)
-        out = np.real(np.fft.ifft2(np.fft.fft2(dice.standard_normal((h, w))) * far ** -power * (far >= low) * (far <= high)))
-        return (out - out.mean()) / out.std()
-
-    def keep(name, *bands):
-        h, w = bands[0].shape
-        im = bpy.data.images.new(name, w, h)
-        flat = np.ones((h, w, 4), "f4")
-        for i, band in enumerate(bands):
-            flat[..., i] = np.clip(band, 0, 1)
-        im.pixels.foreach_set(flat.ravel())
-        im.filepath_raw, im.file_format = str(folder / name), "JPEG"
-        im.save()
-        bpy.data.images.remove(im)
-
-    def bumps(height, k):
-        dx, dy = (np.roll(height, 1, 1) - np.roll(height, -1, 1)) * k, (np.roll(height, 1, 0) - np.roll(height, -1, 0)) * k
-        n = np.dstack([dx, dy, np.ones_like(dx)])
-        n = n / np.linalg.norm(n, axis=2, keepdims=True) * .5 + .5
-        return n[..., 0], n[..., 1], n[..., 2]
-
-    n = 512
-    y, x = (np.mgrid[0:n, 0:n] + .5) / n
-    threads = 64
-    warp, weft = np.abs(np.sin(np.pi * x * threads)), np.abs(np.sin(np.pi * y * threads))
-    over = ((np.floor(x * threads) + np.floor(y * threads)) % 2)
-    weave = np.where(over > 0, warp * (.6 + .4 * weft), weft * (.6 + .4 * warp)) * (1 + .10 * cloud(n, n, .5, 20))
-    keep("cotton_c.jpg", *(.90 + .08 * weave + .012 * cloud(n, n, 1.4),) * 3)
-    keep("cotton_n.jpg", *bumps(weave, .55))
-    # Fur: short strokes that all but agree which way they lie.
-    strands = np.zeros((n, n))
-    for k in range(5):
-        way = cloud(n, n, 2.2, 1, 5) * 3
-        strands = np.maximum(strands, cloud(n, n, .1, 30, 170, (1, .28)) * .5 + .12 * way)
-    strands = (strands - strands.mean()) / strands.std()
-    keep("fur_c.jpg", *(.88 + .055 * strands,) * 3)
-    keep("fur_n.jpg", *bumps(strands, .42))
-
-    n = 1024
-    y, x = (np.mgrid[0:n, 0:n] + .5) / n
-    height = cloud(n, n, 1.9) * .10 + cloud(n, n, 1.0, 30) * .02
-    shade = np.zeros((n, n))
-    for k in range(150):
-        big = .012 + .11 * dice.random() ** 5
-        cx, cy = dice.random(2)
-        ax, ay = np.abs(x - cx), np.abs(y - cy)
-        d = np.hypot(np.minimum(ax, 1 - ax), np.minimum(ay, 1 - ay)) / big
-        height += big * 9 * (np.where(d < 1, .55 * (d ** 2 - 1) + .35, .35 * np.exp(-((d - 1) / .28) ** 2)))
-        shade += np.clip(1.05 - d, 0, 1) ** .5 * .10
-    seas = np.clip(cloud(n, n, 2.2, 1, 9) * .5, 0, 1)
-    tone = np.clip(.97 - .16 * seas - shade + .02 * cloud(n, n, .8, 20), .4, 1)
-    keep("craters_c.jpg", tone, tone * (.965 - .02 * seas), tone * (.92 - .03 * seas))
-    keep("craters_glow.jpg", *(np.clip(tone * 1.25 - .28, 0, 1),) * 3)
-    keep("craters_n.jpg", *bumps(height, 1.6))
-
-    w, h = 2048, 1024
-    lat, lon = np.mgrid[0:h, 0:w]
-    lon, lat = (lon + .5) / w * 360 - 180, (lat + .5) / h * 180 - 90
-    ragged = [cloud(w, h, 1.35, 6, 300) * .85 for _ in (0, 1)]
-    X, Y = lon + ragged[0] / np.maximum(.3, np.cos(np.radians(lat))), lat + ragged[1] * .8
-
-    def within(line):
-        q = np.array([float(v) for v in line.split()]).reshape(-1, 2)
-        inside = np.zeros((h, w), bool)
-        for (x0, y0), (x1, y1) in zip(q, np.roll(q, -1, 0)):
-            if y0 != y1:
-                inside ^= ((y0 > Y) != (y1 > Y)) & (X < (x1 - x0) * (Y - y0) / (y1 - y0) + x0)
-        return inside
-
-    land = np.zeros((h, w), bool)
-    for line in LAND.strip().splitlines():
-        land |= within(line)
-    land &= ~within(SEAS)
-    land |= Y < -71 + 3 * np.sin(np.radians(lon * 2 + 40)) + 2 * np.sin(np.radians(lon * 5))
-    # How near the shore, for shallow water: the land, blurred.
-    kx, ky = np.meshgrid(np.fft.fftfreq(w), np.fft.fftfreq(h))
-    near = np.real(np.fft.ifft2(np.fft.fft2(land.astype(float)) * np.exp(-(kx ** 2 + ky ** 2) * 2 * (np.pi * 13) ** 2)))
-    patch = cloud(w, h, 1.5, 4, 200)
-    blob = lambda x0, y0, rx, ry: np.exp(-(((lon - x0) / rx) ** 2 + ((lat - y0) / ry) ** 2) ** 1.5)
-    dry = np.clip(sum(blob(*b) for b in ((8, 23, 27, 9.5), (30, 22, 12, 9), (46, 24, 13, 9), (60, 33, 14, 7), (72, 42, 18, 6), (100, 42, 17, 6), (84, 38, 10, 5), (71, 27, 5, 5), (132, -25, 17, 8), (-110, 33, 9, 9),
-                                         (-68, -43, 5, 9), (21, -24, 9, 7), (-70, -22, 3, 7), (47, 6, 5, 6))) + .10 * patch, 0, 1)
-    lush = np.clip(1.15 - np.abs(lat + 1) / 17, 0, 1)
-    cold = np.clip((np.abs(lat) - 47) / 14, 0, 1)
-    c = lambda q: np.array(q, "f4")
-    lerp = lambda a, b, t: a + (b - a) * np.clip(t, 0, 1)[..., None]
-    ground = np.broadcast_to(c((.42, .62, .30)), (h, w, 3))
-    ground = lerp(ground, c((.20, .50, .25)), lush)
-    ground = lerp(ground, c((.33, .50, .33)), cold)
-    ground = lerp(ground, c((.90, .77, .52)), dry * 1.15)
-    ground = lerp(ground, c((.72, .62, .46)), np.clip(blob(88, 33, 13, 5) + blob(-70, -18, 4, 16) + .5 * blob(-112, 43, 7, 12), 0, 1) * .7)
-    ground = ground * (1 + .05 * patch[..., None])
-    ice = np.clip((np.abs(lat) - 70 + 2.5 * patch) / 5, 0, 1)
-    ice = np.maximum(ice, np.clip(blob(-42, 73, 17, 11) * 2.2 - .5, 0, 1))
-    ground = lerp(ground, c((.96, .97, 1.0)), ice)
-    sea = lerp(np.broadcast_to(c((.08, .27, .60)), (h, w, 3)), c((.22, .60, .78)), np.clip(near * 2.3, 0, 1) ** 1.3)
-    sea = lerp(sea, c((.90, .95, 1.0)), np.clip((lat - 80 + 3 * patch) / 4, 0, 1))
-    globe = np.where(land[..., None], ground, sea)
-    # Weather: a belt of it at the equator, long commas in the latitudes that have wind.
-    swirl = cloud(w, h, 2.1, 2, 30)
-    def roll_by(a, sx, sy):
-        jj, ii = np.mgrid[0:h, 0:w]
-        return a[np.clip(jj + (sy * 26).astype(int), 0, h - 1), (ii + (sx * 40).astype(int)) % w]
-    puffs = roll_by(cloud(w, h, 1.45, 3, 500, (1, 1.9)), swirl, np.roll(swirl, 300, 1))
-    belt = 1.1 * np.exp(-((lat - 6) / 6) ** 2) + 1.0 * np.exp(-((np.abs(lat) - 52) / 15) ** 2) - .9 * np.exp(-((np.abs(lat) - 23) / 9) ** 2)
-    cover = np.clip((puffs + belt * .75 - .55) * .75, 0, 1) ** .8
-    globe = lerp(globe, c((1, 1, 1)), cover * .90)
-    # Lit from the left and above; night comes round the other side, a little blue.
-    lo, la = np.radians(lon - FACING[0]), np.radians(lat)
-    mid = np.radians(FACING[1])
-    east, north = np.cos(la) * np.sin(lo), np.sin(la) * np.cos(mid) - np.cos(la) * np.cos(lo) * np.sin(mid)
-    toward = np.sin(la) * np.sin(mid) + np.cos(la) * np.cos(lo) * np.cos(mid)
-    sun = Vector((-.62, .34, .71)).normalized()
-    day = np.clip((east * sun.x + north * sun.y + toward * sun.z) * 1.9 + .22, 0, 1)
-    dusk = np.exp(-((day - .30) / .20) ** 2)[..., None] * c((.10, .03, .02))
-    globe = globe * (day ** .8)[..., None] + c((.030, .034, .075)) + dusk
-    # The air, seen edge on.
-    edge = np.clip(1 - np.maximum(toward, 0), 0, 1) ** 3.2
-    globe = lerp(globe, c((.62, .82, 1.0)) * (day ** .7)[..., None] + c((.03, .04, .09)), edge * .85)
-    keep("globe_big_x.jpg", globe[..., 0], globe[..., 1], globe[..., 2])
-
-
-pictures()
 
 def mesh(p, pts, faces, mat, uvs=None, cols=None, sways=None, slots=None, smooth=True, **kw):
     """Points and faces straight into a part. Going round a face by the right hand, its front is towards you.
@@ -297,13 +139,14 @@ def limb(p, points, radii, mat, seg=10, steps=5, ribs=0, deep=.12, twist=0, colo
 
 # -- shapes this room is made of --------------------------------------------------------------------------------
 
-def skin(balls, fine, tris, soften=4, floor=None):
+def skin(balls, fine, tris, soften=4, floor=None, hide=None):
     """One soft surface over a lot of balls: (x, y, z, r) or (x, y, z, r, (sx, sy, sz), (turns)). Nothing is left inside.
-    Also which way it faced at any place, before most of its points were taken away."""
+    Also which way it faced at any place, and how far in a fold that is, before most of its points were taken away.
+    hide(point): what is never seen, and gets no triangles."""
     b = bmesh.new()
     for x, y, z, q, *more in balls:
         one = bmesh.new()
-        bmesh.ops.create_icosphere(one, subdivisions=3, radius=q)
+        bmesh.ops.create_icosphere(one, subdivisions=3 if q > fine * 3.5 else 2, radius=q)
         one.transform(place((x, y, z), more[1] if len(more) > 1 else (0, 0, 0), more[0] if more else 1))
         me = bpy.data.meshes.new("one")
         one.to_mesh(me)
@@ -319,36 +162,111 @@ def skin(balls, fine, tris, soften=4, floor=None):
     m.mode, m.voxel_size = "VOXEL", fine
     m = ob.modifiers.new("b", "SMOOTH")
     m.factor, m.iterations = .5, soften
-    count = lambda: sum(len(q.vertices) - 2 for q in ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.polygons)
-    whole = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+    whole = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(ob)
+    bpy.data.meshes.remove(me)
     facing = [v.normal.copy() for v in whole.vertices]
     near = kdtree.KDTree(len(facing))
     for v in whole.vertices:
         near.insert(v.co, v.index)
     near.balance()
     light = lambda q: sum((facing[i] / (d + fine * .2) for _, i, d in near.find_n(q, 6)), Vector()).normalized()
+    tree = BVHTree.FromPolygons([v.co.copy() for v in whole.vertices], [tuple(q.vertices) for q in whole.polygons])
+    rays = [(math.sqrt(1 - h * h), h, k * 2.39996) for k in range(22) for h in (.97 - .85 * k / 21,)]
+
+    def fold(q, reach):
+        """0 out in the open, 1 at the bottom of a crease."""
+        n = light(q)
+        side = n.orthogonal().normalized()
+        up, shut = n.cross(side), 0
+        for wide, h, a in rays:
+            far = tree.ray_cast(q + n * fine * .35, side * (wide * math.cos(a)) + up * (wide * math.sin(a)) + n * h, reach)[3]
+            shut += (1 - far / reach) ** .7 if far is not None else 0
+        return shut / len(rays)
+
+    b = bmesh.new()
+    b.from_mesh(whole)
+    gone = lambda v: floor is not None and v.y < floor - fine * .4 or hide is not None and hide(v)
+    lost = {v for v in b.verts if gone(v.co)}
+    bmesh.ops.delete(b, geom=[g for g in b.faces if all(v in lost for v in g.verts)], context="FACES")
+    # And no crumbs, where only the tip of a ball was left.
+    seen = set()
+    for f_ in list(b.faces):
+        if f_ in seen:
+            continue
+        bit, more = [f_], [f_]
+        seen.add(f_)
+        while more:
+            for e in more.pop().edges:
+                for g in e.link_faces:
+                    if g not in seen:
+                        seen.add(g)
+                        bit.append(g)
+                        more.append(g)
+        if len(bit) < 60:
+            for g in bit:
+                b.faces.remove(g)
+    b.to_mesh(whole)
+    b.free()
+    ob = bpy.data.objects.new("skin", whole)
+    bpy.context.scene.collection.objects.link(ob)
     m = ob.modifiers.new("c", "DECIMATE")
-    m.ratio = 1
-    m.ratio = min(1, tris / max(1, count()))
+    m.ratio = min(1, tris / max(1, sum(len(q.vertices) - 2 for q in whole.polygons)))
     m.use_collapse_triangulate = True
     done = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
     pts = [v.co.copy() for v in done.vertices]
     faces = [tuple(q.vertices) for q in done.polygons]
     bpy.data.objects.remove(ob)
-    for old in (me, done):
+    for old in (whole, done):
         bpy.data.meshes.remove(old)
     if floor is not None:
         for v in pts:
             v.y = max(v.y, floor)
         faces = [q for q in faces if any(pts[i].y > floor + 1e-5 for i in q)]
-    return pts, faces, light
+    return pts, faces, light, fold
 
 
-def cloud(p, balls, tris, fine=.05, low="#ffc4dc", high="#ffffff", floor=None, mat="cloud", soften=3, fade=None):
-    """Cumulus: white where it catches the light, and the colour of the room underneath."""
-    pts, faces, light = skin(balls, fine, tris, soften, floor)
+def billows(balls, seed, least=.05, into=None, hide=None):
+    """Cumulus grows by boiling: on every swelling smaller ones, and on those smaller ones again, but none underneath.
+    into(way, middle): whether there is any room for one on that side of what has its middle there."""
+    own, out, now, big = random.Random(seed), list(balls), list(balls), list(balls)
+    while now:
+        born = []
+        for x, y, z, q, *more in now:
+            small = q * .48
+            if small < least:
+                continue
+            sx, sy, sz = more[0] if more else (1, 1, 1)
+            turn = own.uniform(0, 6.28)
+            for k in range(12):
+                h = .95 - 1.30 * k / 11
+                a, w = turn + k * 2.39996, math.sqrt(1 - h * h)
+                way = Vector((w * math.cos(a), h, w * math.sin(a)))
+                if own.random() < .12 or into is not None and not into(way, Vector((x, y, z))):
+                    continue
+                s, d = small * own.uniform(.70, 1.15), q * own.uniform(.80, .94)
+                at = (x + way.x * d * sx, y + way.y * d * sy, z + way.z * d * sz)
+                # None that would be swallowed by what is there.
+                tip = Vector((at[0] + way.x * s, at[1] + way.y * s, at[2] + way.z * s))
+                if not any((tip - Vector(b[:3])).length < b[3] + s * .12 for b in big if len(b) == 4) and not (hide and hide(tip)):
+                    born.append((*at, s))
+        big += born
+        out += born
+        now = born
+    return out
+
+
+def cloud(p, balls, tris, fine=.05, low="#ffc4dc", high="#ffffff", floor=None, mat="cloud", soften=1, fade=None, hide=None, reach=.18, deep=.85):
+    """Cumulus: white where it catches the light, the colour of the room underneath, and deeper in its folds. low is a colour,
+    or what gives one for a place."""
+    pts, faces, light, fold = skin(balls, fine, tris, soften, floor, hide)
     y0, y1 = fade or (min(v.y for v in pts), max(v.y for v in pts))
-    cols = [mix(low, high, ease((v.y - y0) / (y1 - y0) * 1.15 + .30 * noise.noise(v * 2.3))) for v in pts]
+    cols = []
+    for v in pts:
+        low_ = low(v) if callable(low) else low
+        shade = mix(low_, "#9d78e0", .34)
+        c = mix(low_, high, ease((v.y - y0) / (y1 - y0) * 1.1 + .22 + .22 * noise.noise(v * 2.3)))
+        cols.append(mix(c, shade, min(1, ease(fold(v, reach) * 2.0 - .12) * deep)))
     return mesh(p, pts, faces, mat, cols=cols, normal=light, soft_to=180)
 
 
@@ -393,34 +311,39 @@ def rings(p, rows, mat, m=None, closed=True, cols=None, ends=True, **kw):
     return mesh(p, pts, faces, mat, cols=cols, **kw)
 
 
-def pleated(p, at, wide, tall, colour, pleats=14, button="gold", dish=.35, piping="#ffffff", per=3):
-    """A round cushion, gathered to a button."""
+def pleated(p, at, wide, tall, colour, pleats=14, button="gold", dish=.35, piping="#ffffff", per=4):
+    """A round cushion made as they are: a boxed side between two corded seams, and a top gathered in pleats to a button."""
     x, y, z = at
-    line = [(.80, 0), (.94, .10), (1.0, .32), (1.0, .60), (.94, .82), (.80, .96), (.60, 1.0), (.38, .97), (.18, .84), (.05, 1 - dish)]
+    #        out   up  pleat  gathered this much where it is held
+    line = [(.88, 0, 0), (.975, .035, .2), (1.0, .11, .15), (1.035, .30, 1), (1.045, .50, 1.1), (1.035, .70, 1), (1.0, .89, .15),
+            (.955, .965, .7), (.84, 1.02, 1), (.66, 1.02, 1.1), (.44, .97, 1.2), (.24, 1 - dish * .55, 1.1), (.075, 1 - dish, .5)]
     pts, cols, n = [], [], pleats * per
-    for j, (q, up) in enumerate(line):
+    for j, (q, up, held) in enumerate(line):
         for k in range(n):
             a = 2 * math.pi * k / n
             deep = abs(math.sin(a * pleats / 2)) ** .6 - .6
-            gather = (.030 if j > 1 else .012) * (1.4 - q)
-            pts.append((x + math.cos(a) * wide * (q + .018 * deep), y + tall * up + deep * wide * gather * (2.4 if j > 4 else 0), z + math.sin(a) * wide * (q + .018 * deep)))
-            cols.append(mix(mix(colour, "#5a3a6a", .22), colour, ease(.45 + deep * 1.2 + (.3 if j < 7 else -.1))))
+            side = j < 7
+            out = q + (.022 if side else .008) * deep * held
+            pts.append((x + math.cos(a) * wide * out, y + tall * up + (0 if side else deep * held * wide * .050), z + math.sin(a) * wide * out))
+            cols.append(mix(mix(colour, "#5a3a6a", .34), colour, ease(.62 + deep * 1.15 * held - (.30 if j in (2, 6) else 0) - (.35 if j > 10 else 0) + (.25 if j in (8, 9) else 0))))
     faces = [(j * n + k, (j + 1) * n + k, (j + 1) * n + (k + 1) % n, j * n + (k + 1) % n) for j in range(len(line) - 1) for k in range(n)]
     faces += [tuple((len(line) - 1) * n + k for k in range(n))[::-1], tuple(range(n))]
     mesh(p, pts, faces, "cotton", cols=cols)
-    hoop(p, (x, y + tall * .46, z), wide * 1.012, .008, "cotton", 32, seg=5, colour=piping)
+    cord = max(.0055, wide * .022)
+    for up in (.11, .89):
+        hoop(p, (x, y + tall * up, z), wide * 1.004 + cord * .35, cord, "cotton", 42, seg=4, colour=piping)
     p.ball(wide * .085, (x, y + tall * (1 - dish) + wide * .02, z), button, (1, .6, 1), 12)
 
 
 def star(p, at, rot, rad, mat, fat=.30, colour=None, fine=False):
     """A stuffed star, one point up, facing +z: fat is half its thickness for its size."""
     m = place(at, rot)
-    line = []
+    line, big = [], fine or rad > .084
     for k in range(5):
         a = math.pi / 2 + k * 2 * math.pi / 5
-        line += [(a - .62, .535), *([(a - .30, .70)] if fine else []), (a - .085, .945), (a, .995), (a + .085, .945), *([(a + .30, .70)] if fine else [])]
+        line += [(a - .62, .535), *([(a - .30, .70)] if big else []), (a - .085, .945), (a, .995), (a + .085, .945), *([(a + .30, .70)] if big else [])]
     n = len(line)
-    ts = (1, .94, .80, .58, .30) if fine else (1, .86, .52)
+    ts = (1, .94, .80, .58, .30) if fine else (1, .90, .62)
     pts, cols, faces = [], [], []
     for side in (1, -1):
         base = len(pts)
@@ -434,13 +357,14 @@ def star(p, at, rot, rad, mat, fat=.30, colour=None, fine=False):
                 o, i = base + j * n, base + (j + 1) * n
                 q = (o + k, o + (k + 1) % n, i) if j == len(ts) - 1 else (o + k, o + (k + 1) % n, i + (k + 1) % n, i + k)
                 faces.append(q if side > 0 else q[::-1])
-    return mesh(p, pts, faces, mat, cols=cols if colour else None)
+    return mesh(p, pts, faces, mat, cols=cols if colour else None, soft_to=180)
 
 
-def hoop(p, at, wide, thick, mat, around=40, rot=(0, 0, 0), seg=6, **kw):
-    """A ring lying flat."""
+def hoop(p, at, wide, thick, mat, around=40, rot=(0, 0, 0), seg=6, lobes=0, **kw):
+    """A ring lying flat. lobes: swelling and narrowing that many times on the way round."""
     m = place(at, rot)
-    turns = [[(math.cos(a) * (wide + math.cos(b) * thick), math.sin(b) * thick, math.sin(a) * (wide + math.cos(b) * thick)) for b in (2 * math.pi * k / seg for k in range(seg))] for a in (2 * math.pi * i / around for i in range(around))]
+    fat = lambda a: thick * (1 + .30 * (abs(math.sin(a * lobes / 2)) - .6) if lobes else 1)
+    turns = [[(math.cos(a) * (wide + math.cos(b) * fat(a)), math.sin(b) * fat(a), math.sin(a) * (wide + math.cos(b) * fat(a))) for b in (2 * math.pi * k / seg for k in range(seg))] for a in (2 * math.pi * i / around for i in range(around))]
     pts = [m @ Vector(q) for row in turns for q in row]
     faces = [(i * seg + k, i * seg + (k + 1) % seg, (i + 1) % around * seg + (k + 1) % seg, (i + 1) % around * seg + k) for i in range(around) for k in range(seg)]
     return mesh(p, pts, faces, mat, **kw)
@@ -484,25 +408,26 @@ stamped = {}
 
 
 def rabbit(p, at, yaw, s, colour, pose="up", tris=1000, bow=None):
-    small = tris < 900
+    small = tris < 900      # stands on a shelf
     m = place(at, (0, yaw, 0), s)
     lying = pose == "lying"
     head = Vector((0, .42, .30)) if lying else Vector((0, .80, .10))
     if (pose, tris) not in stamped:
         balls = LYING if lying else SITTING + EARS[pose]
-        pts, faces, light = skin(balls, .021, tris, 5, 0)
-        stamped[pose, tris] = pts, faces, light, [noise.noise(v * 5) for v in pts]
-    pts, faces, light, spots = stamped[pose, tris]
+        pts, faces, light, fold = skin(balls, .021, tris, 5, 0)
+        stamped[pose, tris] = pts, faces, light, [noise.noise(v * 5) for v in pts], [fold(v, .22) for v in pts]
+    pts, faces, light, spots, folds = stamped[pose, tris]
     belly = mix(colour, "#ffffff", .65)
     cols = []
-    for v, n in zip(pts, spots):
-        c = mix(colour, "#8a6aa0", .10 + .06 * n)
+    dark = mix(colour, "#7a4f96", .42)
+    for v, n, shut in zip(pts, spots, folds):
+        c = mix(colour, "#8a6aa0", .07 + .06 * n)
         c = mix(c, belly, ease((v.z - .16) * 6) * ease((.62 - v.y) * 5) if not lying else 0)
         muzzle = (v - head - Vector((0, -.06, .165))).length
         c = mix(c, "#ffffff", ease((.15 - muzzle) * 9) * .8)
         cheek = min((v - head - Vector((q * .165, -.055, .135))).length for q in (-1, 1))
         c = mix(c, "#ff8fb0", ease((.075 - cheek) * 20) * .75)
-        cols.append(c)
+        cols.append(mix(c, dark, ease(shut * 1.6 - .12) * .8))
     p.smooth_angle, back = 80, m.inverted()
     mesh(p, [m @ v for v in pts], faces, "plush", cols=cols, normal=lambda q: m.to_3x3() @ light(back @ q), soft_to=180)
     turn = lambda rot: (m.to_3x3().normalized().to_4x4() @ rotation(rot))
@@ -516,7 +441,10 @@ def rabbit(p, at, yaw, s, colour, pose="up", tris=1000, bow=None):
     x, y, z = head
     for q in (-1, 1):
         bit((q * .125, y + .035, z + .178), (.030, .036, .020), "ink", (0, q * 32, 0), 12)
-        if not small:
+        if small:
+            c = [m @ Vector((q * .125 + .010 + a, y + .050 + b, z + .1945 + d)) for a, b, d in ((.010, 0, 0), (0, .010, 0), (-.010, 0, 0), (0, -.010, 0), (0, 0, .0062))]
+            mesh(p, c, fronts(c, [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], m.to_3x3() @ Vector((0, 0, 1))), "white")
+        else:
             bit((q * .125 + .010, y + .050, z + .1965), (.0085, .0085, .005), "white", seg=8)
     bit((0, y - .020, z + .237), (.023, .015, .014), "ceri_pink")
     low = z + .238
@@ -591,6 +519,16 @@ def slivers(p, at, spread, count, mat, own, size=.05, thick=.004, **kw):
         p.prism(o, thick, (at[0] + own.uniform(-1, 1) * spread[0], at[1] + .0005, at[2] + own.uniform(-1, 1) * spread[1]), mat, (own.uniform(0, 1.5), 0, own.uniform(0, 1.5)), **kw)
 
 
+def fronts(pts, faces, way):
+    """The faces, each with its front that way."""
+    out = []
+    for q in faces:
+        c = [Vector(pts[i]) for i in q]
+        n = sum((a.cross(b) for a, b in zip(c, c[1:] + c[:1])), Vector())
+        out.append(q if n.dot(way) > 0 else q[::-1])
+    return out
+
+
 # -- the room --------------------------------------------------------------------------------------------------------
 
 C = (0, 4.7)
@@ -621,9 +559,29 @@ def to_wall(a):
     return R
 
 
-VANITY, BED = 15, (-2.05, 6.0)
+VANITY, BED, WALL = 15, (-2.05, 6.0), 6        # WALL has papers pinned to it, from 1.41 m up
+
+
+def inward(i):
+    a, b = plan[i], plan[(i + 1) % N]
+    n = math.dist(a, b)
+    return Vector((-(b[1] - a[1]) / n, 0, (b[0] - a[0]) / n))
+
+
+def behind(i, by=.004):
+    """Whether a place is in the wall, where nobody sees it."""
+    n, a = inward(i), plan[i]
+    return lambda v: (v.x - a[0]) * n.x + (v.z - a[1]) * n.z < -by
+
+
 # Clouds up to about the knee, where a skirting board would have been, and paper ones on the wall behind them.
 low = r.part("cloud_skirting", solid=True, lm=0)
+def dusk_(v):
+    """Pink and lilac by turns, all the way round."""
+    a = math.atan2(v.z - C[1], v.x - C[0])
+    return mix("#ffc0da", "#cfb9ff", ease(.5 + .75 * math.sin(a * 4 + 1.2 * math.sin(a * 3) + 1.5 * noise.noise(v * 1.1))))
+
+
 for i in range(2, N - 1):
     a, b = plan[i], plan[i + 1]
     n = math.dist(a, b)
@@ -634,49 +592,136 @@ for i in range(2, N - 1):
         if i == VANITY and k != 1:
             tall *= .8
         balls += heap(x, z, n / 3 * 1.65, tall, math.radians(yaw), .55)
-    cloud(low, balls, 1900, .040, ("#ffc4dc", "#dcc8ff", "#ffd0dc")[i % 3], floor=0)
+    face = inward(i)
+    # Less to those that stand behind something.
+    cloud(low, billows(balls, i, .066, lambda way, at: way.dot(face) > -.1, behind(i)), 1000 if i in (VANITY, 11, 12) else 1330, .026, dusk_, floor=0, hide=behind(i), soften=2)
+
+# The paper ones go round in one piece, folded where the walls meet. How far each corner is from the door, along the wall:
+RUN = [0]
+for i in range(1, N):
+    RUN.append(RUN[-1] + math.dist(plan[i], plan[(i + 1) % N]))
+
+
+def round_wall(s, y, out):
+    """s metres along the walls from the right of the door to the left of it, and out from them. The corners are mitred."""
+    i = min(N - 2, max(0, bisect.bisect_right(RUN, s) - 1))
+    ends = []
+    for j in (i + 1, i + 2):
+        n1, n2 = inward(j - 1 if j > 1 else 1), inward(j if j < N else N - 1)
+        q = plan[j % N]
+        ends.append(Vector((q[0], y, q[1])) + (n1 + n2) / (1 + n1.dot(n2)) * out)
+    return ends[0].lerp(ends[1], (s - RUN[i]) / (RUN[i + 1] - RUN[i]))
+
+
+def scallops(own, top, small, big, by_door):
+    """The outline of a bank of cloud as it is cut: large humps and small ones in turn, meeting in a point. Each place is
+    (along, up, how far it is from being in one of the points)."""
+    wides = []
+    while sum(wides) < RUN[-1]:
+        wides.append(own.uniform(small, big) * (1.25, .72, 1, .60)[len(wides) % 4])
+    k = RUN[-1] / sum(wides)
+    at, line, foot = 0, [], lambda s: top + .070 * math.sin(s * .9 + top * 9) + .045 * math.sin(s * 2.3 + top * 5)
+    for w in (v * k for v in wides):
+        lo, hi, crown = foot(at), foot(at + w), w * own.uniform(.42, .56)
+        if at < RUN[WALL] + .1 and at + w > RUN[WALL - 1] - .1:
+            crown = min(crown, 1.35 - max(lo, hi))
+        m = 9 if w < .34 else 12 if w < .55 else 16
+        # And at the corners of the wall; not twice in nearly the same place, which makes slivers.
+        folds = {math.acos(1 - 2 * (c - at) / w) / math.pi for c in RUN[1:-1] if at + .004 < c < at + w - .004}
+        turns = {0} | folds | {k / m for k in range(1, m) if all(abs(k / m - q) > .4 / m for q in folds)}
+        for q in sorted(turns):
+            u = .5 - .5 * math.cos(math.pi * q)
+            line.append((at + w * u, lo + (hi - lo) * u + crown * math.sin(math.pi * q), math.sin(math.pi * q)))
+        at += w
+    line.append((RUN[-1], foot(RUN[-1]), 0))
+    # By the door they come down to the floor.
+    return [(s, .02 + (y - .02) * math.sqrt(1 - max(0, 1 - min(s, RUN[-1] - s) / by_door) ** 2.2), c) for s, y, c in line]
+
+
+own = random.Random(60)
 cut = r.part("paper_clouds")
-for layer, (top, colour, out) in enumerate(((1.22, "#f3b4d2", .012), (.92, "#d9c2f6", .026))):
-    for i in range(1, N):
-        a, b = plan[i], plan[(i + 1) % N]
-        n = math.dist(a, b)
-        x0, z0, yaw = along(a, b, 0)
-        # Three or four humps to a wall, that meet the next wall's at the same height.
-        humps, line = 3 + (i + layer) % 2, []
-        edges_ = [0, *sorted((k + rng.uniform(-.14, .14)) / humps * n for k in range(1, humps)), n]
-        for s0, s1 in zip(edges_, edges_[1:]):
-            crown = rng.uniform(.12, .30)
-            for k in range(9):
-                q = k / 9
-                line.append((s0 + (s1 - s0) * (.5 - .5 * math.cos(math.pi * q)), top + crown * math.sin(math.pi * q)))
-        line.append((n, top))
-        if i in (1, N - 1):
-            # By the door they come down to the floor.
-            line = [(s, .02 + (y - .02) * math.sqrt(1 - max(0, 1 - (s if i == 1 else n - s) / (.42 + .10 * layer)) ** 2.2)) for s, y in line]
-        # The face of it, and the edge along the top: the back is against the wall.
-        m, k = place((x0, 0, z0), (0, yaw, 0)), len(line)
-        pts = [m @ Vector(q) for q in ([(s, .02, out) for s, y in line] + [(s, y, out) for s, y in line] * 2 + [(s, y, 0) for s, y in line])]
-        up = (m @ Vector((1, 0, 0)) - m @ Vector((0, 0, 0))).cross(Vector((0, 1, 0))).dot(m @ Vector((0, 0, 1)) - m @ Vector((0, 0, 0))) > 0
-        faces = [q for i in range(k - 1) for q in ((i, i + 1, k + i + 1, k + i), (2 * k + i, 2 * k + i + 1, 3 * k + i + 1, 3 * k + i))]
-        mesh(cut, pts, faces if up else [q[::-1] for q in faces], "cotton", cols=[rgb(colour)] * len(pts), smooth=False)
+gilt = r.part("gold_leaf", lm=0, loose=True, thin=True)
+edges_ = []
+for layer, (top, small, big, out, tones) in enumerate(((1.20, .34, .62, .014, ("#f093ba", "#ffc6da", "#ffe9ec")), (.90, .30, .54, .036, ("#b394ec", "#d8c4fb", "#f3ebff")))):
+    line = scallops(own, top, small, big, .42 + .10 * layer)
+    edges_.append(line)
+    # The colour is brushed in along the cut edge, and fades; it comes off the wall a little towards the top.
+    pts, cols, m = [], [], len(line)
+    for f_, lift, tone in ((0, .007, tones[0]), (.13, .003, tones[1]), (1, 0, tones[2])):
+        for s, y, _ in line:
+            pts.append(round_wall(s, y - (y - .02) * f_, out + lift))
+            cols.append(mix(tone, tones[1], .35 + .35 * noise.noise(Vector((s * 1.4, layer * 7 + f_ * 3, 0)))))
+    faces = [q for j in (0, 1) for i in range(m - 1) for q in fronts(pts, [(j * m + i, j * m + i + 1, (j + 1) * m + i + 1, (j + 1) * m + i)], round_wall(line[i][0], 0, 1) - round_wall(line[i][0], 0, 0))]
+    mesh(cut, pts, faces, "washi", cols=cols, smooth=False)
+    # As thick as good card, and clear of what is behind it: a shadow does the rest.
+    pts = [round_wall(s, y, o) for o in (out + .007, out + .0035) for s, y, _ in line]
+    mesh(cut, pts, fronts(pts, [(i, i + 1, m + i + 1, m + i) for i in range(m - 1)], Vector((0, 1, 0))), "washi", cols=[rgb(tones[1])] * len(pts), smooth=False)
+    # Gold along the edge, laid on a raised line as on a screen, and drawn out thin in the points.
+    pts = []
+    for lip in (0, 1):
+        for i, (s, y, c) in enumerate(line):
+            (s0, y0, _), (s1, y1, _) = line[max(0, i - 1)], line[min(m - 1, i + 1)]
+            n = Vector((y0 - y1, s1 - s0)).normalized() if c > 1e-6 else Vector((0, 1))
+            w = .013 * (.45 + .55 * min(1, c * 1.5)) * lip
+            pts.append(round_wall(min(RUN[-1], max(0, s - n.x * w)), max(.02, y - n.y * w), out + .0095 + .0025 * lip * (1 - lip) + .001 * lip))
+    mesh(gilt, pts, [q for i in range(m - 1) for q in fronts(pts, [(i, i + 1, m + i + 1, m + i)], round_wall(line[i][0], 0, 1) - round_wall(line[i][0], 0, 0))], "gold_leaf")
+# Where one sheet of the wall's paper ends and the next begins there is a binding, folded into the corner, with a bead down it, as
+# on a screen.
+bind = r.part("wall_binding", lm=0)
+for c in range(1, len(RUN) - 1):
+    for sign in (-1, 1):
+        sides_ = [(0, .0062), (.034, .0062), (.037, 0)]
+        pts = [round_wall(RUN[c] + sign * u, y, o) for y in (.95, 1.5, 2.2, 2.8, 3.385) for u, o in sides_]
+        way = inward(c if sign < 0 else c + 1)
+        mesh(bind, pts, fronts(pts, [(j * 3 + k, j * 3 + k + 1, j * 3 + k + 4, j * 3 + k + 3) for j in range(4) for k in (0, 1)], way), "washi", cols=[mix("#f7a0c0", "#ffc0d4", (y - .95) / 2.6) for y in (.95, 1.5, 2.2, 2.8, 3.385) for _ in sides_], smooth=False)
+    bind.tube([round_wall(RUN[c], y, .0062) for y in (.95, 3.385)], .0085, "gold_leaf", seg=8, caps=False)
+# And flakes of it on the wall above them, thick by the edge and then thinner, as they are shaken from a sieve.
+back, lain = edges_[0], []
+for _ in range(620):
+    s, up = own.uniform(.5, RUN[-1] - .5), .035 + own.expovariate(1 / .19)
+    if own.random() > .45 + .55 * math.sin(s * 2.1):
+        continue        # in drifts
+    i = min(len(back) - 2, max(0, bisect.bisect_right([q[0] for q in back], s) - 1))
+    y = max(back[i][1], back[i + 1][1]) + up
+    if y > 2.75 or RUN[WALL - 1] < s < RUN[WALL] and y > 1.38 or min(abs(s - c) for c in RUN) < .055:
+        continue
+    big, turn, many = own.uniform(.006, .0135) * max(.55, 1.15 - up * .6), own.uniform(0, 6.28), own.choice((4, 4, 5))
+    if any(math.hypot(s - a, y - c) < 1.3 * (big + q) for a, c, q in lain):
+        continue        # none on another
+    lain.append((s, y, big))
+    ring = [turn + (k + own.uniform(-.22, .22)) * 6.2832 / many for k in range(many)]
+    pts = [round_wall(s + math.cos(a) * q, y + math.sin(a) * q, .003) for a, q in ((a, big * own.uniform(.75, 1.25)) for a in ring)]
+    mesh(gilt, pts, fronts(pts, [tuple(range(many))], round_wall(s, 0, 1) - round_wall(s, 0, 0)), "gold_leaf", smooth=False)
 
 # A cornice with a scalloped valance under it, and above it nothing but a little glass, and sky.
 rim = r.part("rim")
 sweep(rim, plan, [(-.02, 3.375), (.035, 3.375), (.05, 3.395), (.05, 3.415), (.085, 3.43), (.125, 3.455), (.145, 3.49), (.14, 3.52), (.115, 3.54), (.06, 3.545), (-.22, 3.545), (-.22, 3.36)], "moonstone")
 sweep(rim, plan, [(.045, 3.392), (.066, 3.397), (.066, 3.415), (.045, 3.42)], "gold")
+# Paper, like the clouds, and curling up a little at the bottom from having hung there. The edge is gilded.
+flags = r.part("bunting", lm=0)
 for i in range(1, N):
     a, b = plan[i], plan[(i + 1) % N]
     n = math.dist(a, b)
     x0, z0, yaw = along(a, b, 0)
+    m, face = place((x0, 0, z0), (0, yaw, 0)), inward(i)
     many = max(2, round(n / .42))
     for k in range(many):
         s0, s1 = n * k / many + .006, n * (k + 1) / many - .006
         mid, half = (s0 + s1) / 2, (s1 - s0) / 2
         drop = .27 + .02 * ((i + k) % 2)
-        line = [(mid + half * math.cos(q), 3.385 - .10 - (drop - .10) * math.sin(q)) for q in (math.pi * j / 8 for j in range(9))]
-        rim.plate([(s1, 3.385), *line, (s0, 3.385)], .016, (x0, 0, z0), "cotton", (0, yaw, 0), colour=("#ffb3cb", "#fff3e0", "#d3c0f6")[(i * 2 + k) % 3])
-        x, z, _ = along(a, b, mid, .012)
-        rim.lathe([(0, -.021), (.0155, -.007), (.0140, .009), (0, .021)], (x, 3.385 - drop - .012, z), "gold", 7)
+        curl = rng.uniform(.018, .034)
+        turns = [math.pi * j / 10 for j in range(11)]
+        def on(q, f_, off=0):
+            down = .10 + (drop - .10) * math.sin(q)
+            return m @ Vector((mid - half * math.cos(q), 3.385 - down * f_, .012 + .006 * math.sin(q) * f_ + curl * (down * f_ / drop) ** 2.2 + off))
+        # Butter, not cream: in this light cream goes grey.
+        tint, deep = (("#ffa9c6", "#df5f90"), ("#ffe3a6", "#fbbd80"), ("#c8b2f4", "#8a69d2"))[(i * 2 + k) % 3]
+        pts = [on(q, f_) for f_ in (0, .55, 1) for q in turns]
+        cols = [c for c in (mix(tint, deep, .45), mix(tint, "#ffffff", .22), rgb(tint)) for q in turns]
+        mesh(flags, pts, fronts(pts, [(j * 11 + q, j * 11 + q + 1, (j + 1) * 11 + q + 1, (j + 1) * 11 + q) for j in (0, 1) for q in range(10)], face), "washi", cols=cols)
+        pts = [on(q, f_, off) for f_, off in ((.955, .0024), (1, .0028)) for q in turns]
+        mesh(flags, pts, fronts(pts, [(q, q + 1, 12 + q, 11 + q) for q in range(10)], face), "gold_leaf")
+        flags.lathe([(0, -.021), (.0155, -.007), (.0140, .009), (0, .021)], tuple(on(math.pi / 2, 1) - Vector((0, .013, 0))), "gold", 6)
 
 
 mix_ = lambda a, b, t: a + (b - a) * t
@@ -692,18 +737,44 @@ CROWN = 1.44
 ribs = r.part("ribs")
 for i in range(9):
     a = math.radians(a0 + 40 * i + 10)
-    ribs.tube([dome(a, t / 11 * CROWN) for t in range(12)], .040, "moonstone", seg=8)
+    ribs.tube([dome(a, t / 11 * CROWN) for t in range(12)], .040, "moonstone", seg=7)
     foot = dome(a, 0)
-    ribs.lathe([(.085, 0), (.09, .02), (.062, .05), (.066, .075), (.045, .10)], (foot.x, 3.535, foot.z), "gold", 14, caps=False)
+    ribs.lathe([(.085, 0), (.09, .02), (.062, .05), (.066, .075), (.045, .10)], (foot.x, 3.535, foot.z), "gold", 10, caps=False)
 for t in HOOPS:
     line = [dome(2 * math.pi * k / 45, t) for k in range(46)]
-    ribs.tube(line, .017, "gold", seg=6, caps=False)
+    ribs.tube(line, .017, "gold", seg=5, caps=False)
+    for i in range(9):
+        # A knuckle where they cross.
+        ribs.ball(.058, tuple(dome(math.radians(a0 + 40 * i + 10), t)), "gold", (1, .9, 1), 8)
 top = dome(0, CROWN).y
 wide = max((dome(k * .7, CROWN) - Vector((C[0], top, C[1]))).length for k in range(9))
-ribs.lathe([(0, -.05), (.10, -.045), (.13, -.02), (wide - .06, -.05), (wide + .03, -.035), (wide + .05, 0), (wide + .02, .035), (.2, .10), (0, .12)], (C[0], top, C[1]), "gold", 36, uv="box")
-star(ribs, (C[0], top - .17, C[1]), (0, 20, 0), .16, "star_glow")
+# What they meet in: a gilded rim, a pale plate, and a flower with a star hung out of it.
+ribs.lathe([(wide - .15, -.012), (wide - .13, -.050), (wide - .09, -.068), (wide - .05, -.056), (wide - .03, -.066), (wide + .03, -.040), (wide + .05, 0), (wide + .02, .035), (.2, .10), (0, .12)], (C[0], top, C[1]), "gold", 44, uv="box")
+ribs.lathe([(0, -.030), (wide - .13, -.018)], (C[0], top, C[1]), "moonstone", 32, caps=False, uv="box")
+for ring, (many, r0, r1, half, hang) in enumerate(((16, .11, wide - .19, .062, .034), (8, .05, .235, .070, .062))):
+    for k in range(many):
+        a = (k + .5 * ring) / many * math.tau
+        pts = []
+        for j in range(6):
+            t = j / 5
+            across = half * math.sin(math.pi * min(1, .16 + .84 * t) ** .75) ** .7 if t < 1 else 0
+            for u in (-1, 0, 1):
+                d = r0 + (r1 - r0) * t
+                y = -hang - .022 * math.sin(math.pi * t) + .016 * abs(u)
+                pts.append((C[0] + math.cos(a) * d - math.sin(a) * across * u, top + y, C[1] + math.sin(a) * d + math.cos(a) * across * u))
+        faces = [(j * 3 + u, j * 3 + u + 1, (j + 1) * 3 + u + 1, (j + 1) * 3 + u) for j in range(5) for u in (0, 1)]
+        mesh(ribs, pts, fronts(pts, [q for q in faces], Vector((0, -1, 0))), "gold_leaf", soft_to=60)
+ribs.lathe([(0, -.150), (.030, -.144), (.052, -.120), (.060, -.092), (.050, -.066), (.070, -.050), (.070, -.02)], (C[0], top, C[1]), "gold", 24, caps=False)
+ribs.tube([(C[0], top - .145, C[1]), (C[0], top - .42, C[1])], .006, "gold", seg=6, caps=False)
+star(ribs, (C[0], top - .55, C[1]), (0, 20, 0), .16, "star_glow", fine=True)
 gd = r.part("dome_glass", loose=True, lm=0, thin=True)
-gd.sheet(lambda u, v: dome(-2 * math.pi * u, v * CROWN) - Vector((0, .01, 0)), 36, 8, "dome_glass")
+def pane(u, v):
+    """Outside the hoops all the way, flat as its panes are, until it comes in to the crown."""
+    a, t = -2 * math.pi * u, v * CROWN
+    return dome(a, t) + Vector((math.cos(a) * math.cos(t), math.sin(t), math.sin(a) * math.cos(t))) * .062 * (1 - v ** 12)
+
+
+gd.sheet(pane, 36, 8, "dome_glass")
 
 # What the skylight is for.
 E = (5.5, 24, 22.5)
@@ -720,14 +791,16 @@ def lonlat(c):
     mid = math.radians(FACING[1])
     y, z = y * math.cos(mid) + z * math.sin(mid), z * math.cos(mid) - y * math.sin(mid)
     return (FACING[0] + math.degrees(math.atan2(x, z)) + 180) / 360, .5 + math.asin(max(-1, min(1, y))) / math.pi
-ea.ball(7.2, (0, 0, 0), "earth", seg=48, uv_all=lonlat)
+ea.ball(7.2, (0, 0, 0), "earth", seg=42, uv_all=lonlat)
 r.sky(46, "sky_dream", .8, (0, -5, 5))
 # Weather, over the top of the wall.
 banks = r.part("cloud_banks", lm=0, floats=True)
 for i, (deg, d, y, w) in enumerate(((78, 17, 7.6, 7), (118, 19, 9.6, 6), (158, 16, 7.4, 7.5), (205, 18, 9.0, 6), (250, 17, 7.6, 7), (300, 19, 9.2, 6.5), (345, 16, 7.4, 7), (32, 20, 8.4, 6))):
     a = math.radians(deg)
     balls = heap(math.cos(a) * d, C[1] + math.sin(a) * d, w, w * .34, math.pi / 2 - a, .8, y)
-    cloud(banks, balls, 380, .22, ("#d89ac8", "#b49ae0", "#e8a6c4")[i % 3], "#ffdcec", mat="cloud_far")
+    # Their backs are to nobody.
+    away, mid = Vector((math.cos(a), 0, math.sin(a))), Vector((math.cos(a) * d, y, C[1] + math.sin(a) * d))
+    cloud(banks, billows(balls, i, .26), 620, .15, ("#d89ac8", "#b49ae0", "#e8a6c4")[i % 3], "#ffdcec", mat="cloud_far", reach=1.5, deep=.7, hide=lambda v: (v - mid).dot(away) > .25)
 
 # -- the bed is a cloud that agreed to it ---------------------------------------------------------------------------------
 
@@ -742,8 +815,11 @@ for i in range(20):
         balls.append((math.cos(a) * 1.07, .30 + .05 * math.sin(i * 4.1), math.sin(a) * 1.25, s * .52))
 for x, y, z, s in ((-.78, .68, -1.16, .36), (-.36, .92, -1.22, .42), (.18, 1.02, -1.24, .46), (.68, .80, -1.18, .38), (-1.02, .44, -1.0, .30), (1.0, .46, -1.0, .31), (-.62, 1.18, -1.22, .22), (-.05, 1.38, -1.26, .25), (.50, 1.28, -1.24, .24), (.94, 1.02, -1.18, .20), (-1.0, .92, -1.14, .20), (.24, 1.50, -1.28, .15)):
     balls.append((x, y, z, s, (1, 1, .74)))
-cloud(bed, balls, 4200, .045, "#ffb6d2", floor=0, fade=(-.05, 1.0))
 TOP, HX, HEAD, FOOT = .565, .775, -.955, 1.005
+under = lambda v: abs(v.x) < HX - .05 and HEAD + .05 < v.z < FOOT - .05 and v.y < TOP - .02
+# Nothing new grows into the quilt either, where it hangs.
+quilted = lambda v: abs(v.x) < HX + .17 and -.42 < v.z < FOOT + .17 and v.y > .20
+cloud(bed, billows(balls, 4, .070, hide=quilted), 5000, .030, "#ffb6d2", floor=0, fade=(-.05, 1.0), hide=under, soften=2)
 bed.box((HX * 2, .26, FOOT - HEAD), (0, TOP - .13, (HEAD + FOOT) / 2), "cotton", bevel=.07, segments=4, colour="#fff3e2")
 
 
@@ -790,9 +866,13 @@ for i in range(nu + 1):
         cols.append(mix("#e0608e", "#ff9dbb", ease(puff * 1.2 - .05)))
 w = nv + 1
 faces = []
+# Not where it has gone down into the cloud.
+sunk = [any((q - Vector(b[:3])).length < b[3] - .045 for b in balls if len(b) == 4) for q in pts]
 for i in range(nu):
     for j in range(nv):
         q = (i * w + j, i * w + j + 1, (i + 1) * w + j + 1, (i + 1) * w + j)
+        if all(sunk[k] for k in q):
+            continue
         # Cut across the way that a line of stitching goes, if one does.
         u, v = i - nu // 2, j - nv
         faces += [(q[0], q[1], q[2]), (q[0], q[2], q[3])] if (u - v) % FINE == 0 or ((u + v + 1) % FINE != 0 and (i + j) % 2) else [(q[0], q[1], q[3]), (q[1], q[2], q[3])]
@@ -840,7 +920,7 @@ for i in (2, -3):
     eye = at + (Vector((0, 0, 0)) - at).normalized() * (q + .030)
     hoop(m0, tuple(eye), .020, .006, "gold", 14, (90, 0, 0), 6)
     a, b = Vector((0, -.018, 0)), eye + (Vector((0, 0, 0)) - eye).normalized() * .016
-    m0.tube([a + (b - a) * k / 12 for k in range(13)], .009, "cotton", seg=8, caps=False, colour="#fff3e0")
+    m0.tube([a + (b - a) * k / 3 for k in range(4)], .009, "cotton", seg=8, caps=False, colour="#fff3e0")
 # Something soft to sit on, shaped to the inside of it.
 rows, cols = [], []
 for i in range(31):
@@ -861,7 +941,7 @@ for i in range(31):
         tint.append(mix("#c94f80", "#ff9dbb", ease(.25 + .75 * pad + .25 * up)))
     rows.append(row[::-1])
     cols += tint[::-1]
-rings(m0, rows, "cotton", cols=cols)
+rings(m0, rows, "cotton", cols=cols, soft_to=75)
 for k in (.25, .5, .75):
     a = math.radians(-128 + 72 * k)
     inner = .92 - .25 * math.sin(math.pi * (math.degrees(a) + 154) / 240) ** .85 - .060
@@ -883,7 +963,7 @@ for i, (ring, deg, end) in enumerate(((2, 20, 2.62), (2, 110, 2.36), (2, 205, 2.
     s = r.part("star", tuple(top), swing=dict(sounds=[f"chime_{i % 6}"], volume=.45, stiffness=14, damping=.9, push=18, limit=18, burst="stars", count=5, margin=.05), lm=0, thin=True)
     size = rng.uniform(.09, .15)
     drop = top.y - end
-    hoop(s, (0, 0, 0), .020, .0035, "gold", 12, (0, math.degrees(-math.radians(deg)), 90), 5)
+    hoop(s, (0, 0, 0), .020, .0035, "gold", 10, (0, -deg, 90), 4)
     s.tube([(0, -.018, 0), (0, -drop + size * .9, 0)], .0025, "gold", seg=5, caps=False)
     lit = ("star_glow", None, "star_glow", None)[i % 4]
     star(s, (0, -drop, 0), (0, rng.uniform(0, 180), rng.uniform(-10, 10)), size, lit or "cotton", colour=None if lit else ("#ff91af", "#cdb8f2")[i // 2 % 2])
@@ -894,14 +974,15 @@ for i in range(1, N):
     a, b = plan[i], plan[(i + 1) % N]
     n = math.dist(a, b)
     P = lambda t: (lambda q: Vector((q[0], 2.985 - .15 * math.sin(math.pi * t) - .015 * math.sin(3 * math.pi * t), q[1])))(along(a, b, n * (.012 + .976 * t), .055))
-    ff.tube([P(k / 10) for k in range(11)], .0035, "gold", seg=4, caps=False)
+    on_ = [] if i == N - 1 else [Vector((q[0], 2.985, q[1])) for q in (along(b, plan[(i + 2) % N], math.dist(b, plan[(i + 2) % N]) * .012, .055),)]   # to the next peg
+    ff.tube([P(k / 10) for k in range(11)] + on_, .0038, "gold", seg=3, caps=False)
     for t in ((0, 1) if i in (1, N - 1) else (0,)):
         # A peg to hang it from.
         x, z, yaw = along(a, b, n * (.012 + .976 * t), 0)
-        ff.lathe([(.020, 0), (.022, .010), (.009, .016), (.008, .060), (.013, .064), (.011, .074), (0, .076)], (x, 2.985, z), "gold", 10, (90, yaw, 0), caps=False)
+        ff.lathe([(.020, 0), (.022, .010), (.009, .016), (.008, .060), (.013, .064), (.0115, .075)], (x, 2.985, z), "gold", 8, (90, yaw, 0), caps=False)
     for k in range(4):
         q = P((k + .5) / 4)
-        ff.lathe([(.0085, -.006), (.0095, .012), (0, .019)], (q.x, q.y - .018, q.z), "gold", 6, caps=False)
+        ff.lathe([(.0098, -.004), (.0070, .015)], (q.x, q.y - .018, q.z), "gold", 6, caps=False)
         ff.lathe([(0, -.050), (.0115, -.045), (.0178, -.030), (.0155, -.015), (.0080, -.001)], (q.x, q.y - .018, q.z), "fairy", 6, caps=False)
 r.light((0, 3.1, 4.7), "#ffdbe6", 4.2, 9, bulb=.6)
 r.light((-2.4, 2.0, 3.0), "#e8c8ff", 2.5, 7, bulb=.5)
@@ -941,18 +1022,19 @@ for x in (-1, 1):
         # Out at the knee, in at the ankle, and a small foot.
         out = lambda q: (x * (.485 + q), z * (.150 + q * .8))
         line = [(out(-.005), .66), (out(.028), .55), (out(.022), .40), (out(-.012), .20), (out(-.016), .09), (out(.012), .022)]
-        limb(va, [(q[0], y, q[1]) for q, y in line], [.038, .040, .027, .017, .016, .026], "icing", seg=10, steps=3, tip=False, colour=lambda *_: "#f3e4f4")
+        limb(va, [(q[0], y, q[1]) for q, y in line], [.038, .040, .027, .017, .016, .026], "icing", seg=8, steps=3, tip=False, colour=lambda *_: "#f3e4f4")
         q = out(.014)
         va.lathe([(.024, 0), (.030, .008), (.028, .022), (.016, .032)], (q[0], 0, q[1]), "gold", 14, caps=False)
 GLASS = 1.275
-hoop(va, (0, GLASS, -.165), .418, .024, "gold", 48, (90, 0, 0), 8)
-hoop(va, (0, GLASS, -.147), .400, .008, "pearl", 48, (90, 0, 0), 5)
+hoop(va, (0, GLASS, -.165), .420, .027, "gold", 96, (90, 0, 0), 6, lobes=24)
+hoop(va, (0, GLASS, -.153), .400, .008, "pearl", 48, (90, 0, 0), 4)
 va.lathe([(.41, 0), (0, .001)], (0, GLASS, -.158), "looking_glass", 48, (90, 0, 0), caps=False, uv="box")
-va.lathe([(0, 0), (.42, .001)], (0, GLASS, -.176), "moonstone", 32, (90, 0, 0), caps=False, uv="box")
+va.lathe([(0, 0), (.412, .001)], (0, GLASS, -.169), "moonstone", 32, (90, 0, 0), caps=False, uv="box")
 for x in (-1, 1):
-    va.lathe([(.045, 0), (.047, .010), (.020, .022), (.014, .05), (.021, .085), (.012, .13), (.011, .40), (.018, .44), (.018, .56), (.010, .58), (.019, .60), (.014, .625), (0, .635)], (x * .478, .770, -.165), "gold", 18, caps=False)
-    va.lathe([(.009, 0), (.009, .05), (.020, .055), (.022, .066), (.014, .076), (0, .078)], (x * .43, GLASS, -.165), "gold", 14, (0, 0, -x * 90), caps=False)
-star(va, (0, GLASS + .50, -.165), (0, 0, 0), .095, "star_glow")
+    va.lathe([(.045, 0), (.047, .010), (.020, .022), (.014, .05), (.021, .085), (.012, .13), (.011, .40), (.018, .44), (.018, .56), (.010, .58), (.019, .60), (.014, .625), (0, .635)], (x * .478, .770, -.165), "gold", 14, caps=False)
+    va.lathe([(.009, 0), (.009, .05), (.020, .055), (.022, .066), (.014, .076), (0, .078)], (x * .43, GLASS, -.165), "gold", 12, (0, 0, -x * 90), caps=False)
+va.lathe([(.034, -.008), (.036, .004), (.017, .012), (.012, .026), (.020, .036), (.010, .044)], (0, GLASS + .440, -.165), "gold", 16, caps=False)
+star(va, (0, GLASS + .536, -.165), (0, 0, 0), .095, "star_glow", fine=True)
 # What is on it: scent, pearls in a dish, a brush, a box with a rabbit on the lid.
 Y = .770
 own = random.Random(108)
@@ -995,9 +1077,8 @@ r.spot("mirror", tuple(vm @ Vector((0, GLASS, -.145))), (0, vy, 0), name="vanity
 st = r.part("pouf", tuple(vm @ Vector((0, 0, .66))), solid=True, lm=0)
 for k in range(4):
     a = k * math.pi / 2 + .7
-    st.lathe([(.018, 0), (.026, .010), (.024, .034), (.016, .055)], (math.cos(a) * .165, 0, math.sin(a) * .165), "gold", 14, caps=False)
+    st.lathe([(.018, 0), (.026, .010), (.024, .034), (.016, .078)], (math.cos(a) * .165, 0, math.sin(a) * .165), "gold", 14, caps=False)
 pleated(st, (0, .045, 0), .250, .385, "#ff9dbb", 16, dish=.10, piping="#fff3e0")
-hoop(st, (0, .075, 0), .222, .011, "gold", 36)
 r.spot("seat", tuple(vm @ Vector((0, .45, .66))), (0, vy + 180, 0), name="vanity_pouf")
 
 # -- a pool of something nice, a low table with cake on it --------------------------------------------------------------------------
@@ -1014,12 +1095,16 @@ for i in range(11):
     balls.append((math.cos(a) * .95, .11, math.sin(a) * .91, s))
     a += .3
     balls.append((math.cos(a) * 1.0, .20 + .04 * math.sin(i * 3.1), math.sin(a) * .96, s * .56))
-cloud(pool, balls, 2300, .036, "#c9b2f6", floor=0)
-pool.lathe([(.86, .10), (.76, .065), (.60, .040), (.40, .028), (0, .024)], (0, 0, 0), "pearl", 40, caps=False, uv="box")
+cloud(pool, billows(balls, 12, .054, lambda way, at: way.y > .1 or way.dot(Vector((at.x, 0, at.z)).normalized()) > -.3), 4100, .025, "#c9b2f6", floor=0, reach=.18, soften=3, hide=lambda v: v.y < .035 and math.hypot(v.x, v.z) < .77)
+pool.lathe([(.90, .105), (.76, .065), (.60, .040), (.40, .028), (0, .024)], (0, 0, 0), "pearl", 40, caps=False, uv="box")
 for i in range(9):
     # Pebbles, some of which are stars.
     a, d = i * 2.4, .16 * i ** .6
-    pool.ball(.030 + .008 * (i % 3), (math.cos(a) * d, .040, math.sin(a) * d), "crystal" if i % 3 == 0 else "pearl", (1.2, .55, 1), 10)
+    q = .034 + .009 * (i % 3)
+    if i % 3 == 0:
+        star(pool, (math.cos(a) * d, .040, math.sin(a) * d), (90, 50 * i, 0), q * 1.5, "crystal")
+    else:
+        pool.lathe([(q, -.012), (q * 1.02, .002), (q * .88, .013), (q * .55, .021), (0, .024)], (math.cos(a) * d, .030, math.sin(a) * d), "pearl", 14, (4, 40 * i, 5), scale=(1.2, 1, 1), caps=False)
 r.part("dream_water", (px, .17, pz), water=dict(deep=.2, sounds=["chime_0", "splash_1", "chime_3"]), loose=True).lathe([(.80, 0), (0, .001)], (0, 0, 0), "water_dream", 40, caps=False)
 for i in range(3):
     fl = r.part("float_star", (px + .34 * math.cos(i * 2.1), .19, pz + .34 * math.sin(i * 2.1)), idle=dict(bob=[.02, .02, .02], spin=[0, 9, 0], period=4 + i), touch=dict(sounds=[f"chime_{i + 2}"], volume=.3, burst="stars", count=4), floats=True)
@@ -1029,56 +1114,60 @@ r.spot("bits", (px, .5, pz), of="bubbles", size=[1, .5, 1], rate=2)
 tx, tz, TABLE = .35, 7.0, .3925
 tb = r.part("tea_table", (tx, 0, tz), solid=True)
 tb.lathe([(.200, 0), (.225, .008), (.225, .022), (.17, .042), (.085, .060), (.052, .085), (.045, .12), (.062, .165), (.070, .20), (.050, .245), (.045, .28), (.075, .315), (.16, .345), (.22, .355)], (0, 0, 0), "icing", 32, colour="#f3e4f4")
-hoop(tb, (0, .024, 0), .222, .007, "gold", 40)
-hoop(tb, (0, .245, 0), .052, .008, "gold", 24)
+hoop(tb, (0, .024, 0), .222, .007, "gold", 36, seg=4)
+hoop(tb, (0, .245, 0), .052, .008, "gold", 20, seg=5)
 def flower_(a):
     return .515 + .032 * abs(math.cos(a * 4)) ** .8
-steps, n = [(.90, .352), (.97, .358), (1.0, .370), (1.0, .384), (.985, .394), (.955, .397), (.93, .393), (.90, .3925), (.5, .3925)], 80
+steps, n = [(.90, .352), (.97, .358), (1.0, .370), (1.0, .384), (.985, .394), (.955, .397), (.93, .393), (.90, .3925)], 72
 pts = [(math.cos(k / n * 6.2832) * flower_(k / n * 6.2832) * q, y, math.sin(k / n * 6.2832) * flower_(k / n * 6.2832) * q) for q, y in steps for k in range(n)] + [(0, .3925, 0), (0, .352, 0)]
 faces = [(j * n + k, (j + 1) * n + k, (j + 1) * n + (k + 1) % n, j * n + (k + 1) % n) for j in range(len(steps) - 1) for k in range(n)]
 faces += [((len(steps) - 1) * n + k, len(pts) - 2, (len(steps) - 1) * n + (k + 1) % n) for k in range(n)] + [((k + 1) % n, len(pts) - 1, k) for k in range(n)]
 mesh(tb, pts, faces, "icing", cols=[rgb("#f3e4f4")] * len(pts))
 # A gold line let into the top.
 hoop(tb, (0, TABLE - .0008, 0), .30, .0022, "gold", 64, seg=4)
-tb.tube([(math.cos(k / n * 6.2832) * (flower_(k / n * 6.2832) + .001), .377, math.sin(k / n * 6.2832) * (flower_(k / n * 6.2832) + .001)) for k in range(n + 1)], .0055, "gold", seg=6, caps=False)
-f.paper_fan(r, (tx + .30, TABLE + .004, tz - .16), (90, 62, 0), colour="#ffe3ee", mark="#8d74d8", home_after=60)
+tb.tube([(math.cos(k / n * 6.2832) * (flower_(k / n * 6.2832) + .001), .377, math.sin(k / n * 6.2832) * (flower_(k / n * 6.2832) + .001)) for k in range(n + 1)], .0055, "gold", seg=5, caps=False)
+f.paper_fan(r, (tx + .30, TABLE + .0085, tz - .16), (90, 62, 0), colour="#ffe3ee", mark="#8d74d8", home_after=60)
 
 
 def saucer(p, wide, colour="#fff8f4"):
-    p.lathe([(wide * .52, 0), (wide * .56, .004), (wide * .62, .005), (wide * .97, .015), (wide, .018), (wide * .985, .0205), (wide * .66, .010), (wide * .55, .0075), (0, .0075)], (0, 0, 0), "icing", 32, colour=colour)
-    hoop(p, (0, .0188, 0), wide * .993, .0018, "gold", 32, seg=4)
+    p.lathe([(wide * .52, 0), (wide * .56, .004), (wide * .62, .005), (wide * .97, .015), (wide * .985, .0163), (wide * .66, .010), (wide * .55, .0075), (0, .0075)], (0, 0, 0), "icing", 32, colour=colour)
+    # The gold is the edge itself: it does not lie on one.
+    hoop(p, (0, .0168, 0), wide * .990, .0030, "gold", 48, seg=4)
 
 
 def cake(p, left=1.0):
     """Sponge and cream in layers, icing that has run a little, and strawberries. left= how much of it there still is."""
-    base, wide, n = .0085, .098, 48
+    base, wide, n = .0085, .098, 64
     count = round(n * left)
     span = lambda k: k / n * 6.2832 - (.5 if left < 1 else 0)
     whole = left == 1
-    bands = [(0, .020, "#f7cf8c"), (.020, .027, "#fff6ee"), (.027, .047, "#f7cf8c"), (.047, .054, "#ff9db8"), (.054, .070, "#f7cf8c")]
+    m = count + (not whole)
+    # Cream between the layers has been pressed out a little by what is on it.
+    bands = [(0, .020, "#f3cb8b"), (.020, .027, "#fff6ee"), (.027, .047, "#f3cb8b"), (.047, .054, "#ff9db8"), (.054, .070, "#f3cb8b")]
     for y0, y1, c in bands:
-        out = wide
-        pts = [(math.cos(span(k)) * out, base + y, math.sin(span(k)) * out) for y in (y0, y1) for k in range(count + (not whole))]
-        m = count + (not whole)
-        faces = [(k, m + k, m + (k + 1) % m, (k + 1) % m) for k in range(count)]
-        mesh(p, pts, faces, "plush", cols=[rgb(c)] * len(pts))
+        cream = c not in ("#f3cb8b",)
+        rows = ((y0, 1), ((y0 + y1) / 2, 1.022), (y1, 1)) if cream else ((y0, .985 if y0 == 0 else 1), (y0 + .004, 1), (y1, 1))
+        pts = [(math.cos(span(k)) * wide * q, base + y, math.sin(span(k)) * wide * q) for y, q in rows for k in range(m)]
+        faces = [(j * m + k, (j + 1) * m + k, (j + 1) * m + (k + 1) % m, j * m + (k + 1) % m) for j in (0, 1) for k in range(count)]
+        mesh(p, pts, faces, "icing" if cream else "sponge", cols=[mix(c, "#c98a4c", 0 if cream else .22 * (y == 0)) for y, _ in rows for k in range(m)], soft_to=180)
         if not whole:
             for k, flip in ((0, 0), (count, 1)):
                 a = span(k)
-                q = [(0, base + y0, 0), (math.cos(a) * out, base + y0, math.sin(a) * out), (math.cos(a) * out, base + y1, math.sin(a) * out), (0, base + y1, 0)]
-                mesh(p, q, [(0, 1, 2, 3)[::1 if flip else -1]], "plush", cols=[rgb(c)] * 4)
-    # Icing: over the top, and down the side in drips.
-    rows = [(.995, None), (1.022, None), (1.035, .066), (1.022, .076), (.95, .0815), (.5, .083)]
-    m = count + (not whole)
+                q = [(0, base + y0, 0), (math.cos(a) * wide, base + y0, math.sin(a) * wide), (math.cos(a) * wide, base + y1, math.sin(a) * wide), (0, base + y1, 0)]
+                mesh(p, q, [(0, 1, 2, 3)[::1 if flip else -1]], "icing" if cream else "sponge", cols=[mix(c, "#fff0c8", 0 if cream else .45)] * 4)
+    # Icing: over the top, and down the side in runs, each with a bead at its end.
+    run = lambda a: (.5 + .5 * math.sin(a * 7 + 1.3 * math.sin(a * 2) + .6 * math.sin(a * 5))) ** 1.7
+    rows = [(1.004, 0), (1.040, .0012), (1.046, .0055), (1.034, .013), (1.034, None), (1.018, None), (.95, None), (.5, None)]
+    high = {4: .0685, 5: .0765, 6: .0815, 7: .083}
     pts = []
-    for q, y in rows:
+    for j, (q, up) in enumerate(rows):
         for k in range(m):
             a = span(k)
-            drip = .058 - .022 * (.5 + .5 * math.sin(a * 8 + 1.1 * math.sin(a * 3)))
-            pts.append((math.cos(a) * wide * q, base + (drip if y is None else y), math.sin(a) * wide * q))
+            drip, d = .052 - .026 * run(a), q + (.012 * run(a) if j in (1, 2) else 0)
+            pts.append((math.cos(a) * wide * d, base + (drip + up if j < 4 else high[j]), math.sin(a) * wide * d))
     pts.append((0, base + .083, 0))
-    faces = [(j * m + k, (j + 1) * m + k, (j + 1) * m + (k + 1) % m, j * m + (k + 1) % m) for j in range(5) for k in range(count)] + [(5 * m + k, len(pts) - 1, 5 * m + (k + 1) % m) for k in range(count)]
-    mesh(p, pts, faces, "icing", cols=[rgb("#fff0f4")] * len(pts))
+    faces = [(j * m + k, (j + 1) * m + k, (j + 1) * m + (k + 1) % m, j * m + (k + 1) % m) for j in range(len(rows) - 1) for k in range(count)] + [((len(rows) - 1) * m + k, len(pts) - 1, (len(rows) - 1) * m + (k + 1) % m) for k in range(count)]
+    mesh(p, pts, faces, "icing", cols=[rgb("#fff0f4")] * len(pts), soft_to=180)
     if not whole:
         for k, flip in ((0, 0), (count, 1)):
             a = span(k)
@@ -1089,10 +1178,27 @@ def cake(p, left=1.0):
         if k >= 8 * left:
             continue
         x, z = math.cos(a) * wide * .74, math.sin(a) * wide * .74
-        p.lathe([(.0165, .0815), (.017, .085), (.012, .090), (.004, .094)], (x, base, z), "icing", 12, colour="#ffffff", caps=False)
-        p.lathe([(0, 0), (.0095, .003), (.0118, .009), (.0085, .018), (.0035, .025), (0, .026)], (x, base + .090, z), "icing", 12, colour="#f2466e")
-        leaf = [(x + math.cos(j * .6283 + k) * (.0135, .0055)[j % 2], base + (.0925, .0945)[j % 2], z + math.sin(j * .6283 + k) * (.0135, .0055)[j % 2]) for j in range(10)] + [(x, base + .097, z), (x, base + .091, z)]
-        mesh(p, leaf, [q for j in range(10) for q in ((j, 10, (j + 1) % 10), ((j + 1) % 10, 11, j))], "icing", cols=[rgb("#7fc88a")] * 12)
+        # Cream from a star nozzle, turned as it was let go, and a strawberry sat in it.
+        pts, rows = [], ((.0150, .0815, 0), (.0195, .0850, .2), (.0185, .0890, .5), (.0135, .0925, .8), (.0080, .0940, 1))
+        for q, y, twist in rows:
+            for j in range(14):
+                b = j / 14 * math.tau + twist
+                pts.append((x + math.cos(b) * q * (1 if j % 2 else .80), base + y, z + math.sin(b) * q * (1 if j % 2 else .80)))
+        mesh(p, pts, [(j * 14 + i, (j + 1) * 14 + i, (j + 1) * 14 + (i + 1) % 14, j * 14 + (i + 1) % 14) for j in range(4) for i in range(14)], "icing", soft_to=70)
+        berry = [(.0085, .0905), (.0128, .0945), (.0137, .0990), (.0122, .1050), (.0090, .1110), (.0050, .1155), (0, .1175)]
+        lean = Matrix.Translation((x, base + .09, z)) @ rotation((6 * math.sin(k * 2.3), k * 77, 6 * math.cos(k * 1.7))) @ Matrix.Translation((0, -.09, 0))
+        pts = [lean @ Vector((math.cos(j / 12 * math.tau) * q, y, math.sin(j / 12 * math.tau) * q)) for q, y in berry[:-1] for j in range(12)] + [lean @ Vector((0, berry[-1][1], 0))]
+        faces = [(i * 12 + j, (i + 1) * 12 + j, (i + 1) * 12 + (j + 1) % 12, i * 12 + (j + 1) % 12) for i in range(5) for j in range(12)] + [(60 + j, 72, 60 + (j + 1) % 12) for j in range(12)]
+        mesh(p, pts, faces, "berry", cols=[mix("#ff8a80", "#e8173f", ease((y - .092) / .010)) for q, y in berry[:-1] for j in range(12)] + [rgb("#e0123a")], soft_to=180)
+        # Its seeds, each in a dimple that is only a darker red.
+        for i, (q, y, slope) in enumerate(((.0133, .0968, .1), (.0131, .1020, -.35), (.0107, .1078, -.52), (.0072, .1128, -.75))):
+            for j in range((7, 7, 6, 4)[i]):
+                b = (j + .5 * (i % 2)) / (7, 7, 6, 4)[i] * math.tau
+                out, side = Vector((math.cos(b), 0, math.sin(b))), Vector((-math.sin(b), 0, math.cos(b)))
+                up = Vector((out.x * slope, 1, out.z * slope)).normalized()
+                c = Vector((out.x * q, y, out.z * q)) + out * .00045
+                pts = [lean @ (c + side * u * .00062 + up * v * .00115) for u, v in ((1, 0), (0, 1), (-1, 0), (0, -1))]
+                mesh(p, pts, fronts(pts, [(0, 1, 2, 3)], lean.to_3x3() @ out), "berry", cols=[rgb("#ffd98a")] * 4)
 
 
 for name, left in (("cake", 1.0), ("cake_half", .5)):
@@ -1151,7 +1257,7 @@ for i, (x, z, s, c) in enumerate(((-.62, 2.95, .60, "#ff91af"), (.72, 3.32, .66,
     pts.append((0, .029, 0))
     cols.append(mix("#ffffff", c, .16))
     faces = [(j * n + k, (j + 1) * n + k, (j + 1) * n + (k + 1) % n, j * n + (k + 1) % n) for j in range(len(pile) - 1) for k in range(n)] + [((len(pile) - 1) * n + k, len(pts) - 1, (len(pile) - 1) * n + (k + 1) % n) for k in range(n)]
-    mesh(p, pts, faces, "plush", cols=cols)
+    mesh(p, pts, faces, "rug", cols=cols)
 
 # Shelves of small rabbits, not one of which is for sale.
 COATS = ("#ffffff", "#ffc4d8", "#d3bffc", "#ffe9b4", "#bfeadb")
@@ -1159,22 +1265,29 @@ for i, (seg_i, y) in enumerate(((4, 1.52), (5, 1.95), (13, 1.66))):
     n = math.dist(plan[seg_i], plan[seg_i + 1])
     x, z, yaw = along(plan[seg_i], plan[seg_i + 1], n / 2, .135)
     p = r.part("cloud_shelf", lm=0, touch=dict(sounds=["squeak"], volume=.25, burst="notes", count=2))
-    balls = []
-    for k in range(8):
-        q = along(plan[seg_i], plan[seg_i + 1], n * (.15 + .10 * k), .10)
-        balls.append((q[0], y - .086 - .012 * math.sin(k * 2.2), q[1], .092 + .020 * math.sin(k * 2)))
-    cloud(p, balls, 1300, .020, "#ffb6d2")
-    line = [along(plan[seg_i], plan[seg_i + 1], n * .10 + n * .80 * k / 60, .235 + .018 * abs(math.sin(k * math.pi / 15)))[:2] for k in range(61)]
-    back = [along(plan[seg_i], plan[seg_i + 1], n * q, .003)[:2] for q in (.90, .10)]
-    p.prism([*line, *back], .022, (0, y + .018, 0), "moonstone")
-    p.tube([(a, y + .029, b) for a, b in line], .0045, "gold", seg=6)
+    # A cloud with a flat top, thickest somewhere off the middle, with a board let into it.
+    balls, own, heavy = [], random.Random(seg_i), (.36, .62, .45)[i]
+    for k in range(12):
+        t = .13 + .74 * k / 11
+        big = .070 + .058 * math.exp(-((t - heavy) / .20) ** 2) + own.uniform(-.012, .012)
+        q = along(plan[seg_i], plan[seg_i + 1], n * t, .105 + own.uniform(-.015, .03))
+        balls.append((q[0], y + .012 - big, q[1], big))
+    face = inward(seg_i)
+    cloud(p, billows(balls, seg_i, .030, lambda way, at: way.y < .45 and way.dot(face) > -.2, behind(seg_i)), 1120, .0135, "#ffb6d2", hide=lambda v, wall=behind(seg_i): wall(v) or v.y > y + .024, reach=.10)
+    # Its front goes in and out, and its ends are round.
+    far = lambda t: .10 + (.135 + .018 * abs(math.sin(t * 60 * math.pi / 15))) * math.sqrt(max(0, 1 - max(0, 1 - min(t, 1 - t) / .085) ** 2))
+    ts = [.085 * (1 - math.cos(k / 8 * math.pi / 2)) for k in range(8)]
+    ts = ts + [.085 + .83 * k / 36 for k in range(37)] + [1 - t for t in ts[::-1]]
+    edge_of = lambda more: [along(plan[seg_i], plan[seg_i + 1], n * .09 + n * .82 * t, far(t) + more)[:2] for t in ts]
+    p.prism([along(plan[seg_i], plan[seg_i + 1], n * .09, .003)[:2], *edge_of(0), along(plan[seg_i], plan[seg_i + 1], n * .91, .003)[:2]][::-1], .022, (0, y + .018, 0), "moonstone")
+    p.tube([(a, y + .029, b) for a, b in edge_of(.0018)], .0062, "gold", seg=6)
     for k in range(4):
         q = along(plan[seg_i], plan[seg_i + 1], n * (.21 + .19 * k), .125)
-        rabbit(p, (q[0], y + .040, q[1]), yaw + rng.uniform(-22, 22), rng.uniform(.165, .215), COATS[(i * 2 + k) % 5], ("up", "lop", "lying", "one", "up", "lying", "lop")[(i * 3 + k) % 7], 900)
+        rabbit(p, (q[0], y + .040, q[1]), yaw + rng.uniform(-22, 22), rng.uniform(.165, .215), COATS[(i * 2 + k) % 5], ("up", "lop", "lying", "one", "up", "lying", "lop")[(i * 3 + k) % 7], 760)
 
 # -- one cat bed, and the paperwork -----------------------------------------------------------------------------------------
 # It is Nimblecat's, by right of dibs. What had looked like a cat bed was the pool.
-r.mat("papers", "#ffffff", tex="papers_x", relief=False, gloss=.12)
+r.mat("papers", "#ffffff", tex="papers_x", relief=False, gloss=.12, twosided=True)
 r.mat("string_red", "#c2303f", gloss=.15)
 r.mat("lacquer_pin", "#e0455a", gloss=.8)
 r.mat("bolster", "#cdb9ee", tex="teddy", tile=.34, gloss=.06, wrap=.9)
@@ -1190,7 +1303,7 @@ def oval(a, k=1):
 
 
 # The bolster is fat behind, and squashed at the front by going in and out.
-rim_n, tube_n = 96, 14
+rim_n, tube_n = 96, 12
 pts, cols = [], []
 for i in range(rim_n):
     a = i / rim_n * math.tau
@@ -1239,7 +1352,6 @@ for s in (-1, 1):
 ms.curve([(0, -.008, -.033), (.010, -.017, -.058), (-.006, -.022, -.084), (.012, -.022, -.110)], [.0026, .0024, .002, .0014], "ceri_pink", seg=6, steps=4)
 
 # The paper trail, in order, with string.
-WALL = 6
 n = math.dist(plan[WALL], plan[WALL + 1])
 trail = r.part("paper_trail", lm=0, touch=dict(sounds=["book_0"], volume=.4, burst="stars", count=2), burn=dict(takes=9, burnt="paper_trail_burnt", flame=1.2, damp=45))
 # What fire leaves of a case: whatever was under a pin.
@@ -1257,10 +1369,10 @@ for k, (u, y, lean) in enumerate(((.20, 1.98, 2.5), (.50, 2.03, -2), (.80, 1.96,
     gone.sheet(lambda u, v: m @ Vector(((.5 - u) * wide, high / 2 - (1 - v) * high * left(u), .003 + .026 * (1 - v) ** 2)), 10, 3, "papers",
                uv_all=lambda co: (lambda q: ((uv0[0] + (.5 - q.x / wide) * 338) / 1024, uv0[1] + (q.y / high + .5) * 508 / 1024))(back @ Vector(co)),
                colour=lambda co: (lambda q: mix("#0c0908", mix("#7a4a24", "#fff4e2", ease((q - .20) / .4)), ease((q - .02) / .24)))((lambda q: 1 - (high / 2 - q.y) / (high * left(.5 - q.x / wide)))(back @ Vector(co))))
-    gone.lathe([(.0015, -.026), (.0015, .002), (.0055, .003), (.0040, .010), (.0065, .013), (0, .015)], tuple(pins[-1]), "lacquer_pin", 10, (90, yaw, 0), caps=False)
+    gone.lathe([(.0015, -.026), (.0015, .002), (.0055, .003), (.0040, .010), (.0065, .013), (0, .015)], tuple(pins[-1]), "lacquer_pin", 8, (90, yaw, 0), caps=False)
     droop_ = own.uniform(.07, .16)
     gone.tube([pins[-1] + m.to_3x3() @ Vector((s_, -y_, .004 + .012 * y_ / droop_)) for s_, y_ in ((0, 0), (.004, droop_ * .5), (-.006 + .02 * (k % 2), droop_))], [.0016, .0016, .0008], "string_red", seg=4, colour="#6a3030")
-    trail.lathe([(.0015, -.026), (.0015, .002), (.0055, .003), (.0040, .010), (.0065, .013), (0, .015)], tuple(m @ Vector((0, high / 2 - .014, .012))), "lacquer_pin", 10, (90, yaw, 0), caps=False)
+    trail.lathe([(.0015, -.026), (.0015, .002), (.0055, .003), (.0040, .010), (.0065, .013), (0, .015)], tuple(m @ Vector((0, high / 2 - .014, .012))), "lacquer_pin", 8, (90, yaw, 0), caps=False)
 for a, b in zip(pins, pins[1:]):
     d = (b - a).length
     trail.tube([a.lerp(b, t / 8) - Vector((0, .10 * d * (1 - (t / 4 - 1) ** 2), 0)) + (Vector((C[0], 0, C[1])) - Vector((a.x, 0, a.z))).normalized() * .012 for t in range(9)], .0016, "string_red", seg=5)
@@ -1286,7 +1398,12 @@ for k, (out, grow) in enumerate(((.13, 1.0), (.33, 1.04), (.50, .98))):
         balls.append((*(wm @ Vector((x * (1 + (q - .165) * 1.8), y * (1 + (q - .165) * 1.6), out + own.uniform(-.02, .02)))), q))
 for x, y, out, q in ((-.60, .10, .30, .17), (.62, .12, .22, .19), (-.66, .05, .12, .15), (.55, .06, .48, .11), (-.52, .05, .52, .10), (.18, .80, .22, .15), (-.20, .78, .30, .13), (0, .62, .06, .13)):
     balls.append((*(wm @ Vector((x, y, out))), q))
-cloud(warren, balls, 1700, .032, "#ffc4dc", floor=0)
+hollow = wm.inverted()
+def clear(way, at):
+    """Not into the way in."""
+    q, d = hollow @ at, hollow.to_3x3() @ way
+    return d.z > -.3 and Vector((d.x, d.y)).dot(Vector((-q.x, .26 - q.y)).normalized()) < .30
+cloud(warren, billows(balls, 8, .060, clear, behind(1)), 2400, .024, "#ffc4dc", floor=0, hide=behind(1), soften=2)
 way_ = r.part("bunny_tunnel", tuple(wm @ Vector((0, 0, MOUTH))), (0, wyaw, 0), hole=dict(way="burrow", yaw=wyaw, out=1, handle=.35, text="Break in"), smooth_angle=60)
 arch = [(-.255, 0), (-.262, .14), (-.255, .28)] + [(.255 * math.cos(a), .28 + .255 * math.sin(a)) for a in (math.pi * (1 - k / 10) for k in range(1, 10))] + [(.255, .28), (.262, .14), (.255, 0), (.09, .004), (-.09, .004)]
 pts, cols, n = [], [], len(arch)
@@ -1333,14 +1450,14 @@ bow.lathe([(.030, -.085), (.058, -.070), (.072, -.030), (.074, .015), (.066, .05
 f.home_mat(r, (0, .002, 1.2), 0, "ceri_pink", "gold")
 r.spawn((0, .03, 1.2), 0)
 r.spot("bits", (0, 3.5, 4.8), of="stars", size=[7, 5, 7], rate=9)
-r.spot("sound", (0, 5, 5), clip="loop_night", volume=.13, reach=18, near=6)
+r.spot("sound", (0, 5, 5), name="moon_air", clip="CerisMoon/loop_moon", volume=.12, reach=18, near=6)
 r.spot("probe", (0, 1.9, 4.7), size=[9.6, 10, 9.6], centre=[0, 2, 0])
 r.air(ambient="#c39ac0", fog="#e6b4d6", density=.006, bounds=((0, 3, 4.7), (10.4, 7.6, 10.4)))
 
 # -- on the landing: a small moon, on a small cloud, on a short lead ------------------------------------------------------------------
 
 p = r.part("porch_moon", (-1.38, 0, -.50), porch=True, swing=dict(stands=True, stiffness=12, damping=1.2, push=9, limit=10, sounds=["chime_4"], volume=.4))
-cloud(p, [(0, .13, 0, .155), (.15, .09, .05, .11), (-.16, .09, .02, .12), (.07, .10, -.12, .11), (-.07, .09, .12, .11), (.05, .24, .02, .09), (-.08, .20, -.03, .08), (.21, .05, -.03, .07), (-.22, .05, .06, .07)], 900, .02, "#d3bffc", floor=0)
+cloud(p, billows([(0, .13, 0, .155), (.15, .09, .05, .11), (-.16, .09, .02, .12), (.07, .10, -.12, .11), (-.07, .09, .12, .11), (.05, .24, .02, .09), (-.08, .20, -.03, .08), (.21, .05, -.03, .07), (-.22, .05, .06, .07)], 3, .036), 1000, .016, "#d3bffc", floor=0, reach=.12)
 hx = -.028
 p.curve([(0, .24, 0), (.018, .46, 0), (-.012, .66, 0), (hx, .822, 0)], .0075, "gold", seg=10, steps=5)
 face = place((0, .985, 0), (0, 0, 0))

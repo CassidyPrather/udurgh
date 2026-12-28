@@ -25,7 +25,7 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BumpMap:
-        m_Texture: {fileID: 2800000, guid: af031cee325a55e429a37c9230e2e1f2, type: 3}
+        m_Texture: {fileID: 2800000, guid: 1d2dc11f1bdd2e54fa9f3d1b67fa6007, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _EmissionMap:
@@ -33,7 +33,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: 2348f067b08248f42b4590b567ce693a, type: 3}
+        m_Texture: {fileID: 2800000, guid: 32ee58b824ac9544f95132692e86a88b, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Trace:
@@ -42,9 +42,10 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BumpScale: 0.8
+    - _BumpScale: 1.4
     - _Cull: 2
     - _Cutoff: 0.5
+    - _Dims: 0
     - _GlossFromTexture: 0
     - _Glossiness: 0.1
     - _Metallic: 0
@@ -58,7 +59,7 @@ Material:
     - _WorldUV: 0
     - _Wrap: 0.3
     m_Colors:
-    - _Color: {r: 0.8117647, g: 0.6039216, b: 0.33333334, a: 1}
+    - _Color: {r: 0.9019608, g: 0.68235296, b: 0.40784314, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _TraceColor: {r: 0.2, g: 1, b: 0.8, a: 1}
     - _TraceOld: {r: 0.2, g: 0.2, b: 1, a: 1}

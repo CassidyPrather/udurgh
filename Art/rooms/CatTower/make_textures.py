@@ -2,7 +2,7 @@
 
     uv run --with numpy --with pillow Art/rooms/CatTower/make_textures.py
 
-Everything is arithmetic but two, which are ambientCG's (CC0): the pile of the carpet is Carpet013 with its colour taken
+Everything is arithmetic but two, which are ambientCG's (CC0): the pile of the felt is Carpet013 with its colour taken
 out, and the cardboard is Cardboard002. They come from the mirror and are kept in Art/.cache.
 """
 import math
@@ -203,6 +203,115 @@ def pictures():
     keep("wall_art_x.jpg", a * (1 + .018 * cloud(1024, 1024, .6, 8, 300)[..., None]))
 
 
+def combed(clumps, each, long, wide, spread, close, turn, curl):
+    """Hairs, drawn one over another in locks that lean down the picture: how light each point is, and how high. The numbers are in
+    points of a picture of 1024: how many locks, how many hairs in one, their length and width, how far apart they start and end."""
+    n, k = 2048, 2
+    side = round(math.sqrt(clumps))
+    gy, gx = np.mgrid[0:side, 0:side].reshape(2, -1) * (n / side)
+    at = np.stack([gx, gy], 1) + dice.uniform(0, n / side, (side * side, 2))
+    lean = turn * cloud(n, n, 2.0, 1, 7)[at[:, 1].astype(int) % n, at[:, 0].astype(int) % n] + dice.normal(0, turn * .35, len(at))
+    light, high = np.full((n, n), .60, np.float32), np.zeros((n, n), np.float32)
+    order = dice.permutation(len(at))
+    steps, across = round(long * k * 1.15), max(3, round(wide * k * 1.4))
+    t = np.linspace(0, 1, steps, dtype=np.float32)[None, :, None]
+    w = np.linspace(-1, 1, across, dtype=np.float32)[None, None, :]
+    for few in np.array_split(order, max(1, len(order) // 220)):
+        lock = np.repeat(few, each)
+        m = len(lock)
+        way = np.stack([np.sin(lean[lock]), np.cos(lean[lock])], 1)
+        reach = long * k * np.repeat(dice.uniform(.75, 1.2, len(few)), each) * dice.uniform(.82, 1.08, m)
+        root = at[lock] + dice.normal(0, spread * k, (m, 2))
+        tip = at[lock] + way * reach[:, None] + dice.normal(0, close * k, (m, 2))
+        bow = np.stack([-way[:, 1], way[:, 0]], 1) * (dice.normal(0, curl, m) * reach)[:, None]
+        d = tip - root
+        d /= np.linalg.norm(d, axis=1, keepdims=True) + 1e-6
+        half = (wide * k / 2 * (1 - .75 * t ** 3)) * w
+        p = [(root[:, None, None, i] + (tip - root)[:, None, None, i] * t + bow[:, None, None, i] * 4 * t * (1 - t) + np.array((-d[:, 1], d[:, 0]))[i][:, None, None] * half) for i in (0, 1)]
+        ix, iy = (np.floor(q).astype(np.int32) % n for q in p)
+        own = (np.repeat(dice.normal(0, .018, len(few)), each) + dice.normal(0, .042, m))[:, None, None]
+        tone = .70 + .24 * t ** .7 + own - .07 * w ** 2 - .05 * np.maximum(0, w)
+        light[iy, ix] = tone
+        high[iy, ix] = np.sin(np.pi * np.clip(t * .8 + .1, 0, 1)) * .8 + .5 * np.sqrt(np.maximum(0, 1 - w ** 2)) + own * 2
+    small = lambda a: a.reshape(n // 2, 2, n // 2, 2).mean(axis=(1, 3))
+    return small(light), small(high)
+
+
+def plush():
+    """What cat trees are covered in: a nap as long as a finger here, that lies in locks and has been stroked both ways."""
+    tone, high = combed(2300, 36, 44, 3.0, 11.5, 9.0, .30, .09)
+    stroked = cloud(1024, 1024, 2.2, 1, 9)
+    keep("plush_c.jpg", (tone * 1.08 + .028 * stroked).clip(.2, 1), 91)
+    keep("plush_n.jpg", bumps(high * 1.3 + .5 * stroked, .48), 91)
+
+
+def tweed():
+    """The sofa: threads as thick as a pencil, over one and under one, and none of them quite as thick as the next."""
+    n, m = 1024, 92
+    y, x = (np.mgrid[0:n, 0:n] + .5) / n * m
+    x, y = x + .16 * cloud(n, n, 1.8, 2, 40), y + .16 * cloud(n, n, 1.8, 2, 40)
+    i, j = np.floor(x).astype(int), np.floor(y).astype(int)
+    fat = lambda: cloud(n, n, 1.2, 4, 60)
+    up, across = 1.0 + .10 * fat(), 1.0 + .10 * fat()
+    round_ = lambda q, w: np.sqrt(np.clip(1 - (((q % 1) - .5) / (.56 * w)) ** 2, 0, 1))
+    first = (i + j) % 2 == 0
+    a = round_(x, up) * (.55 + .45 * np.where(first, np.cos(np.pi * ((y % 1) - .5)), 0))
+    b = round_(y, across) * (.55 + .45 * np.where(~first, np.cos(np.pi * ((x % 1) - .5)), 0))
+    top = a + .10 * first >= b + .10 * ~first
+    high = np.where(top, a, b)
+    one, two = dice.normal(0, .045, m + 8), dice.normal(0, .045, m + 8)
+    fleck = np.where(top, one[i % m], two[j % m])
+    pale = (dice.random((m, m)) < .10)[j % m, i % m] * .10
+    down, along = cloud(n, n, .5, 60, 460, (1, 5)), cloud(n, n, .5, 60, 460, (5, 1))
+    hairs = np.where(top, down, along)
+    keep("tweed_c.jpg", .36 + .47 * high ** .8 + fleck + pale * high + .030 * hairs + .020 * cloud(n, n, 1.8, 2, 20), 88)
+    keep("tweed_n.jpg", bumps(high * 4.2 + .16 * hairs, .62), 88)
+
+
+def ply():
+    """Yarn, once round and as far along: three strands, twisted."""
+    n = 256
+    y, x = (np.mgrid[0:n, 0:n] + .5) / n
+    t = ((3 * x + 3 * y) % 1) - .5
+    high = np.sqrt(np.clip(1 - (t / .54) ** 2, 0, 1))
+    hairs = cloud(n, n, .6, 12, 110)
+    keep("ply_c.jpg", .34 + .58 * high ** 1.1 + .035 * hairs)
+    keep("ply_n.jpg", bumps(high * 5 + .22 * hairs, .5))
+
+
+def kilim():
+    """A flat rug: the wool goes over and under cords that nobody sees, and packs down into ribs."""
+    n, ribs, picks = 1024, 34, 112
+    y, x = (np.mgrid[0:n, 0:n] + .5) / n
+    u = x * ribs + .10 * cloud(n, n, 2, 1, 12)
+    rib = np.floor(u).astype(int) % ribs
+    v = y * picks + .5 * (rib % 2) + .22 * cloud(n, n, 1.6, 2, 30) + .9 * np.abs((u % 1) - .5)
+    pick = np.floor(v).astype(int) % picks
+    high = np.sqrt(np.clip(1 - (((u % 1) - .5) / .56) ** 2, 0, 1)) * (.62 + .38 * np.sqrt(np.clip(1 - (((v % 1) - .5) / .56) ** 2, 0, 1)))
+    hairs = cloud(n, n, .5, 40, 460, (4, 1))
+    bands = dice.normal(0, .014, picks)[pick] + dice.normal(0, .017, (picks, ribs))[pick, rib]
+    keep("kilim_c.jpg", .52 + .40 * high ** .9 + bands + .022 * hairs + .015 * cloud(n, n, 1.8, 2, 16), 88)
+    keep("kilim_n.jpg", bumps(high * 4 + .12 * hairs, .55), 88)
+
+
+def paint():
+    """The third coat of gloss on old wood: the brush went along it, and something settled in it before it was dry."""
+    n = 1024
+    brush = cloud(n, n, 1.1, 3, 420, (16, 1))
+    old = cloud(n, n, 1.9, 1, 14, (2, 1))
+    y, x = np.mgrid[0:n, 0:n]
+    nibs = np.zeros((n, n))
+    for cx, cy, q in zip(dice.integers(0, n, 70), dice.integers(0, n, 70), dice.uniform(1.4, 3.4, 70)):
+        d = np.hypot((x - cx + n / 2) % n - n / 2, (y - cy + n / 2) % n - n / 2)
+        nibs = np.maximum(nibs, np.exp(-(d / q) ** 2))
+    tone = .925 + .005 * brush + .012 * old - .07 * nibs
+    keep("gloss_c.jpg", np.dstack([tone, tone * (.994 + .003 * old), tone * (.972 + .010 * old)]))
+    keep("gloss_n.jpg", bumps(brush * .20 + old * 2.6 + nibs * 2.0, .40))
+
+
 if __name__ == "__main__":
-    for make in (sisal, borrowed, flutes, paper_on_the_wall, knit, pages, pictures):
-        make()
+    import sys
+    every = (sisal, borrowed, flutes, paper_on_the_wall, knit, pages, pictures, plush, tweed, ply, kilim, paint)
+    for make in every:
+        if len(sys.argv) < 2 or make.__name__ in sys.argv[1:]:   # some of them by name, or all
+            make()

@@ -5,10 +5,12 @@ import random
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
+sys.path.append(str(pathlib.Path(__file__).resolve().parent / "Rain"))
 import flora
 import furniture as f
 import horizon
 import bmesh
+from firs import fir
 from kit import Room, mix, place
 from mathutils import Matrix, Vector, noise
 from shell import along, shell
@@ -42,7 +44,7 @@ r.mat("stove", "#24282b", metal=.5, gloss=.45)
 r.mat("ember_glass", "#ff7a2a", glow="#ff6a1c", power=2.4)
 r.mat("lampshade", "#fff0d2", tex="cloth", tile=.5, gloss=.08, glow="#ffbf78", power=.85)
 r.mat("quilt", "#ffffff", tex="cloth", tile=.5, gloss=.08, wrap=.7)
-r.mat("book", "#ffffff", tex="cloth", tile=.4, gloss=.2)
+r.mat("book", (2.4, 2.4, 2.4), tex="cloth", tile=.4, gloss=.2)  # The cloth is a mid grey, and the books have colours of their own.
 r.mat("paper", "#efe3c6", gloss=.1)
 r.mat("tea", "#7a3a16", gloss=.9)
 r.mat("rubber", "#e3b23a", gloss=.75)
@@ -53,11 +55,19 @@ r.mat("vinyl", "#101114", gloss=.8)
 r.mat("swing_paint", "#8fb0a6", tex="planks", tile=1.7, gloss=.4)
 r.mat("rope", "#b7a27c", tex="cloth", tile=.2, gloss=.08)
 r.mat("cut_wood", "#e0b98a", tex="cedar", tile=.5, gloss=.12)
-r.mat("wet_leaf_ground", "#8f9f7a", tex="grass", tile=2.6, gloss=.4)
-r.mat("wet_stone", "#77817e", tex="plaster", tile=.7, gloss=.6, relief=1.2)
+r.mat("wet_leaf_ground", "#ffffff", tex="duff_big", tile=3.2, gloss=.42, relief=1.1)
+r.mat("wet_stone", "#ffffff", tex="wetrock", tile=.9, gloss=.6, relief=1.2)
 r.mat("wet_timber", "#6b5342", tex="boards", tile=1.4, gloss=.82)
 TEX = dict(wet_timber="boards", timber="boards", turned="cedar", wall_boards="boards", roof_boards="boards", floor_boards="boards", wet_deck="planks", swing_paint="planks", cut_wood="cedar")
 
+
+# The wood beyond the porch. Art/rooms/Rain/make_textures.py and make_firs.py draw what it wears, firs.py builds the near ones.
+r.mat("boughs", (1.02, 1.12, 1.62), tex="boughs_cut", cutout=.45, gloss=.24, wrap=.8, sway=.05, twosided=True, relief=False)
+r.mat("fir_bark", "#ffffff", tex="firbark", tile=1.5, gloss=.42, relief=1.2, twosided=True)
+r.mat("afloat", "#ffffff", tex="pads_cut", cutout=.45, gloss=.62, twosided=True, relief=False)
+r.mat("under", "#ffffff", tex="under_cut", cutout=.45, gloss=.22, wrap=.7, sway=.03, twosided=True, relief=False)
+r.mat("wood_near", "#000000", tex="wood_cut", cutout=.45, gloss=0, glow="#ffffff", power=.44, twosided=True, relief=False)  # nothing lights these two: the light is in the picture
+r.mat("wood_mist", "#000000", tex="mist_cut", cutout=.45, gloss=0, glow="#ffffff", power=.35, twosided=True, relief=False)
 
 # -- how things are put together here ---------------------------------------------------------------------------
 
@@ -845,7 +855,7 @@ for i in range(8):
         w2.sheet(lambda u, v: drape(a + .15 * u, b + .15 * v, .008 + .012 * (math.sin(math.pi * u) * math.sin(math.pi * v)) ** .6), 3, 9 if j == 4 else 3, "quilt", colour=c if (i + j) % 2 else mix(c, "#efe2c4", .62))
 for x, t in ((-1.05, 40), (.95, -44)):
     r.spot("seat", w.q(2.1 + x, CT + .01, .4), (0, along(plan[2], plan[3], 0)[2] + t, 0), name="window_seat", lie=x < 0, text="Curl up")
-odds = r.part("ledge_things", lm=.5)
+odds = r.part("ledge_things", lm=0)
 o = W(odds, 2)
 y = TOP
 for k, (t, a, b, c, q) in enumerate(((.032, .235, .165, "#2f5d73", 8), (.024, .21, .15, "#c9a24b", -14), (.04, .19, .135, "#8e3b36", 21))):
@@ -2014,9 +2024,17 @@ def land(u, v):
     return x, low(x, z), z
 
 
-g.sheet(land, 52, len(RINGS) - 1, "wet_leaf_ground")
+def floor_of(co):
+    """Black by the water and where the porch drips, and no two yards of it as light as each other."""
+    e = math.hypot((co.x - 10.3) / 2.55, (co.z - 2.6) / 2.1)
+    c = mix("#a9a79b", "#e9e6da", .5 + .9 * noise.noise(Vector((co.x * .23, 7, co.z * .23))))
+    c = mix("#4f4a42", c, min(1, max(0, (e - .98) * 2.4 + .25 * noise.noise(co * 1.1))))
+    return mix(c, "#8f9a94", min(1, max(0, (math.hypot(co.x - 8, co.z - 3) - 11) / 16)))
+
+
+g.sheet(land, 52, len(RINGS) - 1, "wet_leaf_ground", colour=floor_of)
 RINGS = [21, 25, 30, 36, 43, 50]
-r.part("garden_far", lm=.05).sheet(land, 52, len(RINGS) - 1, "wet_leaf_ground")
+r.part("garden_far", lm=.05).sheet(land, 52, len(RINGS) - 1, "wet_leaf_ground", colour=floor_of)
 pd = r.part("pond", (10.3, WY, 2.6), water=dict(rain=8, deep=.4), freeze=dict(ice="pond_ice", thaws=300), loose=True)
 pd.sheet(lambda u, v: (2.62 * v * math.cos(2 * math.pi * u), 0, -2.16 * v * math.sin(2 * math.pi * u)), 48, 5, "puddle")
 rng_stone = random.Random(3)
@@ -2043,14 +2061,32 @@ for i in range(9):  # lilies: a slit to the middle, an edge that turns up, and h
     a, q = i * 2.4 + .5, .35 + .5 * ((i * 7) % 9) / 9
     x, z, k = 10.3 + math.cos(a) * 2.3 * q, 2.6 + math.sin(a) * 1.9 * q, (.24, .19, .27, .16)[i % 4]
     slit = i * 1.7
-    pl.sheet(lambda u, v: (x + math.cos(slit - (.12 + 6.04 * u)) * k * v, WY + .010 + .012 * v ** 6 + .002 * math.sin(u * 40) * v, z + math.sin(slit - (.12 + 6.04 * u)) * k * v), 20, 2, leafy,
-             colour=mix("#5f9a62", "#93bd64", (i % 3) / 3), uv_all=leafc)
+    pl.sheet(lambda u, v: (x + math.cos(slit - (.12 + 6.04 * u)) * k * v, WY + .010 + .012 * v ** 6 + .002 * math.sin(u * 40) * v, z + math.sin(slit - (.12 + 6.04 * u)) * k * v), 20, 2, "afloat",
+             colour=("#ffffff", "#d5dccb", "#b9c6b4")[i % 3], uv_all=lambda co, x=x, z=z, k=k, old=i % 4 == 1: (.25 + .5 * old + (co.x - x) / k * .235, .75 + (co.z - z) / k * .235))
     if i % 3 == 0:
         c = (x + math.cos(slit + 3) * k * 1.25, WY + .015, z + math.sin(slit + 3) * k * 1.25)
         for ringn, (m, ln, pitch) in enumerate(((9, .085, -22), (8, .070, -48), (6, .05, -68))):
             for j in range(m):
                 flora.leaf(pl, c, (pitch, j * 360 / m + ringn * 20, 0), ln, ln * .5, "quilt", "#f3dfe2", bend=-.25, fold=.12, tip="#fff6f2", nu=1, nv=2, cell=None)
         pl.ball(.013, (c[0], c[1] + .018, c[2]), "rubber", (1, 1.1, 1), 10)
+# What the maples let go of: some of it on the water, some on the boards where they are wet.
+blown, there = random.Random(21), []
+for i in range(60):
+    wide = blown.uniform(.11, .19)
+    if i < 40:
+        a, q = blown.uniform(0, 6.28), .92 * math.sqrt(blown.random())
+        x, z, y = 10.3 + math.cos(a) * 2.35 * q, 2.6 + math.sin(a) * 1.92 * q, WY + .007
+        near = [(10.3 + math.cos(j * 2.4 + .5) * 2.3 * (.35 + .5 * ((j * 7) % 9) / 9), 2.6 + math.sin(j * 2.4 + .5) * 1.9 * (.35 + .5 * ((j * 7) % 9) / 9), .50) for j in range(9)]
+    else:
+        x, z = blown.uniform(6.2, 7.3), blown.uniform(.4, 4.9)
+        y, near = floor_y(x) + .0085, []
+    if any(math.hypot(x - u, z - w) < d for u, w, d in there + near) or len(there) > (13 if i < 40 else 19):
+        continue
+    there.append((x, z, .26))
+    turn_, k = blown.uniform(0, 6.28), blown.uniform(.6, 1)
+    c_, s_, old = math.cos(turn_), math.sin(turn_), blown.random() < .5
+    lie = lambda u, v: (lambda e, f: (x + (e * c_ - f * s_) * wide, y + (.006 if i < 40 else .012) * ((2 * u - 1) ** 2 + (2 * v - 1) ** 2), z + (e * s_ + f * c_) * wide))(u - .5, v - .5)
+    pl.sheet(lie, 2, 2, "afloat", uv_scale=(.496, .496), uv_at=(.502 if old else .002, .002), colour=(k, k, k))
 for cx_, cz_ in ((12.3, 3.9), (9.2, 4.35), (12.0, .95)):
     for i in range(9):  # bulrushes
         x, z, t = cx_ + rng.uniform(-.28, .28), cz_ + rng.uniform(-.22, .22), rng.uniform(.95, 1.5)
@@ -2060,22 +2096,49 @@ for cx_, cz_ in ((12.3, 3.9), (9.2, 4.35), (12.0, .95)):
             pl.lathe([(.004, -.10), (.015, -.092), (.017, -.05), (.015, .04), (.004, .048), (.002, .10)], (x + bx_ * .87, y + t * .9, z + bz_ * .87), "gum", 7, (math.degrees(bz_ / t), 0, -math.degrees(bx_ / t)))
         for k in range(2):
             flora.leaf(pl, (x, y, z), (-rng.uniform(72, 86), rng.uniform(0, 360), 0), t * .9, .035, "leaf_dark", "#ffffff", bend=rng.uniform(.05, .3), fold=.2, nu=1, nv=5, cell=None)
-for i in range(10):
-    a = -2.1 + 4.2 * i / 9 + rng.uniform(-.06, .06)
-    d = rng.uniform(10.5, 13) if abs(a) < 1.7 else rng.uniform(10, 12)
+# The firs. Ten can be walked up to, or nearly, and are whole trees; behind them stand pictures of the same trees, and then of trees in mist.
+firs = r.part("firs", lm=0)
+trees = random.Random(12)
+EYE = (7, 1.6, 2.6)
+STANDS = (("fir", 9.4), ("old", 17), ("cedar", 8.6), ("fir", 7.4), ("thin", 11), ("cedar", 10.5), ("old", 15), ("fir", 10.2), ("cedar", 7.8), ("fir", 8.8))
+for i, (kind, high) in enumerate(STANDS):
+    a = -2.1 + 4.2 * i / 9 + trees.uniform(-.09, .09)
+    d = trees.uniform(10.5, 13) if abs(a) < 1.7 else trees.uniform(10, 12)
     x, z = 7 + math.cos(a) * d, 2.6 + math.sin(a) * d
-    flora.conifer(pl, (x, low(x, z), z), rng.uniform(6, 10), rng.uniform(1.7, 2.6), leafy, tiers=6, boughs=6, colour="#1f3f34", tip="#4a7560", bare=.06)
-# The rest of the wood, which nobody will ever stand beside: three lots of firs up a slope, each further into the mist.
+    fir(firs, (x, low(x, z), z), high, kind, (100, 123)[i == 5] + i, EYE)              # the sixth, drawn as 105, had two boughs in one plane
 AIR = horizon.linear("#74898f", .95)
-wood_ = horizon.Far(r, "far_wood", AIR, .35, seed=5)
-for count, near_, far_, small, large, dark, tip, tiers, tips, mist in (
-        (28, 14.5, 19, 7, 12, "#152420", "#2c443d", 10, 6, 0), (42, 21, 28, 9, 15, "#192a26", "#2a403a", 8, 3, .3), (50, 31, 42, 11, 18, "#1f302d", "#2a3e39", 6, 2, .5)):
+wood_ = r.part("far_wood", loose=True, thin=True)
+
+
+def stand(p, x, z, wide, tall, mat, cell, colour, sink=0.0, nu=2, bow=.10, **k):
+    """A picture of something that grows, turned to whoever is on the porch, its edges a little further off than its middle."""
+    out = Vector((x - EYE[0], 0, z - EYE[2])).normalized()
+    side = Vector((-out.z, 0, out.x)) * trees.choice((-1, 1))
+    y, lean = low(x, z) - sink, trees.uniform(-.02, .02)
+    p.sheet(lambda u, v: Vector((x, y + v * tall, z)) + side * ((u - .5) * wide + lean * v * tall) + out * (2 * u - 1) ** 2 * wide * bow, nu, 1, mat, uv_scale=cell[2:], uv_at=cell[:2], colour=colour, **k)
+
+
+WOOD, MIST = [(i / 3 + .001, .001, 1 / 3 - .002, .998) for i in range(3)], [((i % 4) / 4 + .001, .5 - .5 * (i // 4) + .001, .248, .498) for i in range(8)]
+for count, near_, far_, small, large, cells, wide in ((26, 14.6, 19, 10, 15, WOOD, .333), (44, 20.5, 28, 11, 18, MIST, .5), (56, 30, 43, 13, 21, MIST, .5)):
     for i in range(count):
-        a, d = -2.95 + 5.9 * (i + wood_.rng.uniform(-.3, .3)) / (count - 1), wood_.rng.uniform(near_, far_)
-        x, z, t = 7 + math.cos(a) * d, 2.6 + math.sin(a) * d, wood_.rng.uniform(small, large)
-        c = wood_.rng.random() * .35
-        wood_.fir((x, low(x, z), z), (6, 0, 2.6), t, t * wood_.rng.uniform(.16, .23), horizon.blend(dark, tip, c * .5), horizon.blend(tip, "#456058", c), tiers, tips, mist, 7)
-wood_.done()
+        a, d = -2.95 + 5.9 * (i + trees.uniform(-.34, .34)) / (count - 1), trees.uniform(near_, far_)
+        x, z, t, c = 7 + math.cos(a) * d, 2.6 + math.sin(a) * d, trees.uniform(small, large), trees.randrange(len(cells))
+        if cells is WOOD and c == 2:
+            t *= 1.35
+        k, warm = trees.uniform(.62, 1), trees.uniform(.88, 1)
+        stand(wood_, x, z, t * wide * trees.uniform(.90, 1.12), t, "wood_near" if cells is WOOD else "wood_mist", cells[c], (k * warm, k, k * (1.88 - warm)), sink=.3)
+# Under them: sword fern, salal, young hemlocks, and what fell down before anybody lived here.
+UNDER = {"fern": ((.002, .752, .496, .246), 1.75, .5), "fern2": ((.502, .752, .496, .246), 1.85, .5), "salal": ((.002, .377, .496, .371), 2.3, .75), "young": ((.502, .377, .496, .371), 2.5, .74), "log": ((.002, .002, .996, .371), 6.6, .375)}
+for i in range(58):
+    a, d = -1.9 + 3.8 * i / 57 + trees.uniform(-.05, .05), 6.8 + 11 * trees.random() ** .8
+    x, z = 7 + math.cos(a) * d, 2.6 + math.sin(a) * d
+    what = "log" if i in (9, 25, 44) else trees.choice(("fern", "fern2", "fern", "fern2", "salal", "young"))
+    if x < 14.2 and -1.2 < z < 6.4 or what in ("log", "young") and d < 9:
+        continue
+    cell, wide, high = UNDER[what]
+    wide *= trees.uniform(.8, 1.2)
+    k = trees.uniform(.70, 1) * (1 if what in ("young", "log") else .66)
+    stand(pl, x, z, wide, wide * high, "under", cell, (k * .94, k, k), sink=.10 * wide * high, bow=.14, normal=lambda co: Vector((EYE[0] - co.x, 9, EYE[2] - co.z)), sway=lambda co, y=low(x, z): max(0, min(1, co.y - y)))
 for i in range(26):
     a, d = rng.uniform(-1.6, 1.6), rng.uniform(2.2, 7)
     x, z = 7.9 + math.cos(a) * d, 2.6 + math.sin(a) * d

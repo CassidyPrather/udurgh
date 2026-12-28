@@ -94,9 +94,23 @@
   },
   "granite": {
    "tex": "rock_big",
-   "tile": 2.4,
+   "tile": 1.6,
    "gloss": 0.12,
-   "relief": 0.6,
+   "relief": 0.45,
+   "twosided": true,
+   "colour": "#ffffff"
+  },
+  "granite_crust": {
+   "tex": "rock_crust_big",
+   "gloss": 0.1,
+   "relief": 0.45,
+   "twosided": true,
+   "colour": "#ffffff"
+  },
+  "granite_rings": {
+   "tex": "rock_rings_big",
+   "gloss": 0.1,
+   "relief": 0.45,
    "twosided": true,
    "colour": "#ffffff"
   },
@@ -280,7 +294,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["seabed"],
-   "tris": 1558,
+   "tris": 1578,
    "lm": 0.12,
    "thin": true
   },
@@ -354,7 +368,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["far_scrub", "far_isle"],
-   "tris": 6890,
+   "tris": 6902,
    "lm": 0.35,
    "thin": true
   },
@@ -362,8 +376,8 @@
    "name": "boulders",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["granite"],
-   "tris": 42683,
+   "mats": ["granite", "granite_crust", "granite_rings"],
+   "tris": 39893,
    "solid": true,
    "lm": 1.0
   },
@@ -372,7 +386,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["crust"],
-   "tris": 2168,
+   "tris": 230,
    "lm": 0,
    "thin": true
   },
@@ -380,7 +394,7 @@
    "name": "balanced_rock",
    "at": [5.15, 1.3276, 12.2],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["granite"],
+   "mats": ["granite", "granite_crust", "granite_rings"],
    "tris": 1620,
    "swing": {
     "stands": true,
@@ -1628,5 +1642,5 @@
   ]
  },
  "doorless": true,
- "triangles": 188313
+ "triangles": 183617
 }

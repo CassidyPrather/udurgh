@@ -42,7 +42,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BumpScale: 0.6
+    - _BumpScale: 0.45
     - _Cull: 0
     - _Cutoff: 0.5
     - _Dims: 0

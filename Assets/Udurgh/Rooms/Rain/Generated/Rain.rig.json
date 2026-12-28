@@ -1,11 +1,29 @@
 {
  "id": "Rain",
  "materials": {
+  "afloat": {
+   "tex": "pads_cut",
+   "cutout": 0.45,
+   "gloss": 0.62,
+   "twosided": true,
+   "relief": false,
+   "colour": "#ffffff"
+  },
   "book": {
    "tex": "cloth",
    "tile": 0.4,
    "gloss": 0.2,
-   "colour": "#ffffff"
+   "colour": [2.4, 2.4, 2.4]
+  },
+  "boughs": {
+   "tex": "boughs_cut",
+   "cutout": 0.45,
+   "gloss": 0.24,
+   "wrap": 0.8,
+   "sway": 0.05,
+   "twosided": true,
+   "relief": false,
+   "colour": [1.02, 1.12, 1.62]
   },
   "burnt_ground": {
    "tex": "burnt",
@@ -35,12 +53,13 @@
    "power": 2.4,
    "colour": "#ff7a2a"
   },
-  "far_wood": {
-   "gloss": 0,
-   "glow": "#ffffff",
-   "power": 0.35,
+  "fir_bark": {
+   "tex": "firbark",
+   "tile": 1.5,
+   "gloss": 0.42,
+   "relief": 1.2,
    "twosided": true,
-   "colour": "#000000"
+   "colour": "#ffffff"
   },
   "floor_boards": {
    "tex": "boards",
@@ -234,6 +253,16 @@
    "twosided": true,
    "colour": "#a63a3a"
   },
+  "under": {
+   "tex": "under_cut",
+   "cutout": 0.45,
+   "gloss": 0.22,
+   "wrap": 0.7,
+   "sway": 0.03,
+   "twosided": true,
+   "relief": false,
+   "colour": "#ffffff"
+  },
   "wainscot": {
    "tex": "skim",
    "tile": 1.1,
@@ -274,23 +303,44 @@
    "colour": "#ffffff"
   },
   "wet_leaf_ground": {
-   "tex": "grass",
-   "tile": 2.6,
-   "gloss": 0.4,
-   "colour": "#8f9f7a"
+   "tex": "duff_big",
+   "tile": 3.2,
+   "gloss": 0.42,
+   "relief": 1.1,
+   "colour": "#ffffff"
   },
   "wet_stone": {
-   "tex": "plaster",
-   "tile": 0.7,
+   "tex": "wetrock",
+   "tile": 0.9,
    "gloss": 0.6,
    "relief": 1.2,
-   "colour": "#77817e"
+   "colour": "#ffffff"
   },
   "wet_timber": {
    "tex": "boards",
    "tile": 1.4,
    "gloss": 0.82,
    "colour": "#6b5342"
+  },
+  "wood_mist": {
+   "tex": "mist_cut",
+   "cutout": 0.45,
+   "gloss": 0,
+   "glow": "#ffffff",
+   "power": 0.35,
+   "twosided": true,
+   "relief": false,
+   "colour": "#000000"
+  },
+  "wood_near": {
+   "tex": "wood_cut",
+   "cutout": 0.45,
+   "gloss": 0,
+   "glow": "#ffffff",
+   "power": 0.44,
+   "twosided": true,
+   "relief": false,
+   "colour": "#000000"
   },
   "zinc": {
    "tex": "skim",
@@ -557,7 +607,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["book", "paper", "brass_dull"],
    "tris": 716,
-   "lm": 0.5
+   "lm": 0
   },
   {
    "name": "window_shelves",
@@ -1311,7 +1361,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["wet_leaf_ground"],
-   "tris": 538,
+   "tris": 546,
    "lm": 0.05
   },
   {
@@ -1342,16 +1392,24 @@
    "name": "planting",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["foliage", "quilt", "rubber", "leaf_dark", "gum", "bark"],
-   "tris": 9999,
+   "mats": ["foliage", "afloat", "quilt", "rubber", "leaf_dark", "gum", "under"],
+   "tris": 6518,
+   "lm": 0
+  },
+  {
+   "name": "firs",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["fir_bark", "boughs"],
+   "tris": 7706,
    "lm": 0
   },
   {
    "name": "far_wood",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["far_wood"],
-   "tris": 4864,
+   "mats": ["wood_near", "wood_mist"],
+   "tris": 504,
    "loose": true,
    "thin": true
   },
@@ -2125,5 +2183,5 @@
    [17.9, 8, 11]
   ]
  },
- "triangles": 184245
+ "triangles": 184118
 }

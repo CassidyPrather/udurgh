@@ -240,7 +240,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["paper", "ecru_wall", "trim"],
-   "tris": 4052,
+   "tris": 4456,
    "solid": true
   },
   {
@@ -971,10 +971,18 @@
    "name": "fittings",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["key", "putty", "carbon", "steel", "signal_red", "vinyl"],
-   "tris": 3566,
+   "mats": ["key", "putty", "carbon", "steel", "signal_red"],
+   "tris": 3166,
    "solid": false,
    "lm": 0
+  },
+  {
+   "name": "post_guards",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["vinyl"],
+   "tris": 400,
+   "loose": true
   },
   {
    "name": "loose_paper",
@@ -1597,5 +1605,5 @@
    [16.4, 4.7, 20.8]
   ]
  },
- "triangles": 182993
+ "triangles": 183397
 }

@@ -189,22 +189,33 @@ def hung(p, faces, mat, **kw):
 
 
 def painted(p, faces, mat, **kw):
-    """Posts: plaster, painted often, and kicked at the foot."""
+    """Posts: plaster, painted often, scuffed at the foot, and touched here and there by a hand. The bake darkens the foot
+    of them by itself, so this is faint."""
     out = []
+    rows = (.105, .17, .25, 1.0, 1.12, 1.24, 1.36, 2.85)
+
+    def worn(q):
+        foot = max(0, 1 - q[1] / .25)
+        hand = max(0, 1 - abs(q[1] - 1.18) / .22) * max(0, min(1, 3 * drift(q, .21) - .25))
+        return .955 + .035 * drift(q, .9) - .11 * foot * (1 + .5 * drift(q, .11)) - .05 * hand, .10 + .15 * foot + .15 * hand
     for points, places in faces:
         us = steps_in(.13, [u for u, _ in places])
-        # On the one by the door there was a notice, and there are its four screws.
+        # On the one by the door there was a notice, and there are its four screws. What it kept clean fades out at the edge.
         a, b = (Vector((q[0], 0, q[1])) for q in (posts[0][3], posts[0][0]))
         new = sorted(u for q, (u, v) in zip(points, places) if v < .01) if all((Vector((q[0], 0, q[2])) - a).cross(b - a).length < .003 for q in points) else None
+        kept, soft = None, .03
         if new:
-            new = [(new[0] + new[-1]) / 2 + k * (new[-1] - new[0]) for k in (-.27, .27)]
-        for some, spots in cut(points, places, sorted([*us, *(new or ())]), sorted([*ROWS, *((1.40, 1.80) if new else ())])):
-            u, v = (sum(s[k] for s in spots) / len(spots) for k in (0, 1))
-            if new and new[0] < u < new[1] and 1.40 < v < 1.80:
-                out.append((some, spots, [tone(.985, 0)] * len(some)))
-                continue
-            out.append((some, spots, [tone(.93 + .07 * drift(q, .9) + .035 * drift(q, .25) - .20 * max(0, 1 - q[1] / .40) ** 1.4 * (1 + .6 * drift(q, .11))
-                                           - .05 * math.exp(-((q[1] - 1.25) / .35) ** 2) * (1 + drift(q, .3)), .15 + .4 * max(0, 1 - q[1] / .5)) for q in some]))
+            kept = [(new[0] + new[-1]) / 2 + k * (new[-1] - new[0]) for k in (-.27, .27)], (1.40, 1.80)
+            us, rows_ = ([*some, *(v + s * soft / 2 for v in ends for s in (-1, 1))] for some, ends in zip((us, rows), kept))
+        for some, spots in cut(points, places, sorted(us), sorted(rows_ if new else rows)):
+            tones = []
+            for q, s in zip(some, spots):
+                light, warm = worn(q)
+                if kept:
+                    clean = min(max(0, min(1, .5 + min(s[k] - kept[k][0], kept[k][1] - s[k]) / soft)) for k in (0, 1))
+                    light, warm = light + (.985 - light) * clean, warm * (1 - clean)
+                tones.append(tone(light, warm))
+            out.append((some, spots, tones))
     kw.setdefault("apart", True)
     return skin(p, out, mat, **kw)
 
@@ -2361,12 +2372,14 @@ a, b = (Vector((q[0], 0, q[1])) for q in (posts[0][3], posts[0][0]))
 for s, y in ((.25, 1.42), (.75, 1.42), (.25, 1.78), (.75, 1.78)):
     c, way = a.lerp(b, s) + Vector((0, y, 0)), Vector((0, 1, 0)).cross(b - a).normalized()
     fit.tube([c - way * .002, c + way * .003], .0035, "steel", seg=8)
-# Angles on the corners of the posts, as high as a trolley.
+# Angles on the corners of the posts, as high as a trolley. They stay out of the bake: the wall under them came out black
+# in it, and that ran across the whole of a post as high as they go.
+guards = r.part("post_guards", loose=True)
 for q in posts:
     for i in range(4):
         c, a, b = Vector(q[i]), (Vector(q[i - 1]) - Vector(q[i])).normalized(), (Vector(q[(i + 1) % 4]) - Vector(q[i])).normalized()
         o, w = -(a + b) * .0028, .030
-        fit.prism([tuple(v) for v in (c + a * w, c + a * w - b * .0028, c + o, c + b * w - a * .0028, c + b * w, c)], 1.22, (0, .104, 0), "vinyl", colour=scuffed)
+        guards.prism([tuple(v) for v in (c + a * w, c + a * w - b * .0028, c + o, c + b * w - a * .0028, c + b * w, c)], 1.22, (0, .104, 0), "vinyl", colour=scuffed)
 
 # Paper that has let go: a strip that has come down from the top, and a seam that has opened. (kind, foot of it, along, u...)
 flap = r.part("loose_paper", lm=0)

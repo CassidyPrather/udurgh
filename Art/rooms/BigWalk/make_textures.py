@@ -4,10 +4,11 @@
     heath_cut.png    coast tea-tree | coast wattle                     coast banksia | spinifex
     under_cut.png    a grass tree's leaves | the inside of a bush      flower and old cone of a banksia, a strip of bark | leaves that fell
     tide_cut.png     what the tide left, twice, and leaves in a drift  pigface | sticks and bark
-    crust_cut.png    lichen, three colonies of it; a crack in granite, which repeats across
+    crust_cut.png    a crack in granite, which repeats across
     swash_cut.png    the edge of the sea / the front of a wave: both repeat across
     feet_cut, _n     somebody's bare feet, going up
     rock_big, sand_big, litter_big, hill_big and their _n; gumskin_c, _n: all repeat
+    rock_crust_big, rock_rings_big and their _n: rock_big again, to the grain, with orange lichen on it
 
     "Blender 5.0/blender.exe" -b --factory-startup -P Art/rooms/BigWalk/make_textures.py -- [any of the names]"""
 import math
@@ -327,25 +328,121 @@ def half(a):
 
 
 if wanted("rock"):
-    # Wilsons Promontory granite, two metres and a half of it. Crystals no longer than a fingernail, and over them what a few thousand
-    # years of weather and lichen have done: from three steps off that is all one sees.
-    N = 2048
-    best, second, who = crystals(N, 300, warp=.10)
-    luck, shade = dice.random(who.max() + 1)[who], dice.normal(0, 1, who.max() + 1)[who]
-    tone = np.where(luck < .52, .80, np.where(luck < .82, .70, .60)) + .035 * shade
-    tone = np.where(luck > .965, .40, tone)
-    warm = np.where(luck < .52, .035, .010)
-    blot, mid, pit, grit = cloud(N, 1.8, 2, 30), cloud(N, 1.3, 8, 120), cloud(N, .9, 30, 260), cloud(N, .4, 120)
-    hollow = smooth(pit, 1.5, 2.7)
-    rgb = np.dstack([tone + warm, tone + warm * .2, tone - warm * .9 - .015]) * (1 + .035 * grit + .045 * blot + .04 * mid)[..., None]
+    # Wilsons Promontory granite, a metre and six tenths of it, a pixel to not quite a millimetre: feldspar in crystals of five to ten of those, glassier quartz
+    # between them, and flakes of black mica in nests. Over that, what a few thousand years of weather have done.
+    # Three pictures of the one stone, the same to the grain but for the lichen on two of them, so that a rock can go from one to another
+    # anywhere that nothing grows: rock_big has none, rock_crust_big a curtain of it, rock_rings_big single rosettes.
+    N, F = 2048, 4096
+    def stone():
+        """Drawn twice as fine and halved, or the edges of the crystals would be stairs."""
+        jag = [cloud(F, .7, 90, 1400) for _ in "xy"]
+
+        def grains(across, rough):
+            px, py = dice.random((across, across)), dice.random((across, across))
+            y, x = np.mgrid[0:F, 0:F].astype(np.float32) * across / F
+            x, y = x + rough * jag[0], y + rough * jag[1]
+            ix, iy = np.floor(x).astype(np.int32), np.floor(y).astype(np.int32)
+            best, second, who = np.full((F, F), 9., np.float32), np.full((F, F), 9., np.float32), np.zeros((F, F), np.int32)
+            for a in (-1, 0, 1):
+                for b in (-1, 0, 1):
+                    cx, cy = (ix + a) % across, (iy + b) % across
+                    d = np.hypot(ix + a + px[cy, cx] - x, iy + b + py[cy, cx] - y).astype(np.float32)
+                    near = d < best
+                    second, who, best = np.where(near, best, np.minimum(second, d)), np.where(near, cy * across + cx, who), np.where(near, d, best)
+            return best, second, who
+        best, second, who = grains(230, .26)
+        n = who.max() + 1
+        luck, own = dice.random(n)[who], dice.normal(0, 1, n)[who]
+        nests, flush = cloud(F, 1.0, 12, 160), cloud(F, 1.2, 5, 60)
+        vein = cloud(F, .5, 300, 1500)
+        quartz = luck < .34 + .05 * flush
+        pink = (luck > .80) & ~quartz
+        rgb = np.where(quartz[..., None], np.array([.610, .595, .565]) + .030 * own[..., None], np.where(pink[..., None], np.array([.830, .725, .625]), np.array([.835, .795, .720])) + .030 * own[..., None])
+        rgb = rgb * (1 + np.where(quartz, .020, .034) * vein)[..., None]
+        rgb = rgb * (1 - .20 * (1 - smooth(second - best, 0, .14)))[..., None]
+        _, _, flake = grains(520, .55)
+        mica = dice.random(flake.max() + 1)[flake] < np.clip(.085 + .085 * nests, .008, .36)
+        rgb = np.where(mica[..., None], np.array([.285, .260, .235]) * (1 + .12 * vein)[..., None], rgb)
+        high = np.where(quartz, .25, .55) + .10 * own - .55 * mica - .35 * (1 - smooth(second - best, 0, .22))
+        take = lambda a: a.reshape(N, 2, N, 2, *a.shape[2:]).mean((1, 3))
+        return take(rgb), take(high)
+    rgb, grain = stone()
+    blot, mid, pit, grit, fine = cloud(N, 1.8, 2, 30), cloud(N, 1.3, 8, 120), cloud(N, .9, 24, 200), cloud(N, .4, 120), cloud(N, .1, 300)
+    hollow = smooth(pit + .15 * grit, 1.7, 2.9)
+    rgb *= (1 + .030 * grit + .045 * blot + .045 * mid)[..., None]
     crust = np.zeros((N, N))
-    for low, high, cut, colour, how in ((5, 90, .70, (.45, .435, .405), .72), (10, 160, 1.15, (.86, .855, .80), .70), (14, 200, 1.50, (.36, .35, .34), .75)):
-        k = smooth(cloud(N, 1.25, low, high) + .16 * grit, cut, cut + .28) * how
-        rgb = lay(rgb, np.array(colour), k)
+    # Its other lichens, that are grey or nearly black. They begin as specks, and only where the specks have met are they a patch.
+    for low, high, cut, colour, how in ((5, 90, .85, (.470, .455, .425), .60), (10, 160, 1.25, (.840, .835, .780), .58), (14, 200, 1.55, (.330, .322, .312), .66)):
+        k = cloud(N, 1.25, low, high) + .42 * grit + .30 * fine
+        k = smooth(k, cut, cut + .50) * how
+        rgb = lay(rgb, np.array(colour) * (1 + .05 * fine[..., None]), k)
         crust += k
-    rgb *= (1 - .42 * hollow)[..., None]
+    rgb *= (1 - .45 * hollow)[..., None]
+    relief = grain * .95 + crust * 1.2 + mid * .8 + blot * 1.5 + grit * .18 - hollow * 5.0
     save("rock_big.jpg", np.clip(rgb, 0, 1), 92)
-    bumps("rock_big_n.jpg", half(luck * .5 + crust * 2.6 + mid * 1.6 + blot * 2.0 + grit * .22 - hollow * 5.0), .34)
+    bumps("rock_big_n.jpg", half(relief), .34)
+
+    # Caloplaca. A colony starts as a speck, grows outward in lobes, and dies in the middle first, which makes rings of the old ones; where
+    # there are many they run into each other. Deep orange in the sun and the salt, yellower where it is young.
+    V = 1 - (np.arange(N) + .5) / N                                        # rows go down here, and the band goes up
+    U = (np.arange(N) + .5) / N
+    lobes, crumb, nibble, gaps, hues = cloud(N, .9, 40, 220), cloud(N, .5, 90, 700), cloud(N, 1.2, 10, 90), cloud(N, 1.0, 22, 260), cloud(N, 1.5, 4, 60)
+
+    def lichen(name, thick, many, sizes, box, rings, yellow):
+        """thick(u, v): how much of the rock it has, 0 to 1. box: beyond this there is none, so that the stone can change pictures there.
+        yellow: how far it is from orange, 0 to 1."""
+        cover, hue, rim, body = np.full((N, N), -9., np.float32), np.zeros((N, N), np.float32), np.zeros((N, N), np.float32), np.zeros((N, N), np.float32)
+        u0, u1, v0, v1 = box
+        for _ in range(many):
+            u, v = dice.uniform(u0, u1), dice.uniform(v0, v1)
+            here = thick(u, v)
+            if dice.random() > here:
+                continue
+            R = (sizes[0] + (sizes[1] - sizes[0]) * dice.random() ** 3.2) * (.45 + .75 * here)        # in pixels, which are millimetres
+            R = min(R, (min(u - u0, u1 - u, v - v0, v1 - v) * N) / 1.35)
+            if R < 2.2:
+                continue
+            k = int(R * 1.5) + 3
+            cx, cy = int(u * N), int((1 - v) * N)
+            ys, xs = slice(max(0, cy - k), min(N, cy + k)), slice(max(0, cx - k), min(N, cx + k))
+            y, x = np.mgrid[ys, xs]
+            a = np.arctan2(y - cy, x - cx)
+            q = np.hypot(x - cx, y - cy) / R * (1 + .07 * np.sin(a * 2 + u * 90) + .05 * np.sin(a * 5 + v * 80))
+            q = q + (.13 * lobes[ys, xs] + .07 * crumb[ys, xs]) * min(1, 9 / R + .35)
+            inner = dice.uniform(.45, .80) if R > 17 and dice.random() < rings else 0
+            edge = np.minimum(1 - q, (q - inner) * 1.3 + .10 * lobes[ys, xs]) if inner else 1 - q
+            mine = edge > cover[ys, xs]
+            tone = dice.random()
+            cover[ys, xs] = np.where(mine, edge, cover[ys, xs])
+            hue[ys, xs] = np.where(mine, tone, hue[ys, xs])
+            rim[ys, xs] = np.where(mine, 1 - smooth(edge * R, 1.5, 7), rim[ys, xs])
+            body[ys, xs] = np.where(mine, min(1, R / 20), body[ys, xs])
+        inside = smooth(U, u0, u0 + .012) * (1 - smooth(U, u1 - .012, u1)) * (smooth(V, v0, v0 + .012) * (1 - smooth(V, v1 - .012, v1)))[:, None]
+        on_ = smooth(cover + .035 * crumb - .55 * smooth(gaps + .35 * nibble, .55, 1.7), .0, .055) * inside              # it has gaps, where the stone looks through
+        deep, gold, dry = np.array([.745, .410, .150]), np.array([.850, .660, .260]), np.array([.590, .350, .190])
+        c = deep + (gold - deep) * np.clip(yellow + hue * .55 + .24 * hues + .10 * nibble + .25 * rim - .28, 0, 1)[..., None]
+        c = lay(c, dry, np.clip(.34 * (1 - rim) * body + .04 * crumb, 0, .5))
+        c = c * (1 + .05 * crumb + .07 * lobes)[..., None] * (1 - .12 * smooth(-crumb, .8, 1.8))[..., None]
+        # Under and about it the stone is stained by what washes off, though never as far as the edge.
+        near = cover * 0 + on_
+        for k in (3, 9, 27):
+            near = sum(np.roll(np.roll(near, a * k, 0), b * k, 1) for a in (-1, 0, 1) for b in (-1, 0, 1)) / 9
+        near = near * inside
+        out = rgb * (1 - np.clip(near * .8, 0, .6)[..., None] * np.array([.02, .16, .34]))
+        out = lay(out, c, on_ * .97)
+        save(f"rock_{name}_big.jpg", np.clip(out, 0, 1), 92)
+        bumps(f"rock_{name}_big_n.jpg", half(relief * (1 - .6 * on_) + on_ * (2.4 + .9 * crumb + .6 * lobes - 1.2 * rim)), .34)
+        print("[walk]", name, "covers", round(float(on_.mean()), 3))
+    warp = lambda v, seed: .035 * math.sin(v * 9 + seed) + .02 * math.sin(v * 23 + seed * 2)
+    bell = lambda x, a, b, c, d: float(smooth(np.float64(x), a, b) * (1 - smooth(np.float64(x), c, d)))
+
+    def curtain(u, v):
+        """It stops all at once at the bottom, where the salt begins, in tongues; and gives out upward little by little."""
+        foot = .175 + .05 * math.sin(u * 21) + .04 * math.sin(u * 47 + 1) + .035 * math.sin(u * 103 + 2) + .22 * abs(u - .47) ** 1.5
+        body = bell(v, foot, foot + .09, .36 + .10 * math.sin(u * 11), .86) ** 1.5
+        return body * bell(u + warp(v, 1), .13, .27, .64, .86) + .015
+    lichen("crust", curtain, 6500, (3, 46), (.125, .875, .065, .875), .30, .17)
+    lichen("rings", lambda u, v: .75 * bell(math.hypot((u - .40) / .24, (v - .28) / .15), -1, 0, .35, 1.15) + .55 * bell(math.hypot((u - .70) / .15, (v - .33) / .13), -1, 0, .2, 1.1) + .05, 1500, (3, 58), (.115, .885, .075, .505), .62, .38)
 
 if wanted("sand"):
     # Three metres of beach that has been rained on, blown about and walked over, all of it since the last big tide.
@@ -464,33 +561,17 @@ if wanted("gumskin"):
     bumps("gumskin_n.jpg", -under * 1.7 + .22 * cloud(N, .6, 60) + .55 * wrinkle - ink * 1.2, .35)
 
 if wanted("crust"):
-    out = np.zeros((1024, 1024, 4))
-    n = 512
-    y, x = np.mgrid[0:n, 0:n] / n - .5
-    for k, (cx, cy, stretch, seed) in enumerate(((0, 0, 1.0, .0), (512, 0, 1.35, 2.0), (0, 512, .85, 4.0))):
-        # Grows outward from many beginnings, and dies in the middle first.
-        r = np.hypot(x * stretch, y / stretch) * 2 + .10 * np.sin(np.arctan2(y, x) * 3 + seed)
-        n1, n2, n3 = cloud(n, 1.5, 3, 24), cloud(n, 1.1, 8, 70), cloud(n, .7, 30)
-        body = .62 - r + .22 * n1 + .12 * n2 + .035 * n3
-        islands = .30 - np.clip(r - .45, 0, 1) * .9 + .30 * n2 + .05 * n3 - .30
-        solid = smooth(np.maximum(body, islands * (r < .92)) * (r < .97), -.02, .05)
-        hole = smooth(n1 * .6 + n2 * .7 + .1 * n3, .95, 1.15)
-        rim = 1 - smooth(body, .02, .22)
-        rgb = lay(np.ones((n, n, 3)) * np.array([.74, .47, .27]), np.array([.90, .62, .34]), smooth(rim + .15 * n2, .4, .9))
-        rgb = lay(rgb, np.array([.47, .30, .20]), smooth(n2 + .5 * n3, .7, 1.6) * .8) * (1 + .07 * n3)[..., None]
-        a = np.clip(solid * (1 - hole), 0, 1)
-        a[:6], a[-6:], a[:, :6], a[:, -6:] = 0, 0, 0, 0
-        out[cy:cy + n, cx:cx + n] = np.dstack([np.clip(rgb, 0, 1) ** 2.2, a])
     # A joint in the stone, which the weather has opened: it repeats across, and is seen by its shadow.
-    m = 256
+    n, m = 512, 256
     y = np.arange(m)[:, None] / m - .5
     wander = .075 * cloud(n, 1.9, 1, 14)[0] + .012 * cloud(n, 1.3, 6, 60)[1]
     wide = .085 + .030 * cloud(n, 1.8, 1, 14)[3]
     away = np.abs(y - wander[None, :]) + .010 * cloud(n, 1.2, 6, 80)[:m]
     dark = 1 - smooth(away / np.maximum(wide, .03)[None, :], .25, 1.0)
     rgb = lay(np.ones((m, n, 3)) * np.array([.42, .36, .29]), np.array([.13, .11, .09]), dark)
-    out[512:512 + m, 512:] = np.dstack([rgb ** 2.2, 1 - smooth(away / np.maximum(wide, .03)[None, :], .75, 1.15)])
-    save("crust_cut.png", out)
+    a = 1 - smooth(away / np.maximum(wide, .03)[None, :], .75, 1.15)
+    a[:2], a[-2:] = 0, 0
+    save("crust_cut.png", np.dstack([rgb ** 2.2, a]))
 
 if wanted("swash"):
     # The lace is broad and the holes are big: a thread of it is wider than a pixel for as far off as anybody sees it.
