@@ -693,7 +693,7 @@
    "at": [20.079, 11.1675, 0.0],
    "rot": [0.0, 90.0, 0.0],
    "mats": ["brass", "velvet_blue"],
-   "tris": 833,
+   "tris": 830,
    "touch": {
     "sounds": ["ding"],
     "volume": 0.3,
@@ -770,7 +770,7 @@
    "at": [18.75, 0.4475, -4.2],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["verdigris_gloss", "loam", "brass_dull", "brass"],
-   "tris": 706,
+   "tris": 708,
    "solid": true
   },
   {
@@ -1283,7 +1283,7 @@
    "at": [9.9094, 0.474, 9.9094],
    "rot": [0.0, 225.0, 0.0],
    "mats": ["ink", "walnut", "oak", "brass", "marble_white", "brass_dull", "steel", "iron", "enamel", "soft", "paint"],
-   "tris": 3694
+   "tris": 3692
   },
   {
    "name": "espresso_machine",
@@ -1524,7 +1524,7 @@
    "at": [-19.908, 0.4475, -7.5],
    "rot": [0.0, 90.0, 0.0],
    "mats": ["marble_black", "limestone", "verdigris_gloss", "brass", "brick", "walnut", "iron", "bark", "bread", "ember"],
-   "tris": 2225,
+   "tris": 2228,
    "solid": true
   },
   {
@@ -1575,7 +1575,7 @@
    "at": [-19.368, 1.829, -8.12],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "cream", "ink"],
-   "tris": 480
+   "tris": 478
   },
   {
    "name": "stocking",
@@ -1714,21 +1714,21 @@
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "brass", "oak", "bread", "lacquer", "cream"],
-   "tris": 3216
+   "tris": 3217
   },
   {
    "name": "bookcase",
    "at": [-15.5, 0.4475, 9.772],
    "rot": [0.0, 180.0, 0.0],
    "mats": ["ink", "walnut", "brass", "oak", "lacquer", "deco_blue_gloss", "enamel"],
-   "tris": 2535
+   "tris": 2533
   },
   {
    "name": "bookcase_2",
    "at": [-13.09, 0.4475, -9.772],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "walnut", "brass", "oak", "lacquer", "verdigris_gloss", "enamel", "ceri_pink"],
-   "tris": 1742
+   "tris": 1746
   },
   {
    "name": "bookcase_3",
@@ -2021,7 +2021,7 @@
    "at": [7.5, 0.4475, -19.908],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "lacquer", "brass", "marble_black", "brass_dull", "plush", "ceri_pink"],
-   "tris": 6022,
+   "tris": 6023,
    "solid": true
   },
   {
@@ -3598,7 +3598,7 @@
    "at": [0.0, 9.4475, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["iron", "velvet_blue", "brass", "deco_blue", "walnut", "brass_dull"],
-   "tris": 5832,
+   "tris": 5828,
    "solid": true,
    "floats": true
   },
@@ -7940,5 +7940,5 @@
    "size": [2.06, 2.03]
   }
  ],
- "triangles": 344844
+ "triangles": 344842
 }

@@ -92,9 +92,9 @@ def limb(p, own, path, radii, mat, seg, end, tile, dark=.55):
     return pts
 
 
-def drowned(p, at, high, seed, kind="lip", near=True, wood="trunk", beard="beard", gills="gills", eye=None, clear=lambda q: True, tile=1.5, growth=None):
+def drowned(p, at, high, seed, kind="lip", near=True, wood="trunk", beard="beard", gills="gills", eye=None, clear=lambda q: True, tile=1.5, growth=None, roots=None):
     """kind: 'lip', whole but for a tear; 'snag', snapped off, all splinters; 'fork', with a second stem nearly as thick. eye: where
-    people stand, for what is only worth having on that side. growth: another part, for what moves in the wind. clear(point): whether a root may come up there."""
+    people stand, for what is only worth having on that side. growth: another part, for what moves in the wind. clear(point): whether a root may come up there. roots: whether it has any; those that are near do."""
     own, (x, z), hairy = random.Random(seed * 7919 + 5), at, growth or p
     R, tall = high * .066, high - FOOT
     lean = V(math.sin(seed * 2.3) * .60, 0, math.cos(seed * 1.9) * .60)
@@ -239,6 +239,7 @@ def drowned(p, at, high, seed, kind="lip", near=True, wood="trunk", beard="beard
             q = body(k, a)[0] + .018 + .05 * v
             return centre(k) + V(math.cos(a) * q, .06 * math.sin(5 * a + seed), -math.sin(a) * q)
         hairy.sheet(skirt, 24, 1, beard, uv_scale=(2, -.62), uv_at=(own.randrange(4) * .25, 1), colour=lambda q: mix("#7f9468", "#2f5148", smooth((-.6 - q.y) / .5)), sway=0)
+    if near or roots:
         # Roots that come up out of the sea and go down again, and knees.
         for i in range(lobes):
             a = TAU * (i + .5) / lobes + own.uniform(-.25, .25) - wind * .1
@@ -246,8 +247,8 @@ def drowned(p, at, high, seed, kind="lip", near=True, wood="trunk", beard="beard
             far = own.uniform(1.0, 1.9)
             line = [c + o * q * .4 + UP * (SEA + .55 - c.y), c + o * (q + far * .22) + UP * (SEA + .30 - c.y), c + o * (q + far * .55) + UP * (SEA + own.uniform(-.02, .13) - c.y), c + o * (q + far) + UP * (SEA - .5 - c.y)]
             if clear(line[2]) and clear(line[3]):
-                limb(p, own, line, [R * .34, R * .26, R * .17, R * .05], wood, 8, "spike", tile, .9)
-        for i in range(5):
+                limb(p, own, line, [R * .34, R * .26, R * .17, R * .05], wood, 8 if near else 6, "spike", tile, .9)
+        for i in range(5 if near else 1):
             a, q = own.uniform(0, TAU), own.uniform(1.0, 2.1)
             c = V(x + math.cos(a) * q, 0, z - math.sin(a) * q)
             if not clear(c):

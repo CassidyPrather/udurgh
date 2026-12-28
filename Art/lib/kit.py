@@ -12,6 +12,7 @@ which writes two files beside each other:
 Unity reads the second to put behaviour on the first. Nothing in either belongs to Unity, so another
 engine can read them too.
 """
+import datetime
 import itertools
 import json
 import math
@@ -20,6 +21,7 @@ import pathlib
 import random
 import re
 import sys
+import types
 import urllib.parse
 import urllib.request
 
@@ -29,6 +31,15 @@ from mathutils import Matrix, Vector, noise
 from mathutils.bvhtree import BVHTree
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
+
+
+def _steady():
+    """Blender's exporter writes the time into every file, so that a room which did not change would be some megabytes more in
+    git each time it is built. The same room makes the same file; scripts/room.sh sees to the rest."""
+    from io_scene_fbx import export_fbx_bin
+    export_fbx_bin.datetime = types.SimpleNamespace(datetime=types.SimpleNamespace(now=lambda: datetime.datetime(2026, 1, 1)))
+
+
 SHARED = REPO / "Assets/Udurgh/Shared"
 CACHE = REPO / "Art/.cache"
 LIBRARY = os.environ.get("UDURGH_CC0", "http://cc0.cor.home")
@@ -168,7 +179,9 @@ class Room:
         self.rig["spots"].append(dict(kind=kind, name=name or kind, at=list(at), rot=list(rot), **more))
 
     def air(self, **air):
-        """ambient, fog (colour), density, bounds=(centre, size)."""
+        """ambient, fog (colour), density, bounds=(centre, size). edge: over how many metres, inside those bounds, its light
+        turns into what is beyond. For a sea, which has no wall to hide the line; a mesh with lm=0 out there would
+        take the light of its own middle."""
         for k in ("ambient", "fog"):
             if k in air:
                 air[k] = list(rgb(air[k]))
@@ -419,6 +432,7 @@ class Room:
         self.rig["triangles"] = triangles
         used = {m for n in self.rig["nodes"] for m in n["mats"]}
         self.rig["materials"] = {k: v for k, v in sorted(self.rig["materials"].items()) if k in used}
+        _steady()
         bpy.ops.export_scene.fbx(
             filepath=str(folder / (self.id + ".fbx")), object_types={"MESH"}, apply_unit_scale=True,
             apply_scale_options="FBX_SCALE_ALL", bake_space_transform=True, mesh_smooth_type="OFF",
@@ -1165,6 +1179,9 @@ class Part:
         bm.transform(AXES if self.turned else AXES @ rotation(self.rot))
         bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
         bm.normal_update()
+        # What makes balls and cuts faces up leaves them in another order every time: see _steady.
+        bm.verts.index_update()
+        bm.faces.sort(key=lambda f: _place(sorted(v.index for v in f.verts), len(bm.verts)))
         normals = self._light_round(bm)
         me = bpy.data.meshes.new(self.name)
         bm.to_mesh(me)
@@ -1188,6 +1205,13 @@ class Part:
         ob.location = AXES @ Vector(self.at)
         bpy.context.scene.collection.objects.link(ob)
         return ob
+
+
+def _place(corners, count):
+    n = 0.0
+    for c in corners:
+        n = n * count + c
+    return n
 
 
 _models = {}

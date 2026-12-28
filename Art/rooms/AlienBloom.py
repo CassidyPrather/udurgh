@@ -1128,7 +1128,7 @@ r.spot("bits", (0, 2.2, 7), of="fireflies", size=[14, 4, 14], colour="#7dffe0", 
 r.spot("sound", (0, 0, 14), clip="loop_sea", volume=.28, reach=30, near=10, pitch=.8)
 r.spot("sound", (bx, 2, bz), name="pools", clip="AlienBloom/loop_pools", volume=.25, reach=18, near=4)
 r.spot("probe", (0, 1.9, 6), size=[40, 20, 40], open=True)
-r.air(ambient="#4a4a78", fog=AIR, density=.024, bounds=((0, 3, 7), (20, 10, 20)))
+r.air(ambient="#4a4a78", fog=AIR, density=.024, bounds=((0, 3, 7), (20, 10, 20)), edge=2)
 
 # -- what can be done to it ---------------------------------------------------------------------------------------
 

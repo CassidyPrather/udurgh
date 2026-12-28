@@ -1,5 +1,6 @@
 using System.IO;
 using System.Reflection;
+using Newtonsoft.Json.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -48,6 +49,9 @@ namespace Udurgh.Editor
 
         public static LightVolumeInstance AddVolume(Room room, float perMetre)
         {
+            // Under the sky the box ends in the middle of the sea or a field, and its light would end there in a line.
+            string rig = RoomTools.Rooms + room.id + "/Generated/" + room.id + ".rig.json";
+            float edge = File.Exists(rig) ? (float?)JObject.Parse(File.ReadAllText(rig))["air"]?["edge"] ?? 0.1f : 0.1f;
             var go = new GameObject("Light volume " + room.id);
             go.transform.SetPositionAndRotation(room.transform.TransformPoint(room.boundsCenter), room.transform.rotation);
             go.transform.localScale = room.boundsSize;
@@ -56,7 +60,7 @@ namespace Udurgh.Editor
                 v.Bake = true;
                 v.AdaptiveResolution = true;
                 v.VoxelsPerUnit = perMetre;
-                v.SmoothBlending = 0.1f;
+                v.SmoothBlending = edge;
             });
             LightVolumeTools.Recalculate(volume);
             LightVolumeTools.ApplyRuntimeState(volume, false);

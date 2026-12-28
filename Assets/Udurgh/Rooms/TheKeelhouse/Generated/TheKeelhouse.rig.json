@@ -449,7 +449,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["deck", "oxide", "teak", "oxide_paint", "bell_brass", "cast", "line", "cream_paint"],
-   "tris": 27595,
+   "tris": 26810,
    "solid": true
   },
   {
@@ -457,7 +457,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["barnacle", "seagrass", "reef_rock"],
-   "tris": 5862,
+   "tris": 4963,
    "lm": 0
   },
   {
@@ -1053,7 +1053,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["trunk", "gills"],
-   "tris": 23231,
+   "tris": 24988,
    "lm": 0.25
   },
   {
@@ -1061,7 +1061,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["beard"],
-   "tris": 956,
+   "tris": 1016,
    "lm": 0,
    "loose": true
   },
@@ -1083,7 +1083,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["rope", "line", "bell_brass"],
-   "tris": 1884,
+   "tris": 1856,
    "lm": 0.2
   },
   {
@@ -1764,7 +1764,8 @@
   "bounds": [
    [0, 3, 8.5],
    [16, 12, 24]
-  ]
+  ],
+  "edge": 2
  },
- "triangles": 184539
+ "triangles": 184644
 }

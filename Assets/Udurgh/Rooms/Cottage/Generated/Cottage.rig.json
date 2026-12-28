@@ -48,6 +48,16 @@
    "gloss": 0.08,
    "colour": "#cdbf9f"
   },
+  "c_drift": {
+   "metal": 1,
+   "tex": "crust",
+   "tile": 2.6,
+   "glow": "#ffffff",
+   "power": 0.4,
+   "gloss": 0,
+   "relief": false,
+   "colour": "#000000"
+  },
   "c_embers": {
    "glow": "#ff5a18",
    "power": 1.05,
@@ -414,8 +424,8 @@
    "name": "woods",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["c_wood"],
-   "tris": 260,
+   "mats": ["c_wood", "c_drift"],
+   "tris": 1027,
    "loose": true,
    "lm": 0
   },
@@ -551,8 +561,8 @@
    "name": "firs",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["bark", "c_firs", "c_snow", "plush", "ink", "ceri_pink"],
-   "tris": 14883,
+   "mats": ["bark", "c_firs", "plush", "ink", "ceri_pink"],
+   "tris": 14116,
    "lm": 0
   },
   {

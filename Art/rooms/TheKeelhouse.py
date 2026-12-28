@@ -1180,7 +1180,7 @@ TREES = [(-6.9, 2.4, 6.9, "fork"), (6.9, 4.6, 6.2, "lip"), (-7.2, 11.6, 7.6, "li
 # No root comes up in the boat, nor under the boards.
 afloat = lambda q: abs(q.x - mid(q.z)) > wide(q.z) + .35 and math.hypot((q.x - 4.66) / 1.3, (q.z - 9.1) / 2.5) > 1
 for i, (x, z, h, kind) in enumerate(TREES):
-    drowned(reef, (x, z), h, i, kind, i < 6, "trunk", "beard", "gills", eye=(mid(max(1, min(16, z))), max(1, min(16, z))), clear=afloat, growth=beards)
+    drowned(reef, (x, z), h, i, kind, i < 6, "trunk", "beard", "gills", eye=(mid(max(1, min(16, z))), max(1, min(16, z))), clear=afloat, growth=beards, roots=True)
 
 # -- a boat at the gap in the rail ---------------------------------------------------------------------------------------
 LONG = 3.7
@@ -1480,7 +1480,7 @@ r.spot("sound", (0, -.6, 8), name="harbour", clip="TheKeelhouse/loop_harbour", v
 r.spot("sound", (4.8, 0, 9), clip="loop_wind", volume=.18, reach=30, near=8, pitch=.8)
 r.spot("bits", (0, 1.5, 9), of="fireflies", size=[16, 4, 20], colour="#7fe8ff", rate=5)
 r.spot("probe", (0, 1.8, 8), size=[60, 20, 60], open=True)
-r.air(ambient="#6a5f8e", fog=AIR, density=.016, bounds=((0, 3, 8.5), (16, 12, 24)))
+r.air(ambient="#6a5f8e", fog=AIR, density=.016, bounds=((0, 3, 8.5), (16, 12, 24)), edge=2)
 
 # On the landing: rope, coiled by somebody who knows how, and a ring for people who fall off buildings.
 p = r.part("porch_rope", (-1.38, 0, -.50), porch=True, solid=True)
@@ -1493,4 +1493,16 @@ for s in (-1, 1):
     b.box((.03, .09, .010), (s * .09, .67, .028), "bell_brass", bevel=.002)
 buoy(b, (0, .520, .100), .205, .064)
 r.spot("bunny", (1.7, .01, 2.75), (0, -140, 0))
+line_ = r._line
+
+
+def cut_off():
+    """Who looks down into the sea sees through it to the evening behind. So what stands in it ends a hand's breadth under the
+    surface. Last of all, or the kit would give every cut end an inside, and nobody can look into those."""
+    line_()
+    for p in (reef, beards, weed, iron, moor):
+        bmesh.ops.bisect_plane(p.bm, geom=p.bm.verts[:] + p.bm.edges[:] + p.bm.faces[:], plane_co=V(0, -1.13 - p.at[1], 0), plane_no=UP, clear_inner=True)
+
+
+r._line = cut_off
 r.save()

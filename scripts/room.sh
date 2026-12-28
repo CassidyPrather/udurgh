@@ -37,10 +37,12 @@ if [ -z "${BLENDER:-}" ]; then
     if [ -x "$try" ] && "$try" --version | grep -q "^Blender 5\.0"; then BLENDER=$try; break; fi
   done
 fi
+# Otherwise Python goes through a set in another order every time, and no two builds of a room are the same.
+export PYTHONHASHSEED=0
 run() {
   local script=$1; shift
   if [ -n "${BLENDER:-}" ]; then
-    "$BLENDER" -b --factory-startup --python-exit-code 1 -P "$script" -- "$@"
+    "$BLENDER" -b --factory-startup --python-use-system-env --python-exit-code 1 -P "$script" -- "$@"
   else
     # bmesh and mathutils cannot be imported until bpy has been, so that comes first whatever a room says.
     uv run --no-project --python 3.11 --with "bpy==5.0.1" python -c '

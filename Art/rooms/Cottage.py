@@ -36,6 +36,7 @@ r.mat("c_aurora_high", shader="Beam", props={"_Color": "#8a4dff*0.42", "_Length"
 # Black metal gives nothing back. Anything else has a sheen of whatever the nearest probe saw, which was the hearth: brown firs.
 r.mat("c_far", "#000000", metal=1, tex="fieldstone", tile=15, glow="#ffffff", power=2.1, gloss=0, relief=False)
 r.mat("c_wood", "#000000", tex="far_firs_cut", cutout=.45, glow="#ffffff", power=1.0, gloss=0, metal=1, twosided=True, relief=False)
+r.mat("c_drift", "#000000", metal=1, tex="crust", tile=2.6, glow="#ffffff", power=.4, gloss=0, relief=False)
 r.mat("c_firs", "#ffffff", tex="firs_cut", cutout=.45, gloss=.08, wrap=.7, sway=.015, twosided=True, relief=False)
 r.mat("c_wall", (1.42, 1.38, 1.34), tex="logs_big", gloss=.24, relief=.9)
 r.mat("c_stop", (1.45, 1.34, 1.18), tex="chink_big", gloss=.04)
@@ -266,7 +267,13 @@ def distant(x, z, tall, lit):
             q = V((x, 0, z)) + s * ((2 * u - 1) * long) + d * lerp(-1.15 * k, .35, v)
             lump = math.sin(math.pi * u) ** .8 * (.8 + .8 * noise.noise(V((u * 3, v, own))))
             return on(q.x, q.z, lerp(-.06, h_, smooth(v * 1.15)) * lump - .02)
-        banked.append(drift)
+
+        def dim(c):
+            """It is out of reach of the light volume, so it brings its own light: that of the field where it begins, less towards the trees."""
+            t = max(0, min(1, (c.y - level(c.x, c.z)) / h_)) + .12 * noise.noise(V((c.x, 0, c.z)) * 1.3)
+            seen = mix("#4a687f", "#34495a", max(0, min(1, t)))              # as it is to look like at night,
+            return tuple(a / (b * .4) for a, b in zip(seen, (.585, .611, .663)))    # through the picture and the power of c_drift
+        banked.append((drift, dim))
 
 
 banked = []
@@ -279,6 +286,8 @@ while n < 130:
         continue
     distant(x, z, rng.uniform(4.6, 9.2) * (1 if z > 6 else .8), max(0, min(1, (d - 1.9) / 1.9 + rng.uniform(-.2, .2))))
     n += 1
+for drift, dim in banked:
+    woods.sheet(drift, 6, 2, "c_drift", colour=dim)
 
 # The curtains of light. The sky has its own that drift; these hang in front of them, in folds, and are brightest where a
 # fold faces you, so that each comes out in rays. They fade where they turn away.
@@ -380,15 +389,13 @@ rod.tube([(-.05, .0, .02), (0, .066, .015), (.05, .0, .02)], .007, "c_grey", seg
 rod.ball(.016, (0, .045, .37), "c_enamel", seg=10, colour="#c23a34")
 
 # -- firs, close to ---------------------------------------------------------------------------------------------------
+# All of each is inside the light volume (r.air, at the end). A bough beyond it is lit like the hearth.
 near = r.part("firs", lm=0, smooth_angle=75)
-for a, d, tall, wide in ((-78, 1.36, 5.6, 1.75), (-62, 1.62, 7.6, 2.1), (-22, 1.34, 5.2, 1.6), (-3, 1.42, 6.6, 1.9), (30, 1.33, 4.7, 1.5), (52, 1.40, 6.9, 2.0), (76, 1.34, 5.4, 1.7), (103, 1.36, 6.2, 1.8), (-38, 1.55, 6.4, 1.8)):
+for a, d, tall, wide in ((-78, 1.36, 5.6, 1.75), (-62, 1.54, 6.9, 1.8), (-22, 1.34, 5.2, 1.6), (-3, 1.42, 6.6, 1.9), (30, 1.33, 4.7, 1.5), (52, 1.40, 6.9, 2.0), (76, 1.34, 5.4, 1.7), (103, 1.36, 6.2, 1.8), (-38, 1.55, 6.4, 1.8)):
     x, z = YARD.x + sin(a) * RAD[0] * d, YARD.z + cos(a) * RAD[1] * d
     laden(near, "c_firs", tuple(on(x, z, -.1)), tall, wide, rng, tiers=13 if tall > 6 else 11, boughs=7)
 for x, z, tall, wide in ((-7.9, 5.4, 4.6, 1.5), (-8.8, 7.6, 5.8, 1.7), (1.55, 19.6, 1.9, .8)):
     laden(near, "c_firs", tuple(on(x, z, -.1)), tall, wide, rng, tiers=9 if tall > 3 else 7, boughs=7)
-
-for drift in banked:
-    near.sheet(drift, 6, 2, "c_snow")
 
 # -- a fence, up to its knees ---------------------------------------------------------------------------------------------
 fence = r.part("fence", solid=True, lm=0, smooth_angle=75)
