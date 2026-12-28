@@ -204,8 +204,10 @@ namespace Udurgh.Editor
                 renderer.probeAnchor = ball;
                 PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
             }
-            foreach (Transform child in under)
-                if (child.name.StartsWith("Placeholder ball", StringComparison.Ordinal)) Undo.DestroyObjectImmediate(child.gameObject);
+            var plain = ball.GetComponent<MeshRenderer>();
+            Undo.RecordObject(plain, "Put the statue on the drop");
+            plain.enabled = false;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(plain);
             EditorSceneManager.MarkSceneDirty(ball.gameObject.scene);
             return true;
         }

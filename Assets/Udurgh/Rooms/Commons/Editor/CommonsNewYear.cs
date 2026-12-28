@@ -45,6 +45,8 @@ namespace Udurgh.Editor
                 UdonSharpEditor.UdonSharpEditorUtility.ResetAssemblyCaches();
                 UdonSharp.Compiler.UdonSharpCompilerV1.CompileSync(new UdonSharp.Compiler.UdonSharpCompileOptions { IsEditorBuild = true });
             }
+            // Or the prefab's new shape would be put on the old piece, and what points at its parts would point at nothing.
+            PrefabUtility.UnpackPrefabInstance(PrefabUtility.GetOutermostPrefabInstanceRoot(old.gameObject), PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
             BuildPrefab();
             // Saving a prefab can reload instance objects. Resolve the current instance before changing its wiring.
             commons = director.rooms.Single(room => room.id == "Commons");
@@ -108,68 +110,31 @@ namespace Udurgh.Editor
             Udon.Apply(ears);
         }
 
+        /// <summary>Art/rooms/NewYear2027.py makes all that keeps still. This is that, dressed: its reflections, the clocks,
+        /// the drop and the fireworks.</summary>
         private static void BuildPrefab()
         {
-            var root = new GameObject(Id);
+            RoomTools.Build(Id);
+            var made = AssetDatabase.LoadAssetAtPath<GameObject>(Folder + "/Generated/" + Id + ".prefab");
+            var root = (GameObject)PrefabUtility.InstantiatePrefab(made);
             try
             {
-                Transform visual = Child(root.transform, "Visual", Vector3.zero);
-                Transform rotor = Child(visual, "2027 sculpture", new Vector3(0, 3.03f, 0));
-                Udon.Add<Room>(root, value =>
-                {
-                    value.id = Id;
-                    value.visual = visual.gameObject;
-                    value.spawn = Child(root.transform, "Anchor", Vector3.zero);
-                });
-                var collider = Child(root.transform, "box", new Vector3(0, .81f, 0)).gameObject.AddComponent<CapsuleCollider>();
-                collider.radius = 1.06f;
-                collider.height = 1.8f;
+                Transform visual = root.transform.Find("Visual");
+                Transform rotor = visual.Find("year"), ball = visual.Find("ball");
+                if (rotor == null || ball == null) throw new InvalidOperationException(Id + " was built without its year or its ball.");
+                Wear(visual);
 
-                Material brass = Finish("Satin brass", "Mochie/Standard Lite", "#B98C52", .38f, .28f);
-                Material enamel = Finish("Petrol enamel", "Udurgh/Surface", "#1B303D", .35f, .05f, "#0A1820");
-                Material stone = Finish("Dark limestone", "Udurgh/Surface", "#C4AD8B", .28f, 0, "#6D5C43");
-                stone.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture>("Assets/Udurgh/Shared/Textures/terrazzo_c.jpg"));
-                stone.SetFloat("_TileMetres", 1.1f);
-                stone.SetFloat("_WorldUV", 1);
-                stone.EnableKeyword("_WORLD_UV");
-                EditorUtility.SetDirty(stone);
-                Material glow = Finish("Champagne inlay", "Udurgh/Surface", "#E5BF80", .25f, 0, "#B8884E");
-
-                var stand = new List<(Mesh, Matrix4x4, Material)>();
-                var crown = new List<(Mesh, Matrix4x4, Material)>();
-                Mesh cylinder = Primitive(PrimitiveType.Cylinder);
-                Mesh box = Primitive(PrimitiveType.Cube);
-                void Part(List<(Mesh, Matrix4x4, Material)> group, Mesh mesh, Material material, Vector3 position, Vector3 scale, Quaternion? rotation = null)
-                {
-                    group.Add((mesh, Matrix4x4.TRS(position, rotation ?? Quaternion.identity, scale), material));
-                }
-                void Tier(float y, float radius, float height, Material material) =>
-                    Part(stand, cylinder, material, new Vector3(0, y, 0), new Vector3(radius * 2, height * .5f, radius * 2));
-                Tier(.016f, 2.24f, .032f, stone);
-                Tier(.014f, 2.27f, .026f, brass);
-                Tier(.10f, 1.33f, .20f, stone);
-                Tier(.22f, 1.24f, .055f, brass);
-                Tier(.43f, 1.02f, .10f, brass);
-                Material glass = PetrolGlass();
-                stand.Add((GlassBody(), Matrix4x4.identity, glass));
-                Tier(2.14f, 1.12f, .055f, brass);
-                Tier(2.29f, .91f, .035f, glow);
-                Tier(2.40f, .50f, .19f, brass);
-                for (int i = 0; i < 12; i++)
-                {
-                    Quaternion around = Quaternion.Euler(0, 30 * i, 0);
-                    Part(stand, box, brass, around * new Vector3(0, .81f, .775f), new Vector3(.04f, .65f, .045f), around);
-                }
+                var middle = Child(root.transform, "box", new Vector3(0, .81f, 0)).gameObject.AddComponent<CapsuleCollider>();
+                middle.radius = 1.06f;
+                middle.height = 1.8f;
+                // As the world has it before anybody touches the comfort switches.
+                foreach (MeshCollider solid in root.GetComponentsInChildren<MeshCollider>(true)) solid.gameObject.layer = LayerMask.NameToLayer("Walkthrough");
+                foreach (Seat seat in root.GetComponentsInChildren<Seat>(true)) seat.GetComponent<BoxCollider>().enabled = false;
 
                 var faces = new TextMeshPro[3];
                 for (int i = 0; i < faces.Length; i++)
                 {
                     Quaternion around = Quaternion.Euler(0, 120 * i, 0);
-                    void Panel(Mesh mesh, Material material, Vector3 position, Vector3 scale) =>
-                        Part(stand, mesh, material, around * position, scale, around);
-                    Panel(box, brass, new Vector3(0, 1.61f, .85f), new Vector3(1.69f, .91f, .18f));
-                    Panel(box, enamel, new Vector3(0, 1.61f, .947f), new Vector3(1.59f, .81f, .037f));
-                    Panel(box, glow, new Vector3(0, 1.385f, .972f), new Vector3(1.46f, .013f, .012f));
                     Transform dial = Child(visual, "Dial " + (i + 1), around * new Vector3(0, 1.61f, .982f));
                     dial.localRotation = around * Quaternion.Euler(0, 180, 0);
                     Label(dial, "2027", .242f, .16f, "#F1CA92");
@@ -177,16 +142,7 @@ namespace Udurgh.Editor
                     Label(dial, "MIDNIGHT UTC", -.295f, .086f, "#C0B092");
                 }
 
-                Sculpt(crown, brass, enamel, glow, box);
-                FestivalLights(stand, brass, glow, box);
-                RestoreBenches(root.transform, visual);
                 ParticleSystem[] fireworks = Fireworks(visual);
-                FairyLights(visual, stand, brass, box);
-                Pole(visual, stand, glass, glow);
-                Transform ball = BallDrop(visual);
-
-                SaveGeometry(visual, "Medallion and pedestal", stand);
-                SaveGeometry(rotor, "Sculpted numerals", crown);
                 Udon.Add<CommonsNewYearCountdown>(visual.gameObject, timer =>
                 {
                     timer.displays = faces;
@@ -199,10 +155,44 @@ namespace Udurgh.Editor
                 });
                 PrefabUtility.SaveAsPrefabAsset(root, Prefab);
                 AssetDatabase.SaveAssets();
-                foreach (Mesh mesh in crown.Concat(stand).Select(part => part.Item1).Distinct())
-                    if (!EditorUtility.IsPersistent(mesh)) Object.DestroyImmediate(mesh);
             }
             finally { Object.DestroyImmediate(root); }
+        }
+
+        /// <summary>Swaps the room's plain materials for ones that reflect the room they are in.</summary>
+        private static void Wear(Transform visual)
+        {
+            Material stone = Finish("Dark limestone", "Udurgh/Surface", "#C4AD8B", .28f, 0, "#6D5C43");
+            stone.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture>("Assets/Udurgh/Shared/Textures/terrazzo_c.jpg"));
+            stone.SetFloat("_TileMetres", 1.1f);
+            stone.SetFloat("_WorldUV", 1);
+            stone.EnableKeyword("_WORLD_UV");
+            EditorUtility.SetDirty(stone);
+            var finishes = new Dictionary<string, Material>
+            {
+                ["ny_stone"] = stone,
+                ["ny_brass"] = Finish("Satin brass", "Mochie/Standard Lite", "#B98C52", .38f, .28f),
+                ["ny_enamel"] = Finish("Petrol enamel", "Udurgh/Surface", "#1B303D", .35f, .05f, "#0A1820"),
+                ["ny_inlay"] = Finish("Champagne inlay", "Udurgh/Surface", "#E5BF80", .25f, 0, "#B8884E"),
+                ["ny_jade"] = Finish("Jade glass bulbs", "Udurgh/Surface", "#66C9AE", .67f, 0, "#48A496"),
+                ["ny_glass"] = PetrolGlass(),
+                ["ny_gold"] = Mochie("Drop gold", "#C9AB50", .7f, .68f, "#3B290A"),
+                ["ny_wire"] = Mochie("Fairy wire", "#2A2119", .45f, .6f),
+                ["ny_fairy_warm"] = Mochie("Fairy champagne", "#FFE2AE", .2f, 0, "#FFDCA0"),
+                ["ny_fairy_jade"] = Mochie("Fairy jade", "#9BE8D0", .2f, 0, "#8FE6CB"),
+                ["ny_ball"] = Mochie("Placeholder ball", "#E9D3A6", .8f, .85f, "#5E4C30"),
+            };
+            foreach (MeshRenderer renderer in visual.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                renderer.sharedMaterials = renderer.sharedMaterials
+                    .Select(plain => plain != null && finishes.TryGetValue(plain.name, out Material finish) ? finish : plain).ToArray();
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+                renderer.receiveGI = ReceiveGI.LightProbes;
+                renderer.lightProbeUsage = LightProbeUsage.BlendProbes;
+                renderer.probeAnchor = visual;
+                GameObjectUtility.SetStaticEditorFlags(renderer.gameObject, 0);
+            }
         }
 
         private static Transform Child(Transform parent, string name, Vector3 position)
@@ -269,41 +259,5 @@ namespace Udurgh.Editor
             EditorUtility.SetDirty(material);
             return material;
         }
-
-        private static Mesh Primitive(PrimitiveType shape)
-        {
-            var temporary = GameObject.CreatePrimitive(shape);
-            Mesh mesh = temporary.GetComponent<MeshFilter>().sharedMesh;
-            Object.DestroyImmediate(temporary);
-            return mesh;
-        }
-
-        private static void SaveGeometry(Transform parent, string group, List<(Mesh, Matrix4x4, Material)> parts)
-        {
-            foreach (var surfaces in parts.GroupBy(part => part.Item3))
-            {
-                Material material = surfaces.Key;
-                string name = group + " " + material.name;
-                string path = Folder + "/" + name + ".asset";
-                var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-                bool isNew = mesh == null;
-                if (isNew) mesh = new Mesh { name = name };
-                else mesh.Clear();
-                mesh.CombineMeshes(surfaces.Select(part => new CombineInstance { mesh = part.Item1, transform = part.Item2 }).ToArray());
-                mesh.colors32 = Enumerable.Repeat(new Color32(255, 255, 255, 255), mesh.vertexCount).ToArray();
-                if (isNew) AssetDatabase.CreateAsset(mesh, path);
-                else EditorUtility.SetDirty(mesh);
-                AssetDatabase.SaveAssetIfDirty(mesh);
-                var geometry = Child(parent, name, Vector3.zero).gameObject;
-                geometry.AddComponent<MeshFilter>().sharedMesh = mesh;
-                var renderer = geometry.AddComponent<MeshRenderer>();
-                renderer.sharedMaterial = material;
-                renderer.shadowCastingMode = ShadowCastingMode.Off;
-                renderer.receiveShadows = false;
-                renderer.lightProbeUsage = LightProbeUsage.BlendProbes;
-                renderer.probeAnchor = parent;
-            }
-        }
-
     }
 }

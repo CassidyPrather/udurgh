@@ -15,7 +15,7 @@ What makes something belong here. Read before making a room; break any of it on 
   for its own sake. Rooms may leave the palette; the commons may not. The shared materials are
   `Assets/Udurgh/Shared/palette.json`.
 - **The middle of the commons blocks the long view**, and changes with the season. `centre` in `world.json` names
-  the folder that stands there; now it is `Winter`. Plants do the same job in corners.
+  the folder that stands there; now it is `NewYear2027`. Plants do the same job in corners.
 - **Nothing that shimmers.** There is no antialiasing worth having in a headset. No thin bright lines at a
   distance, no fine grids, no alpha-tested edges near the eye. No dithering in screen pixels, for tone or for
   fading: it crawls as you move, and makes people sick.
