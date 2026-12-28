@@ -12,11 +12,18 @@ public class CommonsNewYearCountdown : UdonSharpBehaviour
     public Transform rotor;
     public ParticleSystem[] fireworks;
     public float degreesPerSecond = 12f;
+    [Tooltip("Waits at the top, and comes down through the last seconds")] public Transform ball;
+    public float ballTop;
+    public float ballBottom;
+    public float dropSeconds = 60f;
 
     private DateTime _midnightUtc;
     private float _nextTextUpdate;
     private int _lastSecondsLeft = -1;
     private bool _celebrated;
+    private float _remaining;
+    private float _remainingAsOf;
+    private float _dropped = -1f;
 
     private void Start()
     {
@@ -34,12 +41,29 @@ public class CommonsNewYearCountdown : UdonSharpBehaviour
             rotor.Rotate(0f, degreesPerSecond * Time.deltaTime, 0f, Space.Self);
 
         float elapsed = Time.unscaledTime;
-        if (elapsed < _nextTextUpdate) return;
+        if (elapsed >= _nextTextUpdate) ReadClock(elapsed);
+        MoveBall(elapsed);
+    }
 
+    /// <summary>Where the ball is follows from the time alone, so whoever comes in late sees it where everybody does.</summary>
+    private void MoveBall(float elapsed)
+    {
+        if (ball == null) return;
+        float left = _remaining - (elapsed - _remainingAsOf);
+        float dropped = Mathf.Clamp01(1f - left / dropSeconds);
+        if (dropped == _dropped) return;
+        _dropped = dropped;
+        ball.localPosition = new Vector3(0f, Mathf.Lerp(ballTop, ballBottom, dropped), 0f);
+    }
+
+    private void ReadClock(float elapsed)
+    {
         DateTime now = Networking.GetNetworkDateTime();
         // The SDK can return an unset clock in a local preview or before the network clock is ready.
         if (now.Year < 2000) now = DateTime.UtcNow;
         double remaining = (_midnightUtc - now).TotalSeconds;
+        _remaining = (float)remaining;
+        _remainingAsOf = elapsed;
         int secondsLeft = remaining > 0 ? (int)Math.Ceiling(remaining) : 0;
         _nextTextUpdate = secondsLeft > 0 ? elapsed + 1.002f - now.Millisecond * 0.001f : elapsed + 10f;
 

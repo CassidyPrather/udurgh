@@ -60,7 +60,7 @@ namespace Udurgh.Editor
             string settings = File.ReadAllText(WorldTools.Settings);
             const string winter = "\"centre\": \"Winter\"";
             if (settings.Contains(winter)) File.WriteAllText(WorldTools.Settings, settings.Replace(winter, "\"centre\": \"" + Id + "\""));
-            Debug.Log($"[Udurgh] Commons installed {Id}: three countdown faces, rotating sculpture, {benches} seats and fireworks.");
+            Debug.Log($"[Udurgh] Commons installed {Id}: three countdown faces, rotating sculpture, {benches} seats, fairy lights, a ball to drop and fireworks.");
         }
 
         private static T[] Keep<T>(IEnumerable<T> values, Transform old) where T : Component =>
@@ -138,9 +138,9 @@ namespace Udurgh.Editor
                 var crown = new List<(Mesh, Matrix4x4, Material)>();
                 Mesh cylinder = Primitive(PrimitiveType.Cylinder);
                 Mesh box = Primitive(PrimitiveType.Cube);
-                void Part(List<(Mesh, Matrix4x4, Material)> group, Mesh mesh, Material material, Vector3 position, Vector3 scale, Quaternion rotation = default)
+                void Part(List<(Mesh, Matrix4x4, Material)> group, Mesh mesh, Material material, Vector3 position, Vector3 scale, Quaternion? rotation = null)
                 {
-                    group.Add((mesh, Matrix4x4.TRS(position, rotation == default ? Quaternion.identity : rotation, scale), material));
+                    group.Add((mesh, Matrix4x4.TRS(position, rotation ?? Quaternion.identity, scale), material));
                 }
                 void Tier(float y, float radius, float height, Material material) =>
                     Part(stand, cylinder, material, new Vector3(0, y, 0), new Vector3(radius * 2, height * .5f, radius * 2));
@@ -182,6 +182,8 @@ namespace Udurgh.Editor
                 FestivalLights(stand, brass, glow, box);
                 RestoreBenches(root.transform, visual);
                 ParticleSystem[] fireworks = Fireworks(visual);
+                FairyLights(visual, brass, box);
+                Transform ball = BallDrop(visual, brass);
 
                 SaveGeometry(visual, "Medallion and pedestal", stand);
                 SaveGeometry(rotor, "Sculpted numerals", crown);
@@ -191,6 +193,9 @@ namespace Udurgh.Editor
                     timer.rotor = rotor;
                     timer.degreesPerSecond = 7.5f;
                     timer.fireworks = fireworks;
+                    timer.ball = ball;
+                    timer.ballTop = BallTop;
+                    timer.ballBottom = BallBottom;
                 });
                 PrefabUtility.SaveAsPrefabAsset(root, Prefab);
                 AssetDatabase.SaveAssets();
