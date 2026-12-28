@@ -30,7 +30,7 @@ Same engine, same scripts, tighter limits. Nothing here depends on realtime shad
 every shader is a single pass. Textures have ASTC settings of their own (`RoomImport.cs`), and doorways keep their
 baked pictures instead of drawing a second room.
 
-The limit is 100 MB, and before the steps below it built to 96. The PC's is 227. To send it, bake once, then for each platform: **File > Build Settings**,
+The limit is 100 MB. It builds to 65; before the steps below, and with fewer rooms, it was 96. The PC's builds to 348, and has no limit. To send it, bake once, then for each platform: **File > Build Settings**,
 switch, and **Udurgh > Send it to VRChat**. Both go to the same world. Not done: trying it on a headset.
 
 ### What a build for them has smaller
