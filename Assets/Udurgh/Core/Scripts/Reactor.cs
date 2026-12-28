@@ -97,7 +97,7 @@ public class Reactor : UdonSharpBehaviour
 
     /// <summary>
     /// How bad it was: 0 nothing, 1 something sharp, which goes through and leaves cracks, 2 something blunt, which takes
-    /// all of it out. fist: metres a second at which a bare hand counts as blunt.
+    /// all of it out. fist: metres a second at which a bare hand counts as blunt, or 0 for never.
     /// </summary>
     public int Blow(float fist)
     {
@@ -107,7 +107,7 @@ public class Reactor : UdonSharpBehaviour
         if (swung && (Had("DamageSharp") || Had("Projectile") || Had("Damage"))) return 1;
         // A sword that is only being carried past is no blow.
         if (Had("Weapon") && speed > 0.8f) return 1;
-        return speed > fist ? 2 : 0;
+        return fist > 0f && speed > fist ? 2 : 0;
     }
 
     /// <summary>Whether what touched it carried a tag.</summary>

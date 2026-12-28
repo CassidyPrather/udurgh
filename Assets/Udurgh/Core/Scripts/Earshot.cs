@@ -105,8 +105,10 @@ public class Earshot : UdonSharpBehaviour
         Voices(head, much);
     }
 
-    // A voice comes out of the person, who is really hundreds of metres off. So it is told to carry that far
-    // and to come from all round, and to lose as much on the way as it would from the other side of the door.
+    // A voice comes out of the person, who is really hundreds of metres off. So it is told to carry that far, and to lose
+    // as much on the way as it would from the other side of the door. The rooms stand so that the hall is behind the door of
+    // each of them, and whoever is in a room hears the hall from there. Where the person is really off to some other side
+    // (the hall hears every room from the north), the voice is spread, up to coming from all round.
     private void Voices(Vector3 head, float much)
     {
         int count = People();
@@ -126,7 +128,8 @@ public class Earshot : UdonSharpBehaviour
             float off = Mathf.Max(0f, Vector3.Distance(at, head) - walk);
             one.SetVoiceDistanceFar(off + Far);
             one.SetVoiceDistanceNear(off);
-            one.SetVoiceVolumetricRadius(off);
+            float astray = Vector3.Angle(at - head, _here.position + Vector3.up * 1.4f - head);
+            one.SetVoiceVolumetricRadius(off * Mathf.Clamp01((astray - 15f) / 60f));
             one.SetVoiceGain(Gain * much);
         }
     }

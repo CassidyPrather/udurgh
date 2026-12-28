@@ -329,8 +329,9 @@ public class Portal : UdonSharpBehaviour
             old.Release();
             Destroy(old);
         }
-        // As bright as the screen, at half of what a mirror takes.
-        RenderTexture view = new RenderTexture(_width, _height, 24, RenderTextureFormat.RGB111110Float);
+        // As bright as the screen, at half of what a mirror takes. The threshold is the near plane and stands askew, which leaves
+        // little depth for what is far off: with 24 bits, trees a field away flicker.
+        RenderTexture view = new RenderTexture(_width, _height, 32, RenderTextureFormat.RGB111110Float);
         view.antiAliasing = Mathf.Clamp(VRCQualitySettings.AntiAliasing, 1, 4);
         eye.targetTexture = view;
         _material.SetTexture(slot, view);

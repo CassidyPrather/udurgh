@@ -4,8 +4,8 @@ using VRC.SDK3.Components;
 using VRC.SDKBase;
 
 /// <summary>
-/// Glass, china, a crate. Something sharp cracks it and the next blow breaks it; something blunt, or a fist that means
-/// it, breaks it at once. Everyone sees it broken, until it mends by itself or somebody asks the Restorer. One that is
+/// Glass, china, a crate. Something sharp cracks it and the next blow breaks it; something blunt
+/// breaks it at once. Bare hands only do where the room says so. Everyone sees it broken, until it mends by itself or somebody asks the Restorer. One that is
 /// carried about breaks where it lands.
 /// </summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
@@ -21,8 +21,8 @@ public class Shatter : UdonSharpBehaviour
     public AudioClip crackSound;
     public AudioClip breakSound;
     public Collider blocker;
-    [Tooltip("Metres a second a bare hand must be moving to count as a blow.")]
-    public float blow = 3.2f;
+    [Tooltip("Metres a second a bare hand must be moving to count as a blow. 0: hands do not break it.")]
+    public float blow;
     [Tooltip("Seconds. 0 waits for the Restorer.")]
     public float mends = 600f;
 

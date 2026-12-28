@@ -12,8 +12,9 @@ using VRC.SDKBase;
 namespace Udurgh.Editor
 {
     /// <summary>
-    /// The board that takes requests: its words, the slip to write on, and the way out beside it. The commons says where
-    /// with the spots "board" and "way". Made with the scene, because a VRCUrlInputField empties itself in a prefab.
+    /// The two boards of the commons, one for wishes and one for worlds: their words, the slips to write on, and the way out.
+    /// The commons says where with the spots "board", "hop_board", "departures" and "way". Made with the scene, because a
+    /// VRCUrlInputField empties itself in a prefab.
     /// </summary>
     public static class Boards
     {
@@ -22,22 +23,35 @@ namespace Udurgh.Editor
 
         public static void Hang(JObject settings, Room commons)
         {
-            string address = (string)settings["board"];
+            string address = ((string)settings["board"] ?? "").TrimEnd('?');
+            if (address == "") return;
             var spots = commons.GetComponentsInChildren<Transform>(true);
-            Transform place = spots.FirstOrDefault(t => t.name == "board place"), out_ = spots.FirstOrDefault(t => t.name == "way place");
-            Transform ready = spots.FirstOrDefault(t => t.name == "board_ready");
-            if (string.IsNullOrEmpty(address) || place == null || out_ == null || ready == null) return;
-            if (!address.EndsWith("?")) address += "?";
+            Transform Named(string name) => spots.FirstOrDefault(t => t.name == name);
 
-            var root = new GameObject("Board");
-            root.transform.SetPositionAndRotation(place.position, place.rotation);
-            // Who comes near. Rays go through it.
-            root.layer = LayerMask.NameToLayer("Ignore Raycast");
-            var near = root.AddComponent<BoxCollider>();
-            near.isTrigger = true;
-            near.center = new Vector3(0.6f, -0.4f, 1.6f);
-            near.size = new Vector3(4.4f, 2.4f, 3.2f);
+            Transform place = Named("board place"), ready = Named("board_ready");
+            if (place != null && ready != null)
+            {
+                Board wishes = Make("Wishes", address + "wishes/?", place, ready.gameObject, new Bounds(new Vector3(0.6f, -0.4f, 1.6f), new Vector3(4.4f, 2.4f, 3.2f)),
+                    Canvas(place, "slip", new Vector3(0.10f, -0.815f, 0.002f), new Vector2(1.56f, 0.13f), true),
+                    Canvas(place, "send", new Vector3(-0.83f, -0.815f, 0.032f), new Vector2(0.17f, 0.17f), true));
+                JObject areas = Rig("board")?["areas"] as JObject;
+                RectTransform words = areas?["list"] != null ? Area(place, areas, "list", false) : Canvas(place, "words", Vector3.zero, new Vector2(1.70f, 1.12f), false);
+                Text list = Say(words, "list", 0.050f, TextAnchor.UpperLeft, "#f2e6cb");
+                list.horizontalOverflow = HorizontalWrapMode.Wrap;
+                list.verticalOverflow = VerticalWrapMode.Truncate;
+                list.lineSpacing = 1.12f;
+                if (areas?["title"] != null) Lines(Area(place, areas, "title", false), "Wishes for this world, and what is broken", 0.060f, TextAnchor.MiddleCenter, "#e9c277");
+                Udon.Add<Board>(wishes.gameObject, b => b.list = list);
+            }
 
+            place = Named("hop_board place");
+            ready = Named("hop_ready");
+            Transform out_ = Named("way place");
+            if (place == null || ready == null || out_ == null || !(Rig("hop_board")?["areas"] is JObject desk)) return;
+            Board hop = Make("Hop", address + "hop/?", place, ready.gameObject, new Bounds(new Vector3(0, 0, 1.4f), new Vector3(4.4f, 3, 3.6f)),
+                Area(place, desk, "slip", true), Area(place, desk, "send", true, 0.004f));
+            if (desk["title"] != null) Lines(Area(place, desk, "title", false), "Where shall we go?", 0.070f, TextAnchor.MiddleCenter, "#e9c277");
+            if (desk["note"] != null) Lines(Area(place, desk, "note", false), "Write a link to a world here and it goes on the list. Press a line of the list, and the arch leads there.", 0.036f, TextAnchor.MiddleCenter, "#f2e6cb");
             var portal = new GameObject("Way");
             portal.transform.SetPositionAndRotation(out_.position, out_.rotation);
             var trigger = portal.AddComponent<BoxCollider>();
@@ -45,19 +59,42 @@ namespace Udurgh.Editor
             trigger.center = Vector3.up;
             trigger.size = new Vector3(1, 2, 0.8f);
             var way = portal.AddComponent<VRCPortalMarker>();
+            Udon.Add<Board>(hop.gameObject, b =>
+            {
+                b.hops = true;
+                b.way = way;
+                b.opens = RoomRig.Clip("doorway");
+            });
+            Departures(hop, spots);
+            foreach (Press press in commons.GetComponentsInChildren<Press>(true).Where(p => p.message == nameof(Board._Another)))
+            {
+                press.target = hop;
+                Udon.Apply(press);
+            }
+            portal.SetActive(false);
+        }
 
+        /// <summary>What both have: somewhere to write, something to send it with, and the space in front where people read it.</summary>
+        private static Board Make(string name, string address, Transform place, GameObject ready, Bounds before, RectTransform slip, RectTransform send)
+        {
+            var root = new GameObject(name);
+            root.transform.SetPositionAndRotation(place.position, Quaternion.Euler(0, place.eulerAngles.y, 0));
+            // Who comes near. Rays go through it.
+            root.layer = LayerMask.NameToLayer("Ignore Raycast");
+            var near = root.AddComponent<BoxCollider>();
+            near.isTrigger = true;
+            near.center = before.center;
+            near.size = before.size;
             var voice = RoomRig.Voice(new GameObject("voice"), 0.5f, 8);
             voice.transform.SetParent(root.transform, false);
 
-            RectTransform words = Canvas(place, "words", Vector3.zero, new Vector2(1.70f, 1.12f), false);
-            Text list = Say(words, "list", 0.050f, TextAnchor.UpperCenter, "#f2e6cb");
-            list.horizontalOverflow = HorizontalWrapMode.Wrap;
-            list.verticalOverflow = VerticalWrapMode.Truncate;
-            list.lineSpacing = 1.12f;
-
-            RectTransform slip = Canvas(place, "slip", new Vector3(0.10f, -0.815f, 0.002f), new Vector2(1.56f, 0.13f), true);
-            Text hint = Say(slip, "hint", 0.040f, TextAnchor.MiddleLeft, "#40382b");
-            Text written = Say(slip, "written", 0.046f, TextAnchor.MiddleLeft, "#1d2430");
+            float high = slip.sizeDelta.y / Fine;
+            Text hint = Say(slip, "hint", Mathf.Min(0.040f, high * 0.31f), TextAnchor.MiddleLeft, "#40382b");
+            hint.horizontalOverflow = HorizontalWrapMode.Wrap;
+            hint.resizeTextForBestFit = true;
+            hint.resizeTextMinSize = 12;
+            hint.resizeTextMaxSize = hint.fontSize;
+            Text written = Say(slip, "written", Mathf.Min(0.046f, high * 0.36f), TextAnchor.MiddleLeft, "#1d2430");
             // What it really holds has the address on the front. Nobody wants to look at that.
             Text held = Say(slip, "held", 0.020f, TextAnchor.MiddleLeft, "#00000000");
             var paper = slip.gameObject.AddComponent<Image>();
@@ -71,13 +108,9 @@ namespace Udurgh.Editor
             field.customCaretColor = true;
             field.caretColor = Color.clear;
             field.selectionColor = Color.clear;
-
-            RectTransform send = Canvas(place, "send", new Vector3(-0.83f, -0.815f, 0.032f), new Vector2(0.17f, 0.17f), true);
-            var face = send.gameObject.AddComponent<Image>();
-            face.color = new Color(1, 1, 1, 0);
-            var button = send.gameObject.AddComponent<Button>();
-            button.transition = Selectable.Transition.None;
-            button.navigation = field.navigation;
+            Button button = Push(send);
+            // As many letters as go on the slip.
+            int fits = Mathf.FloorToInt(slip.sizeDelta.x / (written.fontSize * 0.56f));
 
             Board board = Udon.Add<Board>(root, b =>
             {
@@ -85,29 +118,21 @@ namespace Udurgh.Editor
                 b.lettered = Enumerable.Range(' ', '~' - ' ' + 1).Select(c => new VRCUrl(address + (char)c)).ToArray();
                 b.gauge = new VRCUrl(new string('0', address.Length));
                 b.longer = new VRCUrl(new string('0', address.Length + 1));
+                b.fits = fits;
                 b.field = field;
                 b.written = written;
                 b.hint = hint;
-                b.list = list;
-                b.ready = ready.gameObject;
+                b.ready = ready;
                 b.voice = voice;
                 b.scratch = RoomRig.Clip("cloth_0");
                 b.chime = RoomRig.Clip("chime_3");
                 b.refuse = RoomRig.Clip("wood_0");
-                b.way = way;
-                b.opens = RoomRig.Clip("doorway");
             });
-            Departures(board, spots);
             var udon = UdonSharpEditorUtility.GetBackingUdonBehaviour(board);
             UnityEventTools.AddStringPersistentListener(field.onValueChanged, udon.SendCustomEvent, nameof(Board._Written));
             UnityEventTools.AddStringPersistentListener(field.onEndEdit, udon.SendCustomEvent, nameof(Board._Left));
             UnityEventTools.AddStringPersistentListener(button.onClick, udon.SendCustomEvent, nameof(Board._Send));
-            foreach (Press press in commons.GetComponentsInChildren<Press>(true).Where(p => p.message == nameof(Board._Another)))
-            {
-                press.target = board;
-                Udon.Apply(press);
-            }
-            portal.SetActive(false);
+            return board;
         }
 
         /// <summary>What a spot of the commons says in its rig.</summary>
@@ -171,7 +196,7 @@ namespace Udurgh.Editor
             Transform place = spots.FirstOrDefault(t => t.name == "homeworld place");
             if (place != null && !string.IsNullOrEmpty(group) && Rig("homeworld")?["areas"] is JObject areas)
             {
-                string launch = $"\"vrchat://launch?ref=vrchat.com&id={world}:usagi~group({group})~groupAccessType(members)~region(us)\"";
+                string launch = $"\"vrchat://launch?ref=vrchat.com&id={world}:usagi~group({group})~groupAccessType(plus)~region(us)\"";
                 Lines(Area(place, areas, "title", false), "How to set up shared homeworld", 0.085f, TextAnchor.MiddleCenter, "#e9c277");
                 Lines(Area(place, areas, "step1", false), "In Steam, right-click VRChat, then Properties, then General.", 0.040f, TextAnchor.UpperCenter, "#f2e6cb");
                 Lines(Area(place, areas, "step2", false), "Paste this whole line, quotes included, into Launch Options.", 0.040f, TextAnchor.UpperCenter, "#f2e6cb");
@@ -190,6 +215,22 @@ namespace Udurgh.Editor
                     p.voice = voice;
                 });
                 UnityEventTools.AddStringPersistentListener(Push(face).onClick, UdonSharpEditorUtility.GetBackingUdonBehaviour(page).SendCustomEvent, nameof(GroupPage._Open));
+            }
+            // Over the list of who lives here, which people walk past as they arrive.
+            place = spots.FirstOrDefault(t => t.name == "directory place");
+            if (place != null)
+            {
+                RectTransform sign = Canvas(place, "wrong door", new Vector3(0, 1.06f, 0.02f), new Vector2(1.70f, 0.30f), false);
+                var plate = new GameObject("plate", typeof(RectTransform)).AddComponent<Image>();
+                plate.transform.SetParent(sign, false);
+                plate.rectTransform.anchorMin = Vector2.zero;
+                plate.rectTransform.anchorMax = Vector2.one;
+                plate.rectTransform.offsetMin = plate.rectTransform.offsetMax = Vector2.zero;
+                plate.raycastTarget = false;
+                ColorUtility.TryParseHtmlString("#5a1d1a", out Color red);
+                plate.color = red;
+                Lines(sign, "This is a copy of your own, not the group's. Nobody will find you here. Start VRChat with the line on the board further in, or join from the group's page.", 0.048f, TextAnchor.MiddleCenter, "#f2e6cb");
+                Udon.Add<WrongDoor>(new GameObject("Wrong door"), w => w.sign = sign.gameObject);
             }
             place = spots.FirstOrDefault(t => t.name == "licence place");
             if (place != null && Rig("licence")?["areas"] is JObject plaque)
@@ -236,6 +277,8 @@ namespace Udurgh.Editor
                 b.more = more;
                 ColorUtility.TryParseHtmlString("#ffc65c", out b.lit);
                 ColorUtility.TryParseHtmlString("#f2e6cb", out b.dull);
+                ColorUtility.TryParseHtmlString("#d9a64e", out b.plain);
+                ColorUtility.TryParseHtmlString("#7fe0c8", out b.next);
             });
         }
 

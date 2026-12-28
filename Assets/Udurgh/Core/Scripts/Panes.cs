@@ -26,7 +26,8 @@ public class Panes : UdonSharpBehaviour
     public AudioSource voice;
     public AudioClip crackSound;
     public AudioClip breakSound;
-    public float blow = 3.4f;
+    [Tooltip("Metres a second a bare hand must be moving to count as a blow. 0: hands do not break it.")]
+    public float blow;
     public float mends = 900f;
 
     [UdonSynced] private byte[] _state = new byte[0];

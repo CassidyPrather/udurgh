@@ -4,9 +4,10 @@ using VRC.SDKBase;
 
 /// <summary>
 /// Somewhere to sit. It never moves, whatever it is part of: being swung about by something you are not
-/// doing yourself makes people ill. A swing or a boat comes to rest while somebody is in it.
+/// doing yourself makes people ill. A swing or a boat comes to rest while somebody is in it. There is nothing to sync, but
+/// a station needs an object that is on the network, which with None it is not.
 /// </summary>
-[UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+[UdonBehaviourSyncMode(BehaviourSyncMode.NoVariableSync)]
 public class Seat : UdonSharpBehaviour
 {
     [Tooltip("What it is a seat in, if that moves. Held still for as long as somebody sits.")]

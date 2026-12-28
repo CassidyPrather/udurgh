@@ -51,6 +51,7 @@ namespace Udurgh.Editor
             const System.Reflection.BindingFlags inside = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
             System.Reflection.MethodInfo Sdk(string name) => typeof(VRC.SDKBase.Editor.VRC_SdkBuilder).GetMethods(inside).First(m => m.Name == name);
             string bundle = null, wrong = null;
+            Fogged();
             if (!VRC.SDKBase.Editor.BuildPipeline.VRCBuildPipelineCallbacks.OnVRCSDKBuildRequested(VRC.SDKBase.Editor.BuildPipeline.VRCSDKRequestedBuildType.Scene))
                 throw new InvalidOperationException("The SDK refused to build; the console says why.");
             var kind = AppDomain.CurrentDomain.GetAssemblies().Where(a => a.GetName().Name.StartsWith("VRC")).SelectMany(a => a.GetTypes()).First(t => t.Name == "ISDKWorldBuilder");
@@ -65,6 +66,16 @@ namespace Udurgh.Editor
             return $"It builds: {new FileInfo(bundle).Length / 1048576f:0.0} MB to download on {EditorUserBuildSettings.activeBuildTarget}. {bundle}";
         }
 
+        // The scene's fog is what tells Unity to keep fog in the shaders. Without it no room has any, except in the
+        // doors' pictures, which are drawn here.
+        private static void Fogged()
+        {
+            if (RenderSettings.fog && RenderSettings.fogMode == FogMode.ExponentialSquared) return;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
+        }
+
         /// <summary>The same without a dialog at the end. The SDK still asks whoever sends it about their rights to it.</summary>
         public static async Task<string> Upload()
         {
@@ -75,6 +86,7 @@ namespace Udurgh.Editor
                 if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return "Not sent.";
                 EditorSceneManager.OpenScene(WorldTools.Scene);
             }
+            Fogged();
             var settings = JObject.Parse(File.ReadAllText(WorldTools.Settings));
             string id = (string)settings["world"];
             var pipeline = UnityEngine.Object.FindObjectOfType<PipelineManager>();

@@ -1,5 +1,5 @@
-"""Every loop and most one-shots in the world, made from arithmetic so nobody has to ask where they
-came from. Writes Assets/Udurgh/Shared/Audio/*.ogg.
+"""The loops and one-shots that no recording does better, made from arithmetic so nobody has to ask where they
+came from. The recorded ones are foley.py's. Writes Assets/Udurgh/Shared/Audio/*.ogg.
 
     uv run --with numpy --with scipy Art/sound/synth.py      (needs ffmpeg on the PATH)
 """
@@ -77,41 +77,6 @@ def ping(freq, seconds, partials, decay):
     return x
 
 
-def rain():
-    s = 14
-    body = band(pink(s), 400, 7000) * 0.5 + band(noise(s), 2500, 9000) * 0.10
-    x = body * slow(s, 0.5, 0.75, 1)
-    for _ in range(520):
-        at = rng.integers(0, len(x) - 3000)
-        f = rng.uniform(900, 4200)
-        d = ping(f, 0.05, [(1, 1, 1), (1.7, 0.4, 1.4)], rng.uniform(90, 200))
-        x[at:at + len(d)] += d * rng.uniform(0.02, 0.22)
-    save("loop_rain", loop(x, 12), 0.6)
-
-
-def fire():
-    s = 12
-    x = band(pink(s), 60, 500) * 0.5 * slow(s, 3, 0.5, 1) + band(noise(s), 1500, 6000) * 0.02 * slow(s, 6)
-    for _ in range(150):
-        at = rng.integers(0, len(x) - 3000)
-        n = rng.integers(60, 900)
-        x[at:at + n] += band(noise(0.1), 700, 9000)[:n] * np.exp(-np.arange(n) / (n / 5)) * rng.exponential(0.35)
-    save("loop_fire", loop(x, 10), 0.7)
-
-
-def pour():
-    s = 6
-    x = band(noise(s), 500, 3500) * 0.10 * slow(s, 7, 0.5, 1)
-    # What makes it a cup being filled and not a tap: bubbles, each with a note of its own.
-    for _ in range(260):
-        at = rng.integers(0, len(x) - 4000)
-        n = int(RATE * rng.uniform(0.02, 0.06))
-        time = np.arange(n) / RATE
-        f = rng.uniform(420, 1500)
-        x[at:at + n] += np.sin(2 * np.pi * (f * time + f * 3 * time ** 2)) * np.exp(-time * 70) * rng.uniform(0.05, 0.3)
-    save("loop_pour", loop(x, 4), 0.5)
-
-
 def wind():
     s = 18
     x = band(pink(s), 90, 700) * slow(s, 0.6, 0.25, 1) + band(noise(s), 500, 1100, 3) * 0.12 * slow(s, 0.8, 0, 1) ** 2
@@ -139,17 +104,6 @@ def hum():
     x = sum(a * np.sin(2 * np.pi * 60 * k * time + k) for k, a in [(1, .2), (2, 1), (4, .5), (6, .3), (8, .16), (12, .1), (17, .05)])
     x *= 1 + 0.06 * np.sin(2 * np.pi * 0.5 * time) + 0.03 * np.sin(2 * np.pi * 1.25 * time)
     save("loop_hum", x + band(noise(s), 3000, 9000) * 0.02, 0.3)
-
-
-def night():
-    s = 14
-    time = t(s)
-    x = band(pink(s), 100, 600) * 0.10
-    for f, rate, level, phase in [(4300, 14, 1, 0), (4720, 17, .7, 2), (3850, 12, .5, 4)]:
-        chirp = np.clip(np.sin(2 * np.pi * rate * time), 0, 1) ** 2
-        gate = np.clip(np.sin(2 * np.pi * time / 2 + phase) * 3, 0, 1)
-        x += np.sin(2 * np.pi * f * time) * chirp * gate * level * 0.05
-    save("loop_night", loop(x, 12), 0.35)
 
 
 def strings(freq, seconds, bright=0.5):
@@ -221,31 +175,9 @@ def ones():
     bar = [(1, 1, 1), (2.756, .55, 1.8), (5.404, .28, 3), (8.933, .12, 5)]
     for i, f in enumerate([523.25, 587.33, 659.26, 783.99, 880, 1046.5]):
         save(f"chime_{i}", ping(f, 2.4, bar, 2.6), 0.6)
-    glass = [(1, 1, 1), (2.32, .8, 1.3), (4.25, .5, 1.7), (6.63, .3, 2.2)]
-    for i, f in enumerate([1180, 1410, 1690]):
-        save(f"tink_{i}", ping(f, 0.9, glass, 7), 0.5)
     bell = [(0.5, .6, .5), (1, 1, 1), (1.19, .7, 1.1), (1.5, .5, 1.5), (2, .6, 1.4), (2.74, .3, 2.4), (3.76, .2, 3)]
-    save("ding", ping(784, 2.6, bell, 2.2), 0.6)
     save("bell_deep", ping(196, 5, bell, 0.9), 0.7)
 
-    for i in range(3):
-        s = 0.7
-        time = t(s)
-        x = band(noise(s), 500 + i * 150, 5000) * np.exp(-time * 11) * 0.7
-        for _ in range(9):
-            at = rng.integers(0, int(0.4 * RATE))
-            f0, n = rng.uniform(500, 1500), int(0.05 * RATE)
-            tt = np.arange(n) / RATE
-            x[at:at + n] += np.sin(2 * np.pi * (f0 * tt + 6000 * tt ** 2)) * np.exp(-tt * 60) * 0.5
-        save(f"splash_{i}", x, 0.6)
-    for i in range(3):
-        tt = t(0.16)
-        f0 = 700 + i * 260
-        save(f"drip_{i}", np.sin(2 * np.pi * (f0 * tt + 5200 * tt ** 2)) * np.exp(-tt * 38), 0.5)
-
-    time = t(1.1)
-    save("hiss", band(noise(1.1), 2500, 11000) * np.exp(-time * 4.5), 0.4)
-    save("ignite", band(noise(0.7), 150, 2200) * np.interp(t(0.7), [0, .06, .2, .7], [0, 1, .5, 0]), 0.6)
     x = np.zeros(int(RATE * 0.9))
     for _ in range(26):
         at = rng.integers(0, len(x) - 900)
@@ -255,10 +187,6 @@ def ones():
     time = t(1.0)
     sweep = np.sin(2 * np.pi * np.cumsum(180 + 420 * np.sin(np.pi * time)) / RATE)
     save("doorway", (band(noise(1.0), 300, 2600) * 0.7 + sweep * 0.25) * np.sin(np.pi * time) ** 2, 0.4)
-    save("rustle_0", band(noise(0.5), 1500, 9000) * slow(0.5, 24, 0, 1) * np.exp(-t(0.5) * 5), 0.4)
-    save("rustle_1", band(noise(0.6), 1100, 7000) * slow(0.6, 18, 0, 1) * np.exp(-t(0.6) * 4), 0.4)
-    time = t(0.35)
-    save("bite", band(noise(0.35), 500, 5000) * (np.exp(-time * 40) + 0.7 * np.exp(-np.abs(time - 0.12) * 60)), 0.6)
     time = t(0.5)
     save("pop", np.sin(2 * np.pi * np.cumsum(260 + 700 * np.exp(-time * 30)) / RATE) * np.exp(-time * 16), 0.5)
 
@@ -338,7 +266,7 @@ def house():
 
 
 if __name__ == "__main__":
-    makers = [rain, fire, pour, wind, leaves, sea, hum, night, orchestra, neon, crowd, hall, ones, house]
+    makers = [wind, leaves, sea, hum, orchestra, neon, crowd, hall, ones, house]
     wanted = set(sys.argv[1:])
     for make in makers:
         if not wanted or make.__name__ in wanted:

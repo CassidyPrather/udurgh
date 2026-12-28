@@ -18,16 +18,17 @@ takes the [touch settings](#touch-settings).
 | `touch` | Sound and burst when anything reaches it | touch settings |
 | `swing` | Sways when pushed, and in wind | `stiffness` (30), `damping` (1.6), `push` (60), `limit` degrees (40), `stands`: pivot at the bottom, like a reed |
 | `idle` | Moves by itself, for ever | `spin` degrees a second, about y or as three numbers, `bob` metres, `rock` degrees, `period` (4), `offset` |
-| `lamp` | Touch or click to switch. A knock makes it flicker, water makes it fizz, and a real blow or anything sharp breaks it: dark until [put back](#breaking-burning-freezing) | `bulb`: the material that glows, `light`: a [glow](#lights), `also`: other parts that glow with it, `off`: starts off, `notap`: only knocks, `dry`: no sparks, `tough`: cannot be broken |
+| `lamp` | Touch or click to switch. A knock makes it flicker, water makes it fizz, and a real blow or anything sharp breaks it: dark until [put back](#breaking-burning-freezing) | `bulb`: the material that glows, `light`: a [glow](#lights), `also`: other parts that glow with it, `off`: starts off, `notap`: only knocks, `dry`: no sparks, `tough`: cannot be broken, `blow`: metres a second at which a bare hand breaks it (it does not) |
 | `hinge` | Click it, or touch the edge that swings, and it opens or shuts for everybody. The part's origin is on its hinges. `turned`, `loose`; parts that have it as `parent` go along | `open` degrees (75; less than 0 for the other way), `axis`: x, y or z (y), `seconds` (0.7), `text`, `sound`, `shuts`: its sound when it is shut |
 | `flash` | Lights up where touched, then fades | `colour`, `power` (3), `fade` seconds (1.2), `slot`: which material |
 | `water` | Ripples, splashes, and is wet to others | `deep` (0.3), `rain` drops a second, `send`: tags (Water, Wet) |
-| `shatter` | [Cracks, breaks](#breaking-burning-freezing), and mends | `of`: glass, china, wood, plaster or ice (glass), `cracked`, `broken`: parts to show instead, `count` of shards, `blow`: how fast a bare hand breaks it (3.2), `mends` seconds (600; 0 for never by itself), `open`: never blocks the way |
+| `shatter` | [Cracks, breaks](#breaking-burning-freezing), and mends | `of`: glass, china, wood, plaster or ice (glass), `cracked`, `broken`: parts to show instead, `count` of shards, `blow`: metres a second at which a bare hand breaks it (it does not; 3.2 is a real slap), `mends` seconds (600; 0 for never by itself), `open`: never blocks the way |
 | `burn` | [Catches fire](#breaking-burning-freezing) and leaves ash | `takes` seconds (14), `burnt`: the part that is left, `also`: parts that go with it, `flame`: how high, against what suits its size (1), `damp`: seconds that water keeps it from catching (60), `returns` seconds (0: when somebody asks), `size`, `at_local`: where it catches, if not all over (6 m at most) |
 | `freeze` | On a part with `water`: Cold makes it ice, Fire or Hot water again | `ice`: the part to show, `solid` if it is to be walked on, `thaws` seconds (120) |
 | `edible` | Pick up, bring to your face | `stages`: parts, one for each bite, `returns` seconds (30), `drink`: clinks with other drinks and refills from water, `hot`, `cold`, `name`, `crumbs`: a burst |
-| `grab` | Pick up and throw | `name`, `mass` (0.4), `home_after`: seconds alone before it goes back (120), `free`: falls from the start, not only once taken, and a hand that sweeps past takes it along, `floats`, `tags_out` and `tip` and `radius`: what it touches others as, `point=[x,y,z]`: flies that way first, and sticks, `use`: what the Use button does, in a few words |
+| `grab` | Pick up and throw | `name`, `mass` (0.4), `home_after`: seconds alone before it goes back (120), `free`: falls from the start, not only once taken, and a hand that sweeps past takes it along, `floats`, `tags_out` and `tip` and `radius`: what it touches others as, `point=[x,y,z]`: flies that way first, and sticks, `lands`: what it sounds like when it falls (wood, glass, china, metal, soft, heavy, paper or nothing; guessed from `sounds` and `mass`), `use`: what the Use button does, in a few words |
 | `grab: pour` | Tip it and it runs | `pour=dict(lip=[x,y,z], colour, tags)`; tags are Water, Wet, Hot unless you say |
+| `cook` | On something with `grab`, written before this. Held over whatever says `Fire` it sizzles, then it is done, then burnt | `done`, `burnt`: the other looks, as parts with the same origin and `loose`, `takes` seconds (12), `burns`: seconds more until it is burnt (25), `returns`: seconds until it is raw again (45), `sound` (loop_fry), `edible`: a head or the Use button eats it |
 | `trace` | Keeps marks. Desktop players click and draw | `regrow` seconds to fade (45), `pixels` (512), `chalk`: chalk marks, water wipes, `feet`: ground that remembers steps, with `size` and `at_local` of the walkable patch. Needs the material `fogged` or `chalk`, or two colours in the material's `trace` |
 | `bloom` | Opens when touched, shuts later | `petals`: parts, `heart`: a part, `shut`, `open` degrees (70), `opens` seconds (1.6), `stays` seconds (7) |
 | `toggle` | Click to show some parts and hide others | `shows`, `hides`, `on`: starts on, `everyone`: synced, `text`, `sound` |
@@ -60,7 +61,7 @@ What touches a thing says what it is, in VRChat's standard tags, and so do thing
 
 | To be | `tags_out` | It |
 | --- | --- | --- |
-| blunt | `Weapon`, `Damage`, `DamageBlunt` | takes a pane out in one go. So does a fist that means it |
+| blunt | `Weapon`, `Damage`, `DamageBlunt` | takes a pane out in one go. A bare hand does not, unless the thing says `blow` |
 | sharp | `Weapon`, `Damage`, `DamageSharp`, and `Projectile` if it is thrown | cracks it, and takes it out the second time |
 | on fire | `Fire`, `Hot` | lights what burns and thaws what is frozen. `Hot` alone lights only candles |
 | wet | `Water`, `Wet` | puts fires out, and what it wets does not catch until it is dry |
@@ -103,7 +104,8 @@ These change how a part is built and do nothing by themselves:
 | `bunny` | Somewhere the quantum bunny may be when nobody is looking. The first in a room counts | |
 | `pictures` | A wall for photographs from [`Assets/Udurgh/Pictures`](../Assets/Udurgh/Pictures/README.md) | `size` of the wall. Walls fill in order of `name`. In any room but the commons they are the pictures in the folder with its name |
 | `controls` | The video player's buttons | `width` |
-| `board`, `way` | The board that takes requests, and where the portal beside it stands. The world has one of each, in the commons. `Boards.cs` puts the words on it; [server/README.md](../server/README.md) has the rest | |
+| `board`, `hop_board`, `way` | The board that takes wishes for this world, the desk that takes worlds to visit, and where the portal to those stands. The world has one of each, in the commons. `Boards.cs` puts the words on it; [server/README.md](../server/README.md) has the rest | |
+| `portal` | A VRChat portal to another world, always open. It stands on the floor and is about a metre wide and two high | `world`: its id |
 | `directory` | The board that says who lives where. The world has one, in the commons, and `Residents.cs` fills it from every `room.json` | |
 | `departures`, `homeworld`, `licence` | The worlds that are waiting; how to make this one home; what the licence is. In the commons, and `Boards.cs` writes them | `areas`: where the words go |
 | `lock` | Where the bolt of a room without a door is. Rooms with one have it to the right of the way out, 1.2 m up: keep that wall clear, or say with this where it is to be instead | |

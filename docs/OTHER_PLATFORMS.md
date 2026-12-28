@@ -30,5 +30,27 @@ Same engine, same scripts, tighter limits. Nothing here depends on realtime shad
 every shader is a single pass. Textures have ASTC settings of their own (`RoomImport.cs`), and doorways keep their
 baked pictures instead of drawing a second room.
 
-It builds to about 96 MB; the limit is 100. The PC's is 227. To send it, bake once, then for each platform: **File > Build Settings**,
+The limit is 100 MB, and before the steps below it built to 96. The PC's is 227. To send it, bake once, then for each platform: **File > Build Settings**,
 switch, and **Udurgh > Send it to VRChat**. Both go to the same world. Not done: trying it on a headset.
+
+### What a build for them has smaller
+
+All of it happens to the copy that is being built, or in what is imported for that platform. The PC's build does not
+change. The log has a table of it: search for `smaller for headsets`. The switches are in
+[`Phones.cs`](../Assets/Udurgh/Core/Editor/Phones.cs): write `false`, and build again.
+
+| What | How | Switch |
+| --- | --- | --- |
+| Meshes that stand alone | Plain rounded numbers, a quarter of a millimetre or finer, without what no shader reads. Unity's own compression packs worse | `PlainMeshes` |
+| Meshes that Unity joined | The same | `PlainJoined` |
+| Fewer triangles | The surface moves half a millimetre in the hand, 1 mm near by, up to 5 mm far off. Open edges, textures and shading stay | `FewerTriangles` |
+| What is solid | 5 mm where feet go, 10 mm elsewhere. Boxes and what is convex stay | `FewerSolid` |
+| Light volumes, light probes | Steps of a thousandth | `RoundLight`, `RoundProbes` |
+| Views through doorways | One colour where the picture shows what is behind you | `BlankDoorways` |
+| Lightmaps, normal maps | ASTC 8x8, and normal maps at half the size | The constants in `RoomImport.cs` |
+
+- Changed a shader so that it reads something more of a mesh? Say so in
+  [`Reads.cs`](../Assets/Udurgh/Core/Editor/Reads.cs), or a headset gets nothing there. A shader that is not in that list
+  keeps everything.
+- Changed the constants in `RoomImport.cs`? **Udurgh > Advanced > Import again what phones read**. Unity does not do it by itself.
+- The first build works out the triangles, which takes some minutes. `Library/Simplified` keeps them; it can be deleted at any time.

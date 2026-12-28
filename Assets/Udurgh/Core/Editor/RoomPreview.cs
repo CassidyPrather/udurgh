@@ -39,6 +39,8 @@ namespace Udurgh.Editor
             RenderSettings.skybox = null;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = Color.black;
+            RenderSettings.fog = true; // see Room.Air
+            RenderSettings.fogDensity = 0;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.defaultReflectionMode = UnityEngine.Rendering.DefaultReflectionMode.Custom;
             RenderSettings.customReflectionTexture = null;

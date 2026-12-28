@@ -18,7 +18,7 @@ You need to be in [the group](https://vrchat.com/home/group/grp_7c1a76f2-af9d-4a
 2. Paste this whole line, quotes included, into **Launch Options**:
 
    ```text
-   "vrchat://launch?ref=vrchat.com&id=wrld_6e04da1e-d7f2-45b5-96b2-68136d21bbd0:usagi~group(grp_7c1a76f2-af9d-4a54-8995-6d89a9a8b9e4)~groupAccessType(members)~region(us)"
+   "vrchat://launch?ref=vrchat.com&id=wrld_6e04da1e-d7f2-45b5-96b2-68136d21bbd0:usagi~group(grp_7c1a76f2-af9d-4a54-8995-6d89a9a8b9e4)~groupAccessType(plus)~region(us)"
    ```
 
 3. Start VRChat from Steam. You arrive in the shared instance instead of your own home.
@@ -50,32 +50,35 @@ lives there arrives in the commons. It opens by itself when the last of you has 
 
 ### If you do not arrive
 
-- **"Instance is closed" or you land in your normal home**: nobody has it open. Open the group's page in the
-  game, **New instance**, this world, **Members only**. The next person's launch line may still not find it,
-  because VRChat gives a new instance a name of its own; join through the group that day.
+- **You are in the world, but nobody else is**: you may be in a copy of your own. A board by the way in says so if it
+  can tell. Start VRChat with the line above, or join from the group's page.
+- **"Instance is closed" or you land in your normal home**: the group may not let you open an instance of this kind.
+  Open the group's page in the game, **New instance**, this world, **Group+**. The next person's launch line will not find
+  that one, because VRChat gives a new instance a name of its own; join through the group that day.
+- **You used an older line**: until 2026-12-28 it said `groupAccessType(members)`, which is another instance. Everybody needs
+  the same line to meet.
 - **Never press Close Instance on it.** People report that VRChat then refuses that name for a week or more.
   Let it empty by itself. If it happens, change `usagi` in the line to another word and tell everybody.
 - **After an update** people already inside stay in the old version. Once everybody has left, the next person
   in gets the new one.
 
-VRChat documents group instances but not this way of naming one, so whether the first launch of the day opens
-the instance by itself has not been confirmed. If you find out, please fix this paragraph.
+VRChat documents group instances but not this way of naming one. It works all the same: on 2026-12-27 the first launch of the
+day opened the instance by itself.
 
 ### For whoever runs the group
 
-Members need the permission to **create members-only group instances**, or only officers can open the door
-each day. Everything else the world needs is in the world.
+Members need the permission to **create Group+ instances**, or only officers can open the door each day. Group+ lets in
+the friends of whoever is inside as well as the group. Everything else the world needs is in the world.
 
 ## What is in it
 
-A round commons with a winter tree, a kitchen, and fifteen rooms behind fifteen doors. The doors
+A round commons, a kitchen, and rooms behind numbered doors on two galleries. The doors
 are open: look through one and you see the room, walk through and you are in it.
 
 ![The fifteen rooms, in the order of their doors](docs/pictures/rooms.jpg)
 
 | Door | Room | For |
 | --- | --- | --- |
-| L1-01 | The apartment: [the apartment world](https://github.com/CassidyPrather/apartment) in one room. The computer has [wirenook.net](https://wirenook.net) open | Cassidy |
 | L1-02 | The picture house: put on a YouTube link and every screen in the building shows it | everyone |
 | L1-03 | The Hallowing Wood: a corner of [Cor's own world](https://github.com/CorVous/Hallowing-Wood) | Cor |
 | L1-04 | The cat tower, life size if you are the cat | Nimblecat |
@@ -92,7 +95,10 @@ are open: look through one and you see the room, walk through and you are in it.
 | L2-06 | A winter cottage, with a map of the building that lights up where somebody is. Never who | SillyMe |
 | No door | In the walls. Look for the mouse holes: there are four | Fratal |
 | No door | The big walk: the beach in the big picture as you come in, and the bush behind it. Jump into the picture | Ceri |
-| The rest of L2 | Vacant. One of these is yours | you |
+| L1-01, and the rest of L2 | Vacant. One of these is yours | you |
+
+The apartment that was here is a world of its own again, [Familiar September](https://vrchat.com/home/world/wrld_6d4d49e1-07ca-4cd1-9f99-a53dc61ab384).
+There is a way to it in the building, for whoever finds it.
 
 On a Quest or a phone [some doors may be shut](docs/ROOMS.md#what-quest-goes-without), when all of it is more than those can
 download.

@@ -1,4 +1,4 @@
-"""A purr, the birds outside, four claws down a post, and a bell in a ball. Writes Assets/Udurgh/Rooms/CatTower/Audio.
+"""The birds outside, four claws down a post, and a bell in a ball. Writes Assets/Udurgh/Rooms/CatTower/Audio.
 
     uv run --with numpy --with scipy Art/rooms/CatTower/make_sounds.py      (needs ffmpeg on the PATH)
 
@@ -16,32 +16,6 @@ from synth import RATE, band, loop, noise, pink, save, slow, t
 
 synth.OUT = REPO / "Assets/Udurgh/Rooms/CatTower/Audio"
 synth.rng = rng = np.random.default_rng(1804)
-
-
-def purr():
-    """The larynx opening and shutting some 25 times a second, a little faster breathing out than in, with hardly a gap
-    between the two. Each time is a soft thump and a breath of air through it."""
-    breath = 3.0                         # out for 1.55 s, in for 1.45
-    s = breath * 6
-    n = int(RATE * (s + 1))
-    x, at = np.zeros(n), 0.0
-    air = band(rng.standard_normal(n), 180, 1500)
-    level = np.zeros(n)
-    while at < s + .95:
-        k = at % breath
-        out = k < 1.55
-        f = (k / 1.55) if out else (k - 1.55) / 1.45
-        rate = (26.4 if out else 23.2) * (1 + .02 * np.sin(at * 1.3)) * (1 - .05 * f)
-        loud = np.sin(np.pi * np.clip(f, 0, 1)) ** .45 * (1 if out else .72) * rng.uniform(.88, 1.08)
-        i, m = int(at * RATE), int(.040 * RATE)
-        m = min(m, n - i)
-        tt = np.arange(m) / RATE
-        low = 74 if out else 63
-        x[i:i + m] += loud * (np.sin(2 * np.pi * low * tt) * np.exp(-tt * 72) + .55 * np.sin(2 * np.pi * low * 2.6 * tt + .6) * np.exp(-tt * 105) + .20 * np.sin(2 * np.pi * low * 5.7 * tt) * np.exp(-tt * 150))
-        level[i:i + m] = np.maximum(level[i:i + m], loud * np.exp(-tt * 85))
-        at += 1 / rate * rng.uniform(.985, 1.015)
-    x = x + air * level * .34 + band(rng.standard_normal(n), 300, 900) * .012
-    save("loop_purr", loop(band(x, 38, 2600), s, .5), .6)
 
 
 def birds():
@@ -107,5 +81,5 @@ def jingle():
 
 
 if __name__ == "__main__":
-    for make in (purr, birds, scratch, jingle):
+    for make in (birds, scratch, jingle):
         make()

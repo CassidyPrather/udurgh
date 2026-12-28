@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Udurgh.Editor
 {
     /// <summary>
-    /// The commons and the apartment stand in buildings that no script made. This writes them to
+    /// The commons stand in a building that no script made. This writes such buildings to
     /// dist/building, in their rooms' metres, for scripts/room.sh to draw and check furniture against.
     /// </summary>
     public static class BuildingExport

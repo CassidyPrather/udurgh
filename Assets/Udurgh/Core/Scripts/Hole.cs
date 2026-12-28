@@ -4,7 +4,8 @@ using VRC.SDKBase;
 
 /// <summary>
 /// A mouse hole, or a painting. Click a hole and you are at the other one of its pair, in some other room. Nobody is made
-/// any smaller: the room on the other side is built large. A painting is walked or jumped into, and it ripples.
+/// any smaller: the room on the other side is built large. A painting is walked or jumped
+/// through: it ripples as you come, and you are out of the other one as fast as you went into this.
 /// </summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
 public class Hole : UdonSharpBehaviour
@@ -18,8 +19,8 @@ public class Hole : UdonSharpBehaviour
     [Header("Only for a painting: it faces +Z")]
     public Renderer paint;
     public Vector2 size;
-    [Tooltip("Seconds of ripples before you are through.")]
-    public float wait = 0.45f;
+    [Tooltip("Where the floor is, from the middle of it.")]
+    public float down;
     public Reactor reactor;
 
     [Header("Filled in when the world is put together")]
@@ -35,6 +36,7 @@ public class Hole : UdonSharpBehaviour
     private int _ringsId;
     private MaterialPropertyBlock _block;
     private bool _going;
+    private float _deaf;
 
     private void Start()
     {
@@ -79,9 +81,21 @@ public class Hole : UdonSharpBehaviour
 
     public override void OnPlayerTriggerStay(VRCPlayerApi player)
     {
-        if (paint == null || !Utilities.IsValid(player) || !player.isLocal) return;
+        if (paint == null || far == null || !Utilities.IsValid(player) || !player.isLocal || Time.time < _deaf) return;
         // Going past it is not going into it.
-        if (Vector3.Dot(player.GetVelocity(), transform.forward) < -0.9f) Dive(player);
+        float speed = -Vector3.Dot(player.GetVelocity(), transform.forward);
+        Vector3 head = player.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position;
+        bool leans = transform.InverseTransformPoint(head).z < 0.06f;
+        if (speed < 0.9f && !leans) return;
+        if (Shut()) return;
+        if (!_going) Dive(head);
+        // A body is stopped by the wall at 0.2, so it has to be gone before that.
+        if (leans || transform.InverseTransformPoint(player.GetPosition()).z < 0.3f + speed * 0.05f) Through(player);
+    }
+
+    public override void OnPlayerTriggerExit(VRCPlayerApi player)
+    {
+        if (Utilities.IsValid(player) && player.isLocal) _going = false;
     }
 
     /// <summary>A hand on the paint.</summary>
@@ -90,16 +104,35 @@ public class Hole : UdonSharpBehaviour
         if (paint != null) Ring(reactor.at, Mathf.Clamp(reactor.speed * 0.3f, 0.2f, 0.6f));
     }
 
-    private void Dive(VRCPlayerApi me)
+    private void Dive(Vector3 head)
     {
-        if (_going || far == null || !Utilities.IsValid(me) || Shut()) return;
         _going = true;
-        Vector3 head = me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position;
         Vector3 at = transform.InverseTransformPoint(head + Vector3.down * 0.35f);
         at = new Vector3(Mathf.Clamp(at.x, -size.x * 0.45f, size.x * 0.45f), Mathf.Clamp(at.y, -size.y * 0.4f, size.y * 0.4f), 0f);
         Ring(transform.TransformPoint(at), 1f);
         if (voice != null) voice.PlayOneShot(voice.clip);
-        SendCustomEventDelayedSeconds(nameof(_Go), wait);
+    }
+
+    /// <summary>Out of the other painting where you went into this one, as high, facing as you did and as fast.</summary>
+    private void Through(VRCPlayerApi me)
+    {
+        _going = false;
+        _deaf = Time.time + 1f;
+        Quaternion turn = far.transform.rotation * Quaternion.Euler(0f, 180f, 0f) * Quaternion.Inverse(transform.rotation);
+        Vector3 velocity = turn * me.GetVelocity();
+        Vector3 at = transform.InverseTransformPoint(me.GetPosition());
+        float side = far.size.x * 0.5f - 0.35f;
+        Vector3 to = far.transform.TransformPoint(new Vector3(Mathf.Clamp(-at.x, -side, side), Mathf.Max(at.y, 0.05f - far.down), 0.45f));
+        far._Hush();
+        director.Send(room, to, turn * me.GetRotation());
+        me.SetVelocity(velocity);
+        far._Out();
+    }
+
+    /// <summary>Whoever has just come out of it is not on the way in.</summary>
+    public void _Hush()
+    {
+        _deaf = Time.time + 1f;
     }
 
     public void _Go()

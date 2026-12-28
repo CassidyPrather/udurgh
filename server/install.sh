@@ -4,6 +4,10 @@
 set -eu
 cd "$(dirname "$0")"
 getent passwd udurgh >/dev/null || useradd --system --user-group --home-dir /nonexistent --no-create-home --shell /usr/sbin/nologin udurgh
+# Nobody writes while the file is copied. The new board.py adds a column to it when it starts; the old one can read that too.
+systemctl stop udurgh-names.timer udurgh-names.service udurgh-board.service 2>/dev/null || true
+kept=/var/lib/udurgh/board.sqlite
+if [ -f "$kept" ]; then cp -p "$kept" "$kept.before"; fi
 install -d -m 755 /opt/udurgh
 install -m 644 board.py /opt/udurgh/board.py
 install -m 755 usagi /usr/local/bin/usagi

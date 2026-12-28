@@ -60,7 +60,7 @@ public class RoomDirector : UdonSharpBehaviour
         // Whoever gets into a bolted room is out of it again before there is anything to see.
         if (locks != null && locks.Barred(now)) return;
         Enter(now);
-        Things(at, 16);
+        Things(at, 32);
     }
 
     /// <summary>Wakes what is near the player and lets the rest sleep, some at a time.</summary>
@@ -110,7 +110,8 @@ public class RoomDirector : UdonSharpBehaviour
         if (before >= 0 && before != here) rooms[before].Show(false);
         if (index < 0) return;
         if (index != here) rooms[index].Show(true);
-        Things(at, things.Length);
+        VRCPlayerApi me = Networking.LocalPlayer;
+        if (Utilities.IsValid(me)) Things(me.GetPosition(), things.Length);
     }
 
     /// <summary>The local player has walked through an open door. Both rooms stay awake.</summary>

@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
-"""The board in the Commons: what people ask for, and the worlds they would like to visit.
+"""The two boards in the Commons. "hop" has the worlds people would like to visit, and which of them are next.
+"wishes" has what they would like in this one, and what is broken in it.
 
     board.py serve               answer on 127.0.0.1 (systemd does this)
-    board.py list [all]          what is open, or everything
-    board.py done NUMBER...      mark as done; a done world is no longer offered
+    board.py hop [all]           the worlds that wait, or all of them
+    board.py hop choose NUMBER...    for the next hop. "visited", "undo" and "delete" go the same way
+    board.py hop clear           the hop is over: whatever was chosen has been visited, and is no longer offered
+    board.py wishes [all]        what is open or started, or everything
+    board.py wishes start NUMBER...  "done", "decline", "undo" and "delete" go the same way. Nobody sees a declined one
+    board.py list [all]          both boards. --json after any list has it for a program
+    board.py done NUMBER...      on whichever board it is; so do the next three
     board.py undo NUMBER...      open again
     board.py delete NUMBER...    gone for good
     board.py approve NUMBER...   show what was held back
@@ -15,15 +21,21 @@
 
 A world in VRChat can only fetch a page, so asking is a GET as well:
 
-    GET /             the board
-    GET /?more pie    adds a request, answers with the board
-    GET /?wrld_...    adds a world; so does a link to one on vrchat.com
+    GET /hop/                     the worlds
+    GET /hop/?wrld_...            adds one; so does a link to one on vrchat.com
+    GET /wishes/                  the wishes
+    GET /wishes/?more pie         adds one
+    GET /wishes/?bug: no floor    adds a fault. So do "bug no floor" and "!no floor"
+    GET / and /?...               both boards at once, for copies of the world from when there was one
 
 The answer is text. Its first line is a word for how it went (see ADDED and the others), then one line each:
 
-    r<TAB>1 if done, else 0<TAB>what was asked       the latest ones, newest first
-    w<TAB>wrld_...                                   worlds, newest first
+    r<TAB>0 open, 1 done, 2 started<TAB>the wish     the latest ones, newest first
+    b<TAB>the same<TAB>the fault                     among them. /wishes/ only: / has faults as r
+    w<TAB>wrld_...                                   worlds: the chosen ones, then the others, newest first
+    c<TAB>wrld_...                                   after the world, if it is chosen. /hop/ only
     n<TAB>wrld_...<TAB>what it is called             after the world, if that is known
+    v<TAB>wrld_...<TAB>how many asked for it         after the world, if more than one did. /hop/ only
 
 Everything that arrives is somebody else's. Nothing in it is ever run or followed, and what answers here cannot reach
 the internet at all. "names", which a timer runs, asks VRChat's own address, with nothing but the id, which is
@@ -49,8 +61,9 @@ FILE = os.path.join(os.environ.get("STATE_DIRECTORY", "."), "board.sqlite")
 
 LONGEST = 120          # letters in a request
 QUERY = 2000           # bytes after the ?
-SHOWN, WORLDS = 8, 24  # what the board lists
-KEPT = 400             # rows of each kind, done ones included
+SHOWN = {"hop": 24, "wishes": 8}  # what each board lists
+KEPT = 400             # rows of each board, done ones included
+COUNTED = 99           # people who asked for the same, at most
 
 WINDOW = 600           # seconds that an address is remembered, in memory only
 MINE = 6               # things one address may add in that time
@@ -61,6 +74,19 @@ NAME = 60              # letters in a world's name
 API = "https://api.vrchat.cloud/api/1/worlds/"
 
 BOARD, ADDED, EMPTY, WAIT, FULL, LINK = "board", "added", "empty", "wait", "full", "link"
+# Only a world goes on "hop", and none goes on "wishes". The old address says neither.
+NO_WORLD, A_WORLD = "world", "hop"
+
+# In the file: a letter for the kind, and in "done" a number for the state. 0 and 1 are as old as the file.
+KINDS = {"w": "world", "r": "wish", "b": "fault"}
+BOARDS = {"hop": "w", "wishes": "rb", None: "wrb"}
+OPEN, DONE, DOING, DECLINED = 0, 1, 2, 3
+STATES = {"hop": ("wished", "visited", "chosen"), "wishes": ("open", "done", "started", "declined")}
+MOVES = {"hop": {"choose": DOING, "visited": DONE, "undo": OPEN},
+         "wishes": {"start": DOING, "done": DONE, "decline": DECLINED, "undo": OPEN},
+         None: {"done": DONE, "undo": OPEN}}
+
+FAULT = re.compile(r"(?:(?:bug(?:\s*:|\s|$)|!)\s*)+", re.I)
 
 WORLD = re.compile(r"wrld_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 PAGE = re.compile(r"(?:https?://)?(?:www\.)?vrchat\.com/home/(?:world/|launch\?worldId=)(" + WORLD.pattern + r")(?:[/?&#]\S*)?", re.I)
@@ -95,6 +121,21 @@ def world(text):
         return text.lower()
     link = PAGE.fullmatch(text)
     return link.group(1).lower() if link else None
+
+
+def sort(text):
+    """Its kind, and the text without the mark that makes a wish a fault."""
+    mark = FAULT.match(text)
+    return ("b", text[mark.end():]) if mark else ("r", text)
+
+
+def short(text):
+    return text if len(text) <= LONGEST else text[:LONGEST - 1].rstrip() + "…"
+
+
+def same(text):
+    """Two that differ in capitals or in how they end are one wish."""
+    return text.casefold().rstrip(" .!?") or text
 
 
 def bare(text):
@@ -162,7 +203,7 @@ class Limiter:
         if who not in self.seen:
             if len(self.seen) >= ADDRESSES:
                 return None
-            self.seen[who] = [self.now(), 0, 0]  # since when, answers, things added
+            self.seen[who] = [self.now(), 0, 0, set()]  # since when, answers, things added, their numbers
         return self.seen[who]
 
     def read(self, address):
@@ -176,8 +217,13 @@ class Limiter:
         one = self.entry(address)
         return one is not None and one[2] < MINE and len(self.added) < EVERYONE
 
-    def did_add(self, address):
-        self.entry(address)[2] += 1
+    def had(self, address):
+        return self.entry(address)[3]
+
+    def did_add(self, address, number):
+        one = self.entry(address)
+        one[2] += 1
+        one[3].add(number)
         self.added.append(self.now())
 
 
@@ -186,17 +232,33 @@ class Store:
         self.db = sqlite3.connect(path, timeout=5, isolation_level=None)
         self.db.execute("CREATE TABLE IF NOT EXISTS asked (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL,"
                         " text TEXT NOT NULL, day TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0)")
-        # The first boards had neither.
-        have = {row[1] for row in self.db.execute("PRAGMA table_info(asked)")}
-        for column in ("held TEXT", "name TEXT"):
-            if column.split()[0] not in have:
-                self.db.execute(f"ALTER TABLE asked ADD COLUMN {column}")
+        if self.lacks():
+            self.grow()
         self.db.execute("CREATE TABLE IF NOT EXISTS blocked (word TEXT PRIMARY KEY, said TEXT NOT NULL)")
         self.db.execute("CREATE TABLE IF NOT EXISTS setting (name TEXT PRIMARY KEY, value TEXT NOT NULL)")
 
-    def why(self, kind, text):
+    def lacks(self):
+        """What the first boards did not have. Nothing else changed, so an older board.py can read the file too."""
+        have = {row[1] for row in self.db.execute("PRAGMA table_info(asked)")}
+        return [c for c in ("held TEXT", "name TEXT", "count INTEGER NOT NULL DEFAULT 1") if c.split()[0] not in have]
+
+    def grow(self):
+        """Another process may be at it too, so it looks again once nobody else can write. All of it is done, or none."""
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            for column in self.lacks():
+                self.db.execute(f"ALTER TABLE asked ADD COLUMN {column}")
+            self.db.execute("COMMIT")
+        except BaseException:
+            self.db.execute("ROLLBACK")
+            raise
+
+    def why(self, kind, *texts):
         """Why this is to be held back, or None."""
-        found = suspect(text, [w for w, in self.db.execute("SELECT word FROM blocked")]) if kind == "r" else None
+        found = None
+        if kind != "w":
+            blocked = [w for w, in self.db.execute("SELECT word FROM blocked")]
+            found = next(filter(None, (suspect(t, blocked) for t in texts)), None)
         return found or ("asked to" if self.holding() else None)
 
     def holding(self):
@@ -217,60 +279,101 @@ class Store:
     def blocked(self):
         return [said for said, in self.db.execute("SELECT said FROM blocked ORDER BY said")]
 
-    def approve(self, ids):
-        return sum(self.db.execute("UPDATE asked SET held = NULL WHERE id = ?", (i,)).rowcount for i in ids)
+    def approve(self, ids, which=None):
+        return sum(self.db.execute("UPDATE asked SET held = NULL WHERE id = ? AND instr(?, kind)", (i, BOARDS[which])).rowcount for i in ids)
 
     def nameless(self):
-        return [text for text, in self.db.execute("SELECT DISTINCT text FROM asked WHERE kind = 'w' AND done = 0 AND name IS NULL ORDER BY id DESC LIMIT ?", (WORLDS,))]
+        return [text for text, in self.db.execute("SELECT text FROM asked WHERE kind = 'w' AND done != ? AND name IS NULL"
+                                                  " GROUP BY text ORDER BY max(done) DESC, max(id) DESC LIMIT ?", (DONE, SHOWN["hop"]))]
 
     def call(self, place, name):
         self.db.execute("UPDATE asked SET name = ? WHERE kind = 'w' AND text = ?", (name, place))
 
-    def add(self, kind, text):
-        """False when there is no room. What is already on the board is not added twice."""
-        if self.db.execute("SELECT 1 FROM asked WHERE kind = ? AND text = ? AND done = 0", (kind, text)).fetchone():
-            return True
-        if self.db.execute("SELECT count(*) FROM asked WHERE kind = ?", (kind,)).fetchone()[0] >= KEPT:
-            # Done things make room; open ones do not, or a flood would wash them away.
-            if not self.db.execute("DELETE FROM asked WHERE id = (SELECT min(id) FROM asked WHERE kind = ? AND done = 1)", (kind,)).rowcount:
-                return False
-        self.db.execute("INSERT INTO asked (kind, text, day, held) VALUES (?, ?, date('now'), ?)", (kind, text, self.why(kind, text)))
-        return True
+    def add(self, kind, text, whole=None, had=()):
+        """The number it has, or None when there is no room. What is there already is not added twice but counted,
+        unless it is in had: the numbers of what the same address sent a moment ago. whole is the text with its mark."""
+        held = self.why(kind, text, whole or text)
+        there = self.db.execute("SELECT id, text, held FROM asked WHERE kind = ? AND done != ? ORDER BY done = ?, id", (kind, DONE, DECLINED)).fetchall()
+        for number, old, was in there:
+            # One that is held back must not swallow a better one, which would then never be seen.
+            if old == text or same(old) == same(text) and (held or not was):
+                if number not in had:
+                    self.db.execute("UPDATE asked SET count = min(count + 1, ?) WHERE id = ?", (COUNTED, number))
+                return number
+        kinds = BOARDS["hop" if kind == "w" else "wishes"]
+        if self.db.execute("SELECT count(*) FROM asked WHERE instr(?, kind)", (kinds,)).fetchone()[0] >= KEPT:
+            # Finished things make room; open ones do not, or a flood would wash them away.
+            if not self.db.execute("DELETE FROM asked WHERE id = (SELECT min(id) FROM asked WHERE instr(?, kind) AND done IN (?, ?))",
+                                   (kinds, DONE, DECLINED)).rowcount:
+                return None
+        return self.db.execute("INSERT INTO asked (kind, text, day, held) VALUES (?, ?, date('now'), ?)", (kind, text, held)).lastrowid
 
-    def board(self):
-        said = self.db.execute("SELECT done, text FROM asked WHERE kind = 'r' AND held IS NULL ORDER BY id DESC LIMIT ?", (SHOWN,))
-        lines = [f"r\t{done}\t{text}" for done, text in said]
-        for text, name in self.db.execute("SELECT text, name FROM asked WHERE kind = 'w' AND done = 0 AND held IS NULL ORDER BY id DESC LIMIT ?", (WORLDS,)):
-            lines.append(f"w\t{text}")
-            if name:
-                lines.append(f"n\t{text}\t{name}")
+    def board(self, which=None):
+        """The lines of one board, or of both as they were when there was one."""
+        lines = []
+        if which != "hop":
+            for kind, state, text in self.db.execute("SELECT kind, done, text FROM asked WHERE instr(?, kind) AND done != ? AND held IS NULL"
+                                                     " ORDER BY id DESC LIMIT ?", (BOARDS["wishes"], DECLINED, SHOWN["wishes"])):
+                lines.append(f"{kind if which else 'r'}\t{state}\t{text}")
+        if which != "wishes":
+            # By how new it is, never by how many asked: then there is nothing to be had by asking often. A world can be
+            # there twice, if an old wish for it was opened again.
+            for text, name, state, count in self.db.execute("SELECT text, max(name), max(done), max(count) FROM asked WHERE kind = 'w' AND done != ? AND held IS NULL"
+                                                            " GROUP BY text ORDER BY max(done) DESC, max(id) DESC LIMIT ?", (DONE, SHOWN["hop"])):
+                lines.append(f"w\t{text}")
+                if which and state == DOING:
+                    lines.append(f"c\t{text}")
+                if name:
+                    lines.append(f"n\t{text}\t{name}")
+                if which and count > 1:
+                    lines.append(f"v\t{text}\t{count}")
         return lines
 
-    def rows(self, everything):
-        return self.db.execute("SELECT id, kind, day, done, text, held, name FROM asked WHERE done = 0 OR ? ORDER BY id", (everything,)).fetchall()
+    def rows(self, which=None, everything=False):
+        out = []
+        for number, kind, state, text, name, count, day, held in self.db.execute(
+                "SELECT id, kind, done, text, name, count, day, held FROM asked WHERE instr(?, kind) AND (done IN (?, ?) OR ?) ORDER BY id",
+                (BOARDS[which], OPEN, DOING, everything)):
+            board = "hop" if kind == "w" else "wishes"
+            out.append({"id": number, "board": board, "kind": KINDS[kind], "state": STATES[board][state], "text": text, "name": name,
+                        "count": count, "day": day, "held": held is not None, "why": held})
+        return out
 
-    def mark(self, ids, done):
-        return sum(self.db.execute("UPDATE asked SET done = ? WHERE id = ?", (done, i)).rowcount for i in ids)
+    def mark(self, ids, state, which=None):
+        return sum(self.db.execute("UPDATE asked SET done = ? WHERE id = ? AND instr(?, kind)", (state, i, BOARDS[which])).rowcount for i in ids)
 
-    def delete(self, ids):
-        return sum(self.db.execute("DELETE FROM asked WHERE id = ?", (i,)).rowcount for i in ids)
+    def visited(self):
+        """The hop is over. How many worlds were chosen."""
+        return self.db.execute("UPDATE asked SET done = ? WHERE kind = 'w' AND done = ?", (DONE, DOING)).rowcount
+
+    def delete(self, ids, which=None):
+        return sum(self.db.execute("DELETE FROM asked WHERE id = ? AND instr(?, kind)", (i, BOARDS[which])).rowcount for i in ids)
 
 
-def ask(store, limiter, address, raw):
-    text = clean(raw)
+def ask(store, limiter, address, raw, which=None):
+    whole = clean(raw)
+    place = world(whole)
+    kind, text = ("w", place) if place else sort(whole)
+    if not whole:
+        return EMPTY
+    if which == "hop" and not place:
+        return NO_WORLD
+    if which == "wishes" and place:
+        return A_WORLD
+    if not place and LINKISH.search(whole):
+        return LINK
     if not text:
         return EMPTY
-    place = world(text)
-    if place is None and LINKISH.search(text):
-        return LINK
     if not limiter.may_add(address):
         return WAIT
-    if place is None and len(text) > LONGEST:
-        text = text[:LONGEST - 1].rstrip() + "…"
-    if not store.add("w" if place else "r", place or text):
+    number = store.add(kind, short(text), short(whole), limiter.had(address))
+    if number is None:
         return FULL
-    limiter.did_add(address)
+    limiter.did_add(address, number)
     return ADDED
+
+
+PATHS = {"/": None, "/hop/": "hop", "/wishes/": "wishes"}
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -279,8 +382,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         path, asked, query = self.path.partition("?")
-        if path != "/":
+        if path not in PATHS:
             return self.say(404, "nothing here")
+        which = PATHS[path]
         # Only Caddy can reach this port, and it puts the caller's address last.
         address = self.headers.get("X-Forwarded-For", "").split(",")[-1].strip()
         limiter, store = self.server.limiter, self.server.store
@@ -289,8 +393,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if len(query) > QUERY:
             return self.say(414, "too long")
         try:
-            how = ask(store, limiter, address, query) if asked else BOARD
-            lines = store.board()
+            how = ask(store, limiter, address, query, which) if asked else BOARD
+            lines = store.board(which)
         except sqlite3.Error as e:
             print("storage:", e, file=sys.stderr)
             return self.say(503, "not now")
@@ -334,20 +438,47 @@ def name_them(store, most=8):
     return found
 
 
+def show(store, which, everything):
+    rows = store.rows(which, everything)
+    for one in rows:
+        print(f"{one['id']:5}  {one['day']}  {'HELD' if one['held'] else one['state']:8}  {'' if one['kind'] == 'wish' else one['kind'] + '  '}{one['text']}"
+              + (f"  {one['name']}" if one["name"] else "") + (f"  x{one['count']}" if one["count"] > 1 else "")
+              + (f"  ({one['state']}, held back: {one['why']})" if one["held"] else ""))
+    if not rows:
+        print("nothing")
+    if store.holding():
+        print("everything is held back until it is approved")
+
+
 def main(argv):
+    which = argv[0] if argv and argv[0] in STATES else None
+    if which:
+        # "hop" is "list" for one board, and "hop choose 3" a command that leaves the other alone.
+        argv = argv[1:] if argv[1:] and argv[1] not in ("all", "--json") else ["list"] + argv[1:]
     what, rest = (argv + ["help"])[0], argv[1:]
-    if what == "serve":
+    if what == "serve" and not which:
         return Server().serve_forever()
-    if what == "list" and rest in ([], ["all"]):
-        rows = Store().rows(bool(rest))
-        for i, kind, day, done, text, held, name in rows:
-            print(f"{i:5}  {day}  {'done' if done else 'HELD' if held else 'open'}  {'world  ' if kind == 'w' else ''}{text}"
-                  + (f"  {name}" if name else "") + (f"  ({held})" if held and not done else ""))
-        if not rows:
-            print("nothing")
-        if Store().holding():
-            print("everything is held back until it is approved")
+    if what == "list" and rest in ([], ["all"], ["--json"], ["all", "--json"]):
+        if "--json" in rest:
+            print(json.dumps(Store().rows(which, "all" in rest), indent=2))
+        else:
+            show(Store(), which, "all" in rest)
         return 0
+    if which == "hop" and what == "clear" and not rest:
+        print(Store().visited(), "visited")
+        return 0
+    if what in [*MOVES[which], "delete", "approve"] and rest and all(re.fullmatch(r"[0-9]{1,15}", i) for i in rest):
+        ids = {int(i) for i in rest}
+        store = Store()
+        n = store.delete(ids, which) if what == "delete" else store.approve(ids, which) if what == "approve" else store.mark(ids, MOVES[which][what], which)
+        print(f"{n} of {len(ids)}")
+        for one in store.rows(which) if what in ("choose", "start") else ():
+            if one["id"] in ids and one["held"]:
+                print(f"{one['id']} is held back, so nobody sees it until it is approved")
+        return 0 if n == len(ids) else 1
+    if which:
+        print(__doc__.split("\n\n")[1])
+        return 2
     if what == "hold" and rest in (["on"], ["off"]):
         Store().hold(rest == ["on"])
         return 0
@@ -359,14 +490,8 @@ def main(argv):
         print("\n".join(Store().blocked()) or "nothing")
         return 0
     if what == "names" and not rest:
-        print(name_them(Store(), WORLDS), "named")
+        print(name_them(Store(), SHOWN["hop"]), "named")
         return 0
-    if what in ("done", "undo", "delete", "approve") and rest and all(re.fullmatch(r"[0-9]{1,15}", i) for i in rest):
-        ids = {int(i) for i in rest}
-        store = Store()
-        n = store.delete(ids) if what == "delete" else store.approve(ids) if what == "approve" else store.mark(ids, what == "done")
-        print(f"{n} of {len(ids)}")
-        return 0 if n == len(ids) else 1
     print(__doc__.split("\n\n")[1])
     return 0 if what in ("help", "-h", "--help") else 2
 

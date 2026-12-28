@@ -81,8 +81,10 @@ public class Room : UdonSharpBehaviour
     {
         if (sky != null) RenderSettings.skybox = sky;
         RenderSettings.ambientLight = ambient;
-        RenderSettings.fog = fog;
+        // Always on, and as thin as nothing where a room has none: Unity leaves fog out of the shaders of a world
+        // that was saved with it off, and then no room has any.
+        RenderSettings.fog = true;
         RenderSettings.fogColor = fogColor;
-        RenderSettings.fogDensity = fogDensity;
+        RenderSettings.fogDensity = fog ? fogDensity : 0f;
     }
 }

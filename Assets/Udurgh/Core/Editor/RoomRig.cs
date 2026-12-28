@@ -67,6 +67,7 @@ namespace Udurgh.Editor
                     case "hinge": Hinge(go, s); break;
                     case "edible": Edible(go, s); break;
                     case "grab": Grab(go, s); break;
+                    case "cook": Cook(go, s); break;
                     case "toggle": Toggle(go, s); break;
                     case "dimmer": Dimmer(go, s); break;
                     case "clock": Clock(go, s); break;
@@ -120,6 +121,7 @@ namespace Udurgh.Editor
                     go.transform.localScale = Vector3.one * F(o, "width", 1);
                     break;
                 case "board":
+                case "hop_board":
                 case "way":
                 case "directory":
                 case "homeworld":
@@ -135,9 +137,21 @@ namespace Udurgh.Editor
                     go.name = "pictures " + go.name;
                     go.transform.localScale = new Vector3((float)o["size"][0], (float)o["size"][1], 1);
                     break;
+                case "portal": Portal(go, o); break;
                 case "empty": break;
                 default: Debug.LogWarning($"[Udurgh] {Root.name}: nothing here is called {o["kind"]}"); break;
             }
+        }
+
+        /// <summary>A way out to another world that is always open. s: world, its id.</summary>
+        private static void Portal(GameObject go, JObject s)
+        {
+            var trigger = go.AddComponent<BoxCollider>();
+            trigger.isTrigger = true;
+            trigger.center = Vector3.up;
+            trigger.size = new Vector3(1, 2, 0.8f);
+            var way = go.AddComponent<VRCPortalMarker>();
+            way.roomId = (string)s["world"];
         }
 
         // -- hearing contacts -------------------------------------------------------------------------
@@ -282,6 +296,7 @@ namespace Udurgh.Editor
                 a.sparks = s["dry"] == null ? Burst(go.transform, "sparks", null) : null;
                 a.on = s["off"] == null;
                 a.tough = s["tough"] != null;
+                a.blow = F(s, "blow", 0);
                 a.pop = Clip("bulb_pop");
                 a.glass = s["tough"] == null ? Burst(go.transform, "shards", null) : null;
                 a.tap = s["notap"] == null;
@@ -322,7 +337,7 @@ namespace Udurgh.Editor
         private static readonly Dictionary<string, string[]> Breaks = new Dictionary<string, string[]>
         {
             { "glass", new[] { "glass_2", "glass_smash", "shards", null } },
-            { "china", new[] { "plate_1", "china_smash", "shards", "#f4efe4" } },
+            { "china", new[] { "china_1", "china_smash", "shards", "#f4efe4" } },
             { "wood", new[] { "wood_1", "wood_smash", "splinters", null } },
             { "plaster", new[] { "wood_0", "china_smash", "dust", "#e8e2d6" } },
             { "ice", new[] { "ice_sets", "glass_1", "shards", "#e4f5ff" } },
@@ -362,15 +377,14 @@ namespace Udurgh.Editor
                 g.blocker = blocker;
                 g.shards = shards;
                 g.shardCount = (int)F(s, "count", 40);
-                // What is in somebody's hand is not to break of being picked up.
-                g.blow = F(s, "blow", carried ? 6 : 3.2f);
+                g.blow = F(s, "blow", 0);
                 g.mends = F(s, "mends", 600);
                 if (!carried) return;
                 g.carried = go.GetComponent<VRCPickup>();
                 g.relay = go.GetComponent<Relay>();
             });
             var zone = new JObject { ["size"] = Arr(Vector3.Max(size, Vector3.one * 0.08f)), ["at_local"] = Arr(centre), ["volume"] = 0.35f,
-                ["sounds"] = of == "wood" ? new JArray("wood_0", "wood_1") : of == "china" || of == "plaster" ? new JArray("plate_0", "plate_1") : new JArray("tink_0", "tink_1", "tink_2") };
+                ["sounds"] = of == "wood" ? new JArray("wood_0", "wood_1") : of == "china" || of == "plaster" ? new JArray("china_0", "china_1") : new JArray("tink_0", "tink_1", "tink_2") };
             var r = Listen(keeper, zone, glass, "_Touched", "_Struck");
             Udon.Add<Shatter>(keeper, g => g.reactor = r);
             if (carried)
@@ -600,6 +614,78 @@ namespace Udurgh.Editor
             sender.contentTypes = DynamicsUsageFlags.Everything;
         }
 
+        /// <summary>s: done, burnt (parts), takes, burns, returns (seconds), sound, edible. On something with grab, which comes first.</summary>
+        private void Cook(GameObject go, JObject s)
+        {
+            var pickup = go.GetComponent<VRCPickup>();
+            if (pickup == null) throw new Exception($"{Root.name}: {go.name} is to be cooked, and has no grab before that");
+            var mesh = go.GetComponent<MeshFilter>();
+            Bounds b = mesh != null && mesh.sharedMesh != null ? mesh.sharedMesh.bounds : new Bounds(Vector3.zero, Vector3.one * 0.1f);
+            var looks = new[] { Looks(go), Made[(string)s["done"]], Made[(string)s["burnt"]] };
+            foreach (GameObject look in looks.Skip(1))
+            {
+                look.transform.SetParent(go.transform, false);
+                look.transform.localPosition = Vector3.zero;
+                look.transform.localRotation = Quaternion.identity;
+                foreach (Transform t in look.GetComponentsInChildren<Transform>(true))
+                {
+                    t.gameObject.layer = go.layer;
+                    GameObjectUtility.SetStaticEditorFlags(t.gameObject, 0);
+                }
+                look.SetActive(false);
+            }
+            var brain = new GameObject("cooking");
+            brain.transform.SetParent(go.transform, false);
+            var voice = Voice(brain, 0.7f, 7);
+            var loop = new GameObject("sizzle");
+            loop.transform.SetParent(go.transform, false);
+            var sizzle = Voice(loop, 0.5f, 6);
+            sizzle.clip = Clip((string)s["sound"] ?? "loop_fry");
+            sizzle.loop = true;
+            var steam = Burst(brain.transform, "steam", null);
+            var smoke = Burst(brain.transform, "smoke", null);
+            steam.transform.localPosition = smoke.transform.localPosition = b.center;
+            var heat = brain.AddComponent<VRCContactReceiver>();
+            heat.collisionTags = new List<string> { "Fire" };
+            heat.shapeType = ContactBase.ShapeType.Box;
+            // Over a flame is near enough: a pan has a bottom.
+            heat.size = Vector3.Max(b.size, Vector3.one * 0.06f) + Vector3.up * 0.08f;
+            heat.position = b.center + Vector3.down * 0.04f;
+            heat.allowSelf = heat.allowOthers = true;
+            heat.localOnly = false;
+            heat.contentTypes = DynamicsUsageFlags.Everything;
+            heat.receiverType = ContactReceiver.ReceiverType.Constant;
+            bool edible = s["edible"] != null && (bool)s["edible"];
+            var cook = Udon.Add<global::Cook>(brain, c =>
+            {
+                c.looks = looks;
+                c.pickup = pickup;
+                c.takes = F(s, "takes", 12);
+                c.burns = F(s, "burns", 25);
+                c.returns = F(s, "returns", 45);
+                c.sizzle = sizzle;
+                c.voice = voice;
+                c.lands = (string)s["sound"] == "loop_simmer" ? null : Clip("sizzle_0");
+                c.bite = Clip("bite");
+                c.steam = steam;
+                c.smoke = smoke;
+            });
+            if (!edible) return;
+            var mouth = new GameObject("mouth");
+            mouth.transform.SetParent(go.transform, false);
+            var r = Listen(mouth, new JObject { ["radius"] = Mathf.Max(0.07f, b.size.magnitude * 0.5f), ["at_local"] = Arr(b.center), ["cooldown"] = 0.8f }, cook, null, "_Mine", new[] { "Head" });
+            Udon.Add<global::Cook>(brain, c => c.reactor = r);
+            pickup.UseText = "Eat";
+            pickup.AutoHold = VRC.SDKBase.VRC_Pickup.AutoHoldMode.Yes;
+            Udon.Add<Relay>(go, l => l.target = cook);
+            if (go.GetComponent<VRCContactSender>() != null) return;
+            var sender = go.AddComponent<VRCContactSender>();
+            sender.radius = Mathf.Max(0.05f, b.size.magnitude * 0.35f);
+            sender.position = b.center;
+            sender.collisionTags = new List<string> { "Consumable", "ConsumableFood" };
+            sender.contentTypes = DynamicsUsageFlags.Everything;
+        }
+
         /// <summary>s: lip (from its pivot), colour, tags. It says what runs out of it only while it runs.</summary>
         private void Pours(GameObject go, VRCPickup pickup, JObject s)
         {
@@ -673,6 +759,36 @@ namespace Udurgh.Editor
             ear.receiverType = ContactReceiver.ReceiverType.Constant;
         }
 
+        /// <summary>What it sounds like when it lands: three clips to each. Which of them a thing has is said with "lands", or guessed from the
+        /// sounds it makes when it is touched.</summary>
+        public static readonly (string kind, string[] clips)[] Landing =
+        {
+            ("wood", new[] { "wood_0", "wood_1", "wood_0" }),
+            ("glass", new[] { "tink_0", "tink_1", "tink_2" }),
+            ("china", new[] { "china_0", "china_1", "mug_0" }),
+            ("metal", new[] { "metal_0", "metal_1", "metal_2" }),
+            ("soft", new[] { "cloth_0", "cloth_1", "cloth_0" }),
+            ("heavy", new[] { "thud_0", "thud_1", "thud_0" }),
+            ("paper", new[] { "book_0", "book_1", "page_0" }),
+        };
+
+        private int Lands(JObject s)
+        {
+            string kind = (string)s["lands"];
+            if (kind == "nothing") return -1;
+            if (kind == null)
+            {
+                string first = (string)(s["sounds"] as JArray)?.FirstOrDefault() ?? "";
+                var says = s["tags_out"]?.Select(t => (string)t).ToArray() ?? new string[0];
+                kind = says.Contains("DamageBlunt") || F(s, "mass", 0.4f) > 3 ? "heavy" : first.StartsWith("tink") || first.StartsWith("glass") ? "glass"
+                    : first.StartsWith("china") || first.StartsWith("mug") || first.StartsWith("plate") ? "china" : first.StartsWith("metal") ? "metal"
+                    : first.StartsWith("cloth") || first.StartsWith("rustle") || first == "" ? "soft" : first.StartsWith("book") || first.StartsWith("page") ? "paper" : "wood";
+            }
+            int which = Array.FindIndex(Landing, l => l.kind == kind);
+            if (which < 0) throw new Exception($"{Root.name}: nothing lands like {kind}; there are {string.Join(", ", Landing.Select(l => l.kind))}, and nothing");
+            return which;
+        }
+
         private VRCPickup MakePickup(GameObject go, Bounds b, JObject s, UdonSharpBehaviour target, string use)
         {
             var body = go.AddComponent<Rigidbody>();
@@ -706,6 +822,7 @@ namespace Udurgh.Editor
                 r.pickup = pickup;
                 r.goesHome = F(s, "home_after", 120);
                 r.still = still;
+                r.lands = Lands(s);
             });
             if (s["free"] != null)
             {
@@ -1677,6 +1794,8 @@ namespace Udurgh.Editor
             muzzle.localPosition = V(s["muzzle"], Vector3.forward * 0.3f);
             var grip = new GameObject("grip").transform;
             grip.SetParent(go.transform, false);
+            // VRChat holds a gun with its x forwards and its z up.
+            grip.localRotation = Quaternion.LookRotation(Vector3.up, Vector3.right);
             var voice = Voice(works, 0.6f, 12);
 
             var rack = new GameObject(go.name + " pins").transform;
@@ -1781,6 +1900,7 @@ namespace Udurgh.Editor
                 if (!painting) return;
                 h.paint = go.GetComponent<Renderer>();
                 h.size = new Vector2((float)s["size"][0], (float)s["size"][1]);
+                h.down = F(s, "down", 0);
             }, (string)s["text"] ?? (painting ? "Jump in" : "Squeeze through"), 3);
             if (painting)
             {
@@ -1919,6 +2039,7 @@ namespace Udurgh.Editor
                 case "splinters": material = "bit_shard"; speed = 2.2f; size = 0.05f; life = 1.3f; spin = 7; tint = new Color(0.62f, 0.42f, 0.24f); break;
                 case "drops": material = "bit_dot"; speed = 1.6f; size = 0.018f; life = 0.6f; cone = 25; tint = new Color(0.8f, 0.92f, 1, 0.8f); break;
                 case "stream": material = "bit_dot"; speed = 0.25f; size = 0.022f; life = 0.55f; cone = 2; tint = new Color(0.8f, 0.92f, 1, 0.75f); break;
+                case "steam": speed = 0.25f; size = 0.07f; life = 1.5f; gravity = -0.06f; cone = 10; tint = new Color(1, 1, 1, 0.16f); break;
                 case "sparks": material = "bit_spark"; speed = 2.4f; size = 0.012f; life = 0.5f; tint = new Color(1, 0.8f, 0.45f); break;
                 case "dust": speed = 0.35f; size = 0.12f; life = 1.4f; gravity = -0.02f; tint = new Color(0.8f, 0.75f, 0.65f, 0.25f); break;
                 case "leaves": material = "bit_petal"; speed = 0.8f; size = 0.05f; life = 2.2f; gravity = 0.12f; spin = 4; tint = new Color(0.35f, 0.55f, 0.22f); break;

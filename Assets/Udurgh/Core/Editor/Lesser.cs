@@ -33,22 +33,106 @@ namespace Udurgh.Editor
             var round = Object.Instantiate(fine);
             round.name = fine.name + " rounded";
             var numbers = round.GetPixelData<ushort>(0);
+            long before = Phones.Packed(numbers), size = numbers.Length * 2L;
+            // And no steps finer than a thousandth: in the dark those digits are noise too.
+            var steps = new ushort[65536];
             const int digits = 5;
-            for (int i = 0; i < numbers.Length; i++)
+            for (int i = 0; i < steps.Length; i++)
             {
-                int n = (numbers[i] + (1 << (digits - 1))) >> digits << digits;
-                if ((n & 0x7fff) < 0x7c00) numbers[i] = (ushort)n; // not past the greatest there is
+                int was = i;
+                float light = Mathf.HalfToFloat((ushort)i);
+                if (Phones.RoundLight && Mathf.Abs(light) < 1) was = Mathf.FloatToHalf(Mathf.Round(light * Steps) / Steps);
+                if (was == 0x8000) was = 0;
+                int n = (was + (1 << (digits - 1))) >> digits << digits;
+                steps[i] = (ushort)((n & 0x7fff) < 0x7c00 ? n : i); // not past the greatest there is
             }
+            for (int i = 0; i < numbers.Length; i++) numbers[i] = steps[numbers[i]];
+            Phones.Tell("light volumes", 1, size, size, before, Phones.Packed(numbers));
             round.Apply(false, true);
             manager.LightVolumeAtlasBase = round;
             manager.LightVolumeAtlas = round;
             Udon.Apply(manager);
         }
 
+        private const float Steps = 1024;
+
+        // The light probes, in the same steps.
+        private static void Probes()
+        {
+            LightProbes fine = LightmapSettings.lightProbes;
+            if (fine == null || fine.count == 0) return;
+            var round = Object.Instantiate(fine);
+            round.name = fine.name;
+            var all = round.bakedProbes;
+            float[] Numbers() => all.SelectMany(p => Enumerable.Range(0, 27).Select(i => p[i / 9, i % 9])).ToArray();
+            long before = Phones.Packed(Phones.Bytes(Numbers()));
+            for (int i = 0; i < all.Length; i++)
+                for (int colour = 0; colour < 3; colour++)
+                    for (int k = 0; k < 9; k++) all[i][colour, k] = Mathf.Round(all[i][colour, k] * Steps) / Steps;
+            round.bakedProbes = all;
+            LightmapSettings.lightProbes = round;
+            Phones.Tell("light probes", all.Length, all.Length * 108L, all.Length * 108L, before, Phones.Packed(Phones.Bytes(Numbers())));
+        }
+
+        // Whoever looks through a doorway looks into the room, and what the picture has behind the threshold is never seen.
+        // One colour there takes no room. What the shader does is written in Doorway.shader: here it is the other way round.
+        private static float Blank(Material door, Color[][] faces, int size)
+        {
+            Vector3 low = door.GetVector("_BoxMin"), high = door.GetVector("_BoxMax"), eye = door.GetVector("_Eye");
+            bool Seen(int face, float u, float v)
+            {
+                Vector3 d = Way(face, 2 * u - 1, 2 * v - 1);
+                if (d.z >= 0) return true;
+                float x = d.x > 0 ? (high.x - eye.x) / d.x : d.x < 0 ? (low.x - eye.x) / d.x : float.MaxValue;
+                float y = d.y > 0 ? (high.y - eye.y) / d.y : d.y < 0 ? (low.y - eye.y) / d.y : float.MaxValue;
+                float z = (low.z - eye.z) / d.z;
+                // From outside the box it cannot be told.
+                return x <= 0 || y <= 0 || z <= 0 || Mathf.Min(x, y) < z;
+            }
+            // The smaller copies of the picture mix neighbours, so the edge is this many points further out.
+            const int margin = 6;
+            var seen = new bool[6][];
+            var sum = Color.clear;
+            int many = 0;
+            for (int face = 0; face < 6; face++)
+            {
+                seen[face] = new bool[size * size];
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                    {
+                        bool any = false;
+                        for (int j = -1; j <= 1 && !any; j++)
+                            for (int i = -1; i <= 1 && !any; i++) any = Seen(face, (x + 0.5f + i * margin) / size, (y + 0.5f + j * margin) / size);
+                        seen[face][y * size + x] = any;
+                        if (any) { sum += faces[face][y * size + x]; many++; }
+                    }
+            }
+            if (many == 0) return 0;
+            for (int face = 0; face < 6; face++)
+                for (int i = 0; i < size * size; i++) if (!seen[face][i]) faces[face][i] = sum / many;
+            return 1 - many / (6f * size * size);
+        }
+
+        // The way a point of a cube's face lies. Rows count from the top, as Unity reads and writes them.
+        private static Vector3 Way(int face, float u, float v)
+        {
+            switch ((CubemapFace)face)
+            {
+                case CubemapFace.PositiveX: return new Vector3(1, -v, -u);
+                case CubemapFace.NegativeX: return new Vector3(-1, -v, u);
+                case CubemapFace.PositiveY: return new Vector3(u, 1, v);
+                case CubemapFace.NegativeY: return new Vector3(u, -1, -v);
+                case CubemapFace.PositiveZ: return new Vector3(u, -v, 1);
+                default: return new Vector3(-u, -v, -1);
+            }
+        }
+
         // What is seen through the doorways is kept as a PC reads it. These cannot, and would unpack it to four times the size.
         private static void Repack(Scene scene)
         {
             var done = new Dictionary<Material, Material>();
+            long after = 0, isPacked = 0;
+            float blank = 0;
             foreach (var pane in scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<MeshRenderer>(true)))
             {
                 Material was = pane.sharedMaterial;
@@ -56,9 +140,18 @@ namespace Udurgh.Editor
                 if (!done.TryGetValue(was, out Material now))
                 {
                     var cube = new Cubemap(far.width, TextureFormat.RGBAHalf, true) { name = far.name, filterMode = far.filterMode, wrapMode = far.wrapMode };
-                    for (int face = 0; face < 6; face++) cube.SetPixels(far.GetPixels((CubemapFace)face), (CubemapFace)face);
+                    var faces = Enumerable.Range(0, 6).Select(face => far.GetPixels((CubemapFace)face)).ToArray();
+                    if (Phones.BlankDoorways) blank += Blank(was, faces, far.width);
+                    for (int face = 0; face < 6; face++) cube.SetPixels(faces[face], (CubemapFace)face);
                     cube.Apply(true);
                     EditorUtility.CompressCubemapTexture(cube, TextureFormat.ASTC_HDR_6x6, UnityEditor.TextureCompressionQuality.Normal);
+                    for (int face = 0; face < 6; face++)
+                        for (int mip = 0; mip < cube.mipmapCount; mip++)
+                        {
+                            var bytes = cube.GetPixelData<byte>(mip, (CubemapFace)face);
+                            after += bytes.Length;
+                            isPacked += Phones.Packed(bytes);
+                        }
                     now = new Material(was) { name = was.name };
                     now.SetTexture("_Window", cube);
                     done[was] = now;
@@ -69,14 +162,49 @@ namespace Udurgh.Editor
             foreach (var world in scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<VRC.SDKBase.VRC_SceneDescriptor>(true)))
                 for (int i = 0; i < world.DynamicMaterials.Count; i++)
                     if (world.DynamicMaterials[i] != null && done.TryGetValue(world.DynamicMaterials[i], out Material now)) world.DynamicMaterials[i] = now;
+            if (done.Count > 0) Phones.Tell("views through doorways", done.Count, after, after, after, isPacked, $"{blank / done.Count:P0} is behind the threshold");
             Debug.Log($"[Udurgh] {done.Count} views through doorways packed for this platform");
+        }
+
+        // Those were made smaller when they were imported. Here it is only said what that gave, and whether it was done.
+        private static void Pictures(Scene scene)
+        {
+            void Say(string what, IEnumerable<Texture> pictures, int block, int halvings)
+            {
+                var all = pictures.OfType<Texture2D>().Distinct().ToArray();
+                double before = 0, after = 0;
+                int old = 0;
+                foreach (var t in all)
+                {
+                    int now = t.format == TextureFormat.ASTC_8x8 ? 8 : t.format == TextureFormat.ASTC_6x6 ? 6 : t.format == TextureFormat.ASTC_10x10 ? 10 : 0;
+                    if (now == 0) continue;
+                    if (now != 8) old++;
+                    after += Size(t.width, t.height, now);
+                    int w = t.width, h = t.height;
+                    if (now == 8 && halvings > 0 && AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(t)) is TextureImporter own)
+                    {
+                        // A small one was not halved.
+                        own.GetSourceTextureWidthAndHeight(out int fullW, out int fullH);
+                        if (Mathf.Max(fullW, fullH) > Mathf.Max(w, h)) { w <<= halvings; h <<= halvings; }
+                    }
+                    before += Size(w, h, now == 8 ? block : now);
+                }
+                Phones.Tell(what, all.Length, before, after, before, after, old > 0 ? $"{old} are as they were: Udurgh > Advanced > Import again what phones read" : "");
+            }
+            double Size(int w, int h, int block) => System.Math.Ceiling(w / (double)block) * System.Math.Ceiling(h / (double)block) * 16 * 4 / 3;
+            Say("lightmaps", LightmapSettings.lightmaps.SelectMany(l => new Texture[] { l.lightmapColor, l.lightmapDir }).Where(t => t != null && t != Texture2D.blackTexture), 6, 0);
+            Say("normal maps", scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Renderer>(true)).SelectMany(r => r.sharedMaterials).Distinct()
+                .Where(m => m != null && m.HasProperty("_BumpMap")).Select(m => m.GetTexture("_BumpMap")).Where(t => t != null && RoomImport.Sized(AssetDatabase.GetAssetPath(t))), 10, 1);
         }
 
         public void OnProcessScene(Scene scene, BuildReport report)
         {
-            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android && EditorUserBuildSettings.activeBuildTarget != BuildTarget.iOS) return;
+            if (!Phones.Here) return;
+            Phones.Begin();
             Round(scene);
+            if (Phones.RoundProbes) Probes();
             Repack(scene);
+            Pictures(scene);
             var missing = Rooms();
             var all = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Room>(true)).ToArray();
             var gone = all.Where(r => missing.Contains(r.id)).ToArray();

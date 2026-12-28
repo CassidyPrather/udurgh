@@ -36,6 +36,11 @@ public class Relay : UdonSharpBehaviour
     [Tooltip("If set, a hand that goes past takes it along: off the edge of a shelf, say.")]
     public Reactor paw;
 
+    [Tooltip("Makes the sound of it landing, for everybody.")]
+    public Knocks knocks;
+    [Tooltip("Which sound. Less than 0 for none.")]
+    public int lands = -1;
+
     [Tooltip("What it looks like and the contacts it carries. They are off while the local player is nowhere near.")]
     public Renderer[] seen;
     public VRCContactReceiver[] ears;
@@ -44,9 +49,16 @@ public class Relay : UdonSharpBehaviour
     private bool _awake = true;
     private bool _flies;
     private int _drops;
+    private float _quiet;
+
+    // Pickup and PickupNoEnvironment. Furniture lets people through and stops things, so a thing that is held would catch on
+    // what the person holding it has just walked through.
+    private const int Loose = 13;
+    private const int Held = 14;
 
     public override void OnPickup()
     {
+        gameObject.layer = Held;
         if (target != null && taken != "") target.SendCustomEvent(taken);
     }
 
@@ -57,6 +69,7 @@ public class Relay : UdonSharpBehaviour
 
     public override void OnDrop()
     {
+        gameObject.layer = Loose;
         if (still) sync.SetKinematic(false);
         if (point != Vector3.zero && !_flies)
         {
@@ -86,7 +99,8 @@ public class Relay : UdonSharpBehaviour
     public void Look(Vector3 from, Vector3 through)
     {
         Vector3 at = transform.position;
-        bool near = (at - from).sqrMagnitude < 900f || (at - through).sqrMagnitude < 900f;
+        // What is in a hand goes where the hand goes, and may be anywhere for a moment as somebody walks through a door.
+        bool near = pickup.IsHeld || (at - from).sqrMagnitude < 900f || (at - through).sqrMagnitude < 900f;
         if (near == _awake) return;
         _awake = near;
         foreach (Renderer one in seen)
@@ -118,6 +132,11 @@ public class Relay : UdonSharpBehaviour
         if (Networking.IsOwner(gameObject))
         {
             float hard = hit.relativeVelocity.magnitude;
+            if (knocks != null && lands >= 0 && hard > 0.6f && Time.time > _quiet)
+            {
+                _quiet = Time.time + 0.15f;
+                knocks.Say(transform.position, lands, hard);
+            }
             if (fragile != null && hard > 2.6f) fragile._Fell();
             if (panes != null && hard > (blunt || sharp ? 2.5f : 6f)) panes.Hit(hit.GetContact(0).point, blunt);
         }

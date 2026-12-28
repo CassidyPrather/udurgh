@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using UnityEditor;
 using UnityEngine;
 
 namespace Udurgh.Editor
@@ -59,11 +58,24 @@ namespace Udurgh.Editor
             }
         }
 
-        /// <param name="error">How far the surface may move, in the mesh's own units.</param>
-        /// <param name="careless">More than 1 lets what is thin or small lose more of its shape.</param>
-        /// <param name="fewest">Stop at this many triangles, however cheap the next one would be.</param>
+        /// <summary>What else may not change by much. A list that is null is one that nobody reads.</summary>
+        public class Care
+        {
+            public Vector3[] normals;
+            public Vector2[] uv, light;
+            public Color32[] colours;
+            /// <summary>No new edge is longer: on a headset fog is worked out at the corners, and wide triangles get it wrong.</summary>
+            public float longest = float.MaxValue;
+        }
+
+        // How far the shading, 0 to 1, and a colour, 0 to 255, may be off at a corner that is gone.
+        private const float Turned = 0.15f, Tinted = 12;
+
+        /// <param name="error">How far the surface may move, in the units of the points.</param>
+        /// <param name="care">With it, open edges stay exactly where they are, so that no seam opens between two parts, and
+        /// no corner that goes is further than the error from what is left. A texture may slide as far as the surface may move.</param>
         /// <returns>The corners of the triangles that are left, a list for each material.</returns>
-        public static int[][] Run(Vector3[] p, int[][] parts, float error, float careless = 1, int fewest = 0)
+        public static int[][] Run(Vector3[] p, int[][] parts, float error, Care care = null)
         {
             if (error <= 0) return parts;
             // Corners at one place are one point, whatever their normals and textures; but where more than two triangles
@@ -143,7 +155,9 @@ namespace Udurgh.Editor
                 }
             }
             int points = where.Count;
-            float[] limit = Limits(error, careless, tri, alive, at, where);
+            float[] limit = Limits(error, care != null, tri, alive, at, where);
+            var strayed = new float[points];             // how much of what shading and textures may be off has been used up here
+            var carried = new List<int>[points];         // the points that are gone and lay here, unless the surface is still where they were
 
             // How far from the surface, and how far from its edges and seams: apart, or a wide sheet drowns out its own edge.
             var q = new Quadric[points];
@@ -152,6 +166,29 @@ namespace Udurgh.Editor
             var fixedPoint = new bool[points];
             var border = new HashSet<long>();
             var onBorder = new bool[points];
+            if (care != null)
+            {
+                // The front and the back of a sheet lie on each other. Each with triangles of its own, they would flicker.
+                var first = new Dictionary<int, int>(points);
+                for (int i = 0; i < from.Count; i++)
+                {
+                    int here = place[from[i]], point = at[i];
+                    if (!first.TryGetValue(here, out int other)) first[here] = point;
+                    else if (other != point) fixedPoint[other] = fixedPoint[point] = true;
+                }
+                // At its rim the two may be one point, but there is a triangle on the back of each.
+                var seen = new Dictionary<(int, int, int), int>(left);
+                for (t = 0; t < total; t++)
+                {
+                    if (!alive[t]) continue;
+                    int a = place[from[tri[t * 3]]], b = place[from[tri[t * 3 + 1]]], c = place[from[tri[t * 3 + 2]]];
+                    if (a > b) (a, b) = (b, a);
+                    if (b > c) (b, c) = (c, b);
+                    if (a > b) (a, b) = (b, a);
+                    if (!seen.TryGetValue((a, b, c), out int twin)) { seen[(a, b, c)] = t; continue; }
+                    for (int k = 0; k < 3; k++) fixedPoint[at[tri[t * 3 + k]]] = fixedPoint[at[tri[twin * 3 + k]]] = true;
+                }
+            }
             for (t = 0; t < total; t++)
             {
                 if (!alive[t]) continue;
@@ -203,7 +240,7 @@ namespace Udurgh.Editor
             var heap = new Heap();
             void Offer(int a, int b)
             {
-                if (fixedPoint[a] || onBorder[a] && !border.Contains(Key(a, b))) return;
+                if (fixedPoint[a] || onBorder[a] && (care != null || !border.Contains(Key(a, b)))) return;
                 Quadric s = q[a], h = hem[a];
                 s.Add(q[b]);
                 h.Add(hem[b]);
@@ -217,7 +254,7 @@ namespace Udurgh.Editor
             var turn = new Dictionary<int, int>();
             var around = new HashSet<int>();
             var shared = new List<int>();
-            while (heap.Count > 0 && left > fewest)
+            while (heap.Count > 0)
             {
                 Move m = heap.Pop();
                 int a = m.from, b = m.to;
@@ -251,8 +288,24 @@ namespace Udurgh.Editor
                     if (i1 == b || i2 == b) continue;
                     Vector3 p1 = where[i1], p2 = where[i2], was = Vector3.Cross(p1 - where[a], p2 - where[a]), now = Vector3.Cross(p1 - to, p2 - to);
                     if (Vector3.Dot(was, now) <= 0.35f * was.magnitude * now.magnitude) { ok = false; break; }
+                    if (care != null && Math.Max((p1 - to).sqrMagnitude, (p2 - to).sqrMagnitude) > care.longest * care.longest) { ok = false; break; }
                 }
                 if (!ok) continue;
+                if (care != null)
+                {
+                    float most = Math.Min(limit[a], limit[b]);
+                    if (!Fits(a, b, most, out bool flat)) continue;
+                    float off = strayed[a] + Off(a, b, most);
+                    if (off > 1) continue;
+                    strayed[b] = Math.Max(strayed[b], off);
+                    if (!flat || carried[a] != null)
+                    {
+                        carried[b] = carried[b] ?? new List<int>(4);
+                        if (carried[a] != null) carried[b].AddRange(carried[a]);
+                        if (!flat) carried[b].Add(a);
+                        carried[a] = null;
+                    }
+                }
 
                 foreach (int f in shared)
                 {
@@ -277,14 +330,110 @@ namespace Udurgh.Editor
                 foreach (int o in around) { Offer(b, o); Offer(o, b); }
             }
 
+            // Whether a, and all that went here before it, would be near enough to what is left if a went to b.
+            bool Fits(int a, int b, float most, out bool flat)
+            {
+                float Away(Vector3 p)
+                {
+                    float least = float.MaxValue;
+                    foreach (int f in near[a])
+                    {
+                        int k = at[tri[f * 3]] == a ? 0 : at[tri[f * 3 + 1]] == a ? 1 : 2, i1 = at[tri[f * 3 + (k + 1) % 3]], i2 = at[tri[f * 3 + (k + 2) % 3]];
+                        if (i1 == b || i2 == b) continue;
+                        Nearest(p, where[b], where[i1], where[i2], out float d);
+                        least = Math.Min(least, d);
+                    }
+                    foreach (int f in near[b])
+                    {
+                        int i0 = at[tri[f * 3]], i1 = at[tri[f * 3 + 1]], i2 = at[tri[f * 3 + 2]];
+                        if (i0 == a || i1 == a || i2 == a) continue;
+                        Nearest(p, where[i0], where[i1], where[i2], out float d);
+                        least = Math.Min(least, d);
+                    }
+                    return least;
+                }
+                float own = Away(where[a]);
+                flat = own < 1e-5f;
+                if (own > most) return false;
+                // Many to look after take long, and are far enough simplified.
+                if ((carried[a]?.Count ?? 0) + (carried[b]?.Count ?? 0) > 40) return false;
+                if (carried[a] != null) foreach (int o in carried[a]) if (Away(where[o]) > most) return false;
+                if (carried[b] != null) foreach (int o in carried[b]) if (Away(where[o]) > most) return false;
+                return true;
+            }
+
+            // How far what is on the surface would be from what it was at a, if a went to b. 1 is as far as it may.
+            float Off(int a, int b, float most)
+            {
+                float worst = 0;
+                foreach (var pair in turn)
+                {
+                    int va = pair.Key, best = -1;
+                    float close = float.MaxValue;
+                    Vector3 share = Vector3.zero;
+                    foreach (int f in near[a])
+                    {
+                        int k = tri[f * 3] == va ? 0 : tri[f * 3 + 1] == va ? 1 : tri[f * 3 + 2] == va ? 2 : -1;
+                        if (k < 0 || at[tri[f * 3]] == b || at[tri[f * 3 + 1]] == b || at[tri[f * 3 + 2]] == b) continue;
+                        Vector3 s = Nearest(where[a], where[b], where[at[tri[f * 3 + (k + 1) % 3]]], where[at[tri[f * 3 + (k + 2) % 3]]], out float d);
+                        if (d < close) { close = d; share = s; best = f * 3 + k; }
+                    }
+                    if (best < 0) continue;
+                    int v1 = best - best % 3 + (best + 1) % 3, v2 = best - best % 3 + (best + 2) % 3;
+                    float l1 = (where[at[tri[v1]]] - where[a]).magnitude, l2 = (where[at[tri[v2]]] - where[a]).magnitude;
+                    int i0 = from[va], ib = from[pair.Value], i1 = from[tri[v1]], i2 = from[tri[v2]];
+                    if (care.normals != null)
+                        worst = Math.Max(worst, (Unit(care.normals[ib] * share.x + care.normals[i1] * share.y + care.normals[i2] * share.z) - care.normals[i0]).magnitude / Turned);
+                    if (care.uv != null) worst = Math.Max(worst, Slid(care.uv));
+                    if (care.light != null) worst = Math.Max(worst, Slid(care.light));
+                    if (care.colours != null)
+                    {
+                        Color32 c0 = care.colours[i0], cb = care.colours[ib], c1 = care.colours[i1], c2 = care.colours[i2];
+                        float Tint(byte x0, byte xb, byte x1, byte x2) => Math.Abs(xb * share.x + x1 * share.y + x2 * share.z - x0) / Tinted;
+                        worst = Math.Max(worst, Math.Max(Math.Max(Tint(c0.r, cb.r, c1.r, c2.r), Tint(c0.g, cb.g, c1.g, c2.g)), Math.Max(Tint(c0.b, cb.b, c1.b, c2.b), Tint(c0.a, cb.a, c1.a, c2.a))));
+                    }
+                    float Slid(Vector2[] uv)
+                    {
+                        float perMetre = Math.Max((uv[i1] - uv[i0]).magnitude / Math.Max(l1, 1e-6f), (uv[i2] - uv[i0]).magnitude / Math.Max(l2, 1e-6f));
+                        return (uv[ib] * share.x + uv[i1] * share.y + uv[i2] * share.z - uv[i0]).magnitude / (perMetre * most + 1e-4f);
+                    }
+                }
+                return worst;
+            }
+
             var result = new List<int>[parts.Length];
             for (int m = 0; m < parts.Length; m++) result[m] = new List<int>();
             for (t = 0; t < total; t++) if (alive[t]) { result[made[t]].Add(from[tri[t * 3]]); result[made[t]].Add(from[tri[t * 3 + 1]]); result[made[t]].Add(from[tri[t * 3 + 2]]); }
             return Array.ConvertAll(result, l => l.ToArray());
         }
 
+        /// <summary>The shares of a, b and c in the point of their triangle that is nearest to p, and how far that is.</summary>
+        private static Vector3 Nearest(Vector3 p, Vector3 a, Vector3 b, Vector3 c, out float away)
+        {
+            Vector3 ab = b - a, ac = c - a, n = Vector3.Cross(ab, ac);
+            float nn = n.sqrMagnitude;
+            Vector3 share = Vector3.zero;
+            if (nn > 1e-24f)
+            {
+                float v = Vector3.Dot(Vector3.Cross(p - a, ac), n) / nn, w = Vector3.Dot(Vector3.Cross(ab, p - a), n) / nn;
+                share = new Vector3(1 - v - w, v, w);
+            }
+            if (nn <= 1e-24f || share.x < 0 || share.y < 0 || share.z < 0)
+            {
+                // Outside, so on an edge.
+                float least = float.MaxValue;
+                float Along(Vector3 s, Vector3 e) { Vector3 d = e - s; float l = d.sqrMagnitude; return l > 0 ? Math.Min(1, Math.Max(0, Vector3.Dot(p - s, d) / l)) : 0; }
+                void Try(Vector3 s) { float d = (a * s.x + b * s.y + c * s.z - p).sqrMagnitude; if (d < least) { least = d; share = s; } }
+                float t = Along(a, b); Try(new Vector3(1 - t, t, 0));
+                t = Along(b, c); Try(new Vector3(0, 1 - t, t));
+                t = Along(a, c); Try(new Vector3(1 - t, 0, t));
+            }
+            away = (a * share.x + b * share.y + c * share.z - p).magnitude;
+            return share;
+        }
+
         /// <summary>What is thin or small may move less: a cable has to stay a cable. How far, for each point.</summary>
-        private static float[] Limits(float error, float careless, int[] tri, bool[] alive, List<int> at, List<Vector3> where)
+        private static float[] Limits(float error, bool careful, int[] tri, bool[] alive, List<int> at, List<Vector3> where)
         {
             var leader = new int[where.Count];
             for (int i = 0; i < leader.Length; i++) leader[i] = i;
@@ -309,16 +458,32 @@ namespace Udurgh.Editor
                 volume[l] += Vector3.Dot(a, Vector3.Cross(b, c)) / 6;
                 area[l] += Vector3.Cross(b - a, c - a).magnitude / 2;
             }
+            // Which pieces are open somewhere, and so have no inside.
+            var open = new bool[where.Count];
+            if (careful)
+            {
+                var edges = new Dictionary<long, int>(alive.Length * 2);
+                for (int t = 0; t < alive.Length; t++)
+                    for (int k = 0; alive[t] && k < 3; k++)
+                    {
+                        long key = Key(at[tri[t * 3 + k]], at[tri[t * 3 + (k + 1) % 3]]);
+                        edges.TryGetValue(key, out int n);
+                        edges[key] = n + 1;
+                    }
+                foreach (var e in edges) if (e.Value == 1) open[Find((int)(e.Key >> 32))] = true;
+            }
             var limit = new float[where.Count];
             for (int i = 0; i < limit.Length; i++)
             {
                 int l = Find(i);
                 // For a rod this is its radius.
                 float thick = area[l] > 0 ? (float)(2 * Math.Abs(volume[l]) / area[l]) : 0, size = (high[l] - low[l]).magnitude;
-                float most = Math.Min(error, size * 0.035f * careless);
+                float most = Math.Min(error, size * 0.035f);
                 // A sheet with no inside has no thickness to lose.
-                if (thick > 0.0008f) most = Math.Min(most, thick * 0.45f * careless);
-                limit[i] = Math.Max(most, 0.0004f);
+                if (thick > 0.0008f) most = Math.Min(most, thick * 0.45f);
+                limit[i] = Math.Max(most, Math.Min(error, 0.0004f));
+                // Two sides closer than that would come through each other.
+                if (careful && !open[l]) limit[i] = Math.Min(limit[i], thick * 0.45f);
             }
             return limit;
         }
@@ -328,28 +493,50 @@ namespace Udurgh.Editor
 
         private static long Key(int a, int b) => a < b ? ((long)a << 32) | (uint)b : ((long)b << 32) | (uint)a;
 
-        /// <summary>Copies of many meshes with fewer triangles, worked out on every core.</summary>
-        /// <param name="error">For each mesh, how far its surface may move.</param>
-        /// <param name="careless">More than 1 lets what is thin or small lose more of its shape.</param>
-        public static Mesh[] Copy(Mesh[] from, Func<Mesh, float> error, float careless = 1)
+        public class Job
         {
-            int[][][] parts = Triangles(from, error, careless);
-            var to = new Mesh[from.Length];
-            for (int i = 0; i < to.Length; i++) to[i] = Take(from[i], parts[i]);
-            return to;
+            public Vector3[] at;
+            public int[][] parts;
+            public float error;
+            public Care care;
         }
 
-        /// <summary>The triangles that would be left of each, a list for each material. Library/Simplified keeps them for the next time.</summary>
-        public static int[][][] Triangles(Mesh[] from, Func<Mesh, float> error, float careless = 1)
+        /// <summary>Many at once, on every core. Library/Simplified keeps what came out for the next time.</summary>
+        public static int[][][] All(Job[] jobs)
         {
             const string folder = "Library/Simplified";
             Directory.CreateDirectory(folder);
-            string[] files = Array.ConvertAll(from, m => $"{folder}/{Hash128.Compute(AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(m)) + m.name + m.vertexCount + "/" + error(m) + "/4" + (careless == 1 ? "" : " " + careless))}");
+            string[] files = Array.ConvertAll(jobs, j => $"{folder}/{Name(j)}");
             int[][][] all = Array.ConvertAll(files, f => File.Exists(f) ? Read(f) : null);
-            int[] missing = Enumerable.Range(0, from.Length).Where(i => all[i] == null).ToArray();
-            int[][][] now = Work(Array.ConvertAll(missing, i => from[i]), error, careless);
-            for (int k = 0; k < missing.Length; k++) Write(files[missing[k]], all[missing[k]] = now[k]);
+            // The largest first, or the last core is left alone with it.
+            int[] order = Enumerable.Range(0, jobs.Length).Where(i => all[i] == null).OrderByDescending(i => jobs[i].at.Length).ToArray();
+            int next = -1;
+            System.Threading.Tasks.Parallel.For(0, Math.Max(1, Environment.ProcessorCount - 1), _ =>
+            {
+                for (int k = System.Threading.Interlocked.Increment(ref next); k < order.Length; k = System.Threading.Interlocked.Increment(ref next))
+                {
+                    Job j = jobs[order[k]];
+                    all[order[k]] = Run(j.at, j.parts, j.error, j.care);
+                }
+            });
+            foreach (int i in order) Write(files[i], all[i]);
             return all;
+        }
+
+        // By what is in it, so that a model that has changed gets another.
+        private static Hash128 Name(Job j)
+        {
+            var hash = new Hash128();
+            hash.Append("8");                           // counts up when Run does something else
+            hash.Append(j.error);
+            hash.Append(j.at);
+            foreach (int[] part in j.parts) { hash.Append(part.Length); hash.Append(part); }
+            hash.Append(j.care == null ? 0 : j.care.longest);
+            if (j.care?.normals != null) hash.Append(j.care.normals);
+            if (j.care?.uv != null) hash.Append(j.care.uv);
+            if (j.care?.light != null) hash.Append(j.care.light);
+            if (j.care?.colours != null) hash.Append(j.care.colours);
+            return hash;
         }
 
         private static int[][] Read(string file)
@@ -379,23 +566,6 @@ namespace Udurgh.Editor
             }
         }
 
-        private static int[][][] Work(Mesh[] from, Func<Mesh, float> error, float careless)
-        {
-            var p = Array.ConvertAll(from, m => m.vertices);
-            var parts = Array.ConvertAll(from, m => { var all = new int[m.subMeshCount][]; for (int i = 0; i < all.Length; i++) all[i] = m.GetTriangles(i); return all; });
-            var limit = Array.ConvertAll(from, m => error(m));
-            var order = new int[from.Length];
-            for (int i = 0; i < order.Length; i++) order[i] = i;
-            Array.Sort(order, (a, b) => p[b].Length.CompareTo(p[a].Length));
-            int next = -1;
-            System.Threading.Tasks.Parallel.For(0, Math.Max(1, Environment.ProcessorCount - 1), _ =>
-            {
-                for (int k = System.Threading.Interlocked.Increment(ref next); k < order.Length; k = System.Threading.Interlocked.Increment(ref next))
-                    parts[order[k]] = Run(p[order[k]], parts[order[k]], limit[order[k]], careless);
-            });
-            return parts;
-        }
-
         /// <summary>A copy of a mesh with these triangles, and only the corners they use.</summary>
         public static Mesh Take(Mesh from, int[][] parts)
         {
@@ -414,156 +584,16 @@ namespace Udurgh.Editor
             to.tangents = Some(from.tangents);
             to.uv = Some(from.uv);
             to.uv2 = Some(from.uv2);
-            to.colors32 = Some(from.colors32);
+            // The same kinds of data as it had, or Unity would not join it with the others.
+            if (from.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color))
+            {
+                if (from.GetVertexAttributeFormat(UnityEngine.Rendering.VertexAttribute.Color) == UnityEngine.Rendering.VertexAttributeFormat.UNorm8) to.colors32 = Some(from.colors32);
+                else to.colors = Some(from.colors);
+            }
             to.subMeshCount = parts.Length;
             for (int i = 0; i < parts.Length; i++) to.SetTriangles(parts[i], i, false);
             to.bounds = from.bounds;
             return to;
-        }
-
-        /// <summary>Which corners hang together: for each, the first of its piece. And how large each piece is.</summary>
-        private static int[] Pieces(Mesh mesh, out Dictionary<int, Bounds> size)
-        {
-            Vector3[] p = mesh.vertices;
-            var at = new Dictionary<Vector3, int>();
-            var leader = new int[p.Length];
-            int Find(int i) { while (leader[i] != i) i = leader[i] = leader[leader[i]]; return i; }
-            for (int i = 0; i < p.Length; i++)
-            {
-                leader[i] = i;
-                if (at.TryGetValue(p[i], out int same)) leader[i] = Find(same); else at[p[i]] = i;
-            }
-            for (int s = 0; s < mesh.subMeshCount; s++)
-            {
-                int[] t = mesh.GetTriangles(s);
-                for (int i = 0; i < t.Length; i += 3) { leader[Find(t[i + 1])] = Find(t[i]); leader[Find(t[i + 2])] = Find(t[i]); }
-            }
-            size = new Dictionary<int, Bounds>();
-            for (int i = 0; i < p.Length; i++)
-            {
-                leader[i] = Find(i);
-                if (!size.TryGetValue(leader[i], out Bounds b)) b = new Bounds(p[i], Vector3.zero);
-                b.Encapsulate(p[i]);
-                size[leader[i]] = b;
-            }
-            return leader;
-        }
-
-        private static void Only(Mesh mesh, int[] piece, HashSet<int> stays)
-        {
-            for (int s = 0; s < mesh.subMeshCount; s++)
-            {
-                int[] t = mesh.GetTriangles(s);
-                var left = new List<int>();
-                for (int i = 0; i < t.Length; i += 3) if (stays.Contains(piece[t[i]])) { left.Add(t[i]); left.Add(t[i + 1]); left.Add(t[i + 2]); }
-                mesh.SetTriangles(left, s, false);
-            }
-        }
-
-        /// <summary>
-        /// Corners that differ only in which way they face become one, so that a hard edge no longer holds its corners.
-        /// The mesh has to be given its normals again afterwards.
-        /// </summary>
-        /// <param name="same">Given a material's number and a place on its texture, the place to use for all that look like it.</param>
-        public static Mesh Weld(Mesh from, Func<int, Vector2, Vector2> same = null)
-        {
-            Vector3[] p = from.vertices;
-            Vector2[] uv = from.uv;
-            if (uv.Length == 0) uv = new Vector2[p.Length];
-            var done = new bool[p.Length];
-            for (int s = 0; same != null && s < from.subMeshCount; s++)
-                foreach (int i in from.GetTriangles(s))
-                    if (!done[i]) { uv[i] = same(s, uv[i]); done[i] = true; }
-            var one = new Dictionary<(Vector3, int, int), int>();
-            var map = new int[p.Length];
-            var keep = new List<int>();
-            for (int i = 0; i < p.Length; i++)
-            {
-                var who = (p[i], Mathf.RoundToInt(uv[i].x * 4096), Mathf.RoundToInt(uv[i].y * 4096));
-                if (!one.TryGetValue(who, out map[i])) { one[who] = map[i] = keep.Count; keep.Add(i); }
-            }
-            var to = new Mesh { name = from.name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-            to.SetVertices(keep.ConvertAll(i => p[i]));
-            to.SetUVs(0, keep.ConvertAll(i => uv[i]));
-            to.subMeshCount = from.subMeshCount;
-            for (int s = 0; s < from.subMeshCount; s++) to.SetTriangles(Array.ConvertAll(from.GetTriangles(s), i => map[i]), s, false);
-            to.RecalculateBounds();
-            return to;
-        }
-
-        /// <summary>Normals, rounded over every edge that turns less than this many degrees.</summary>
-        public static Mesh Normals(Mesh from, float degrees)
-        {
-            float least = Mathf.Cos(degrees * Mathf.Deg2Rad);
-            Vector3[] p = from.vertices;
-            Vector2[] uv = from.uv;
-            var at = new Dictionary<Vector3, List<Vector3>>();
-            var parts = new int[from.subMeshCount][];
-            Vector3 Face(int[] t, int i) => Vector3.Cross(p[t[i + 1]] - p[t[i]], p[t[i + 2]] - p[t[i]]);
-            for (int s = 0; s < parts.Length; s++)
-            {
-                parts[s] = from.GetTriangles(s);
-                for (int i = 0; i < parts[s].Length; i += 3)
-                    for (int k = 0; k < 3; k++)
-                    {
-                        if (!at.TryGetValue(p[parts[s][i + k]], out var faces)) at[p[parts[s][i + k]]] = faces = new List<Vector3>();
-                        faces.Add(Face(parts[s], i));
-                    }
-            }
-            var P = new List<Vector3>();
-            var N = new List<Vector3>();
-            var U = new List<Vector2>();
-            var seen = new Dictionary<(int, Vector3), int>();
-            foreach (int[] t in parts)
-                for (int i = 0; i < t.Length; i += 3)
-                {
-                    Vector3 own = Unit(Face(t, i));
-                    int a = t[i], b = t[i + 1], c = t[i + 2];
-                    for (int k = 0; k < 3; k++)
-                    {
-                        int v = k == 0 ? a : k == 1 ? b : c;
-                        Vector3 sum = Vector3.zero;
-                        foreach (Vector3 f in at[p[v]]) if (Vector3.Dot(Unit(f), own) >= least) sum += f;
-                        Vector3 n = sum.sqrMagnitude > 0 ? Unit(sum) : own;
-                        var who = (v, new Vector3(Mathf.Round(n.x * 200), Mathf.Round(n.y * 200), Mathf.Round(n.z * 200)));
-                        if (!seen.TryGetValue(who, out int now)) { seen[who] = now = P.Count; P.Add(p[v]); N.Add(n); U.Add(uv[v]); }
-                        t[i + k] = now;
-                    }
-                }
-            var to = new Mesh { name = from.name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-            to.SetVertices(P);
-            to.SetNormals(N);
-            to.SetUVs(0, U);
-            to.subMeshCount = parts.Length;
-            for (int s = 0; s < parts.Length; s++) to.SetTriangles(parts[s], s, false);
-            to.RecalculateBounds();
-            return to;
-        }
-
-        /// <summary>Takes away every separate piece smaller than this, corner to corner.</summary>
-        public static void Sweep(Mesh mesh, float smallest)
-        {
-            int[] piece = Pieces(mesh, out var size);
-            Only(mesh, piece, new HashSet<int>(size.Where(s => s.Value.size.magnitude >= smallest).Select(s => s.Key)));
-        }
-
-        /// <summary>One leaf in so many stays, and grows to cover for the others, so that the plant looks as full.</summary>
-        /// <param name="leaf">How long a piece can be and still count as a leaf.</param>
-        public static void Thin(Mesh mesh, int oneIn, float leaf, float most)
-        {
-            Vector3[] p = mesh.vertices;
-            int[] piece = Pieces(mesh, out var size);
-            var stays = new HashSet<int>();
-            int n = 0;
-            foreach (var one in size) if (one.Value.size.magnitude > leaf || n++ % oneIn == 0) stays.Add(one.Key);
-            float grow = Mathf.Min(most, Mathf.Sqrt(oneIn));
-            for (int i = 0; i < p.Length; i++)
-            {
-                Bounds b = size[piece[i]];
-                if (b.size.magnitude <= leaf) p[i] = b.center + (p[i] - b.center) * grow;
-            }
-            mesh.vertices = p;
-            Only(mesh, piece, stays);
         }
     }
 }

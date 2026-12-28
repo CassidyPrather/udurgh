@@ -702,7 +702,7 @@
    "at": [6.0305, 0.0, 4.9741],
    "rot": [0.0, -82.3039, 0.0],
    "mats": ["walnut", "buckram"],
-   "tris": 1265,
+   "tris": 1317,
    "lm": 0.8
   },
   {
@@ -741,7 +741,8 @@
     "broken": "tumbler_bits",
     "open": true,
     "count": 26,
-    "mends": 600
+    "mends": 600,
+    "blow": 3.2
    },
    "loose": true
   },
@@ -773,7 +774,8 @@
     "broken": "vase_bits",
     "open": true,
     "count": 26,
-    "mends": 600
+    "mends": 600,
+    "blow": 3.2
    },
    "loose": true
   },
@@ -805,7 +807,8 @@
     "broken": "pot_bits",
     "open": true,
     "count": 26,
-    "mends": 600
+    "mends": 600,
+    "blow": 3.2
    },
    "loose": true
   },
@@ -837,7 +840,8 @@
     "broken": "mug_bits",
     "open": true,
     "count": 26,
-    "mends": 600
+    "mends": 600,
+    "blow": 3.2
    },
    "loose": true
   },
@@ -869,7 +873,8 @@
     "broken": "lucky_bits",
     "open": true,
     "count": 26,
-    "mends": 600
+    "mends": 600,
+    "blow": 3.2
    },
    "loose": true
   },
@@ -1148,6 +1153,7 @@
     "at_local": [0, -4.55, 0]
    },
    "lamp": {
+    "blow": 4.5,
     "bulb": "bulb_warm",
     "also": ["lamp_shade"],
     "size": [0.34, 0.5, 0.34],
@@ -1178,6 +1184,7 @@
    "turned": true,
    "loose": true,
    "lamp": {
+    "blow": 4.5,
     "bulb": "night_shade",
     "light": {
      "colour": "#ffc387",
@@ -1987,27 +1994,6 @@
    "near": 3
   },
   {
-   "kind": "sound",
-   "name": "somebody asleep",
-   "at": [0.2264985591173172, 0.75, 9.18404483795166],
-   "rot": [0, 0, 0],
-   "clip": "CatTower/loop_purr",
-   "volume": 0.42,
-   "reach": 5,
-   "near": 0.8
-  },
-  {
-   "kind": "sound",
-   "name": "somebody else asleep",
-   "at": [3.35, 0.5, 6.35],
-   "rot": [0, 0, 0],
-   "clip": "CatTower/loop_purr",
-   "volume": 0.3,
-   "reach": 3.4,
-   "near": 0.6,
-   "pitch": 0.92
-  },
-  {
    "kind": "bits",
    "name": "sunbeam",
    "at": [2.1, 2.6, 6.9],
@@ -2033,5 +2019,5 @@
    [13.8, 10.4, 14.2]
   ]
  },
- "triangles": 153916
+ "triangles": 153968
 }

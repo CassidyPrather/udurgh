@@ -1,15 +1,21 @@
 """python3 server/test_board.py"""
+import contextlib
 import http.client
+import io
+import json
 import os
 import sqlite3
 import tempfile
 import threading
 import unittest
+from unittest import mock
 from urllib.parse import quote
 
 import board
 
 ID = "wrld_6e04da1e-d7f2-45b5-96b2-68136d21bbd0"
+ID2 = ID[:-1] + "1"
+ID3 = ID[:-1] + "2"
 
 
 class Words(unittest.TestCase):
@@ -47,6 +53,13 @@ class Words(unittest.TestCase):
                          "qwertyuiopasdfghjklzxcvbnmqwertyuiop": "not words", "you b4d w.o-r_d": "blocked", "what an ÁSS": "blocked"}.items():
             self.assertEqual(board.suspect(bad, ["ass", "badword"]), why, bad)
 
+    def test_sort(self):
+        for text, want in {"bug: no floor": "no floor", "BUG no floor": "no floor", "Bug : no floor": "no floor", "!no floor": "no floor", "! no floor": "no floor",
+                           "!! bug: no floor": "no floor", "bug:no floor": "no floor", "bug": "", "!!!": "", "bug:": ""}.items():
+            self.assertEqual(board.sort(text), ("b", want), text)
+        for text in ("bugs in the garden", "buggy to drive", "a bug: here", "no floor!", "debug: it", "bug-eyed frog", ""):
+            self.assertEqual(board.sort(text), ("r", text), text)
+
     def test_called(self):
         asked = []
 
@@ -67,8 +80,8 @@ class Limits(unittest.TestCase):
         self.limiter = board.Limiter(lambda: self.t)
         self.store = board.Store(":memory:")
 
-    def ask(self, text, who="192.0.2.1"):
-        return board.ask(self.store, self.limiter, who, quote(text))
+    def ask(self, text, who="192.0.2.1", which=None):
+        return board.ask(self.store, self.limiter, who, quote(text), which)
 
     def test_address(self):
         self.assertEqual([self.ask(f"pie {i}") for i in range(board.MINE + 1)], ["added"] * board.MINE + ["wait"])
@@ -91,7 +104,7 @@ class Limits(unittest.TestCase):
         self.assertEqual([self.limiter.read("192.0.2.1") for _ in range(board.READS + 1)], [True] * board.READS + [False])
 
     def test_addresses_are_bounded(self):
-        self.limiter.seen = {i: [1, 0, 0] for i in range(board.ADDRESSES)}
+        self.limiter.seen = {i: [1, 0, 0, set()] for i in range(board.ADDRESSES)}
         self.assertFalse(self.limiter.read("192.0.2.1"))
         self.assertEqual(self.ask("pie"), "wait")
         self.assertEqual(len(self.limiter.seen), board.ADDRESSES)
@@ -102,9 +115,15 @@ class Limits(unittest.TestCase):
         self.assertFalse(self.store.add("r", "one more"))
         self.assertTrue(self.store.add("r", "7"), "already there")
         self.assertTrue(self.store.add("w", ID), "worlds have their own room")
-        self.store.mark([3], True)
+        self.assertFalse(self.store.add("b", "one more"), "faults share it with the wishes")
+        self.store.mark([4], board.DOING)
+        self.assertFalse(self.store.add("r", "one more"), "started is not finished")
+        self.store.mark([3], board.DONE)
         self.assertTrue(self.store.add("r", "one more"))
-        self.assertEqual(self.store.db.execute("SELECT count(*) FROM asked WHERE kind = 'r'").fetchone()[0], board.KEPT)
+        self.store.mark([5], board.DECLINED)
+        self.assertTrue(self.store.add("b", "one more"))
+        self.assertEqual(len(self.store.rows("wishes", True)), board.KEPT)
+        self.assertEqual(len(self.store.rows("hop", True)), 1)
 
     def test_links_and_length(self):
         self.assertEqual(self.ask("https://evil.example"), "link")
@@ -123,7 +142,7 @@ class Limits(unittest.TestCase):
         self.assertEqual(self.ask("pie"), "added")
         self.assertEqual(self.ask("b4dw0rd"), "added", "nobody is told")
         self.assertEqual(self.store.board(), ["r\t0\tpie"])
-        self.assertEqual([row[5] for row in self.store.rows(False)], [None, "blocked"])
+        self.assertEqual([(row["held"], row["why"]) for row in self.store.rows()], [(False, None), (True, "blocked")])
         self.assertEqual(self.store.approve([2]), 1)
         self.assertEqual(len(self.store.board()), 2)
         self.assertEqual((self.store.blocked(), self.store.unblock("badword"), self.store.blocked()), (["Bad Word"], 1, []))
@@ -136,17 +155,188 @@ class Limits(unittest.TestCase):
         self.assertEqual(self.store.board()[-2:], ["w\t" + ID, f"n\t{ID}\tThe Pie Shop"])
         self.assertEqual(self.store.nameless(), [])
 
-    def test_old_file(self):
-        with tempfile.TemporaryDirectory() as d:
-            path = os.path.join(d, "b.sqlite")
-            db = sqlite3.connect(path)
-            db.execute("CREATE TABLE asked (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, text TEXT NOT NULL, day TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0)")
-            db.execute("INSERT INTO asked (kind, text, day) VALUES ('r', 'pie', '2026-12-25')")
-            db.commit()
-            db.close()
-            store = board.Store(path)
-            self.assertEqual(store.board(), ["r\t0\tpie"])
-            store.db.close()
+    def test_two_boards(self):
+        for which, text, how in (("hop", "more pie", "world"), ("hop", "https://evil.example", "world"), ("hop", f"go to {ID}", "world"), ("hop", " ", "empty"),
+                                 ("wishes", ID, "hop"), ("wishes", f"https://vrchat.com/home/world/{ID}/info", "hop"), ("wishes", f"!{ID}", "link"),
+                                 ("wishes", f"bug: https://vrchat.com/home/world/{ID}", "link"), ("wishes", "https://evil.example", "link"),
+                                 ("wishes", "bug:", "empty"), ("wishes", "!", "empty"), ("wishes", "", "empty"), (None, "!", "empty")):
+            self.assertEqual(self.ask(text, which=which), how, text)
+        self.assertEqual((self.store.rows(None, True), self.limiter.added), ([], []), "none of that adds anything")
+        self.assertEqual([self.ask(ID, which="hop"), self.ask("pie", which="wishes"), self.ask("bug: no floor", which="wishes"), self.ask("!no door"), self.ask(ID2)],
+                         ["added"] * 5)
+        self.assertEqual(self.store.board("hop"), ["w\t" + ID2, "w\t" + ID])
+        self.assertEqual(self.store.board("wishes"), ["b\t0\tno door", "b\t0\tno floor", "r\t0\tpie"])
+        self.assertEqual(self.store.board(), ["r\t0\tno door", "r\t0\tno floor", "r\t0\tpie", "w\t" + ID2, "w\t" + ID])
+
+    def test_old_address_says_old_words(self):
+        for text in ("", "pie", "!pie", "!", ID, f"!{ID}", "https://evil.example", "wrld_nope", "more", "again", "and again", "and more", "and more still"):
+            self.assertIn(self.ask(text), ("empty", "added", "link", "wait"), text)
+        self.assertLessEqual({line.split("\t")[0] for line in self.store.board()}, {"r", "w", "n"})
+
+    def test_states(self):
+        for i, text in enumerate(("pie", "cake", "tea", "!no floor", ID, ID2, ID3)):
+            self.ask(text, f"192.0.2.{i}")
+        self.assertEqual(self.store.mark([1, 2, 5], board.DOING, "wishes"), 2, "5 is on the other board")
+        self.store.mark([4], board.DONE, "wishes")
+        self.store.mark([3], board.DECLINED, "wishes")
+        self.assertEqual(self.store.board("wishes"), ["b\t1\tno floor", "r\t2\tcake", "r\t2\tpie"])
+        self.assertEqual(self.store.mark([1, 5], board.DOING, "hop"), 1)
+        self.store.call(ID, "The Pie Shop")
+        self.ask(ID, "198.51.100.1")
+        self.assertEqual(self.store.board("hop"), ["w\t" + ID, "c\t" + ID, f"n\t{ID}\tThe Pie Shop", f"v\t{ID}\t2", "w\t" + ID3, "w\t" + ID2])
+        self.assertEqual(self.store.board()[3:], ["w\t" + ID, f"n\t{ID}\tThe Pie Shop", "w\t" + ID3, "w\t" + ID2])
+        self.assertEqual((self.store.visited(), self.store.visited()), (1, 0))
+        self.assertEqual(self.store.board("hop"), ["w\t" + ID3, "w\t" + ID2])
+        self.assertEqual([row["state"] for row in self.store.rows(None, True)],
+                         ["started", "started", "declined", "done", "visited", "wished", "wished"])
+        self.assertEqual(self.store.delete([1, 6], "hop"), 1)
+        self.assertEqual(self.ask(ID, "198.51.100.2"), "added", "there again")
+        self.store.mark([5], board.OPEN)
+        self.assertEqual(self.store.board("hop").count("w\t" + ID), 1, "both wishes for it are open now")
+
+    def test_flood_leaves_the_chosen(self):
+        self.store.add("w", ID)
+        self.store.mark([1], board.DOING, "hop")
+        for i in range(board.SHOWN["hop"] + 5):
+            self.store.add("w", ID[:-2] + f"{i:02x}")
+        shown = self.store.board("hop")
+        self.assertEqual(shown[:2], ["w\t" + ID, "c\t" + ID])
+        self.assertEqual(sum(line[0] == "w" for line in shown), board.SHOWN["hop"])
+        self.assertEqual((len(self.store.nameless()), self.store.nameless()[0]), (board.SHOWN["hop"], ID), "and it is named first")
+
+    def test_count(self):
+        def count(number=1):
+            return [row["count"] for row in self.store.rows(None, True) if row["id"] == number][0]
+        for _ in range(3):
+            self.assertEqual(self.ask("More pie"), "added")
+        self.assertEqual(count(), 1, "one person pushing")
+        self.assertEqual(self.limiter.seen["192.0.2.1"][2], 3, "and that uses up what they may add")
+        self.ask("more PIE!", "192.0.2.2")
+        self.ask("!more pie", "192.0.2.3")
+        self.assertEqual((count(), count(2)), (2, 1), "a fault is another thing")
+        self.assertEqual(self.store.board("wishes"), ["b\t0\tmore pie", "r\t0\tMore pie"])
+        for _ in range(board.COUNTED + 10):
+            self.store.add("r", "more pie")
+        self.assertEqual(count(), board.COUNTED)
+        self.store.mark([1], board.DECLINED)
+        self.assertEqual(self.ask("more pie", "192.0.2.4"), "added", "nobody is told")
+        self.assertEqual(self.store.board("wishes"), ["b\t0\tmore pie"], "and it stays declined")
+        self.store.mark([1], board.DONE)
+        self.ask("more pie", "192.0.2.5")
+        self.assertEqual(self.store.board("wishes")[0], "r\t0\tmore pie", "wanted again")
+
+    def test_held_swallows_nothing(self):
+        loud = "MORE CATS IN EVERY SINGLE ROOM PLEASE"
+        self.ask(loud)
+        self.ask(loud.lower(), "192.0.2.2")
+        self.assertEqual(self.store.board("wishes"), ["r\t0\t" + loud.lower()])
+        self.ask(loud, "192.0.2.3")
+        self.assertEqual([row["count"] for row in self.store.rows()], [2, 1])
+
+    def test_mark_hides_nothing(self):
+        self.store.block("ass")
+        self.store.block("idiot")
+        for i, text in enumerate(("bug: join discord.gg/abc", "!ass", "bug ass", "!diot", "!" * 20 + "x", "bug: " + "LOOK AT THIS " * 3, "!" * 1900 + "x")):
+            self.assertIn(self.ask(text, f"192.0.2.{i}"), ("added",), text)
+        self.assertEqual(self.store.board("wishes"), [])
+        self.ask("bug: " + "a long story about pie and " * 20, "198.51.100.1")
+        self.assertEqual(len(self.store.board("wishes")[0].split("\t")[2]) <= board.LONGEST, True)
+
+    def test_old_files(self):
+        first = ("CREATE TABLE asked (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, text TEXT NOT NULL, day TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0{})")
+        rows = [(2, "r", "pie", "2026-12-25", 0), (3, "r", "cake", "2026-12-25", 1), (7, "w", ID, "2026-12-26", 0), (9, "w", ID2, "2026-12-26", 1)]
+        for more in ("", ", held TEXT", ", held TEXT, name TEXT"):
+            with self.subTest(more), tempfile.TemporaryDirectory() as d:
+                path = os.path.join(d, "b.sqlite")
+                db = sqlite3.connect(path, isolation_level=None)
+                db.execute(first.format(more))
+                db.executemany("INSERT INTO asked (id, kind, text, day, done) VALUES (?, ?, ?, ?, ?)", rows)
+                if "name" in more:
+                    db.execute("UPDATE asked SET name = 'The Pie Shop' WHERE id = 7")
+                    db.execute("UPDATE asked SET held = 'advert' WHERE id = 2")
+                # Several at once, while the old one still has it open.
+                gate, failed = threading.Barrier(6), []
+
+                def run():
+                    try:
+                        gate.wait()
+                        board.Store(path).db.close()
+                    except Exception as e:
+                        failed.append(e)
+                threads = [threading.Thread(target=run) for _ in range(6)]
+                for one in threads:
+                    one.start()
+                for one in threads:
+                    one.join()
+                self.assertEqual(failed, [])
+                store = board.Store(path)
+                self.assertEqual(store.db.execute("SELECT id, kind, text, day, done FROM asked ORDER BY id").fetchall(), rows)
+                self.assertEqual([row["count"] for row in store.rows(None, True)], [1] * 4)
+                self.assertEqual(store.board(), ["r\t1\tcake", "w\t" + ID, f"n\t{ID}\tThe Pie Shop"] if "name" in more else ["r\t1\tcake", "r\t0\tpie", "w\t" + ID])
+                # What the old one writes meanwhile.
+                db.execute("INSERT INTO asked (kind, text, day) VALUES ('r', 'tea', '2026-12-27')")
+                self.assertEqual(store.rows()[-1]["id"], 10, "numbers go on")
+                self.assertEqual((store.rows()[-1]["count"], store.lacks()), (1, []))
+                store.db.close()
+                db.close()
+
+    def test_half_done_is_undone(self):
+        with mock.patch.object(self.store, "lacks", return_value=["more TEXT", "more TEXT"]), self.assertRaises(sqlite3.Error):
+            self.store.grow()
+        self.assertNotIn("more", [row[1] for row in self.store.db.execute("PRAGMA table_info(asked)")])
+        self.assertTrue(self.store.add("r", "pie"))
+
+
+class Command(unittest.TestCase):
+    def setUp(self):
+        self.store = board.Store(":memory:")
+        for kind, text in (("w", ID), ("w", ID2), ("r", "pie"), ("b", "no floor"), ("r", "buy cheap robux")):
+            self.store.add(kind, text)
+        self.store.call(ID, "The Pie Shop")
+
+    def usagi(self, line):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), mock.patch.object(board, "Store", lambda: self.store):
+            code = board.main(line.split())
+        return code, out.getvalue()
+
+    def test_lists(self):
+        self.assertEqual([line.split()[0] for line in self.usagi("hop")[1].splitlines()], ["1", "2"])
+        self.assertEqual([line.split()[0] for line in self.usagi("wishes")[1].splitlines()], ["3", "4", "5"])
+        self.assertEqual(self.usagi("list"), self.usagi("list all"))
+        self.assertIn("HELD      buy cheap robux  (open, held back: advert)", self.usagi("wishes")[1])
+        self.assertIn("fault  no floor", self.usagi("wishes")[1])
+
+    def test_moves(self):
+        self.assertEqual(self.usagi("hop choose 1 3"), (1, "1 of 2\n"))
+        self.assertEqual(self.usagi("hop choose 1 2"), (0, "2 of 2\n"))
+        self.assertEqual(self.usagi("hop undo 2"), (0, "1 of 1\n"))
+        self.assertEqual(self.usagi("hop clear"), (0, "1 visited\n"))
+        self.assertEqual(self.usagi("wishes start 3 5"), (0, "2 of 2\n5 is held back, so nobody sees it until it is approved\n"))
+        self.assertEqual(self.usagi("wishes decline 5"), (0, "1 of 1\n"))
+        self.assertEqual(self.usagi("wishes done 1"), (1, "0 of 1\n"))
+        self.assertEqual(self.usagi("done 2 4"), (0, "2 of 2\n"))
+        self.assertEqual([one["state"] for one in json.loads(self.usagi("list all --json")[1])], ["visited", "visited", "started", "done", "declined"])
+        self.assertEqual(self.usagi("undo 1 4"), (0, "2 of 2\n"))
+        self.assertEqual(self.usagi("wishes delete 1 4"), (1, "1 of 2\n"))
+        self.assertEqual(self.usagi("delete 1 5"), (0, "2 of 2\n"))
+        self.assertEqual([one["id"] for one in json.loads(self.usagi("list all --json")[1])], [2, 3])
+
+    def test_json(self):
+        self.assertEqual(json.loads(self.usagi("hop --json")[1])[0], {
+            "id": 1, "board": "hop", "kind": "world", "state": "wished", "text": ID, "name": "The Pie Shop", "count": 1,
+            "day": self.store.rows()[0]["day"], "held": False, "why": None})
+        self.assertEqual([(one["kind"], one["held"], one["why"]) for one in json.loads(self.usagi("wishes --json")[1])],
+                         [("wish", False, None), ("fault", False, None), ("wish", True, "advert")])
+        self.store.hold(True)
+        self.store.delete([1, 2, 3, 4, 5])
+        self.assertEqual(self.usagi("list --json"), (0, "[]\n"), "nothing but JSON")
+
+    def test_nonsense(self):
+        for line in ("hop start 1", "wishes choose 3", "wishes clear", "hop clear 1", "hop choose", "hop choose x", "hop choose -1", "hop serve", "hop all 3", "clear", "choose 1", "hop --json all"):
+            code, out = self.usagi(line)
+            self.assertEqual((code, "board.py hop" in out), (2, True), line)
+        self.assertEqual({one["state"] for one in self.store.rows(None, True)}, {"wished", "open"})
 
 
 class Wire(unittest.TestCase):
@@ -176,6 +366,14 @@ class Wire(unittest.TestCase):
                 self.assertEqual(get("/?more%20pie"), (200, "added\nr\t0\tmore pie\n"))
                 self.assertEqual(get("/?")[1].split("\n")[0], "empty")
                 self.assertEqual(get("/?" + "x" * 3000)[0], 414)
+                self.assertEqual(get("/hop/"), (200, "board\n"))
+                self.assertEqual([get(p)[1].split("\n")[0] for p in ("/hop/?", "/wishes/?", "/wishes/?%20")], ["empty"] * 3)
+                self.assertEqual(get("/hop/?pie"), (200, "world\n"))
+                self.assertEqual(get("/hop/?https://vrchat.com/home/launch?worldId=" + ID), (200, f"added\nw\t{ID}\n"))
+                self.assertEqual(get("/wishes/?" + ID), (200, "hop\nr\t0\tmore pie\n"))
+                self.assertEqual(get("/wishes/?bug:%20no%20floor"), (200, "added\nb\t0\tno floor\nr\t0\tmore pie\n"))
+                self.assertEqual(get("/"), (200, f"board\nr\t0\tno floor\nr\t0\tmore pie\nw\t{ID}\n"))
+                self.assertEqual([get(p)[0] for p in ("/hop", "/hop/x", "/wishes/../hop/", "/Hop/")], [404] * 4)
                 self.assertEqual(get("/etc/passwd")[0], 404)
                 self.assertEqual(get("/../board.py")[0], 404)
                 self.assertEqual(get("/", "POST")[0], 501)

@@ -7,8 +7,8 @@ using VRC.SDKBase;
 using VRC.Udon.Common.Interfaces;
 
 /// <summary>
-/// The board that takes requests, and the way to worlds that people asked for. What it lists is kept on a
-/// server (server/README.md). Whoever walks up to it, or writes on it, fetches the list and hands it to
+/// There are two of these. One takes wishes for this world, and what is broken in it. The other takes links to worlds that
+/// people would like to go to together, and opens the way to them. What they list is kept on a server (server/README.md). Whoever walks up to it, or writes on it, fetches the list and hands it to
 /// everybody else, so people whose VRChat does not fetch from strangers can read it all the same.
 ///
 /// The address of a page cannot be put together while the world runs: it has to have been typed. So
@@ -17,6 +17,8 @@ using VRC.Udon.Common.Interfaces;
 [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
 public class Board : UdonSharpBehaviour
 {
+    [Tooltip("Takes worlds, and has rows and a way. If not, it takes wishes, and has a list.")]
+    public bool hops;
     [Tooltip("Ends in a question mark. What is asked goes after it.")]
     public VRCUrl address;
     [Tooltip("The same with one more letter: space to tilde.")]
@@ -24,6 +26,8 @@ public class Board : UdonSharpBehaviour
     [Tooltip("Noughts, as long as the address, and one longer. See Put().")]
     public VRCUrl gauge;
     public VRCUrl longer;
+    [Tooltip("Letters that go on the slip.")]
+    public int fits = 58;
 
     [Header("On the wall")]
     public VRCUrlInputField field;
@@ -37,7 +41,7 @@ public class Board : UdonSharpBehaviour
     public AudioClip chime;
     public AudioClip refuse;
 
-    [Header("The worlds that are waiting, by the way out")]
+    [Header("Only for worlds: those that are waiting")]
     [Tooltip("What each is called, a line each. Pressing one is _Pick0 and so on.")]
     public Text[] rows;
     [Tooltip("The number of each, which is lit for the one the way leads to.")]
@@ -46,14 +50,16 @@ public class Board : UdonSharpBehaviour
     public Text more;
     public Color lit = Color.white;
     public Color dull = Color.gray;
+    [Tooltip("The number of one that has been chosen for the next hop.")]
+    public Color next = Color.green;
+    public Color plain = Color.yellow;
 
-    [Header("The way out")]
+    [Header("Only for worlds: the way out")]
     public VRCPortalMarker way;
     public AudioClip opens;
     [Tooltip("Seconds that it stands open.")]
     public float stays = 120f;
 
-    private const string Invites = "Something for here, or a link to a world";
     private const float Stale = 120f;
     private const int Most = 8;
 
@@ -63,6 +69,7 @@ public class Board : UdonSharpBehaviour
 
     private string[] _worlds = new string[0];
     private string[] _names = new string[0];
+    private bool[] _next = new bool[0];
     private string _text = "";
     private string _said = "";
     private int _letter;
@@ -73,7 +80,7 @@ public class Board : UdonSharpBehaviour
 
     private void Start()
     {
-        hint.text = Invites;
+        hint.text = Invites();
         Clear();
         Show();
         Way();
@@ -104,7 +111,7 @@ public class Board : UdonSharpBehaviour
         string page = result.Result;
         int end = page.IndexOf('\n');
         string how = end < 0 ? page : page.Substring(0, end);
-        if (how != "board" && how != "added" && how != "empty" && how != "wait" && how != "full" && how != "link")
+        if (how != "board" && how != "added" && how != "empty" && how != "wait" && how != "full" && how != "link" && how != "world" && how != "hop")
         {
             Fail();
             return;
@@ -118,22 +125,29 @@ public class Board : UdonSharpBehaviour
         _said = "";
         if (!asked)
         {
-            hint.text = Invites;
+            hint.text = Invites();
             return;
         }
         if (how == "added") hint.text = "Thank you";
         else if (how == "wait") hint.text = "In a little while, please";
         else if (how == "full") hint.text = "There is no more room for now";
         else if (how == "link") hint.text = "Only links to worlds on vrchat.com";
-        else hint.text = Invites;
+        else if (how == "world") hint.text = "Only worlds go here. Wishes go on the big board";
+        else if (how == "hop") hint.text = "Worlds go on the desk by the arch";
+        else hint.text = Invites();
         voice.PlayOneShot(how == "added" ? chime : refuse);
-        if (world.Length > 0) Choose(world);
+        if (hops && world.Length > 0) Choose(world);
     }
 
     public override void OnStringLoadError(IVRCStringDownload result)
     {
         _asking = false;
         Fail();
+    }
+
+    private string Invites()
+    {
+        return hops ? "A link to a world you would like to go to" : "A wish for this world, or  bug: what is broken";
     }
 
     private void Fail()
@@ -144,7 +158,7 @@ public class Board : UdonSharpBehaviour
         if (_said.Length > 0) voice.PlayOneShot(refuse);
         _said = "";
         // A way needs no server.
-        if (world.Length > 0) Choose(world);
+        if (hops && world.Length > 0) Choose(world);
     }
 
     public override void OnDeserialization()
@@ -162,13 +176,26 @@ public class Board : UdonSharpBehaviour
         int many = 0;
         string[] found = new string[lines.Length];
         string[] names = new string[lines.Length];
+        string[] counts = new string[lines.Length];
+        bool[] next = new bool[lines.Length];
         foreach (string line in lines)
         {
             string[] cell = line.Split('\t');
-            if (cell.Length == 3 && cell[0] == "r" && asks < Most)
+            if (cell.Length == 3 && (cell[0] == "r" || cell[0] == "b"))
             {
+                if (asks >= Most) continue;
                 asks++;
-                all += (cell[1] == "1" ? "✓  " : "•  ") + cell[2] + "\n";
+                all += (cell[1] == "1" ? "✓  " : cell[1] == "2" ? "…  " : "•  ") + (cell[0] == "b" ? "Broken: " : "") + cell[2] + "\n";
+            }
+            else if (cell.Length == 2 && cell[0] == "c" || cell.Length == 3 && cell[0] == "v")
+            {
+                string about = World(cell[1]);
+                for (int i = 0; i < many; i++)
+                {
+                    if (found[i] != about) continue;
+                    if (cell[0] == "c") next[i] = true;
+                    else if (cell[2].Length < 3) counts[i] = cell[2];
+                }
             }
             else if (cell.Length == 3 && cell[0] == "n")
             {
@@ -187,13 +214,18 @@ public class Board : UdonSharpBehaviour
                 }
             }
         }
-        list.text = all;
+        if (list != null) list.text = asks == 0 ? "Nothing yet. What would you like?" : all;
         _worlds = new string[many];
         _names = new string[many];
+        _next = new bool[many];
         for (int i = 0; i < many; i++)
         {
             _worlds[i] = found[i];
             _names[i] = names[i];
+            if (string.IsNullOrEmpty(_names[i])) _names[i] = "somewhere, " + found[i].Substring(5, 8);
+            if (_names[i].Length > 34) _names[i] = _names[i].Substring(0, 33) + "…";
+            if (!string.IsNullOrEmpty(counts[i])) _names[i] += "  ×" + counts[i];
+            _next[i] = next[i];
         }
         Waiting();
     }
@@ -201,17 +233,15 @@ public class Board : UdonSharpBehaviour
     /// <summary>The list by the way out.</summary>
     private void Waiting()
     {
-        if (rows == null) return;
+        if (!hops || rows == null) return;
         for (int i = 0; i < rows.Length; i++)
         {
             bool one = i < _worlds.Length;
             bool there = one && way.gameObject.activeSelf && _worlds[i] == _chosen;
-            string called = one ? _names[i] : "";
-            if (one && string.IsNullOrEmpty(called)) called = "somewhere, " + _worlds[i].Substring(5, 8);
-            rows[i].text = !one ? "" : called.Length > 34 ? called.Substring(0, 33) + "…" : called;
+            rows[i].text = one ? _names[i] : "";
             rows[i].color = there ? lit : dull;
             marks[i].text = one ? (i + 1).ToString() : "";
-            marks[i].color = rows[i].color;
+            marks[i].color = there ? lit : one && _next[i] ? next : plain;
         }
         if (more != null) more.text = _worlds.Length == 0 ? "Nowhere yet" : _worlds.Length > rows.Length ? "and " + (_worlds.Length - rows.Length) + " more" : "";
     }
@@ -302,7 +332,7 @@ public class Board : UdonSharpBehaviour
     private void Look()
     {
         // The end of it, if it is longer than the slip of paper.
-        written.text = _text.Length > 58 ? "…" + _text.Substring(_text.Length - 57) : _text;
+        written.text = _text.Length > fits ? "…" + _text.Substring(_text.Length - fits + 1) : _text;
         hint.enabled = _text.Length == 0;
         ready.SetActive(_text.Trim().Length > 0);
     }
@@ -341,6 +371,7 @@ public class Board : UdonSharpBehaviour
 
     private void Way()
     {
+        if (!hops) return;
         string world = World(_chosen);
         float left = (float)(_until - Networking.GetServerTimeInSeconds());
         // The clock is everybody's; the number came from somebody.

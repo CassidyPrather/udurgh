@@ -152,7 +152,7 @@ def turn(rig):
 
 
 def building(id):
-    """The commons and the apartment stand in buildings that no script made. Unity can write those out:
+    """The commons stand in a building that no script made. Unity can write such out:
     Udurgh > Write out the buildings, for the tools. Without that the room is drawn alone."""
     path = REPO / "dist/building" / f"{id}.obj"
     if not path.exists():

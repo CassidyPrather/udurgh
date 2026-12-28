@@ -22,7 +22,8 @@ namespace Udurgh.Editor
         public const string Scene = "Assets/Udurgh/World/LosPetitUsagi.unity";
         public const string Settings = "Assets/Udurgh/World/world.json";
         private const string Windows = "Assets/Udurgh/World/Windows";
-        // Clear of one another's skies.
+        // Clear of one another's skies. They stand in rows a good way north of the hall, so that from inside any of them the hall
+        // is the way its door is, and voices come from there. See Earshot.cs.
         private const float Apart = 160;
 
         /// <summary>What a room's room.json says about it.</summary>
@@ -91,7 +92,7 @@ namespace Udurgh.Editor
                     continue;
                 }
                 int place = e.Door != null ? System.Array.IndexOf(all, e.Door) : all.Length + doorless++;
-                e.Room.transform.position = new Vector3((place % 6 - 2.5f) * Apart, 0, (place / 6 + 2) * Apart);
+                e.Room.transform.position = new Vector3((place % 4 - 1.5f) * Apart, 0, (place / 4 + 4) * Apart);
                 if (e.Door == null) continue;
                 Doors.Find(e.Door, out Vector3 at, out Vector3 inward);
                 Quaternion facing = Quaternion.LookRotation(inward);
@@ -368,7 +369,7 @@ namespace Udurgh.Editor
             "cloud_skirting", "island", "rocks", "great_stem", "deck", "pier_house", "ironwork", "boat", "jetty", "shack", "shed", "stones", "shutter",
             "branches", "old_tree", "ruler", "ladder", "matchboxes", "dominoes", "pipes", "claw_pane keeper", "Crosswalk", "L1 gallery", "L2 gallery",
             "Crown", "Jamb", "Threshold", "Stair foundation", "Commons elbow", "vacant", "claw_machine", "phantom_door", "porch_gate", "catwalk", "bridge_landings", "rock_shelf",
-            "lobby", "door_frame", "Burrow/kitchen", "parlour", "mouth", "ways_through", "bed_nest", "ribs", "kitchen_ribs", "panelling", "rings",
+            "lobby", "door_frame", "Burrow/kitchen", "parlour", "mouth", "ways_through", "ribs", "kitchen_ribs", "panelling", "rings",
             "hearth", "brick_arch", "burrow_cloud", "pane", "window_pane", "small_pane", "window_glass", "side_glass", "door_glass", "bay_glass", "evening_window",
             "lake_ice", "pool_ice", "pond_ice", "Cottage/logs", "logs_outside", "chinking", "fence", "drifts", "stoop", "chimney", "fireplace", "skin_of_ice", "Cottage/pond"
         };
@@ -511,9 +512,22 @@ namespace Udurgh.Editor
                 foreach (Relay thing in director.things) Udon.Add<Relay>(thing.gameObject, r => r.panes = panes);
                 foreach (Launcher launcher in Object.FindObjectsOfType<Launcher>(true)) Udon.Add<Launcher>(launcher.gameObject, l => l.panes = panes);
             }
+            var noise = new GameObject("Knocks");
+            var voices = Enumerable.Range(0, 6).Select(i =>
+            {
+                var one = new GameObject("voice " + i);
+                one.transform.SetParent(noise.transform, false);
+                return RoomRig.Voice(one, 0.8f, 14);
+            }).ToArray();
+            var knocks = Udon.Add<Knocks>(noise, k =>
+            {
+                k.voices = voices;
+                k.clips = RoomRig.Landing.SelectMany(l => l.clips).Select(RoomRig.Clip).ToArray();
+            });
+            foreach (Relay thing in director.things) Udon.Add<Relay>(thing.gameObject, r => r.knocks = knocks);
             var restorer = Udon.Add<Restorer>(new GameObject("Restorer"), r => r.things =
                 Object.FindObjectsOfType<Shatter>(true).Cast<UdonSharp.UdonSharpBehaviour>()
-                    .Concat(Object.FindObjectsOfType<Burn>(true)).Concat(Object.FindObjectsOfType<Freeze>(true)).Concat(Object.FindObjectsOfType<Panes>(true))
+                    .Concat(Object.FindObjectsOfType<Burn>(true)).Concat(Object.FindObjectsOfType<Freeze>(true)).Concat(Object.FindObjectsOfType<Cook>(true)).Concat(Object.FindObjectsOfType<Panes>(true))
                     .Concat(Object.FindObjectsOfType<Lamp>(true).Where(l => !l.tough)).ToArray());
             foreach (Press press in Object.FindObjectsOfType<Press>(true).Where(p => p.message == nameof(Restorer._Restore)))
             {

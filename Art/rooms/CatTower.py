@@ -1064,7 +1064,7 @@ def broken(name, under_, mat, colour, seed, size, skin_=None, count=13, extra=No
 
 def push(name, at, called, of, bits, mass=.5, yaw=0, count=26, sounds=("tink_1",), **kw):
     return r.part(name, tuple(at), (0, yaw, 0), grab=dict(name=called, free=True, mass=mass, sounds=list(sounds), volume=.35, home_after=600),
-                  shatter=dict(of=of, broken=bits, open=True, count=count, mends=600), loose=True, smooth_angle=50, **kw)
+                  shatter=dict(of=of, broken=bits, open=True, count=count, mends=600, blow=3.2), loose=True, smooth_angle=50, **kw)
 
 
 edge_ = lambda x, back=.23: wm @ V((x, SILL + .008, DEEP + OUT - back))
@@ -1340,7 +1340,7 @@ r.collider((.34, 6, .34), (LX, 3, LZ), (0, 20, 0))
 r.collider((1.1, .16, 1.1), (LX, .08, LZ), (0, 20, 0))
 px, pz = LX + .46, LZ + .42
 pu = r.part("lamp_pull", (px, 6.02, pz), loose=True, thin=True, turned=True, swing=dict(sounds=["tink_0"], volume=.3, stiffness=10, damping=.7, push=9, limit=16, size=[.5, .7, .5], at_local=[0, -4.55, 0]),
-            lamp=dict(bulb="bulb_warm", also=["lamp_shade"], size=[.34, .5, .34], at_local=[0, -4.55, 0], light=dict(colour="#ffcf94", power=3.2, reach=9, at=[-.46, .25, -.42], bulb=.4)))
+            lamp=dict(blow=4.5, bulb="bulb_warm", also=["lamp_shade"], size=[.34, .5, .34], at_local=[0, -4.55, 0], light=dict(colour="#ffcf94", power=3.2, reach=9, at=[-.46, .25, -.42], bulb=.4)))
 pu.ball(.018, (0, -4.80, 0), "bulb_warm", seg=8)
 for k in range(76):
     pu.ball(.0135, (0, .10 - .0605 * k, 0), "brass_dull", seg=5)
@@ -1371,7 +1371,7 @@ q = m1 @ V((-w_ * .23, -.13, .09))
 sk.curve([tuple(q), (q.x - .01, .86, q.z + .02), (q.x - .06, .30, q.z + .10), (q.x - .22, .022, q.z + .28), (q.x - .62, .020, q.z + .52), (LX + .80, .020, LZ - .30), (LX + .50, .034, LZ - .06)], .018, "plastic", 7, steps=6, colour="#2b3036")
 m2, _ = socket(sk, RIGHTOF, 2.05, 1.30)          # and the other has the moon
 q = m2 @ V((w_ * .23, -.01, .045))
-nl = r.part("night_light", tuple(q), (0, along(*wall(RIGHTOF), 0)[2], 0), turned=True, loose=True, lamp=dict(bulb="night_shade", light=dict(colour="#ffc387", power=.7, reach=3.4, at=[0, .10, .30], bulb=.08)))
+nl = r.part("night_light", tuple(q), (0, along(*wall(RIGHTOF), 0)[2], 0), turned=True, loose=True, lamp=dict(blow=4.5, bulb="night_shade", light=dict(colour="#ffc387", power=.7, reach=3.4, at=[0, .10, .30], bulb=.08)))
 moon = [(cos(t) * .20, sin(t) * .20) for t in (math.radians(70.1 + 237.1 * i / 22) for i in range(23))]
 bite = [(.105 + cos(t) * .176, .016 + sin(t) * .176) for t in (math.radians(275.2 - 173.1 * i / 18) for i in range(1, 18))]
 nl.prism([(a, b) for a, b in moon + bite], .060, (.015, .10, .135), "night_shade", (90, 0, 0), bevel=.016)
@@ -1615,8 +1615,6 @@ r.light((-2.4, 2.9, 1.5), "#ffe8c8", .55, 6, bulb=.5)
 f.home_mat(r, (0, .004, 1.22), 0, "velvet_green", "brass_dull")
 r.spawn((0, 0, 1.95))
 r.spot("sound", tuple(wm @ V((WIDE / 2, 4.6, -.6))), name="garden", clip="CatTower/loop_birds", volume=.30, reach=17, near=3)
-r.spot("sound", tuple(tm @ V((-.43, .75, -.4))), name="somebody asleep", clip="CatTower/loop_purr", volume=.42, reach=5, near=.8)
-r.spot("sound", (BEDX, .5, BEDZ), name="somebody else asleep", clip="CatTower/loop_purr", volume=.30, reach=3.4, near=.6, pitch=.92)
 r.spot("bits", (2.1, 2.6, 6.9), name="sunbeam", of="motes", size=[4.2, 4.2, 4.2], rate=16)
 r.spot("probe", (.6, 2.3, 5.2), size=[13.4, 10.2, 13.6], centre=[0, 2.7, 1.5], resolution=256)
 r.air(ambient="#c3bcab", bounds=((.6, 4.9, 6.6), (13.8, 10.4, 14.2)))

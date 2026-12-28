@@ -5,8 +5,8 @@ using VRCLightVolumes;
 
 /// <summary>
 /// An electric light. A tap or a use switches it for everyone; a knock makes it flicker, and a real blow or anything
-/// sharp puts it out for good, or until somebody asks the Restorer; water shorts it for a few seconds. It drives an emissive material and, if given, a VRC Light Volumes
-/// point light, never a realtime one.
+/// sharp puts it out for good, or until somebody asks the Restorer; water shorts it for a few seconds. It drives an emissive
+/// material and, if given, a VRC Light Volumes point light, never a realtime one.
 /// </summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
 public class Lamp : UdonSharpBehaviour
@@ -21,6 +21,8 @@ public class Lamp : UdonSharpBehaviour
     public AudioClip click;
     public AudioClip fizz;
     public ParticleSystem sparks;
+    [Tooltip("Metres a second a bare hand must be moving to break it. 0: hands do not.")]
+    public float blow;
     [Tooltip("Cannot be broken.")]
     public bool tough;
     public AudioClip pop;
@@ -86,7 +88,7 @@ public class Lamp : UdonSharpBehaviour
     /// <summary>On the client of whoever did it.</summary>
     public void _Mine()
     {
-        if (!tough && !_broken && reactor.Blow(4.5f) > 0)
+        if (!tough && !_broken && reactor.Blow(blow) > 0)
         {
             Networking.SetOwner(Networking.LocalPlayer, gameObject);
             _broken = true;

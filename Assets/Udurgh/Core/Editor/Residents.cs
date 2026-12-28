@@ -26,21 +26,27 @@ namespace Udurgh.Editor
             foreach (var column in new[] { below, above })
             {
                 RectTransform words = Boards.Canvas(place, column == below ? "first column" : "second column", new Vector3(column == below ? 0.375f : -0.375f, 0, 0), new Vector2(0.72f, 0.92f), false);
-                Column(words, "number", column.Select(e => Number(e.Door)), row, 0.051f, 0, 0.13f, "#d9a64e", 0);
-                Column(words, "title", column.Select(e => e.Title), row, 0.044f, 0.13f, 0.72f, "#f2e6cb", 0.004f);
-                Column(words, "who", column.Select(e => e.By.ToLowerInvariant() == "everyone" ? "" : e.By), row, 0.033f, 0.13f, 0.72f, "#a9c2bd", 0.058f);
+                // Everything about a room is on one line, with who lives there at the end of it.
+                float letters = Mathf.Min(0.044f, row * 0.56f);
+                Column(words, "number", column.Select(e => Number(e.Door)), row, letters, 0, 0.10f, "#d9a64e", 0);
+                // Where nobody lives, a title may have the whole line.
+                Column(words, "title", column.Select(e => Whose(e) == "" ? "" : e.Title), row, letters, 0.10f, 0.52f, "#f2e6cb", 0);
+                Column(words, "public", column.Select(e => Whose(e) == "" ? e.Title : ""), row, letters, 0.10f, 0.72f, "#f2e6cb", 0);
+                Column(words, "who", column.Select(Whose), row, letters * 0.84f, 0.53f, 0.72f, "#a9c2bd", letters * 0.10f, TextAnchor.UpperRight);
             }
         }
 
+        private static string Whose(WorldTools.Entry e) => e.By.ToLowerInvariant() == "everyone" ? "" : e.By;
+
         // A line each at places of our own, because a Text sets its lines as its font likes.
-        private static void Column(RectTransform on, string name, IEnumerable<string> lines, float row, float height, float from, float to, string colour, float down)
+        private static void Column(RectTransform on, string name, IEnumerable<string> lines, float row, float height, float from, float to, string colour, float down, TextAnchor side = TextAnchor.UpperLeft)
         {
             int i = 0;
             foreach (string line in lines)
             {
                 float top = i++ * row + down;
                 if (line == "") continue;
-                Text text = Boards.Say(on, name + " " + i, height, TextAnchor.UpperLeft, colour);
+                Text text = Boards.Say(on, name + " " + i, height, side, colour);
                 text.text = line;
                 // What is too long for its column is written smaller, not over the next one.
                 float over = text.preferredWidth / ((to - from) * Boards.Fine);

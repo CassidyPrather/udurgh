@@ -58,6 +58,8 @@ r.save()
 - Shapes are the methods of `Part` in [`Art/lib/kit.py`](../Art/lib/kit.py). Whole pieces of furniture are in
   `furniture.py`, walls and windows in `shell.py`, plants in `flora.py`. Other rooms are the best examples.
 - `scripts/room.sh MyRoom --faults` lists pieces that touch nothing, faces that flicker and faces that are inside out.
+  In Unity, **Udurgh > Checks > Look for surfaces that flicker** goes through the whole world as people see it and
+  names the two parts. Its pictures are in `dist/flicker`.
   `--look --part kettle`, `--look --view 0,1.6,2:1,1,4` and `--look --parts` look closer. Nothing is done until you
   have looked at every part.
 - A face is drawn from its front only. The kit closes the ends of open shapes and lines what can be looked into, so a cup
@@ -85,7 +87,7 @@ prefab from those two files, and CI does not need it: whoever has Unity can do i
 5. **Udurgh > Put the world together**, press Play, walk in.
 
 A building made elsewhere can come whole: put it in `Building/Building.prefab` and it stands in the room. The
-apartment does this.
+commons does this.
 
 ## What Quest goes without
 
