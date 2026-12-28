@@ -75,7 +75,7 @@ the friends of whoever is inside as well as the group. Everything else the world
 A round commons, a kitchen, and rooms behind numbered doors on two galleries. The doors
 are open: look through one and you see the room, walk through and you are in it.
 
-![The fifteen rooms, in the order of their doors](docs/pictures/rooms.jpg)
+![The hall, and the fourteen rooms in the order of their doors](docs/pictures/rooms.jpg)
 
 | Door | Room | For |
 | --- | --- | --- |
