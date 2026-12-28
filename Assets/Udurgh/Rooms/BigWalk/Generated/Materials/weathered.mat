@@ -47,7 +47,7 @@ Material:
     - _Cutoff: 0.5
     - _Dims: 0
     - _GlossFromTexture: 0
-    - _Glossiness: 0.12
+    - _Glossiness: 0.1
     - _Metallic: 0
     - _Relief: 1
     - _Sway: 0.05

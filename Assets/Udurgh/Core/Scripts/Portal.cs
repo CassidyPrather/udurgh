@@ -14,6 +14,8 @@ using VRC.SDKBase;
 public class Portal : UdonSharpBehaviour
 {
     public RoomDirector director;
+    [Tooltip("A bolted room's door is a door that is shut.")]
+    public Locks locks;
     [Tooltip("By room: the way in from the commons, and the way out again. The commons has neither.")]
     public Doorway[] ins;
     public Doorway[] outs;
@@ -97,7 +99,7 @@ public class Portal : UdonSharpBehaviour
         }
         Vector3 at = _here.InverseTransformPoint(head);
         ears.Hear(head, _live * Mathf.Clamp01(1f - (new Vector2(at.x, at.z).magnitude - 0.6f) / (shuts - 0.6f)));
-        if (Time.time < _deaf) return;
+        if (Time.time < _deaf || Shut(_to == 0 ? director.here : _to)) return;
         bool front = at.z < 0f;
         if (_before && !front && Mathf.Abs(at.x) < Half + 0.1f && at.y > -0.3f && at.y < Tall + 0.4f)
         {
@@ -129,7 +131,7 @@ public class Portal : UdonSharpBehaviour
             for (int i = 1; i < ins.Length; i++)
             {
                 Doorway door = ins[i];
-                if (door == null) continue;
+                if (door == null || Shut(i)) continue;
                 float away = Away(door, head);
                 if (away > (door == _door ? shuts : opens) || away >= nearest) continue;
                 nearest = away;
@@ -137,12 +139,17 @@ public class Portal : UdonSharpBehaviour
                 to = i;
             }
         }
-        else if (here > 0 && outs[here] != null && Away(outs[here], head) < (outs[here] == _door ? shuts : opens))
+        else if (here > 0 && outs[here] != null && !Shut(here) && Away(outs[here], head) < (outs[here] == _door ? shuts : opens))
         {
             best = outs[here];
             to = 0;
         }
         if (best != _door) Stand(best, to, false);
+    }
+
+    private bool Shut(int room)
+    {
+        return locks != null && locks.Shut(room);
     }
 
     private float Away(Doorway door, Vector3 head)

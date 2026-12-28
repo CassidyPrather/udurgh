@@ -48,10 +48,10 @@ Material:
     - _Cutoff: 0.45
     - _Dims: 0
     - _GlossFromTexture: 0
-    - _Glossiness: 0.2
+    - _Glossiness: 0.18
     - _Metallic: 0
     - _Relief: 0
-    - _Sway: 0.045
+    - _Sway: 0.04
     - _SwaySpeed: 1.2
     - _TileMetres: 2
     - _UseCutout: 1

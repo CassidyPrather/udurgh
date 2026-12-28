@@ -9,12 +9,13 @@ import bpy
 import bmesh
 import furniture as f
 import numpy as np
-from kit import REPO, Room, place
-from mathutils import Vector
+from kit import REPO, Room, mix, place
+from mathutils import Vector, noise
 
 r = Room("PixelsOffice", seed=404)
 rng = r.random
 dice = random.Random(404)  # for what nobody will notice, so that it does not move what they will
+fate = random.Random(17)  # and for what becomes of things that are hit, or lit
 
 # -- tools: things the kit does not have --------------------------------------------------------------------
 
@@ -49,6 +50,76 @@ def skin(p, faces, mat, at=(0, 0, 0), rot=(0, 0, 0), **kw):
             for l, i in zip(f.loops, keep):
                 l[uv].uv = (places[i][0] / tile, places[i][1] * k / tile)
     return p._take(b, mat, place(at, rot), uv="box" if boxed else "keep", **kw)
+
+
+def cracked(p, loop, hit, at, glass="glass_clear", hole=.03, rays=11, thick=.0015):
+    """Glass that something sharp has been through: a hole, cracks out from it to the edge, and more across those. loop is the
+    edge of the pane, going round to the left as (x, y); at(x, y, z) puts a place on it, and z in front of it, in the part."""
+    n, spokes = rays, []
+    for i in range(n):
+        a = (i + fate.uniform(-.3, .3)) / n * 2 * math.pi
+        dx, dy, far = math.cos(a), math.sin(a), 9
+        for (x0, y0), (x1, y1) in zip(loop, loop[1:] + loop[:1]):
+            ex, ey = x1 - x0, y1 - y0
+            den = dx * ey - dy * ex
+            if abs(den) > 1e-9:
+                t, s = ((x0 - hit[0]) * ey - (y0 - hit[1]) * ex) / den, ((x0 - hit[0]) * dy - (y0 - hit[1]) * dx) / den
+                if t > 1e-6 and -1e-6 <= s <= 1 + 1e-6:
+                    far = min(far, t)
+        near = min(hole * fate.uniform(.6, 1.35), far * .4)
+        row = [(near, 0), *((near + (far - near) * k * fate.uniform(.85, 1.15), fate.uniform(-.11, .11)) for k in (.26, .60)), (far, 0)]
+        spokes.append((a, [(hit[0] + q * math.cos(a + w), hit[1] + q * math.sin(a + w)) for q, w in row]))
+    for i, (a, one) in enumerate(spokes):
+        b, two = spokes[(i + 1) % n]
+        span = (b - a) % (2 * math.pi)
+        turn = lambda q: (math.atan2(q[1] - hit[1], q[0] - hit[0]) - a) % (2 * math.pi)
+        rim = sorted((q for q in loop if 1e-4 < turn(q) < span - 1e-4), key=turn)
+        for cell in ([one[0], one[1], two[1], two[0]], [one[1], one[2], two[2], two[1]], [one[2], one[3], *rim, two[3], two[2]]):
+            for z in (thick, -thick):
+                p.mesh([at(*q, z) for q in (cell if z > 0 else cell[::-1])], [range(len(cell))], glass, closed=False)
+        p.tube([at(*q, 0) for q in one], [.0040, .0032, .0024, .0018], "crack", seg=3, caps=False)
+        p.tube([at(*one[0], 0), at(*two[0], 0)], .0030, "crack", seg=3, caps=False)
+        for k in (1, 2):
+            if fate.random() < .8:
+                p.tube([at(*one[k], 0), at(*two[k], 0)], .0024 / k ** .5, "crack", seg=3, caps=False)
+
+
+def splinter(p, corners, at, glass="glass_clear", thick=.002, dull=()):
+    """One flat piece of glass, its edges white where it broke. dull: which edges are in the frame, and are not drawn."""
+    n = len(corners)
+    for z in (thick, -thick):
+        p.mesh([at(*q, z) for q in (corners if z > 0 else corners[::-1])], [range(n)], glass, closed=False)
+    for i in range(n):
+        if i not in dull:
+            a, b = corners[i], corners[(i + 1) % n]
+            p.mesh([at(*a, thick), at(*a, -thick), at(*b, -thick), at(*b, thick)], [range(4)], "crack", closed=False)
+
+
+def jagged(p, loop, at, glass="glass_clear", step=.10, deep=.12, thick=.002):
+    """What stays in the frame when the rest is out: teeth, long and short, and here and there none."""
+    line = []
+    for a, b in zip(loop, loop[1:] + loop[:1]):
+        n = max(1, round(math.dist(a, b) / step))
+        cuts = [0, *(sorted((i + fate.uniform(-.3, .3)) / n for i in range(1, n)))]
+        line += [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in cuts]
+    for a, b in zip(line, line[1:] + line[:1]):
+        if fate.random() < .14:
+            continue
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        long, tall = math.hypot(dx, dy), deep * fate.choice((.18, .3, .45, .7, 1)) * fate.uniform(.75, 1.25)
+        put = lambda s, k: (a[0] + dx * s - dy / long * tall * k, a[1] + dy * s + dx / long * tall * k)
+        s = fate.uniform(.2, .8)
+        splinter(p, [a, b, put(s, 1)] if fate.random() < .6 else [a, b, put(min(1, s + .25), 1), put(max(0, s - .2), fate.uniform(.4, .8))], at, glass, thick, dull=(0,))
+
+
+def strewn(p, places, size, glass="glass_clear", thick=.002):
+    """And what is out, lying where it fell: places are (x, y, z) in the part."""
+    for x, y, z in places:
+        n, turn = fate.choice((3, 3, 4, 5)), fate.uniform(0, 6.28)
+        ways = [(turn + (i + fate.uniform(-.25, .25)) / n * 6.283, size * fate.uniform(.45, 1.15)) for i in range(n)]
+        q = [(math.cos(a) * far, math.sin(a) * far * .8) for a, far in ways]
+        tilt = fate.uniform(-.05, .05)
+        splinter(p, q, lambda a, b, h: (x + a, y + thick + .001 + abs(tilt) * size * 1.3 + h + a * tilt, z - b), glass, thick)
 
 
 def bar(p, size, at=(0, 0, 0), mat="veneer", rot=(0, 0, 0), bevel=.005, segments=1, grain=None, taper=1.0, **kw):
@@ -457,6 +528,10 @@ r.mat("rug", "#ffffff", tex="teddy", tile=.34, gloss=.05, wrap=.6)
 r.mat("shade", "#c9a04e", tex="cloth", tile=.5, gloss=.1, glow="#8a5a1c", power=.35)
 r.mat("book", "#ffffff", tex="cloth", tile=.4, gloss=.2)
 r.mat("stock", "#ffffff", gloss=.12, wrap=.3)  # card and paper: its colour is in the mesh
+r.mat("crack", "#dcecee", shader="Glass", alpha=.62, gloss=.8)
+r.mat("signal_red", "#a8241c", gloss=.75)
+r.mat("pool_ice", "#ffffff", gloss=.75)
+r.mat("wick", "#ff9a40", glow="#ff9434", power=1.25)
 
 HT, PH = 3.36, 3.2
 plan = [(3.1, 0), (7.4, 2.1), (7.9, 11.0), (7.6, 19.2), (-3.4, 19.6), (-7.4, 16.2), (-7.8, 6.0), (-6.9, 1.6), (-2.6, 0)]
@@ -872,7 +947,12 @@ def glass(z, w=SW, h_=SH, bulge=.020):
 
 
 at = tuple(scr @ Vector((SX, SY, .2165)))
-r.part("tv_dark", at, (0, 188, 0), loose=True).sheet(glass(0), 10, 8, "screen_dark", uv_scale=(1, 1))
+r.part("tv_dark", at, (0, 188, 0), loose=True, shatter=dict(of="glass", broken="tv_broken", mends=600, count=40, open=True)).sheet(glass(0), 10, 8, "screen_dark", uv_scale=(1, 1))
+# Put a foot through it and there is nothing in there. The nothing is in front of the snow, which would otherwise go on.
+tb = r.part("tv_broken", at, (0, 188, 0), loose=True)
+tb.sheet(glass(.0058), 4, 4, "void", uv_scale=(1, 1))
+jagged(tb, rounded(SW - .016, SH - .016, .05, 3, 0, 0), lambda x, y, z: (x, y, .0100 + .020 * (1 - (2 * x / SW) ** 2) * (1 - (2 * y / SH) ** 2) + z), step=.075, deep=.085, thick=.0015)
+strewn(tb, [(fate.uniform(-.34, .30), .0185 - SY, .33 + abs(fate.gauss(0, .16))) for _ in range(6)], .038)
 r.part("tv_snow", at, (0, 188, 0), loose=True).sheet(glass(.0022), 10, 8, "static", uv_scale=(1, 1))
 knob = r.part("tv_knob", tuple(scr @ Vector((-.300, CY + .06, .227))), (0, 188, 0), loose=True, toggle=dict(shows=["tv_snow"], on=True, everyone=True, text="Television"))
 knob.lathe([(.021, 0), (.020, .018), (.016, .024), (0, .024)], (0, 0, 0), "brass_dull", 24, (90, 0, 0))
@@ -1031,6 +1111,23 @@ cup(dk, (.18, TOP, .16), "mustard", yaw=60)
 for k in range(5):
     bar(dk, (.21, .0012, .297), (.40, TOP + .0007 + .0013 * k, .08), "key" if k % 2 else "white", (0, 6 + 4 * k, 0), 0)
 bar(dk, (.0075, .0075, .15), (.40, TOP + .0112, .10), "mustard", (0, 38, 0), .002)
+
+# A candle in a jar, against the smell of the carpet. Nobody has ever seen it lit, and nobody has ever seen it out.
+jar = tuple(desk_at @ Vector((.105, TOP + .0003, -.20)))
+cn = r.part("candle_jar", jar, (0, dy, 0), grab=dict(name="Candle", mass=.3, tags_out=["Fire", "Hot"], tip=[0, .092, 0], radius=.04, sounds=["tink_0", "tink_1"], home_after=90))
+cn.lathe([(0, .003), (.030, 0), (.0345, .004), (.036, .012), (.036, .080), (.0342, .0805), (.0335, .012), (0, .008)], (0, 0, 0), "glass_clear", 18, caps=False)
+cn.lathe([(.0308, .0115), (.0308, .046), (.026, .0430), (0, .0425)], (0, 0, 0), "key", 18, caps=False)
+cn.tube([(0, .042, 0), (.001, .050, 0), (.0025, .056, .0005)], .0011, "void", seg=3)
+cn.lathe([(0, .0510), (.0040, .0555), (.0062, .0640), (.0052, .0740), (.0027, .0860), (.0009, .0950), (0, .0985)], (.0015, 0, 0), "wick", 8, caps=False)
+# What one blows the crumbs out of a keyboard with. Upside down it comes out as frost.
+du = r.part("duster", tuple(desk_at @ Vector((-.585, TOP + .0003, -.20))), (0, dy + 28, 0), smooth_angle=50,
+            grab=dict(name="Compressed air", mass=.4, tags_out=["Cold", "Freezer"], tip=[0, .208, .085], radius=.05, sounds=["metal_1"], volume=.3, home_after=90))
+du.lathe([(.030, 0), (.0325, .002), (.0325, .006), (.0318, .0075), (.0318, .060), (.0318, .0602), (.0318, .160), (.0325, .162), (.0325, .165), (.022, .177), (.0165, .184), (0, .184)], (0, 0, 0), "stock", 18, caps=False,
+         colour=lambda c: "#c9ccca" if c.y < .007 or c.y > .1605 else "#2d6f86" if c.y < .0601 else "#e6e4da")
+du.lathe([(.0130, .184), (.0118, .203), (.0100, .206), (0, .206)], (0, 0, 0), "carbon", 12, caps=False)
+bar(du, (.012, .012, .020), (0, .200, .012), "carbon", bevel=0)
+bar(du, (.010, .0035, .034), (0, .2085, -.006), "carbon", (-14, 0, 0), 0)
+du.tube([(0, .2005, .020), (0, .2015, .060), (0, .2005, .105)], .0014, "signal_red", seg=5)
 
 # The chair that goes with it: five feet on castors, a column, a seat and a back on a sprung arm.
 dc = r.part("desk_chair", (-6.42, 0, 7.45), (0, 268, 0), solid=True)
@@ -1340,8 +1437,13 @@ for k in range(4):
             if (k, j) in ((1, 2), (2, 5), (3, 0)) and row > 0 or (k, j) == (1, 2):
                 continue
             tin(v, (cx, y + .0042, .273 - .076 * row), seg=(14, 10)[row])
-pane = r.part("machine_glass", (x, 0, z), (0, yaw, 0), loose=True, touch=dict(sounds=["tink_0", "tink_1"], volume=.3))
+pane = r.part("machine_glass", (x, 0, z), (0, yaw, 0), loose=True, shatter=dict(of="glass", cracked="machine_glass_cracked", broken="machine_glass_broken", mends=600, count=50))
 pane.card(X1 - X0, Y1 - Y0, (GX, GY, F_ + .004), "glass_clear")
+edge_ = [(X0, Y0), (X1, Y0), (X1, Y1), (X0, Y1)]
+cracked(r.part("machine_glass_cracked", (x, 0, z), (0, yaw, 0), loose=True), edge_, (GX - .07, GY + .13), lambda a, b, c: (a, b, F_ + .004 + c), rays=7)
+out_ = r.part("machine_glass_broken", (x, 0, z), (0, yaw, 0), loose=True)
+jagged(out_, edge_, lambda a, b, c: (a, b, F_ + .004 + c), step=.17, deep=.15)
+strewn(out_, [(fate.uniform(X0 - .1, X1 + .1), .001, F_ + .10 + abs(fate.gauss(0, .17))) for _ in range(6)], .048)
 # The door round it, in pieces: over, under, and a column of buttons.
 bar(v, (.70, .125, .022), (GX, Y1 + .067, F_ - .0055), "carbon", bevel=.004)
 bar(v, (.216, 1.86, .022), (-.349, 1.005, F_ - .0085), "carbon", bevel=.006)
@@ -1386,10 +1488,15 @@ wx, wz, wy = wall_at(north, (.70, 19.4))
 end = outlet(wires, wx, wz, wy, y=.32, plug=True)
 flex(wires, [tuple(vm @ Vector((-.42, .10, -F_ + .008))), tuple(vm @ Vector((-.47, .02, -F_ - .025))), tuple(vm @ Vector((-.56, .012, -F_ - .01))), tuple(end + Vector((.02, -.20, 0))), tuple(end)], .005)
 # A bin beside it. It has never been emptied and never been full.
-bn = r.part("bin", tuple(vm @ Vector((.78, 0, -.08))), solid=True, touch=dict(sounds=["metal_1", "metal_2"], volume=.3))
+bn = r.part("bin", tuple(vm @ Vector((.78, 0, -.08))), solid=True, touch=dict(sounds=["metal_1", "metal_2"], volume=.3), burn=dict(takes=12, burnt="bin_burnt", flame=1.1))
 bn.lathe([(0, .012), (.135, .012), (.14, 0), (.145, .004), (.172, .56), (.180, .565), (.180, .578), (.166, .578), (.164, .565), (.140, .03), (0, .03)], (0, 0, 0), "putty", 36)
 for i, (a, q_) in enumerate(((20, .055), (150, .062), (260, .070), (330, .03))):
     bn.rock(.042 + .006 * (i % 3), (math.sin(a) * q_, .068 + (.05 if i == 3 else 0), math.cos(a) * q_), "white", (1, .85, 1), .35, 2, smooth=False)
+# It is now empty.
+bb = r.part("bin_burnt", tuple(vm @ Vector((.78, 0, -.08))), loose=True)
+bb.lathe([(.139, .070), (.10, .088), (.04, .102), (0, .104)], (0, 0, 0), "stock", 12, caps=False, wobble=.12, colour="#6f6a65")
+bb.lathe([(.14, 0), (.151, .20), (.161, .38), (.172, .56), (.180, .565), (.180, .578), (.166, .578), (.153, .34), (.140, .03), (0, .03)], (0, 0, 0), "stock", 20, caps=False,
+                  colour=lambda c: mix("#14110f", "#b8ad92", max(0, min(1, (.43 - c.y) * 2.6 + .5 * noise.noise(c * 9))) if math.hypot(c.x, c.z) > .139 + .0415 * max(0, c.y) else 0))
 
 
 # -- and then, round a corner, for no reason, a swimming pool -----------------------------------------------------
@@ -1537,8 +1644,17 @@ for k in range(3):
     bar(deck, (LX[1] - LX[0] + .03, .022, .075), ((LX[0] + LX[1]) / 2, y, BZ1 - .105), "steel", bevel=.007, segments=2)
     for j in range(-2, 3):
         bar(deck, (LX[1] - LX[0] - .05, .002, .005), ((LX[0] + LX[1]) / 2, y + .0125, BZ1 - .105 + .012 * j), "void", bevel=0)
-wt = r.part("water", ((BX0 + BX1) / 2, -.09, (BZ0 + BZ1) / 2), water=dict(deep=.5, volume=.7), loose=True)
+wt = r.part("water", ((BX0 + BX1) / 2, -.09, (BZ0 + BZ1) / 2), water=dict(deep=.5, volume=.7), freeze=dict(ice="pool_ice", thaws=180), loose=True)
 wt.sheet(lambda u, v: ((u - .5) * (BX1 - BX0 - .001), 0, (v - .5) * (BZ1 - BZ0 - .001)), 8, 12, "pool_water")
+
+
+def rime(c):
+    """Clear and dark in places, white in others, and whiter along the old cracks."""
+    q = Vector((c.x * .8, 0, c.z * .8))
+    return mix("#5f9a9a", "#d6e8e6", max(0, min(1, .35 + .6 * noise.noise(q) + .3 * noise.noise(q * 3.3) + .5 * max(0, 1 - abs(noise.noise(q * .7 + Vector((5, 0, 2)))) * 14))))
+
+
+r.part("pool_ice", wt.at, solid=True, loose=True).sheet(lambda u, v: ((u - .5) * (BX1 - BX0 - .001), .010, (v - .5) * (BZ1 - BZ0 - .001)), 8, 14, "pool_ice", uv_scale=(1, 1), colour=rime)
 rg = r.part("ring", (5.5, -.055, 15.9), (0, 0, 0), grab=dict(name="Rubber ring", mass=.4, floats=True, tags_out=[]), touch=dict(sounds=["squeak"], volume=.4))
 for k in range(8):
     # Eight pieces, pink and not, sealed where they meet.
@@ -1578,9 +1694,33 @@ bm_ = place((pm.x, (bay[2] + bay[3]) / 2, pm.y), (0, w0[2], 0))
 GW, GH = bay[1] - bay[0], bay[3] - bay[2]
 for x, y, w, h_ in ((0, GH / 2 - .02, GW, .04), (0, -GH / 2 + .02, GW, .04), (GW / 2 - .02, 0, .04, GH - .08), (-GW / 2 + .02, 0, .04, GH - .08), (.21, 0, .035, GH - .08)):
     bar(bw, (w, h_, .05), tuple(bm_ @ Vector((x, y, 0))), "carbon", (0, w0[2], 0), .004)
-bp = r.part("bay_glass", tuple(bm_.translation), (0, w0[2], 0), loose=True, touch=dict(sounds=["tink_0", "tink_2"], volume=.35))
+bp = r.part("bay_glass", tuple(bm_.translation), (0, w0[2], 0), loose=True, shatter=dict(of="glass", cracked="bay_glass_cracked", broken="bay_glass_broken", mends=600, count=70))
+bc, bo = (r.part("bay_glass_" + n, tuple(bm_.translation), (0, w0[2], 0), loose=True) for n in ("cracked", "broken"))
 for x, w in ((-GW / 2 + .04 + (GW / 2 + .21 - .0575) / 2, GW / 2 + .21 - .0575), (.2275 + (GW / 2 - .04 - .2275) / 2, GW / 2 - .04 - .2275)):
     bar(bp, (w, GH - .08, .006), (x, 0, 0), "glass_clear", bevel=0)
+    edge_ = [(x - w / 2, .04 - GH / 2), (x + w / 2, .04 - GH / 2), (x + w / 2, GH / 2 - .04), (x - w / 2, GH / 2 - .04)]
+    if x < 0:
+        cracked(bc, edge_, (x + .12, .06), lambda a, b, c: (a, b, c), hole=.04, rays=9, thick=.003)
+    else:
+        bar(bc, (w, GH - .08, .006), (x, 0, 0), "glass_clear", bevel=0)
+    jagged(bo, edge_, lambda a, b, c: (a, b, c), step=.24, deep=.22, thick=.003)
+strewn(bo, [(fate.uniform(-.8, .8), .001 - bm_.translation.y, s * (.24 + abs(fate.gauss(0, .16)))) for s in (-1, 1) for _ in range(4)], .07, thick=.003)
+# Beside it, what one would break it with. Full of water, as they were, and heavy.
+ex, ez, eyaw = wall_at(pool_west, (3.2, 13.55), .092)
+fx_ = r.part("extinguisher", (ex, .62, ez), (0, eyaw, 0), smooth_angle=50, sender=dict(tags=["Weapon", "Damage", "DamageBlunt"], at_local=[0, .03, 0], radius=.09),
+             grab=dict(name="Fire extinguisher", mass=2.5, tags_out=["DamageBlunt"], pour=dict(lip=[0, .13, .085], tags=["Water", "Wet"]), sounds=["metal_0", "metal_1"], volume=.5, home_after=90))
+fx_.lathe([(0, .008), (.062, 0), (.0735, .010), (.0745, .355), (.070, .382), (.056, .404), (.024, .420), (.024, .430)], (0, 0, 0), "signal_red", 18, caps=False)
+fx_.lathe([(.0740, .1495), (.0775, .151), (.0775, .274), (.0740, .2755)], (0, 0, 0), "key", 18, caps=False)
+fx_.lathe([(.027, .428), (.027, .446), (.019, .450), (.019, .468), (0, .468)], (0, 0, 0), "brass_dull", 12, caps=False)
+bar(fx_, (.022, .008, .118), (0, .472, .034), "steel", (4, 0, 0), 0)
+bar(fx_, (.022, .008, .128), (0, .502, .036), "steel", (-13, 0, 0), 0)
+bar(fx_, (.014, .040, .012), (0, .484, -.018), "steel", bevel=0)
+fx_.lathe([(.014, 0), (.0145, .007), (.0125, .009), (0, .009)], (.019, .458, 0), "key", 12, (0, 0, -90))
+fx_.curve([(0, .455, .016), (0, .452, .055), (0, .415, .092), (0, .330, .0935), (0, .240, .092), (0, .200, .092)], .0085, "carbon", seg=6, steps=3)
+fx_.lathe([(.0115, .085), (.0125, 0), (.0095, -.012), (.0060, -.050), (.0075, -.070)][::-1], (0, .200, .092), "carbon", 10)
+bar(fx_, (.034, .014, .022), (0, .284, .0820), "steel", bevel=0)
+for y in (.10, .30):
+    bar(bw, (.045, .035, .030), tuple(place((ex, .62 + y, ez), (0, eyaw, 0)) @ Vector((0, 0, -.0845))), "carbon", (0, eyaw, 0), 0)
 dw = [wall_at((south_back[1], south_back[0]), q) for q in door_ends]
 cx, cz, yaw = (dw[0][0] + dw[1][0]) / 2, (dw[0][1] + dw[1][1]) / 2, dw[0][2]
 sweep(bw, [(-.75, 0), (-.75, 2.6), (.75, 2.6), (.75, 0)], [(.075, 0), (.075, .012), (.060, .020), (.010, .020), (-.006, .014), (-.006, 0)], "trim", wall=True, at=(cx, 0, cz), rot=(0, yaw, 0))

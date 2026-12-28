@@ -6,7 +6,7 @@ using VRC.SDKBase;
 /// <summary>
 /// Remembers where each person wants to arrive. A home is a room and a place in it, saved in that
 /// person's PlayerData, so it follows them to every instance of the world and survives the room
-/// being moved. People without one arrive in the commons.
+/// being moved. People without one arrive in the commons, and so do people whose home somebody has bolted.
 /// </summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
 public class HomeKeeper : UdonSharpBehaviour
@@ -21,27 +21,63 @@ public class HomeKeeper : UdonSharpBehaviour
     public HomeToken token;
     [Tooltip("The scene's spawn point. It is moved to the player's home, so Respawn goes there as well.")]
     public Transform arrival;
+    [Tooltip("Where people arrive who have no home.")]
+    public Transform lobby;
+    [Tooltip("The local player's, or the lobby. An empty object that this moves about.")]
+    public Transform home;
+    public Locks locks;
+    [Tooltip("The room before the first, if the world has one. It says when to come in.")]
+    public Doorstep doorstep;
 
     private bool _ready;
-    private Vector3 _lobby;
-    private Quaternion _lobbyFacing;
+    private bool _in;
+    private float _patience;
     private float _lately = -99f;
 
     // Default and Environment: what people stand on.
     private const int Floors = 1 | 1 << 11;
 
-    private void Start()
-    {
-        _lobby = arrival.position;
-        _lobbyFacing = arrival.rotation;
-    }
-
     public override void OnPlayerRestored(VRCPlayerApi player)
     {
         if (!Utilities.IsValid(player) || !player.isLocal) return;
         _ready = true;
-        if (Aim()) director.Send(director.Find(arrival.position), arrival.position, arrival.rotation);
+        Aim();
+        if (_in) Point();
+        else if (doorstep == null) Arrive();
         Tell();
+    }
+
+    /// <summary>In they come. Which rooms are bolted has to be known first.</summary>
+    public void Arrive()
+    {
+        _patience = Time.time + 6f;
+        _Arrive();
+    }
+
+    public void _Arrive()
+    {
+        if ((!_ready || !Networking.IsNetworkSettled) && Time.time < _patience)
+        {
+            SendCustomEventDelayedSeconds(nameof(_Arrive), 0.2f);
+            return;
+        }
+        _in = true;
+        Point();
+        director.Send(director.Find(arrival.position), arrival.position, arrival.rotation);
+    }
+
+    /// <summary>Sets the scene's spawn point: home, or the lobby while home is bolted.</summary>
+    public void Point()
+    {
+        if (!_in) return;
+        Transform to = locks != null && locks.Barred(director.Find(home.position)) ? lobby : home;
+        arrival.SetPositionAndRotation(to.position, to.rotation);
+    }
+
+    /// <summary>Puts the local player in the commons, whatever they were doing.</summary>
+    public void Out()
+    {
+        if (_in) _Lobby();
     }
 
     /// <summary>
@@ -50,16 +86,16 @@ public class HomeKeeper : UdonSharpBehaviour
     /// </summary>
     public override void OnPlayerRespawn(VRCPlayerApi player)
     {
-        if (!Utilities.IsValid(player) || !player.isLocal) return;
+        if (!Utilities.IsValid(player) || !player.isLocal || !_in) return;
         bool again = Time.time - _lately < 6f;
         _lately = Time.time;
-        if (LivesAt(_lobby)) return;
+        if ((arrival.position - lobby.position).sqrMagnitude < 0.25f) return;
         if (again || director.here == director.Find(arrival.position)) SendCustomEventDelayedFrames(nameof(_Lobby), 1);
     }
 
     public void _Lobby()
     {
-        director.Send(0, _lobby, _lobbyFacing);
+        director.Send(0, lobby.position, lobby.rotation);
     }
 
     /// <summary>
@@ -69,6 +105,7 @@ public class HomeKeeper : UdonSharpBehaviour
     public bool Fits(int index, Vector3 at)
     {
         Room room = director.rooms[index];
+        if (room.alone) return false;
         Vector3 p = room.transform.InverseTransformPoint(at) - room.boundsCenter;
         if (Mathf.Abs(p.x) > room.boundsSize.x * 0.5f || Mathf.Abs(p.z) > room.boundsSize.z * 0.5f || Mathf.Abs(p.y) > room.boundsSize.y * 0.5f + 1f) return false;
         RaycastHit under;
@@ -84,10 +121,12 @@ public class HomeKeeper : UdonSharpBehaviour
     {
         if (!_ready) return;
         Room room = director.rooms[director.Find(position)];
+        if (room.alone) return;
         PlayerData.SetVector3(PlaceKey, room.transform.InverseTransformPoint(position));
         PlayerData.SetFloat(FacingKey, (Quaternion.Inverse(room.transform.rotation) * rotation).eulerAngles.y);
         PlayerData.SetString(RoomKey, room.id);
-        arrival.SetPositionAndRotation(position, Quaternion.Euler(0f, rotation.eulerAngles.y, 0f));
+        home.SetPositionAndRotation(position, Quaternion.Euler(0f, rotation.eulerAngles.y, 0f));
+        Point();
         Tell();
     }
 
@@ -95,34 +134,34 @@ public class HomeKeeper : UdonSharpBehaviour
     {
         if (!_ready) return;
         PlayerData.SetString(RoomKey, "");
-        arrival.SetPositionAndRotation(_lobby, _lobbyFacing);
+        home.SetPositionAndRotation(lobby.position, lobby.rotation);
+        Point();
         Tell();
     }
 
     public bool LivesAt(Vector3 position)
     {
-        return (arrival.position - position).sqrMagnitude < 0.25f;
+        return (home.position - position).sqrMagnitude < 0.25f;
     }
 
-    /// <summary>Moves the arrival point to the saved home. False if there is none, or its room is gone.</summary>
-    private bool Aim()
+    /// <summary>Moves home to where it was saved. If nothing was, or its room is gone, home is the lobby.</summary>
+    private void Aim()
     {
         VRCPlayerApi me = Networking.LocalPlayer;
         string id = PlayerData.GetString(me, RoomKey);
-        if (string.IsNullOrEmpty(id)) return false;
+        if (string.IsNullOrEmpty(id)) return;
         int index = director.IndexOf(id);
-        if (index < 0) return false;
+        if (index < 0) return;
         Room room = director.rooms[index];
         Vector3 place = PlayerData.GetVector3(me, PlaceKey);
         Quaternion facing = room.transform.rotation * Quaternion.Euler(0f, PlayerData.GetFloat(me, FacingKey), 0f);
         Vector3 at = room.transform.TransformPoint(place);
         if (!Fits(index, at))
         {
-            at = index > 0 ? room.spawn.position : _lobby;
-            facing = index > 0 ? room.spawn.rotation : _lobbyFacing;
+            at = index > 0 ? room.spawn.position : lobby.position;
+            facing = index > 0 ? room.spawn.rotation : lobby.rotation;
         }
-        arrival.SetPositionAndRotation(at, facing);
-        return true;
+        home.SetPositionAndRotation(at, facing);
     }
 
     private void Tell()

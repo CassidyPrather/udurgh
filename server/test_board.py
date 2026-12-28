@@ -1,6 +1,7 @@
 """python3 server/test_board.py"""
 import http.client
 import os
+import sqlite3
 import tempfile
 import threading
 import unittest
@@ -35,6 +36,29 @@ class Words(unittest.TestCase):
                     f"https://vrchat.com.evil.example/home/world/{ID}", f"https://evil.example/?https://vrchat.com/home/world/{ID}",
                     f"javascript:{ID}", "wrld_", "wrld_" + "g" * 36, f"https://vrchat.com/home/world/{ID}x"):
             self.assertIsNone(board.world(bad), bad)
+
+
+    def test_suspect(self):
+        for fine in ("more pie", "a room with a life size cat tower", "Can the lamps be warmer? pretty please!!!", "🥧🥧🥧", "ようこそ、もっと猫をおねがいします", "a class on glass",
+                     "bigger bath (3.5 m)", "a clock that says 12:30", "hooooray", "e.g. a slide", "please add me to the list of people with rooms"):
+            self.assertIsNone(board.suspect(fine, ["ass", "badword"]), fine)
+        for bad, why in {"join discord.gg/abc": "advert", "cheap follow3rs at shop dot com": "advert", "free nitro here": "advert", "call +1 555 010 0199 now": "advert",
+                         "aaaaaaaaaaaaaaaaaaaa": "over and over", "lol lol lol lol lol lol lol lol": "over and over", "!!?!?!?!": "no words", "MAKE EVERY ROOM MUCH BIGGER RIGHT NOW": "shouting",
+                         "qwertyuiopasdfghjklzxcvbnmqwertyuiop": "not words", "you b4d w.o-r_d": "blocked", "what an ÁSS": "blocked"}.items():
+            self.assertEqual(board.suspect(bad, ["ass", "badword"]), why, bad)
+
+    def test_called(self):
+        asked = []
+
+        def answer(text):
+            return lambda url: asked.append(url) or text.encode()
+        self.assertEqual(board.called(ID, answer('{"name": "The <b>Pie</b>\\tShop"}')), "The Pie Shop")
+        self.assertEqual(asked, [board.API + ID])
+        self.assertEqual(len(board.called(ID, answer('{"name": "' + "x" * 200 + '"}'))), board.NAME)
+        for nothing in ("", "[]", "{}", "no"):
+            self.assertIsNone(board.called(ID, answer(nothing)), nothing)
+        self.assertIsNone(board.called("wrld_/../../auth", answer('{"name": "x"}')))
+        self.assertEqual(len(asked), 6, "what is no id is not asked about")
 
 
 class Limits(unittest.TestCase):
@@ -85,12 +109,44 @@ class Limits(unittest.TestCase):
     def test_links_and_length(self):
         self.assertEqual(self.ask("https://evil.example"), "link")
         self.assertEqual(self.ask("wrld_nope"), "link")
-        self.assertEqual(self.ask("x" * 500), "added")
+        long = "a very long story about pie and " * 20
+        self.assertEqual(self.ask(long), "added")
         self.assertEqual(self.ask(ID), "added")
         self.assertEqual(self.ask(ID), "added")
-        self.assertEqual(self.store.board(), ["r\t0\t" + "x" * (board.LONGEST - 1) + "…", "w\t" + ID])
+        self.assertEqual(self.store.board(), ["r\t0\t" + long[:board.LONGEST - 1].rstrip() + "…", "w\t" + ID])
         self.store.mark([2], True)
         self.assertEqual(len(self.store.board()), 1)
+
+
+    def test_held(self):
+        self.assertTrue(self.store.block("Bad Word"))
+        self.assertEqual(self.ask("pie"), "added")
+        self.assertEqual(self.ask("b4dw0rd"), "added", "nobody is told")
+        self.assertEqual(self.store.board(), ["r\t0\tpie"])
+        self.assertEqual([row[5] for row in self.store.rows(False)], [None, "blocked"])
+        self.assertEqual(self.store.approve([2]), 1)
+        self.assertEqual(len(self.store.board()), 2)
+        self.assertEqual((self.store.blocked(), self.store.unblock("badword"), self.store.blocked()), (["Bad Word"], 1, []))
+        self.store.hold(True)
+        self.ask(ID)
+        self.assertEqual(len(self.store.board()), 2, "everything waits")
+        self.store.hold(False)
+        self.store.approve([3])
+        self.store.call(ID, "The Pie Shop")
+        self.assertEqual(self.store.board()[-2:], ["w\t" + ID, f"n\t{ID}\tThe Pie Shop"])
+        self.assertEqual(self.store.nameless(), [])
+
+    def test_old_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "b.sqlite")
+            db = sqlite3.connect(path)
+            db.execute("CREATE TABLE asked (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, text TEXT NOT NULL, day TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0)")
+            db.execute("INSERT INTO asked (kind, text, day) VALUES ('r', 'pie', '2026-12-25')")
+            db.commit()
+            db.close()
+            store = board.Store(path)
+            self.assertEqual(store.board(), ["r\t0\tpie"])
+            store.db.close()
 
 
 class Wire(unittest.TestCase):

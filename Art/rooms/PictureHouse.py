@@ -10,8 +10,8 @@ import bpy
 import bmesh
 import furniture as f
 import numpy as np
-from kit import REPO, Room, place
-from mathutils import Vector
+from kit import REPO, Room, mix, place
+from mathutils import Vector, noise
 from mathutils.bvhtree import BVHTree
 
 r = Room("PictureHouse", seed=24)
@@ -536,6 +536,82 @@ def popped(size):
     return np.stack([light, light * (.55 + .42 * tint), light * (.15 + .72 * tint)], 2)
 
 
+
+# -- what becomes of things that are hit, or lit --------------------------------------------------------------
+fate = random.Random(1909)  # a luck of its own, so that the rest of the room stays as it was
+
+
+def cracked(p, loop, hit, at, glass="glass_clear", hole=.03, rays=11, thick=.0015):
+    """Glass that something sharp has been through: a hole, cracks out from it to the edge, and more across those. loop is the
+    edge of the pane, going round to the left as (x, y); at(x, y, z) puts a place on it, and z in front of it, in the part."""
+    n, spokes = rays, []
+    for i in range(n):
+        a = (i + fate.uniform(-.3, .3)) / n * 2 * math.pi
+        dx, dy, far = math.cos(a), math.sin(a), 9
+        for (x0, y0), (x1, y1) in zip(loop, loop[1:] + loop[:1]):
+            ex, ey = x1 - x0, y1 - y0
+            den = dx * ey - dy * ex
+            if abs(den) > 1e-9:
+                t, s = ((x0 - hit[0]) * ey - (y0 - hit[1]) * ex) / den, ((x0 - hit[0]) * dy - (y0 - hit[1]) * dx) / den
+                if t > 1e-6 and -1e-6 <= s <= 1 + 1e-6:
+                    far = min(far, t)
+        near = min(hole * fate.uniform(.6, 1.35), far * .4)
+        row = [(near, 0), *((near + (far - near) * k * fate.uniform(.85, 1.15), fate.uniform(-.11, .11)) for k in (.26, .60)), (far, 0)]
+        spokes.append((a, [(hit[0] + q * math.cos(a + w), hit[1] + q * math.sin(a + w)) for q, w in row]))
+    for i, (a, one) in enumerate(spokes):
+        b, two = spokes[(i + 1) % n]
+        span = (b - a) % (2 * math.pi)
+        turn = lambda q: (math.atan2(q[1] - hit[1], q[0] - hit[0]) - a) % (2 * math.pi)
+        rim = sorted((q for q in loop if 1e-4 < turn(q) < span - 1e-4), key=turn)
+        for cell in ([one[0], one[1], two[1], two[0]], [one[1], one[2], two[2], two[1]], [one[2], one[3], *rim, two[3], two[2]]):
+            for z in (thick, -thick):
+                p.mesh([at(*q, z) for q in (cell if z > 0 else cell[::-1])], [range(len(cell))], glass, closed=False)
+        p.tube([at(*q, 0) for q in one], [.0040, .0032, .0024, .0018], "crack", seg=4, caps=False)
+        p.tube([at(*one[0], 0), at(*two[0], 0)], .0030, "crack", seg=4, caps=False)
+        for k in (1, 2):
+            if fate.random() < .8:
+                p.tube([at(*one[k], 0), at(*two[k], 0)], .0024 / k ** .5, "crack", seg=4, caps=False)
+
+
+def splinter(p, corners, at, glass="glass_clear", thick=.002, dull=()):
+    """One flat piece of glass, its edges white where it broke. dull: which edges are in the frame, and are not drawn."""
+    n = len(corners)
+    for z in (thick, -thick):
+        p.mesh([at(*q, z) for q in (corners if z > 0 else corners[::-1])], [range(n)], glass, closed=False)
+    for i in range(n):
+        if i not in dull:
+            a, b = corners[i], corners[(i + 1) % n]
+            p.mesh([at(*a, thick), at(*a, -thick), at(*b, -thick), at(*b, thick)], [range(4)], "crack", closed=False)
+
+
+def jagged(p, loop, at, glass="glass_clear", step=.10, deep=.12, thick=.002):
+    """What stays in the frame when the rest is out: teeth, long and short, and here and there none."""
+    line = []
+    for a, b in zip(loop, loop[1:] + loop[:1]):
+        n = max(1, round(math.dist(a, b) / step))
+        cuts = [0, *(sorted((i + fate.uniform(-.3, .3)) / n for i in range(1, n)))]
+        line += [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in cuts]
+    for a, b in zip(line, line[1:] + line[:1]):
+        if fate.random() < .14:
+            continue
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        long, tall = math.hypot(dx, dy), deep * fate.choice((.18, .3, .45, .7, 1)) * fate.uniform(.75, 1.25)
+        put = lambda s, k: (a[0] + dx * s - dy / long * tall * k, a[1] + dy * s + dx / long * tall * k)
+        s = fate.uniform(.2, .8)
+        splinter(p, [a, b, put(s, 1)] if fate.random() < .6 else [a, b, put(min(1, s + .25), 1), put(max(0, s - .2), fate.uniform(.4, .8))], at, glass, thick, dull=(0,))
+
+
+def strewn(p, places, size, glass="glass_clear", thick=.002):
+    """And what is out, lying where it fell: places are (x, y, z) in the part."""
+    for x, y, z in places:
+        n, turn = fate.choice((3, 3, 4, 5)), fate.uniform(0, 6.28)
+        ways = [(turn + (i + fate.uniform(-.25, .25)) / n * 6.283, size * fate.uniform(.45, 1.15)) for i in range(n)]
+        q = [(math.cos(a) * far, math.sin(a) * far * .8) for a, far in ways]
+        tilt = fate.uniform(-.05, .05)
+        splinter(p, q, lambda a, b, h: (x + a, y + thick + .001 + abs(tilt) * size * 1.3 + h + a * tilt, z - b), glass, thick)
+
+
+
 picture_of("veneer_c", 1024, veneer)
 picture_of("popped_c", 512, popped)
 
@@ -556,6 +632,9 @@ r.mat("corn_dark", "#e0b860", gloss=.3, wrap=.5)
 r.mat("corn_pile", "#fff4d6", tex="popped", tile=.34, gloss=.2, wrap=.4, relief=False)
 r.mat("stripe", "#c23b3b", gloss=.35)
 r.mat("tub", "#f1e8d6", gloss=.35)
+r.mat("crack", "#dcecee", shader="Glass", alpha=.62, gloss=.8)
+r.mat("cinder", "#ffffff", gloss=.04)
+r.mat("wick", "#ff9a40", glow="#ff9434", power=1.25)
 r.mat("beam", shader="Beam", props={"_Color": "#c8b8e8*0.10", "_Length": 10.2})
 
 plan = [(3.0, 0), (6.6, 2.6), (7.3, 8.2), (6.0, 13.6), (-5.6, 14.0), (-7.2, 9.0), (-6.4, 3.0), (-2.8, 0)]
@@ -717,7 +796,9 @@ for i in range(9):
 # -- cloth -----------------------------------------------------------------------------------------------------
 TZ, TIE = 12.45, 1.25
 for s in (-1, 1):
-    d = r.part("drape", (s * 4.35, .62, TZ), loose=False, touch=dict(sounds=["cloth_0", "cloth_1", "rustle_0"], volume=.4))
+    # The one by the fire bucket is the one that burns. It was never treated for it.
+    d = r.part("drape", (s * 4.35, .62, TZ), loose=False, touch=dict(sounds=["cloth_0", "cloth_1", "rustle_0"], volume=.4),
+               burn=dict(takes=16, burnt="drape_ash", flame=2.2) if s > 0 else None)
 
     def fold(u, v, s=s):
         """Eleven pleats, drawn aside at the height of an elbow. u goes from the picture to the wall."""
@@ -742,6 +823,17 @@ for s in (-1, 1):
     x, y, z = s * .66, TIE - .05, -.125
     d.tube([(x, y + .03, z + .02), (x, y - .10, z)], .006, "drape_gold", seg=6)
     d.lathe([(.034, -.17), (.030, -.06), (.016, -.030), (.024, -.012), (.012, .010), (0, .014)], (x, y - .10, z), "drape_gold", 18)
+    if s > 0:
+        # Afterwards: a black rag along the rail, the hook that held the cord, and a good deal of ash on the boards.
+        # The heap keeps off the edge of the stage, and the rag is measured from the heap.
+        f.ash(r, (s * 4.35 + .45, .6225, TZ - .02), .38, 14, name="drape_ash")
+        da = r.parts[-1]
+        hx, hy, hz = s * 4.35 - da.at[0], .62 - da.at[1], TZ - da.at[2]
+        low = lambda u: .915 - .055 * abs(math.sin(u * 9 + 1)) - .045 * noise.noise(Vector((u * 11, 0, 3))) - .10 * max(0, u - .8)
+        da.sheet(lambda u, v: tuple(Vector(fold(u, low(u) + (1 - low(u)) * v)) + Vector((hx, hy, hz))), 52, 2, "drape", uv_scale=(2.9 / .9, .5),
+                 colour=lambda c: mix("#17100f", "#8a6a60", max(0, min(1, (c.y - hy - 3.86) * 3.2))))
+        da.tube([(hx + s * 1.12, hy + TIE + .03, hz + .04), (hx + s * 1.16, hy + TIE + .035, hz + .30), (hx + s * 1.16, hy + TIE + .035, WZ - da.at[2])], .008, "brass", seg=6)
+        da.lathe([(.035, 0), (.033, .008), (.010, .012)], (hx + s * 1.16, hy + TIE + .035, WZ - da.at[2]), "brass", 16, (-90, 0, 0))
 
 val = r.part("valance")
 curve_ = lambda z, drop, n=30, x0=-6.12, x1=6.28: [(x0 + (x1 - x0) * k / n, h(x0 + (x1 - x0) * k / n, z) - drop, z) for k in range(n + 1)]
@@ -933,6 +1025,21 @@ for x, z, y in ((-5.62, 4.45, 0), (5.72, 4.95, 0)):
         t.lathe([(.0355, .602), (0, .602)], (-.04, 0, .03), "drape_gold", 28, caps=False)
         t.tube([(-.055, .537, .035), (-.012, .700, .018)], .0028, "stripe", seg=8)
         t.lathe([(.052, .524), (.052, .527), (0, .527)], (-.04, 0, .03), "drape", 28)
+        # Somebody has left their lighter, and left it alight. There is a bucket for that, by the stage.
+        li = r.part("lighter", (x + .085, .3625 + .524, z - .065), (0, -28, 0), smooth_angle=50,
+                    grab=dict(name="Lighter", mass=.06, tags_out=["Fire", "Hot"], tip=[0, .088, 0], radius=.035, sounds=["click"], home_after=90))
+        bar(li, (.0375, .0350, .0125), (0, .0175, 0), "steel", bevel=.0026)
+        bar(li, (.0345, .0030, .0098), (0, .0362, 0), "steel", bevel=.0008)
+        bar(li, (.0200, .0165, .0088), (-.0045, .0455, 0), "steel", bevel=.0030)                       # the chimney round the wick
+        for k in (-1, 0, 1):
+            for up in (.0425, .0480):
+                li.cyl(.0013, .0092, (-.0045 + k * .0052, up, -.0046), "ink", seg=6, rot=(90, 0, 0))
+        li.cyl(.0046, .0052, (.0105, .0470, -.0026), "steel", seg=12, rot=(90, 0, 0), facets=True)     # the wheel, and what it is held by
+        bar(li, (.0040, .0080, .0070), (.0108, .0405, 0), "steel", bevel=.0008)
+        lid_ = place((.0190, .0352, 0), (0, 0, -98))
+        bar(li, (.0375, .0190, .0125), tuple(lid_ @ Vector((-.0188, .0098, 0))), "steel", (0, 0, -98), .0026)
+        bar(li, (.0040, .0100, .0060), (.0192, .0350, 0), "steel", bevel=.0010)
+        li.lathe([(0, .0520), (.0034, .0560), (.0056, .0640), (.0050, .0730), (.0028, .0840), (.0010, .0930), (0, .0965)], (-.0045, 0, 0), "wick", 10, caps=False, lean=(.0015, .0008))
 
 # -- popcorn: the cart does not stop ---------------------------------------------------------------------------
 CART = ((-2.55, 0, 2.05), (0, 62, 0))
@@ -1037,9 +1144,22 @@ for i in range(74):
     q = heap(a / 2 / math.pi, g * .97)
     kernel(corn, (q.x, q.y + .008, q.z), dice.uniform(.019, .026), "corn" if i % 5 else "corn_dark", 2)
 corn.sheet(lambda u, v: heap(1 - u, v), 40, 8, "corn_pile")
-g = r.part("cart_glass", *CART, loose=True, touch=dict(sounds=["tink_0", "tink_1", "tink_2"], volume=.3, size=[.9, .75, .56], at=[0, 1.25, 0]))
-for x, z, wide, y in ((0, .25, .814, 0), (0, -.25, .814, 0), (.42, 0, .474, 90), (-.42, 0, .474, 90)):
+g = r.part("cart_glass", *CART, loose=True, shatter=dict(of="glass", cracked="cart_glass_cracked", broken="cart_glass_broken", mends=600, count=60))
+g_ = r.part("cart_glass_cracked", *CART, loose=True)
+go = r.part("cart_glass_broken", *CART, loose=True)
+for x, z, wide, y, hit in ((0, .25, .814, 180, (-.13, .09)), (0, -.25, .814, 0, None), (.42, 0, .474, -90, None), (-.42, 0, .474, 90, (.06, -.05))):
     g.box((wide, .69, .005), (x, 1.2575, z), "glass_clear", (0, y, 0), bevel=0)
+    pane_ = place((x, 1.2575, z), (0, y, 0))
+    on_ = lambda a, b, c, m=pane_: tuple(m @ Vector((a, b, c)))
+    edge_ = [(-wide / 2, -.345), (wide / 2, -.345), (wide / 2, .345), (-wide / 2, .345)]
+    if hit:
+        cracked(g_, edge_, hit, on_, rays=8)
+    else:
+        g_.box((wide, .69, .005), (x, 1.2575, z), "glass_clear", (0, y, 0), bevel=0)
+    jagged(go, edge_, on_, step=.17, deep=.17)
+strewn(go, [(fate.uniform(-.42, .42), .8965, fate.choice((-1, 1)) * fate.uniform(.272, .285)) for _ in range(6)], .020)
+strewn(go, [(fate.uniform(-.55, .5), 0, .56 + abs(fate.gauss(0, .16))) for _ in range(9)], .048)
+strewn(go, [(-.56 - abs(fate.gauss(0, .1)), 0, fate.uniform(-.3, .3)) for _ in range(5)], .036)
 r.spot("bits", tuple(ct @ Vector((0, 1.30, 0))), of="snow", size=[.5, .5, .25], rate=.10)
 r.spot("sender", tuple(ct @ Vector((0, 1.1, 0))), tags=["Hot"], radius=.25)
 r.light(tuple(ct @ Vector((0, 1.5, 0))), "#ffc774", 1.5, 3.6, bulb=.08)
@@ -1058,21 +1178,38 @@ for i in range(4):
     bucket(r.part("popcorn", (x, y, z), (0, i * 33, 0), edible=dict(stages=[f"popcorn_low{n}"], returns=15, name="Popcorn"), smooth_angle=60), 1)
     bucket(r.part("popcorn_low", (x, y, z), (0, i * 33, 0), loose=True), .4)
 
+# A fire bucket, as there was in every house like this. Round underneath, so that nobody borrows it to stand on a floor.
+bm_ = spot_on(2, 3.86, 1.24, .185)
+fb = r.part("fire_bucket", tuple(bm_.translation), (0, yaw_of(2), 0), smooth_angle=50,
+            grab=dict(name="Fire bucket", mass=1.2, pour=dict(lip=[0, .27, .15], tags=["Water", "Wet"]), sounds=["metal_1", "metal_2"], volume=.4, home_after=60), turned=True)
+fb.lathe([(0, 0), (.036, .004), (.062, .018), (.078, .044), (.140, .258), (.1405, .262)], (0, 0, 0), "stripe", 20, caps=False)
+fb.lathe([(.1405, .262), (.1455, .264), (.1475, .269), (.1450, .274), (.1400, .2735), (.1365, .268)], (0, 0, 0), "stripe", 20, caps=False)
+fb.lathe([(.1365, .268), (.114, .188), (.096, .125)], (0, 0, 0), "tub", 20, caps=False)
+fb.lathe([(.1155, 0), (.07, .001), (0, 0)], (0, .190, 0), "water_clear", 20, caps=False)
+for s in (-1, 1):
+    bar(fb, (.006, .040, .030), (s * .1395, .238, 0), "steel", (0, 0, -s * 16), .002)
+    fb.cyl(.006, .012, (s * .140, .243, 0), "steel", seg=10, rot=(0, 0, -s * 90))
+fb.curve([(-.151, .243, 0), (-.152, .30, 0), (-.105, .375, 0), (0, .408, 0), (.105, .375, 0), (.152, .30, 0), (.151, .243, 0)], .0042, "steel", seg=5, steps=3)
+hk = lambda x, y, z: tuple(bm_ @ Vector((x, y, z)))
+bar(padding, (.050, .110, .012), hk(0, .425, -.179), "brass", (0, yaw_of(2), 0), .003)
+padding.curve([hk(0, .440, -.175), hk(0, .425, -.10), hk(0, .396, -.02), hk(0, .397, .012), hk(0, .425, .026)], .0065, "brass", seg=6, steps=3)
+
 # -- light: shells up the walls, and a ceiling that remembers being outdoors -------------------------------------
 for e, s, y in ((1, 2.6, 2.5), (1, 4.8, 2.62), (5, 1.6, 2.55), (5, 4.4, 2.45), (6, 2.2, 2.6), (0, 2.2, 2.52)):
     m, yaw = spot_on(e, s, y), yaw_of(e)
-    p = r.part("shell", tuple(m.translation), (0, yaw, 0), touch=dict(sounds=["tink_0", "tink_2"], volume=.3))
+    p = r.part("shell", tuple(m.translation), (0, yaw, 0), touch=dict(sounds=["tink_0", "tink_2"], volume=.3),
+               lamp=dict(bulb="shell_glass", light=dict(colour="#ffbe82", power=2.4, reach=6, bulb=.2, at=[round(v, 3) for v in place((0, 0, 0), (0, yaw, 0)) @ Vector((0, .45, .32))])))
     shape = scallop(p, (0, 0, 0), (0, 0, 0), .40, "shell_glass")
     p.lathe([(.062, 0), (.062, .008), (.050, .014), (.040, .014)], (0, .150, 0), "brass", 20, (90, 0, 0))
     p.tube([(0, .150, .010), (0, .150, .070), (0, .165, .078)], .010, "brass", seg=6)
     p.lathe([(.016, 0), (.020, .006), (.020, .034), (.015, .038)], (0, .160, .078), "brass", 12)
-    p.lathe([(.013, 0), (.030, .034), (.028, .058), (.012, .072), (0, .075)], (0, .195, .078), "bulb_warm", 12)
+    p.lathe([(.013, 0), (.030, .034), (.028, .058), (.012, .072), (0, .075)], (0, .195, .078), "shell_glass", 12)  # of the same stuff as the shell, so that both go out
     # Leading in the furrows, as far as the foot.
     for i in range(1, 8):
         p.tube([shape((i) / 8, v) + Vector((0, 0, .002)) for v in (.12, .4, .7, 1)], .0035, "brass", seg=5)
     # A brass foot that the fan grows out of, screwed to the wall.
     p.lathe([(0, -.050), (.018, -.046), (.026, -.032), (.018, -.020), (.036, -.006), (.050, .022), (.046, .034)], (0, 0, 0), "brass", 20, scale=(1.2, 1, 1))
-    r.light(tuple(m @ Vector((0, .45, .32))), "#ffbe82", 6.0, 8, bulb=.2)
+    r.light(tuple(m @ Vector((0, .45, .32))), "#ffbe82", 3.8, 8, bulb=.2)
 st = r.part("stars", lm=0)
 HARE = [(-.34, .50), (-.50, .82), (-.54, 1.15), (-.40, 1.52), (-.20, 1.12), (-.10, .60), (.10, .60), (.20, 1.05), (.42, 1.36), (.64, 1.20), (.50, .85), (.34, .50),
         (.58, .12), (.52, -.32), (.22, -.62), (-.22, -.62), (-.52, -.32), (-.58, .12), (-.22, .02), (.22, .02), (0, -.24)]

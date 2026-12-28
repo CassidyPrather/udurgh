@@ -17,6 +17,14 @@
    "gloss": 0.55,
    "colour": "#33383d"
   },
+  "ash_char": {
+   "gloss": 0.3,
+   "colour": "#17120f"
+  },
+  "ash_heap": {
+   "gloss": 0.05,
+   "colour": "#625c57"
+  },
   "cabin": {
    "tex": "cloth",
    "tile": 0.35,
@@ -65,11 +73,27 @@
    "gloss": 0.92,
    "colour": "#e4e8ec"
   },
+  "cinder": {
+   "gloss": 0.04,
+   "colour": "#ffffff"
+  },
+  "coil": {
+   "gloss": 0.3,
+   "glow": "#ff5a1c",
+   "power": 1.5,
+   "colour": "#3a1208"
+  },
   "coolant": {
    "gloss": 0.95,
    "glow": "#1258b0",
    "power": 0.9,
    "colour": "#2b8de0"
+  },
+  "crack": {
+   "shader": "Glass",
+   "alpha": 0.62,
+   "gloss": 0.8,
+   "colour": "#dcecee"
   },
   "cream_sauce": {
    "gloss": 0.6,
@@ -87,6 +111,13 @@
    "wrap": 0.8,
    "twosided": true,
    "colour": "#8e2f37"
+  },
+  "dust_linen": {
+   "tex": "cloth",
+   "tile": 0.5,
+   "gloss": 0.1,
+   "twosided": true,
+   "colour": "#fffaf0"
   },
   "filter_paper": {
    "tex": "cloth",
@@ -237,6 +268,12 @@
    "tile": 0.3,
    "gloss": 0.2,
    "colour": "#17181a"
+  },
+  "water_glass": {
+   "shader": "Glass",
+   "alpha": 0.16,
+   "gloss": 0.97,
+   "colour": "#cfe6e8"
   }
  },
  "nodes": [
@@ -299,14 +336,34 @@
    "name": "heir",
    "at": [-2.93, 2.12, 0.032],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["brass", "ink", "black", "portraits", "linen"],
-   "tris": 5056,
-   "solid": false,
+   "mats": ["brass", "ink", "black", "portraits"],
+   "tris": 104,
+   "lm": 1.5
+  },
+  {
+   "name": "dust_sheet",
+   "at": [-2.93, 2.12, 0.032],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["dust_linen"],
+   "tris": 1440,
+   "lm": 1.5,
    "touch": {
     "sounds": ["cloth_0", "cloth_1"],
     "volume": 0.35
    },
-   "lm": 1.5
+   "burn": {
+    "takes": 11,
+    "burnt": "dust_sheet_ash",
+    "flame": 1.2
+   }
+  },
+  {
+   "name": "dust_sheet_ash",
+   "at": [-2.88, 0.0, 0.4],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ash_char", "ash_heap", "cinder"],
+   "tris": 334,
+   "loose": true
   },
   {
    "name": "drapes",
@@ -339,9 +396,96 @@
    "at": [0.0, 0.0, 4.9],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["linen", "brass_dull", "velvet_green", "brass", "white", "ink", "chrome"],
-   "tris": 12172,
+   "tris": 11218,
    "solid": true,
    "lm": 0
+  },
+  {
+   "name": "guest_plate",
+   "at": [0.0, 0.8003, 5.285],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["white", "brass", "velvet_green"],
+   "tris": 1206,
+   "loose": true,
+   "shatter": {
+    "of": "china",
+    "broken": "guest_plate_broken",
+    "mends": 600,
+    "count": 26,
+    "open": true
+   }
+  },
+  {
+   "name": "guest_plate_broken",
+   "at": [0.0, 0.8003, 5.285],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["white", "brass", "velvet_green"],
+   "tris": 1416,
+   "loose": true
+  },
+  {
+   "name": "carving_fork",
+   "at": [-1.1, 0.8003, 4.57],
+   "rot": [0.0, 7.0, 0.0],
+   "mats": ["ink", "brass", "chrome"],
+   "tris": 412,
+   "grab": {
+    "name": "Carving fork",
+    "mass": 0.15,
+    "tags_out": ["Projectile", "Weapon", "Damage", "DamageSharp"],
+    "tip": [0, 0.012, 0.13],
+    "radius": 0.03,
+    "sounds": ["tink_1", "metal_1"],
+    "volume": 0.3
+   }
+  },
+  {
+   "name": "carafe",
+   "at": [-0.8, 0.8003, 5.13],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["glass_clear", "water_glass"],
+   "tris": 1112,
+   "grab": {
+    "name": "Water",
+    "mass": 0.8,
+    "pour": {
+     "lip": [0, 0.232, 0.036],
+     "tags": ["Water", "Wet"]
+    },
+    "sounds": ["tink_0", "tink_1"],
+    "volume": 0.4,
+    "home_after": 60
+   },
+   "shatter": {
+    "of": "glass",
+    "broken": "carafe_broken",
+    "mends": 300,
+    "count": 30
+   }
+  },
+  {
+   "name": "carafe_broken",
+   "at": [-0.8, 0.8003, 5.13],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["water_glass", "glass_clear", "crack"],
+   "tris": 402,
+   "loose": true
+  },
+  {
+   "name": "car_lighter",
+   "at": [0.47, 0.8034, 5.2],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ink", "chrome", "coil"],
+   "tris": 692,
+   "grab": {
+    "name": "Cigarette lighter",
+    "mass": 0.05,
+    "tags_out": ["Fire", "Hot"],
+    "tip": [0, 0.044, 0],
+    "radius": 0.035,
+    "sounds": ["click"],
+    "home_after": 90
+   }
   },
   {
    "name": "dish_steak",
@@ -525,9 +669,44 @@
    "name": "gauge_dial",
    "at": [-2.95, 1.62, 5.9],
    "rot": [0.0, -34.0, 0.0],
-   "mats": ["brass", "dial", "glass_clear"],
-   "tris": 1108,
+   "mats": ["brass", "dial"],
+   "tris": 908,
    "turned": true
+  },
+  {
+   "name": "gauge_glass",
+   "at": [-2.95, 1.62, 5.9],
+   "rot": [0.0, -34.0, 0.0],
+   "mats": ["glass_clear"],
+   "tris": 200,
+   "turned": true,
+   "loose": true,
+   "shatter": {
+    "of": "glass",
+    "cracked": "gauge_glass_cracked",
+    "broken": "gauge_glass_broken",
+    "mends": 600,
+    "count": 40,
+    "open": true
+   }
+  },
+  {
+   "name": "gauge_glass_cracked",
+   "at": [-2.95, 1.62, 5.9],
+   "rot": [0.0, -34.0, 0.0],
+   "mats": ["glass_clear", "crack"],
+   "tris": 742,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "gauge_glass_broken",
+   "at": [-2.95, 1.62, 5.9],
+   "rot": [0.0, -34.0, 0.0],
+   "mats": ["glass_clear", "crack"],
+   "tris": 314,
+   "turned": true,
+   "loose": true
   },
   {
    "name": "needle",
@@ -543,9 +722,29 @@
    "name": "menu_stand",
    "at": [1.75, 0.0, 1.55],
    "rot": [0.0, 205.0, 0.0],
-   "mats": ["brass", "panel_dark", "walnut", "menu"],
-   "tris": 1302,
+   "mats": ["brass", "panel_dark", "walnut"],
+   "tris": 1300,
    "solid": true
+  },
+  {
+   "name": "menu",
+   "at": [1.75, 0.0, 1.55],
+   "rot": [0.0, 205.0, 0.0],
+   "mats": ["menu"],
+   "tris": 2,
+   "burn": {
+    "takes": 7,
+    "burnt": "menu_ash",
+    "flame": 0.7
+   }
+  },
+  {
+   "name": "menu_ash",
+   "at": [1.6812, 0.0, 1.2842],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ash_char", "ash_heap", "cinder"],
+   "tris": 328,
+   "loose": true
   },
   {
    "name": "chairs",
@@ -902,5 +1101,5 @@
    [10.0, 5, 13.799999999999999]
   ]
  },
- "triangles": 139660
+ "triangles": 142152
 }

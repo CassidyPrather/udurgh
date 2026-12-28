@@ -1,0 +1,9 @@
+[Unit]
+Description=Looks up what the worlds on the board are called
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=10min
+
+[Install]
+WantedBy=timers.target

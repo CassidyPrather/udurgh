@@ -34,12 +34,12 @@ public class HomeToken : UdonSharpBehaviour
     /// <summary>Goes to where the player arrives.</summary>
     public void Lie()
     {
-        Vector3 at = keeper.arrival.position;
+        Vector3 at = keeper.home.position;
         // Beside a doormat, and not on top of it.
         foreach (HomeMat mat in keeper.mats)
-            if (mat != null && Vector3.Distance(mat.arrive.position, at) < 0.3f) at += keeper.arrival.right * 0.75f;
+            if (mat != null && Vector3.Distance(mat.arrive.position, at) < 0.3f) at += keeper.home.right * 0.75f;
         RaycastHit under;
         if (Physics.Raycast(at + Vector3.up * 0.4f, Vector3.down, out under, 1.5f, Floors, QueryTriggerInteraction.Ignore)) at = under.point + Vector3.up * 0.013f;
-        transform.SetPositionAndRotation(at, Quaternion.Euler(0f, keeper.arrival.eulerAngles.y, 0f));
+        transform.SetPositionAndRotation(at, Quaternion.Euler(0f, keeper.home.eulerAngles.y, 0f));
     }
 }

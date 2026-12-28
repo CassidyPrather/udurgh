@@ -1,6 +1,14 @@
 {
  "id": "PictureHouse",
  "materials": {
+  "ash_char": {
+   "gloss": 0.3,
+   "colour": "#17120f"
+  },
+  "ash_heap": {
+   "gloss": 0.05,
+   "colour": "#625c57"
+  },
   "beam": {
    "shader": "Beam",
    "props": {
@@ -32,6 +40,12 @@
    "wrap": 0.4,
    "relief": false,
    "colour": "#fff4d6"
+  },
+  "crack": {
+   "shader": "Glass",
+   "alpha": 0.62,
+   "gloss": 0.8,
+   "colour": "#dcecee"
   },
   "drape": {
    "tex": "cloth",
@@ -138,6 +152,11 @@
    "tile": 0.9,
    "gloss": 0.5,
    "colour": "#f2dcc6"
+  },
+  "wick": {
+   "glow": "#ff9434",
+   "power": 1.25,
+   "colour": "#ff9a40"
   }
  },
  "nodes": [
@@ -182,8 +201,8 @@
    "name": "padding",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["padding", "brass_dull"],
-   "tris": 4274
+   "mats": ["padding", "brass_dull", "brass"],
+   "tris": 4470
   },
   {
    "name": "bills",
@@ -262,7 +281,20 @@
    "touch": {
     "sounds": ["cloth_0", "cloth_1", "rustle_0"],
     "volume": 0.4
+   },
+   "burn": {
+    "takes": 16,
+    "burnt": "drape_ash",
+    "flame": 2.2
    }
+  },
+  {
+   "name": "drape_ash",
+   "at": [4.8, 0.6225, 12.43],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ash_char", "ash_heap", "drape", "brass"],
+   "tris": 644,
+   "loose": true
   },
   {
    "name": "valance",
@@ -376,6 +408,22 @@
    }
   },
   {
+   "name": "lighter",
+   "at": [5.805, 0.8865, 4.885],
+   "rot": [0.0, -28.0, 0.0],
+   "mats": ["steel", "ink", "wick"],
+   "tris": 528,
+   "grab": {
+    "name": "Lighter",
+    "mass": 0.06,
+    "tags_out": ["Fire", "Hot"],
+    "tip": [0, 0.088, 0],
+    "radius": 0.035,
+    "sounds": ["click"],
+    "home_after": 90
+   }
+  },
+  {
    "name": "cart",
    "at": [-2.55, 0.0, 2.05],
    "rot": [0.0, 62.0, 0.0],
@@ -397,12 +445,29 @@
    "mats": ["glass_clear"],
    "tris": 48,
    "loose": true,
-   "touch": {
-    "sounds": ["tink_0", "tink_1", "tink_2"],
-    "volume": 0.3,
-    "size": [0.9, 0.75, 0.56],
-    "at": [0, 1.25, 0]
+   "shatter": {
+    "of": "glass",
+    "cracked": "cart_glass_cracked",
+    "broken": "cart_glass_broken",
+    "mends": 600,
+    "count": 60
    }
+  },
+  {
+   "name": "cart_glass_cracked",
+   "at": [-2.55, 0.0, 2.05],
+   "rot": [0.0, 62.0, 0.0],
+   "mats": ["glass_clear", "crack"],
+   "tris": 968,
+   "loose": true
+  },
+  {
+   "name": "cart_glass_broken",
+   "at": [-2.55, 0.0, 2.05],
+   "rot": [0.0, 62.0, 0.0],
+   "mats": ["glass_clear", "crack"],
+   "tris": 628,
+   "loose": true
   },
   {
    "name": "shelf",
@@ -493,69 +558,148 @@
    "loose": true
   },
   {
+   "name": "fire_bucket",
+   "at": [6.2167, 1.24, 11.9095],
+   "rot": [0.0, -103.5359, 0.0],
+   "mats": ["stripe", "tub", "water_clear", "steel"],
+   "tris": 1002,
+   "grab": {
+    "name": "Fire bucket",
+    "mass": 1.2,
+    "pour": {
+     "lip": [0, 0.27, 0.15],
+     "tags": ["Water", "Wet"]
+    },
+    "sounds": ["metal_1", "metal_2"],
+    "volume": 0.4,
+    "home_after": 60
+   },
+   "turned": true
+  },
+  {
    "name": "shell",
    "at": [6.9225, 2.5, 5.1799],
    "rot": [0.0, -82.875, 0.0],
-   "mats": ["shell_glass", "brass", "bulb_warm"],
+   "mats": ["shell_glass", "brass"],
    "tris": 1764,
    "touch": {
     "sounds": ["tink_0", "tink_2"],
     "volume": 0.3
+   },
+   "lamp": {
+    "bulb": "shell_glass",
+    "light": {
+     "colour": "#ffbe82",
+     "power": 2.4,
+     "reach": 6,
+     "bulb": 0.2,
+     "at": [-0.318, 0.45, 0.04]
+    }
    }
   },
   {
    "name": "shell_2",
    "at": [7.1954, 2.62, 7.3629],
    "rot": [0.0, -82.875, 0.0],
-   "mats": ["shell_glass", "brass", "bulb_warm"],
+   "mats": ["shell_glass", "brass"],
    "tris": 1764,
    "touch": {
     "sounds": ["tink_0", "tink_2"],
     "volume": 0.3
+   },
+   "lamp": {
+    "bulb": "shell_glass",
+    "light": {
+     "colour": "#ffbe82",
+     "power": 2.4,
+     "reach": 6,
+     "bulb": 0.2,
+     "at": [-0.318, 0.45, 0.04]
+    }
    }
   },
   {
    "name": "shell_3",
    "at": [-6.9885, 2.55, 7.414],
    "rot": [0.0, 82.4054, 0.0],
-   "mats": ["shell_glass", "brass", "bulb_warm"],
+   "mats": ["shell_glass", "brass"],
    "tris": 1764,
    "touch": {
     "sounds": ["tink_0", "tink_2"],
     "volume": 0.3
+   },
+   "lamp": {
+    "bulb": "shell_glass",
+    "light": {
+     "colour": "#ffbe82",
+     "power": 2.4,
+     "reach": 6,
+     "bulb": 0.2,
+     "at": [0.317, 0.45, 0.042]
+    }
    }
   },
   {
    "name": "shell_4",
    "at": [-6.6185, 2.45, 4.6386],
    "rot": [0.0, 82.4054, 0.0],
-   "mats": ["shell_glass", "brass", "bulb_warm"],
+   "mats": ["shell_glass", "brass"],
    "tris": 1764,
    "touch": {
     "sounds": ["tink_0", "tink_2"],
     "volume": 0.3
+   },
+   "lamp": {
+    "bulb": "shell_glass",
+    "light": {
+     "colour": "#ffbe82",
+     "power": 2.4,
+     "reach": 6,
+     "bulb": 0.2,
+     "at": [0.317, 0.45, 0.042]
+    }
    }
   },
   {
    "name": "shell_5",
    "at": [-4.7099, 2.6, 1.5916],
    "rot": [0.0, 39.8056, 0.0],
-   "mats": ["shell_glass", "brass", "bulb_warm"],
+   "mats": ["shell_glass", "brass"],
    "tris": 1764,
    "touch": {
     "sounds": ["tink_0", "tink_2"],
     "volume": 0.3
+   },
+   "lamp": {
+    "bulb": "shell_glass",
+    "light": {
+     "colour": "#ffbe82",
+     "power": 2.4,
+     "reach": 6,
+     "bulb": 0.2,
+     "at": [0.205, 0.45, 0.246]
+    }
    }
   },
   {
    "name": "shell_6",
    "at": [4.7835, 2.52, 1.2881],
    "rot": [0.0, -35.8377, 0.0],
-   "mats": ["shell_glass", "brass", "bulb_warm"],
+   "mats": ["shell_glass", "brass"],
    "tris": 1764,
    "touch": {
     "sounds": ["tink_0", "tink_2"],
     "volume": 0.3
+   },
+   "lamp": {
+    "bulb": "shell_glass",
+    "light": {
+     "colour": "#ffbe82",
+     "power": 2.4,
+     "reach": 6,
+     "bulb": 0.2,
+     "at": [-0.187, 0.45, 0.259]
+    }
    }
   },
   {
@@ -689,7 +833,7 @@
   {
    "at": [6.604961395263672, 2.950000047683716, 5.219613075256348],
    "colour": [1.0, 0.5149176653765214, 0.2232279573168085],
-   "power": 6.0,
+   "power": 3.8,
    "reach": 8,
    "kind": "point",
    "rot": [90, 0, 0],
@@ -700,7 +844,7 @@
   {
    "at": [6.877838134765625, 3.069999933242798, 7.402624607086182],
    "colour": [1.0, 0.5149176653765214, 0.2232279573168085],
-   "power": 6.0,
+   "power": 3.8,
    "reach": 8,
    "kind": "point",
    "rot": [90, 0, 0],
@@ -711,7 +855,7 @@
   {
    "at": [-6.671344757080078, 3.0, 7.456327438354492],
    "colour": [1.0, 0.5149176653765214, 0.2232279573168085],
-   "power": 6.0,
+   "power": 3.8,
    "reach": 8,
    "kind": "point",
    "rot": [90, 0, 0],
@@ -722,7 +866,7 @@
   {
    "at": [-6.301286697387695, 2.9000000953674316, 4.680889129638672],
    "colour": [1.0, 0.5149176653765214, 0.2232279573168085],
-   "power": 6.0,
+   "power": 3.8,
    "reach": 8,
    "kind": "point",
    "rot": [90, 0, 0],
@@ -733,7 +877,7 @@
   {
    "at": [-4.505054473876953, 3.049999952316284, 1.8374252319335938],
    "colour": [1.0, 0.5149176653765214, 0.2232279573168085],
-   "power": 6.0,
+   "power": 3.8,
    "reach": 8,
    "kind": "point",
    "rot": [90, 0, 0],
@@ -744,7 +888,7 @@
   {
    "at": [4.596137046813965, 2.9700000286102295, 1.5474964380264282],
    "colour": [1.0, 0.5149176653765214, 0.2232279573168085],
-   "power": 6.0,
+   "power": 3.8,
    "reach": 8,
    "kind": "point",
    "rot": [90, 0, 0],
@@ -939,5 +1083,5 @@
    [14.8, 6.2, 14.4]
   ]
  },
- "triangles": 125312
+ "triangles": 129278
 }

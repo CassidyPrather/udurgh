@@ -5,22 +5,22 @@ using VRC.SDKBase;
 
 /// <summary>
 /// What each person has set for themselves: whether furniture stops them, whether chairs can be sat in, how loud the
-/// rooms are and whether doors stand open. Kept in their PlayerData, so it is the same in every instance. Nobody else
+/// rooms are, whether doors stand open and whether they come straight in (the Doorstep reads that for itself). Kept in their PlayerData, so it is the same in every instance. Nobody else
 /// is touched by it. Furniture that is off is on the Walkthrough layer: a cup still stands on it, and people pass.
 /// </summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
 public class Comforts : UdonSharpBehaviour
 {
-    public const int Solid = 0, Seats = 1, Hush = 2, Doors = 3;
+    public const int Solid = 0, Seats = 1, Hush = 2, Doors = 3, Doorstep = 4;
     private const string Key = "udurgh.comfort.";
     private const int Walkthrough = 17;
 
     [Tooltip("One of each, in the order above.")]
     public ComfortSwitch[] switches;
     [Tooltip("How many places each has.")]
-    public int[] places = { 2, 2, 3, 2 };
+    public int[] places = { 2, 2, 3, 2, 2 };
     [Tooltip("Where each is for somebody who has never touched it.")]
-    public int[] first = { 0, 0, 0, 0 };
+    public int[] first = { 0, 0, 0, 0, 0 };
     public Portal portal;
     [Tooltip("What is in the way and need not be. WorldTools finds it; the scene is saved with it off.")]
     public GameObject[] furniture;

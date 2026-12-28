@@ -8,6 +8,7 @@ What can be seen out of each hole, Textures/out_*.jpg, is a picture of the room 
 scripts/room.sh <Id> --as-is --look --view, with the eye 16 cm off the floor."""
 import math
 import pathlib
+import random
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
@@ -287,6 +288,124 @@ for way, (i, s) in HOLES.items():
     p.mesh([P(-1.7, 1.55, -.34), P(1.7, 1.55, -.34), P(1.7, 1.55, -1.9), P(-1.7, 1.55, -1.9)], [(0, 1, 2, 3)], "gap_dark", closed=False)
     x, y, z = place(q, (0, yaw, 0)) @ Vector((0, .75, -.7))
     r.light((x, y, z), {"kitchen": "#ffd9a6", "hall": "#ffe6c8", "pictures": "#ffb3a2", "dinner": "#ffcf94"}[way], .9, 3.0, bulb=.2)
+
+# -- what gives way: glass with a web in it, what the frame keeps of it, and splinters -----------------------------------
+
+r.mat("crack_line", "#eef5f6", gloss=.35, twosided=True)
+
+
+def euler(m):
+    if abs(m[1][2]) > .99999:
+        return -90 * math.copysign(1, m[1][2]), math.degrees(math.atan2(-m[2][0], m[0][0])), 0
+    return (math.degrees(math.asin(max(-1, min(1, -m[1][2])))), math.degrees(math.atan2(m[0][2], m[2][2])), math.degrees(math.atan2(m[1][0], m[1][1])))
+
+
+def clipped(poly, outline):
+    """What of a flat shape lies within an outline that has no dents. Both go anticlockwise."""
+    for a, b in zip(outline, outline[1:] + outline[:1]):
+        side = lambda q: (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0])
+        kept = []
+        for q, w_ in zip(poly, poly[1:] + poly[:1]):
+            u, v = side(q), side(w_)
+            if u >= 0:
+                kept.append(q)
+            if u * v < 0:
+                kept.append((q[0] + (w_[0] - q[0]) * u / (u - v), q[1] + (w_[1] - q[1]) * u / (u - v)))
+        poly = kept
+    return poly if len(poly) > 2 else []
+
+
+def flat_shapes(p, shapes, mat, z=0, both=True, **kw):
+    """Flat shapes of (x, y), seen from +z, and from behind too unless nobody can get there."""
+    points, faces = [], []
+    for s in shapes:
+        for way in (1, -1) if both else (1,):
+            n = len(points)
+            points += [(x, y, z - (way < 0) * .0006) for x, y in s]
+            faces.append([n + i for i in range(len(s))][::way])
+    if faces:
+        p.mesh(points, faces, mat, closed=False, **kw)
+
+
+def streak(a, b, wa, wb):
+    d = math.dist(a, b) or 1
+    x, y = -(b[1] - a[1]) / d, (b[0] - a[0]) / d
+    return [(a[0] - x * wa, a[1] - y * wa), (b[0] - x * wb, b[1] - y * wb), (b[0] + x * wb, b[1] + y * wb), (a[0] + x * wa, a[1] + y * wa)]
+
+
+def edges_(p, lines, lift):
+    """Broken edges catch the light: thin and white, a little in front of the glass."""
+    flat_shapes(p, [s for s in lines if s], "crack_line", lift, False)
+
+
+def web(p, outline, mat, hit, own, hole=.03, spokes=8, wide=.0017, lift=.003, both=True, **kw):
+    """A pane that has been hit once: a hole, cracks running out from it, and others from each of those to the next."""
+    rows = [hole, hole * 2.9, hole * 7, 3 * max(math.dist(hit, q) for q in outline)]
+    at = []
+    for i in range(spokes):
+        a = math.tau * (i + own.uniform(-.32, .32)) / spokes
+        at.append([(hit[0] + math.cos(a) * q * k, hit[1] + math.sin(a) * q * k) for q, k in zip(rows, (own.uniform(.7, 1.3), own.uniform(.75, 1.25), own.uniform(.75, 1.25), 1))])
+    cells, lines = [], []
+    for A, B in zip(at, at[1:] + at[:1]):
+        cells += [clipped([A[j], A[j + 1], B[j + 1], B[j]], outline) for j in range(3)]
+        lines += [clipped(streak(A[j], A[j + 1], wide * (1, .8, .55)[j], wide * (.8, .55, .3)[j]), outline) for j in range(3)]
+        lines += [clipped(streak(A[j], B[j], wide * (1.2, .7, .5)[j], wide * (1.2, .7, .5)[j]), outline) for j in range(2) if own.random() < (1, .8)[j]]
+    flat_shapes(p, [c for c in cells if c], mat, 0, both, **kw)
+    edges_(p, lines, lift)
+
+
+def jagged(p, outline, mat, own, hit=None, spokes=8, lift=.003, both=True, **kw):
+    """What the putty still has hold of when the rest is on the floor: daggers, all pointing to where it was hit."""
+    if hit is None:
+        k = own.uniform(.35, .65), own.uniform(.35, .65)
+        hit = tuple(min(q[c] for q in outline) + k[c] * (max(q[c] for q in outline) - min(q[c] for q in outline)) for c in (0, 1))
+    far = 3 * max(math.dist(hit, q) for q in outline)
+    ways = [math.tau * (i + own.uniform(-.34, .34)) / spokes for i in range(spokes)]
+
+    def to_edge(a):
+        x, y = hit[0] + math.cos(a) * far, hit[1] + math.sin(a) * far
+        return max(math.dist(hit, q) for q in clipped(streak(hit, (x, y), .0005, .0005), outline))
+    teeth, lines = [], []
+    for i, a in enumerate(ways):
+        b = ways[(i + 1) % spokes] + (math.tau if i == spokes - 1 else 0)
+        if own.random() < .14:
+            continue
+        c = a + (b - a) * own.uniform(.25, .75)
+        q = [(hit[0] + math.cos(w_) * d, hit[1] + math.sin(w_) * d) for w_, d in (
+            (a, to_edge(a) * own.uniform(.66, 1)), (a, far), (b, far), (b, to_edge(b) * own.uniform(.66, 1)), (c, to_edge(c) * own.choice((own.uniform(.28, .5), own.uniform(.5, .8), own.uniform(.7, .95)))))]
+        teeth.append(clipped(q, outline))
+        lines += [clipped(streak(q[u], q[v], .0014, .0008), outline) for u, v in ((3, 4), (4, 0))]
+    flat_shapes(p, [s for s in teeth if s], mat, 0, both, **kw)
+    edges_(p, lines, lift)
+
+
+def slivers(p, at, spread, count, mat, own, size=.05, thick=.004, **kw):
+    """Bits of it, lying where they fell. spread is how far, x and z."""
+    for _ in range(count):
+        s, a = size * own.uniform(.45, 1.2), own.uniform(0, 6)
+        o = [(math.cos(a + t) * s * own.uniform(.5, 1), math.sin(a + t) * s * own.uniform(.35, .8)) for t in (0, 1.9, 3.9)]
+        p.prism(o, thick, (at[0] + own.uniform(-1, 1) * spread[0], at[1] + .0005, at[2] + own.uniform(-1, 1) * spread[1]), mat, (own.uniform(0, 1.5), 0, own.uniform(0, 1.5)), **kw)
+
+
+def glazing(name, m, lights, mat, hit, seed, both=True, spokes=8, hole=.03, keep=(), wide=.0017, **more):
+    """A window as it is, as it is once something sharp has been through it, and as it is after that. m is where, +z the way
+    it is looked at from; lights are its panes, as outlines; hit is where. It hands back the broken one, for bits on the sill."""
+    own, at, rot = random.Random(seed), tuple(m.translation), euler(m)
+    whole = r.part(name, at, rot, shatter=dict(of="glass", cracked=name + "_cracked", broken=name + "_broken", **more), turned=True, loose=True)
+    cracked, broken = (r.part(name + tail, at, rot, turned=True, loose=True) for tail in ("_cracked", "_broken"))
+    flat_shapes(whole, lights, mat, 0, both)
+    for k, light in enumerate(lights):
+        here = len(clipped([(hit[0] - .001, hit[1] - .001), (hit[0] + .001, hit[1] - .001), (hit[0], hit[1] + .001)], light)) > 2
+        if here:
+            web(cracked, light, mat, hit, own, hole, wide=wide, both=both)
+        else:
+            flat_shapes(cracked, [light], mat, 0, both)
+        if k in keep:
+            flat_shapes(broken, [light], mat, 0, both)
+        else:
+            jagged(broken, light, mat, own, hit if here else None, spokes, both=both)
+    return whole, broken
+
 
 # -- a few things made more than once --------------------------------------------------------------------------
 def strip(p, rings, mat, **kw):
@@ -689,8 +808,10 @@ for s, ln in ((1, .66), (-1, .92)):
     w.sheet(lambda u, v, s=s, ln=ln: ((u - .5) * (.170 - .035 * v) * s, s * (.165 + ln * v), -.028 + .030 * math.sin(v * 2.6)), 2, 12, "hide", thick=.022, colour="#5a3524", soft_to=50)
     w.box((.155, .034, .030), (0, s * .178, -.006), "brass_dull", bevel=.006)
 for k in range(5):
-    w.lathe([(.011, -.0015), (.011, .0025), (0, .003)], (0, -.55 - k * .085, -.028 + .030 * math.sin((.385 + k * .085) / .92 * 2.6) + .0115), "ink", 10, (90, 0, 0), caps=False)
-w.lathe([(.158, .040), (.120, .052), (0, .056)], (0, 0, 0), "lens", 32, (90, 0, 0), caps=False)
+    w.lathe([(.011, -.0015), (.011, .0025), (0, .003)], (0, -.55 - k * .085, -.028 + .030 * math.sin((.385 + k * .085) / .92 * 2.6) + .0015), "ink", 10, (90, 0, 0), caps=False)
+w.lathe([(.164, .038), (.166, .046), (.160, .053), (.1535, .052), (.152, .040)], (0, 0, 0), "brass_dull", 24, (90, 0, 0), caps=False)
+# The glass, which a pin goes through and a marble goes through better.
+glazing("watch_glass", place(wq, (0, wyaw, 0)) @ Matrix.Translation((0, 0, .0485)), [[(math.cos(math.tau * i / 24) * .1545, math.sin(math.tau * i / 24) * .1545) for i in range(24)]], "lens", (.045, .06), 4, both=False, spokes=11, hole=.011, wide=.0011, count=24, open=True)
 nail(nails, on(LEFT, at_z(LEFT, WZ), 2.05 + .775, SEE + .27)[0], on(LEFT, at_z(LEFT, WZ), 2.05 + .745, -.1)[0], .017)
 # All at twelve, for Clock.cs to turn.
 for name, out, ln, wd in (("hour_hand", .0290, .078, .015), ("minute_hand", .0335, .112, .010)):
@@ -824,7 +945,7 @@ inner = [(math.cos(math.radians(60 * k + 12)) * .064, math.sin(math.radians(60 *
 rows = [(hx, .0), (hx, .215), ([(x * .94, z * .94) for x, z in hx], .228), ([(x * 1.08, z * 1.08) for x, z in inner], .228), (inner, .215), (inner, .02), ([(0, 0)] * 6, .02)]
 strip(nut, [[(x, y, z) for x, z in o] for o, y in rows[:6]], "nickel", soft=0)
 nut.lathe([(.066, .015), (.066, .021), (0, .021)], (0, 0, 0), "gap_dark", 12)
-pop = r.part("popcorn_pouf", (.70, 0, 14.25), solid=True, lm=0, touch=dict(sounds=["cloth_1", "pop"], volume=.3, burst="crumbs", burstcolour="#fff0cc"), smooth_angle=80)
+pop = r.part("popcorn_pouf", (.70, 0, 14.25), solid=True, lm=0, touch=dict(sounds=["cloth_1", "pop"], volume=.3, burst="crumbs", burstcolour="#fff0cc"), smooth_angle=80, burn=dict(takes=15, burnt="popcorn_burnt"))
 toasted = lambda q: mix("#c98f45", "#fffaf0", min(1, max(0, (math.hypot(q.x, (q.y - .15) * 1.1, q.z) - .125) * 11)))      # brown in the folds
 for k, (x, y, z, rad) in enumerate(((0, .17, 0, .17), (.13, .15, .08, .13), (-.12, .15, .09, .135), (.02, .14, -.14, .13), (-.09, .27, -.04, .11), (.09, .28, .03, .115), (.0, .24, .12, .10))):
     pop.rock(rad, (x, y, z), "popped", (1, .92, 1), .22, 3, colour=toasted)
@@ -834,11 +955,11 @@ pop.ball(.055, (.02, .035, .03), "bean", (1, .7, 1), 12, colour="#8a4a1c")
 r.spot("seat", (.70, .37, 14.25), (0, -110, 0), name="popcorn seat")
 
 # A leaf that came in under a door.
-lf = r.part("leaf", touch=dict(sounds=["rustle_0", "rustle_1"], volume=.35, burst="dust", count=3), lm=.6)
+lf = r.part("leaf", touch=dict(sounds=["rustle_0", "rustle_1"], volume=.35, burst="dust", count=3), lm=.6, burn=dict(takes=7, burnt="leaf_ash", flame=1.6))
 r.mat("dry_leaf", "#ffffff", gloss=.25, wrap=.5)
 lm_ = place((.16, -.004, 7.95), (0, 38, 0))
-wide_ = lambda t: .165 * math.sin(math.pi * min(1, t * 1.02) ** .8) ** .85 * (1 + .07 * math.sin(t * 40)) + .004
-leafy = lambda u, v: tuple(lm_ @ Vector(((u - .5) * 2 * wide_(v), .010 + .055 * abs(u - .5) ** 1.5 * 2 + .035 * (v - .4) ** 2 * 4 + .006 * math.sin(v * 25), (v - .5) * .66)))
+leaf_wide = lambda t: .165 * math.sin(math.pi * min(1, t * 1.02) ** .8) ** .85 * (1 + .07 * math.sin(t * 40)) + .004
+leafy = lambda u, v: tuple(lm_ @ Vector(((u - .5) * 2 * leaf_wide(v), .010 + .055 * abs(u - .5) ** 1.5 * 2 + .035 * (v - .4) ** 2 * 4 + .006 * math.sin(v * 25), (v - .5) * .66)))
 lf.sheet(leafy, 8, 26, "dry_leaf", thick=.005, colour=lambda q: mix("#a8632c", "#c99a3e", .5 + .9 * noise.noise(q * 6)))
 lf.tube([lm_ @ Vector((0, .016 + .035 * (v - .4) ** 2 * 4, (v - .5) * .66)) for v in (-.18, 0, .2, .4, .6, .8, .96)], [.008, .009, .008, .007, .006, .005, .003], "dry_leaf", 6, colour="#6e4322")
 
@@ -1108,7 +1229,66 @@ for (a, t, skew), c in zip(needles, ("#e6d9b8", "#c8923a", "#5b7f4a", "#e6d9b8")
     n_ = n_ if n_.dot(q - Vector((0, TD * .4, 0))) > 0 else -n_
     n_ = (n_ + Vector((skew, .55, -skew))).normalized()
     needle(tom, tm @ (q - n_ * .13), tm.to_3x3() @ n_, c)
+# To one side of it a bit of a lolly stick on two nails, with whatever glass has rolled under the skirting. To the other a
+# button on a thread. Neither is there for any reason but the pins.
+GLASSY = dict(alpha=.55, gloss=.96)
+r.mat("bead_glass", "#ffffff", shader="Glass", **GLASSY)
+LY = 1.605
+gm = place(on(FAR, FS + .80, LY)[0], (0, tyaw, 0))
+stick_ = r.part("ledge", smooth_angle=50)
+stick_.box((.86, .022, .19), gm @ Vector((0, 0, .205)), "matchwood", (0, tyaw, 0), bevel=.006, spin_uv=True)
+stick_.cyl(.095, .019, gm @ Vector((-.43, -.0095, .205)), "matchwood", seg=16)
+for x in (-.27, .26):
+    nail(stick_, gm @ Vector((x, -.027, .335)), gm @ Vector((x, -.031, -.1)), .015)
+
+
+def round_jag(p, mat, prof, seg, own, colour, low, high):
+    """The bottom of a round glass thing, as far up as it still goes. prof: height to radius."""
+    top = [own.uniform(low, high) for _ in range(seg)]
+    for way in (1, -1):
+        p.sheet(lambda u, v: (math.cos(math.tau * u * -way) * prof(v * top[round(u * seg * way) % seg]), .001 + v * top[round(u * seg * way) % seg], math.sin(math.tau * u * -way) * prof(v * top[round(u * seg * way) % seg])), seg, 2, mat, colour=colour)
+
+
+for k, (x, rad, c) in enumerate(((-.32, .074, "#4fb0c8"), (-.12, .060, "#e0a23c"), (.09, .082, "#c8506a"))):
+    own, at_ = random.Random(k), gm @ Vector((x, .0, .205))
+    b = r.part("bead", at_, (0, 40 * k, 0), loose=True, shatter=dict(open=True, count=20, blow=1.4, broken="bead_broken" + ("", "_2", "_3")[k], shardcolour=c))
+    b.lathe([(.020, .10 * rad), (.45 * rad, 0), (.86 * rad, .42 * rad), (rad, .88 * rad), (.86 * rad, 1.34 * rad), (.45 * rad, 1.76 * rad), (.020, 1.66 * rad), (.020, .10 * rad)], (0, 0, 0), "bead_glass", 20, caps=False, colour=c)
+    b = r.part("bead_broken", at_, loose=True)
+    round_jag(b, "bead_glass", lambda y, rad=rad: math.sqrt(max(0, rad * rad - (y - .88 * rad) ** 2)), 9, own, c, .45 * rad, 1.5 * rad)
+    slivers(b, (0, 0, .03), (.085, .045), 6, "bead_glass", own, .026, .005, colour=c)
+own, at_ = random.Random(9), gm @ Vector((.31, 0, .200))
+b = r.part("vial", at_, loose=True, shatter=dict(open=True, count=26, blow=1.4, broken="vial_broken", shardcolour="#cfe6d8"))
+b.lathe([(0, .012), (.044, .012), (.044, .20), (.020, .235), (.020, .262), (.027, .268), (.027, .276), (.024, .280), (.031, .280), (.034, .270), (.028, .258), (.028, .236), (.054, .205), (.054, .008), (.046, 0), (0, 0)][::-1], (0, 0, 0), "bead_glass", 20, caps=False, colour="#cfe6d8")
+b.lathe([(0, .012), (.043, .013), (.043, .085), (0, .085)][::-1], (0, 0, 0), "bakelite", 20, caps=False, colour="#a8702a")
+b.lathe([(.019, .225), (.0195, .28), (.029, .30), (.028, .325), (0, .327)], (0, 0, 0), "popped", 9, caps=False, colour="#c99e6e")
+b = r.part("vial_broken", at_, loose=True)
+round_jag(b, "bead_glass", lambda y: .054, 9, own, "#cfe6d8", .03, .13)
+b.lathe([(0, .0025), (.075, .0025), (.10, .001)][::-1], (.02, 0, .0), "bakelite", 14, caps=False, colour="#a8702a", wobble=.12)  # and what was in it
+b.lathe([(0, 0), (.019, .001), (.0195, .055), (.029, .075), (.028, .10), (0, .102)], (-.10, .0285, .05), "popped", 10, (90, 60, 0), caps=False, colour="#c99e6e")
+slivers(b, (0, .003, .03), (.09, .05), 7, "bead_glass", own, .032, .006, colour="#cfe6d8")
+
+bm_ = place(on(FAR, FS - .78, 2.62, .27)[0], (0, tyaw, 0))
+nail(nails, bm_ @ Vector((0, .012, .06)), bm_ @ Vector((0, -.010, -.3)), .016)
+b = r.part("target", bm_ @ Vector((0, 0, 0)), (0, tyaw, 0), swing=dict(sounds=["plate_0", "plate_1", "tink_1"], volume=.5, stiffness=9, damping=.6, push=60, limit=50))
+button(b, (0, -.50, -.02), .19, "#e4d6b4", (90, 0, 0), .04)
+for s in (-1, 1):
+    b.tube([(s * .012, .012, 0), (s * .030, -.30, .012), (s * .19 * .17, -.50 + .19 * .17, .008), (s * .19 * .17, -.50 + .19 * .17, -.03)], .006, "thread", 5, colour="#b5563c")
+
+# What a leaf leaves, and popcorn, which was never far from it.
+b = r.part("leaf_ash", loose=True)
+gone_ = lambda v: .74 * (1 + .30 * noise.noise(Vector((v * 9, 3, 1))))  # it keeps its shape until somebody breathes on it
+b.sheet(lambda u, v: Vector(leafy(.5 + (u - .5) * gone_(v), .03 + .86 * v)) + Vector((0, .022 * abs(u - .5) * 2 * (1 + noise.noise(Vector((u * 4, v * 9, 2)))), 0)), 6, 16, "dry_leaf", thick=.003, colour=lambda q: mix("#1d1917", "#8f8a85", max(0, min(1, .45 + 1.5 * noise.noise(q * 13)))))
+b.tube([lm_ @ Vector((0, .016 + .035 * (v - .4) ** 2 * 4, (v - .5) * .66)) for v in (-.18, 0, .3, .55)], [.008, .008, .006, .002], "dry_leaf", 5, colour="#17120f")
+for v, s in ((.05, 1), (.14, -1), (.26, 1), (.36, -1)):
+    b.tube([lm_ @ Vector((0, .018 + .14 * (v - .4) ** 2, (v - .5) * .66)), lm_ @ Vector((s * .10, .030, (v - .40) * .66))], [.004, .0012], "dry_leaf", 3, colour="#17120f")
+b = r.part("popcorn_burnt", (.70, 0, 14.25), loose=True, smooth_angle=60)
+for k, (x, y, z, rad) in enumerate(((0, .13, 0, .15), (.13, .10, .08, .11), (-.12, .10, .09, .115), (.02, .09, -.14, .11), (-.09, .21, -.04, .09), (.08, .22, .03, .09), (.27, .045, -.06, .055), (-.22, .040, -.14, .05))):
+    b.rock(rad, (x, y, z), "popped", (1, .92, 1), .3, 2 if k < 6 else 1, colour=lambda q: mix("#0f0c0a", "#5a3a1c", max(0, min(1, .25 + 1.5 * noise.noise(q * 11)))))
+
 # What the string of lights sends into the corners where these are.
 r.light((-.42, 2.05, 11.15), "#ffd2a0", .55, 2.6, bulb=.12)
 r.light((.10, 2.35, 14.75), "#ffd2a0", .6, 2.6, bulb=.12)
+# There is no front door, so whoever wants to be alone in here does it by the kitchen hole.
+lock_, lyaw_ = on(NEAR, HOLES["kitchen"][1] + .86, 1.18, .182)
+r.spot("lock", lock_, (0, lyaw_, 0))
 r.save()

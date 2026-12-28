@@ -11,12 +11,19 @@ A room is a folder, `Assets/Udurgh/Rooms/<Id>/`, with a `room.json`:
 }
 ```
 
-Pick a door nobody has: `scripts/check-rooms.py` complains if it is taken. L2-01 to L2-12 are free. Take L2-09
-last; somebody is rehearsing in there.
+Pick a door nobody has: `scripts/check-rooms.py` complains if it is taken. L2-01 to L2-12 are free, but for L2-04,
+L2-05 and L2-06. Take L2-09 last; somebody is rehearsing in there.
 
 A room can do without a door if there are holes that lead to it, as there are to the one in the walls. Leave `door` out of
 `room.json`, put `r.rig["doorless"] = True` in the script, and give it a [`hole`](RIG.md) for every way in: a mouse hole, or a painting
 to jump into.
+
+Every room can be bolted from inside, and then nobody else gets in, sees in or hears what goes on: see
+[`Locks.cs`](../Assets/Udurgh/Core/Scripts/Locks.cs). The bolt is put by the door for you. Keep the wall to the right of the way
+out clear between 1 and 1.4 m up, and in a room without a door say where it goes with the spot [`lock`](RIG.md).
+
+One room is nobody's: the doorstep, where people who have asked for it arrive alone, see to their avatar and then come in.
+Its `room.json` says `"private": true`, and everybody has their own of it, so nothing in it can be baked.
 
 ## From a script
 
@@ -80,14 +87,30 @@ prefab from those two files, and CI does not need it: whoever has Unity can do i
 A building made elsewhere can come whole: put it in `Building/Building.prefab` and it stands in the room. The
 apartment does this.
 
+## What Quest goes without
+
+There is a most that Quest will download, 100 MB, and everybody's wishes are more than that. A PC has all of them. Rooms that are
+too much for Quest are listed in [`world.json`](../Assets/Udurgh/World/world.json):
+
+```json
+"away_on_quest": ["MikuStage"]
+```
+
+There, and on phones, their doors are shut and nothing in them is downloaded. Nobody on a PC notices. The list is empty while
+all of them fit: on 2026-12-27 they came to 96 MB, so the next room or two will need it. Put a room together with
+no thought of Quest, and list it here, or a heavier one, if **Udurgh > Check that it builds** says more than 100 MB for Android.
+
 ## Taking turns
 
-There is a most that Quest will download, 100 MB, so not every room can always be in. Rooms that are away are listed in
+A room can also be left out everywhere, for a season or because its owner is working on it. It is not a way to save space for
+Quest. Rooms that are away are listed in
 [`world.json`](../Assets/Udurgh/World/world.json) by the names of their folders:
 
 ```json
 "away": ["AlienBloom", "MikuStage"]
 ```
+
+Rooms under `"always"` stay in: they are the ones people have just asked for.
 
 Then bake and upload, as after any change ([BAKING.md](BAKING.md)). While a room is away:
 

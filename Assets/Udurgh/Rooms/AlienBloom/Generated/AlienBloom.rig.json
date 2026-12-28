@@ -1,6 +1,14 @@
 {
  "id": "AlienBloom",
  "materials": {
+  "ash_char": {
+   "gloss": 0.3,
+   "colour": "#17120f"
+  },
+  "ash_heap": {
+   "gloss": 0.05,
+   "colour": "#625c57"
+  },
   "basalt": {
    "tex": "basalt",
    "tile": 1.3,
@@ -23,6 +31,23 @@
    "wrap": 0.6,
    "colour": "#ffffff"
   },
+  "bubble": {
+   "shader": "Glass",
+   "alpha": 0.2,
+   "gloss": 0.95,
+   "colour": "#c4ecff"
+  },
+  "crack": {
+   "shader": "Glass",
+   "alpha": 0.62,
+   "gloss": 0.8,
+   "colour": "#dcecee"
+  },
+  "ember": {
+   "glow": "#ff5a1c",
+   "power": 1.0,
+   "colour": "#5a1606"
+  },
   "far_isles": {
    "gloss": 0,
    "glow": "#ffffff",
@@ -43,6 +68,13 @@
    "glow": "#ffc65c",
    "power": 1.0,
    "colour": "#6d4a12"
+  },
+  "husk": {
+   "gloss": 0.12,
+   "wrap": 0.8,
+   "twosided": true,
+   "sway": 0.05,
+   "colour": "#ffffff"
   },
   "jelly_blue": {
    "shader": "Glass",
@@ -132,6 +164,18 @@
    "power": 0.55,
    "colour": "#ffffff"
   },
+  "rime": {
+   "gloss": 0.75,
+   "wrap": 0.4,
+   "glow": "#3f86a8",
+   "power": 0.35,
+   "colour": "#ffffff"
+  },
+  "sheet_ice": {
+   "gloss": 0.75,
+   "wrap": 0.4,
+   "colour": "#ffffff"
+  },
   "silt": {
    "tex": "sand",
    "tile": 2,
@@ -181,6 +225,11 @@
    "wrap": 0.3,
    "relief": 0.8,
    "colour": "#ffffff"
+  },
+  "wick": {
+   "glow": "#ff9434",
+   "power": 1.25,
+   "colour": "#ff9a40"
   }
  },
  "nodes": [
@@ -220,6 +269,10 @@
    "water": {
     "deep": 0.4,
     "sounds": ["splash_0", "chime_0", "splash_2"]
+   },
+   "freeze": {
+    "ice": "pool_ice",
+    "thaws": 180
    },
    "loose": true
   },
@@ -1739,6 +1792,138 @@
    "loose": true
   },
   {
+   "name": "pool_ice",
+   "at": [-3.6, -0.13, 5.2],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["sheet_ice"],
+   "tris": 200,
+   "solid": true,
+   "loose": true
+  },
+  {
+   "name": "fruit_beds",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["leaf_alien"],
+   "tris": 400
+  },
+  {
+   "name": "frost_fruit",
+   "at": [-1.6126, 0.0253, 4.7655],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["rime"],
+   "tris": 316,
+   "grab": {
+    "name": "Frost fruit",
+    "mass": 0.2,
+    "tags_out": ["Cold", "Freezer"],
+    "tip": [0, 0.055, 0],
+    "radius": 0.075,
+    "sounds": ["tink_1", "chime_3"],
+    "volume": 0.4,
+    "home_after": 90
+   }
+  },
+  {
+   "name": "ember_fruit",
+   "at": [1.62, 0.0429, 4.75],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ember", "husk", "wick"],
+   "tris": 496,
+   "grab": {
+    "name": "Ember fruit",
+    "mass": 0.2,
+    "tags_out": ["Fire", "Hot"],
+    "tip": [0, 0.135, 0],
+    "radius": 0.05,
+    "sounds": ["rustle_0"],
+    "volume": 0.4,
+    "home_after": 90
+   }
+  },
+  {
+   "name": "dry_fronds",
+   "at": [2.8, 0.037, 4.8],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["husk"],
+   "tris": 264,
+   "burn": {
+    "takes": 9,
+    "burnt": "dry_fronds_ash",
+    "flame": 1.5
+   },
+   "touch": {
+    "sounds": ["rustle_0"],
+    "volume": 0.4
+   },
+   "loose": true
+  },
+  {
+   "name": "dry_fronds_ash",
+   "at": [2.8, 0.037, 4.8],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ash_char", "ash_heap", "leaf_alien"],
+   "tris": 386,
+   "loose": true
+  },
+  {
+   "name": "leaf_cup",
+   "at": [2.5749, 0.0083, 8.0034],
+   "rot": [0.0, 200.0, 0.0],
+   "mats": ["leaf_alien", "water_clear"],
+   "tris": 452,
+   "grab": {
+    "name": "Leaf cup",
+    "mass": 0.3,
+    "pour": {
+     "lip": [0, 0.15, 0.068],
+     "tags": ["Water", "Wet"]
+    },
+    "sounds": ["rustle_0", "drip_1"],
+    "volume": 0.4,
+    "home_after": 60
+   }
+  },
+  {
+   "name": "glass_stalk",
+   "at": [1.48, -0.0169, 3.25],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stalk", "heart"],
+   "tris": 458
+  },
+  {
+   "name": "glass_seed",
+   "at": [1.48, 0.9031, 3.25],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["bubble"],
+   "tris": 308,
+   "loose": true,
+   "shatter": {
+    "of": "glass",
+    "cracked": "glass_seed_cracked",
+    "broken": "glass_seed_broken",
+    "mends": 600,
+    "count": 34,
+    "open": true
+   }
+  },
+  {
+   "name": "glass_seed_cracked",
+   "at": [1.48, 0.9031, 3.25],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["bubble", "crack"],
+   "tris": 418,
+   "loose": true
+  },
+  {
+   "name": "glass_seed_broken",
+   "at": [1.48, 0.9031, 3.25],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["bubble", "crack"],
+   "tris": 312,
+   "loose": true
+  },
+  {
    "name": "porch_pot",
    "at": [-1.4, 0.0, -0.5],
    "rot": [0.0, 0.0, 0.0],
@@ -2029,5 +2214,5 @@
    [20, 10, 20]
   ]
  },
- "triangles": 151503
+ "triangles": 155513
 }

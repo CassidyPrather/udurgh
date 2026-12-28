@@ -17,14 +17,18 @@ REPO = pathlib.Path(__file__).resolve().parents[1]
 ROOMS = REPO / "Assets/Udurgh/Rooms"
 CORE = REPO / "Assets/Udurgh/Core/Editor"
 DOOR = re.compile(r"L[12]-(0[1-9]|1[0-2])")
-TRIANGLES, WARN_TRIANGLES = 180_000, 125_000
-HUB_TRIANGLES = 300_000  # the Commons is four halls on three floors, and nobody sees them all at once
+TRIANGLES, WARN_TRIANGLES = 250_000, 175_000  # for a PC; what is too much for Quest is left out there, see docs/DESIGN.md
+HUB_TRIANGLES = 400_000  # the Commons is four halls on three floors, and nobody sees them all at once
 PARTS, MATERIALS, TEXTURE, FILE = 160, 60, 2048, 20 * 1024 * 1024
 
 errors, warnings = [], []
 doorless, holes = set(), {}  # rooms with no door, and which rooms each pair of mouse holes is in
 SETTINGS = "Assets/Udurgh/World/world.json"
-away = set(json.loads((REPO / SETTINGS).read_text(encoding="utf-8")).get("away", []))  # not in the world for now
+settings = json.loads((REPO / SETTINGS).read_text(encoding="utf-8"))
+away = set(settings.get("away", []))  # not in the world for now
+always = set(settings.get("always", []))  # never away
+lesser = set(settings.get("away_on_quest", []))  # only on a PC
+alone = set()  # rooms that everybody has their own of, and nothing leads to; Doorstep.cs
 
 
 def words(function):
@@ -62,7 +66,11 @@ def check(folder, taken, parts, spots, palette):
             if not room.get(key):
                 errors.append(f"{id}: room.json has no \"{key}\"")
         door = room.get("door", "")
-        if not door:
+        if room.get("private"):
+            alone.add(id)
+            if door:
+                errors.append(f"{id}: a private room is nobody's neighbour; it cannot have a door")
+        elif not door:
             doorless.add(id)
         elif not DOOR.fullmatch(door):
             errors.append(f"{id}: door {door!r} should be L1-01 to L1-12 or L2-01 to L2-12")
@@ -105,6 +113,8 @@ def check(folder, taken, parts, spots, palette):
     for spot in rig["spots"]:
         if spot["kind"] not in spots:
             errors.append(f"{id}: there is no spot called {spot['kind']!r}; docs/RIG.md has them")
+    if not rig.get("air", {}).get("bounds"):
+        errors.append(f"{id}: r.air(bounds=(middle, size)) is missing; whoever steps outside of it is put out of the room")
     if not any(s["kind"] == "spawn" for s in rig["spots"]) and entry.exists():
         errors.append(f"{id}: nowhere to arrive; the room needs r.spawn()")
 
@@ -122,6 +132,16 @@ def main():
     for id in sorted(away):
         if not (ROOMS / id / "room.json").exists():
             errors.append(f"{SETTINGS}: {id!r} is away, and no room with a room.json is called that")
+    for id in sorted(always & away):
+        errors.append(f"{SETTINGS}: {id!r} is always in the world, and cannot be away")
+    for id in sorted(always):
+        if not (ROOMS / id / "room.json").exists():
+            errors.append(f"{SETTINGS}: {id!r} is always in the world, and no room with a room.json is called that")
+    for id in sorted(lesser):
+        if id == "Commons" or id in alone or not (ROOMS / id / "room.json").exists():
+            errors.append(f"{SETTINGS}: {id!r} cannot be away on Quest; no room that people visit is called that")
+    if len(alone) > 1:
+        errors.append(f"{', '.join(sorted(alone))}: there can be one private room")
     for way, ends in holes.items():
         if len(ends) != 2 and (not only or set(ends) & set(only)):
             errors.append(f"{ends[0]}: mouse holes come in pairs, and there are {len(ends)} called {way!r}")

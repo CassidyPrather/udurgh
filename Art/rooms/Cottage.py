@@ -1,0 +1,1465 @@
+"""A winter cottage: for SillyMe, who asked for a fireplace, log walls, snow falling outside, and maybe an aurora.
+
+The logs lie as they would: courses half a log apart from one wall to the next, saddle-notched, and running on past every
+corner. By the door stands a map of the whole building, which lights a lantern wherever somebody is. It does not say who.
+Cottage/logs.py has the ways of building; Cottage/make_textures.py made the pictures."""
+import math
+import pathlib
+import sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parent / "lib"), str(HERE / "Cottage")]
+import bmesh
+import flora
+import furniture as f
+from kit import Room, mix, place, rotation, through
+from logs import UP, Walls, hewn, into, laden, lerp, masonry, smooth, stone, timber
+from mathutils import Matrix, Vector, noise
+from usagi import bunny
+
+r = Room("Cottage", seed=1206)
+rng = r.random
+V = Vector
+sin, cos = lambda a: math.sin(math.radians(a)), lambda a: math.cos(math.radians(a))
+
+# -- what it is made of -------------------------------------------------------------------------------------
+r.mat("c_sky", shader="Sky", props={
+    "_Top": "#060b1c*1.0", "_Middle": "#10243f*1.0", "_Low": "#2b4f63*0.8", "_Curve": 1.5, "_BakeBoost": 2.6,
+    "_Stars": "#e6f1ff*1.5", "_StarSize": 165, "_Clouds": "#2a3a55*0.5@0.25", "_CloudScale": 1.3, "_CloudSpeed": .004,
+    "_Moon": "#f4efdc*1.25", "_MoonAt": [.90, .40, .22, .05], "_Curtain": "#36ff9c*0.42"})
+r.mat("c_aurora", shader="Beam", props={"_Color": "#2fff93*0.62", "_Length": 13, "_Soft": 1.5})
+r.mat("c_aurora_high", shader="Beam", props={"_Color": "#8a4dff*0.42", "_Length": 25, "_Soft": 1.2})
+r.mat("c_far", "#000000", glow="#ffffff", power=1.0, gloss=0)
+r.mat("c_log", "#ffffff", tex="pine_log", tile=1.5, gloss=.34, relief=.7)
+r.mat("c_end", "#ffffff", tex="log_end", gloss=.15)
+r.mat("c_chink", "#cdbf9f", tex="plaster", tile=1.6, gloss=.08)
+r.mat("c_floor", "#ffffff", tex="floor_worn", tile=2.2, gloss=.42, relief=.7)
+r.mat("c_boards", "#ffffff", tex="roof_boards", tile=2.1, gloss=.22, relief=.8)
+r.mat("c_grey", "#ffffff", tex="weathered", tile=1.4, gloss=.18, relief=.8)
+r.mat("c_stone", "#ffffff", tex="fieldstone", tile=1.6, gloss=.16, relief=.9)
+r.mat("c_mortar", "#5d574e", tex="plaster", tile=1.2, gloss=.05)
+r.mat("c_soot", "#ffffff", tex="skim", tile=.8, gloss=.05)
+r.mat("c_snow", "#f4f8ff", tex="snow", tile=2.2, gloss=.28, wrap=.5)
+r.mat("c_pillow", "#f6faff", tex="snow", tile=1.3, gloss=.2, wrap=.8, twosided=True, relief=False)
+r.mat("c_ice", "#ffffff", gloss=.82, wrap=.4)
+r.mat("c_icicle", "#d8efff", shader="Glass", alpha=.42, gloss=.95)
+r.mat("c_pane", "#cfe4ee", shader="Glass", tex="frost_x", alpha=.05, gloss=.95)
+r.mat("c_check", "#ffffff", tex="red_check", tile=.62, gloss=.06, wrap=.6, twosided=True)
+r.mat("c_tartan", "#ffffff", tex="tartan", tile=.46, gloss=.05, wrap=.6, twosided=True)
+r.mat("c_fleece", "#ffffff", tex="sheepskin", tile=.55, gloss=.04, wrap=.9, twosided=True)
+r.mat("c_knit", "#ffffff", tex="nordic", tile=.42, gloss=.05, wrap=.7, twosided=True)
+r.mat("c_wool", "#ffffff", tex="cloth", tile=.45, gloss=.07, wrap=.7, twosided=True)
+r.mat("c_seat", "#66806f", tex="cloth", tile=.5, gloss=.08, wrap=.7)
+r.mat("c_sheet", "#f3ece0", tex="cloth", tile=.45, gloss=.07, wrap=.7, twosided=True)
+r.mat("c_wicker", "#c69a63", tex="weave", tile=.35, gloss=.22)
+r.mat("c_enamel", "#ffffff", gloss=.78)
+r.mat("c_iron", "#ffffff", metal=.55, gloss=.42)
+r.mat("c_embers", "#2a0f07", glow="#ff5a18", power=1.05, gloss=.05)
+r.mat("c_lamp", "#ffe6bd", glow="#ffb35c", power=1.5, gloss=.6)
+r.mat("c_wick", "#ff9a40", glow="#ff9434", power=1.25)
+r.mat("c_mark", "#fff0d0", glow="#ffbe62", power=1.35, gloss=.4)
+r.mat("c_words", "#ffffff", tex="map_words_x", gloss=.35, relief=False)
+r.mat("c_water", shader="Water", colour="#27596b", alpha=.7, props={"_Deep": "#04141c@0.96", "_WaveSize": .5, "_WaveHeight": .02})
+r.mat("plush", "#ffffff", tex="teddy", tile=.3, gloss=.05, wrap=.6)
+r.mat("ceri_pink", "#d99a8a", gloss=.2)
+needles = flora.foliage(r, "c_needles", sway=.02)
+
+# -- the plan --------------------------------------------------------------------------------------------------
+# Six walls, no two of them parallel. The ridge runs in from the door, a little askew, and climbs as it goes.
+PLAN = [(-3.6, 0), (3.5, 0), (4.1, 3.9), (3.9, 7.8), (-3.6, 8.8), (-4.8, 3.7)]
+FRONT, RIGHT, RIGHT2, BACK, LEFT, LEFT2 = range(6)
+S = .52
+RIDGE = lambda z: V((.05 - .02 * z, 4.9 + .02 * z, z))
+
+
+def roof(x, z):
+    """The underside of the boards."""
+    q = RIDGE(z)
+    return q.y - S * abs(x - q.x)
+
+
+OUTDOOR = (.45, 1.42, -1, 2.095)        # on the back wall, from the right-hand corner: the way out,
+BIG = (1.62, 3.92, .67, 2.665)          # the big window,
+FIRE = 5.20                             # the middle of the hearth,
+CASEMENT = (6.52, 7.08, .955, 2.38)     # and a narrow window that opens
+BEDSIDE = (3.0, 3.86, 1.0975, 1.9525)   # on the left wall
+house = Walls(PLAN, roof, {FRONT: [(2.7, 4.5, -1, 3.30)], BACK: [OUTDOOR, BIG, CASEMENT], LEFT: [BEDSIDE]})
+BM, LM, L2M, RM, R2M = (house.m(i) for i in (BACK, LEFT, LEFT2, RIGHT, RIGHT2))
+spin = lambda m: math.degrees(math.atan2((m.to_3x3() @ V((0, 0, 1))).x, (m.to_3x3() @ V((0, 0, 1))).z))
+
+honey = lambda g: mix("#fff3e2", "#dcbd9a", g.uniform(0, 1))
+worn = lambda g: mix("#a48a6c", "#7d6a57", g.uniform(0, 1))
+inner = r.part("logs", solid=True, smooth_angle=60)
+outer = r.part("logs_outside", solid=True, smooth_angle=60)
+house.build(inner, outer, rng, "c_log", honey, worn, seen=(RIGHT, RIGHT2, BACK, LEFT), near=(BACK,), ends=((RIGHT, 1), (RIGHT2, 0), (RIGHT2, 1), (BACK, 0), (BACK, 1), (LEFT, 0), (LEFT, 1), (LEFT2, 0)),
+            skip=((BACK, FIRE - .70, FIRE + .70, 9),))
+for k in (2, 5):                        # where two walls meet at a wide angle there is a post, as nothing can be notched
+    x, z = PLAN[k][0] * .985, lerp(PLAN[k][1], 4.2, .01)
+    timber(inner, (x, 0, z), (x, roof(x, z) + .02, z), .175, "c_log", "#f0d2a8", seg=14, nu=4, seed=k)
+slab = r.part("chinking", solid=True)
+house.slab(slab, "c_chink")
+floor = r.part("floor", solid=True)
+floor.prism(PLAN, .16, (0, -.16, 0), "c_floor", uv_all=lambda c: (c.z, c.x))
+r.doorframe("c_log", "c_grey")
+
+# -- the roof ----------------------------------------------------------------------------------------------------
+Z0, Z1, XL, XR = -.42, 9.78, -5.35, 4.85
+FF, FB = FIRE - .74, FIRE + .74          # where the chimney goes through
+lid = r.part("roof", solid=True)
+for side, x in ((-1, XL), (1, XR)):
+    under = [RIDGE(Z0), RIDGE(Z1), V((x, roof(x, Z1), Z1)), V((x, roof(x, Z0), Z0))]
+    lid.mesh([*under, *(q + UP * .055 for q in under)], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], "c_boards", uv_all=lambda c: (c.z, c.x * 1.13))
+    # A board on the edge, and one up each gable, for the snow to lean on.
+    lid.box((.035, .17, Z1 - Z0 + .06), (x + side * .0205, roof(x, (Z0 + Z1) / 2) + .0, (Z0 + Z1) / 2), "c_grey", (-math.degrees(math.atan(.02 - side * .0104)), 0, 0), bevel=.006, colour="#b9a892")
+    a, b = RIDGE(Z1), V((x, roof(x, Z1), Z1))
+    hewn(lid, a + V((0, .0, .022)), b + V((side * .02, 0, .022)), .040, .21, "c_grey", "#b9a892", n=3, rough=.004)
+poles = r.part("rafters", smooth_angle=60)
+tone = lambda: mix("#f3d2a4", "#c79a68", rng.random())
+timber(poles, RIDGE(-.30) - UP * .30, RIDGE(9.40) - UP * .30, .16, "c_log", tone(), -200, 20, 8, 7, seed=3, caps=(False, False))
+timber(poles, RIDGE(9.40) - UP * .30, RIDGE(9.66) - UP * .30, .165, "c_log", worn(rng), seg=10, nu=1, seed=3, caps=(False, "#d8c8b4"))
+for n, d in enumerate((-3.15, -1.62, 1.56, 3.02)):
+    q = lambda z: (lambda c: V((c.x + d, c.y - S * abs(d) - .225, z)))(RIDGE(z))
+    timber(poles, q(-.30), q(9.30), .122, "c_log", tone(), -200, 20, 7, 6, seed=10 + n)
+    timber(poles, q(9.30), q(9.58), .126, "c_log", worn(rng), seg=9, nu=1, seed=10 + n, caps=(False, "#d8c8b4"))
+bx = BM @ V((FIRE, 0, 0))
+for n in range(13):
+    z = .34 + n * .74
+    for side, x in ((-1, XL + .06), (1, XR - .06)):
+        c = RIDGE(z)
+        a, b = V((c.x, c.y - .052, z)), V((x, roof(x, z) - .052, z))
+        # The chimney has the place of one or two of them.
+        if side < 0 and bx.z - .75 < z < bx.z + .30:
+            a = V((bx.x - .82, roof(bx.x - .82, z) - .052, z))
+        timber(poles, a, b, .050, "c_log", tone(), seg=6, nu=2, seed=30 + n * 2 + side, caps=("#e8d2b0", False))
+for n, (z, y) in enumerate(((2.75, 2.62), (5.95, 2.66))):
+    # From plate to plate, and what the lantern hangs from.
+    x0 = -4.8 + 1.2 * (3.7 - z) / 3.7 if z < 3.7 else -3.6 - 1.2 * (8.8 - z) / 5.1
+    x1 = 3.5 + .6 * z / 3.9 if z < 3.9 else 4.1 - .2 * (z - 3.9) / 3.9
+    timber(poles, (x0 - .02, y, z - .06), (x1 + .02, y - .02, z + .07), .135, "c_log", tone(), seg=11, nu=6, seed=60 + n, r1=.120)
+
+snowy = r.part("roof_snow", lm=.4)
+NX, NZ = 26, 15
+
+
+def drift(u, v):
+    """A week of it: rolls over the eaves, and is thinner where the wind gets at it."""
+    i, j = round(u * NX), round(v * NZ)
+    fx, fz = max(0, min(1, (i - 1.0) / (NX - 2))), max(0, min(1, (j - 1.0) / (NZ - 2)))
+    x, z = lerp(XL - .05, XR + .05, fx), lerp(Z0 - .03, Z1 + .07, fz)
+    rim = i in (0, NX) or j in (0, NZ)
+    if rim:
+        x, z = lerp(XL - .035, XR + .035, i / NX if 0 < i < NX else fx), lerp(Z0, Z1 + .045, fz)
+        return V((x, roof(x, z) + .02, z))
+    e = min(fx, 1 - fx, fz * 1.4, (1 - fz) * 1.4)
+    deep = .30 * smooth(e / .10 + .42) + .10 * noise.noise(V((x * .55, z * .5, 3))) * smooth(e / .12)
+    ridge = .10 * math.exp(-((x - RIDGE(z).x) / .5) ** 2)
+    return V((x, roof(x, z) + .055 + deep - ridge, z))
+
+
+snowy.sheet(drift, NX, NZ, "c_snow")
+
+# -- the ground outside, before the windows, which look on it ----------------------------------------------------------
+YARD, RAD = V((.6, 0, 15.3)), (8.3, 6.5)
+POND, PR = V((-3.2, 0, 16.4)), (2.7, 2.1)
+ICE = -.50
+out_of = lambda x, z: math.hypot((x - YARD.x) / RAD[0], (z - YARD.z) / RAD[1])
+PATH = [V((3.0, 0, 9.6)), V((2.6, 0, 11.4)), V((1.2, 0, 12.8)), V((-.6, 0, 14.4))]
+
+
+def path_off(x, z):
+    best = 9
+    for a, b in zip(PATH, PATH[1:]):
+        d = b - a
+        t = max(0, min(1, ((x - a.x) * d.x + (z - a.z) * d.z) / (d.x * d.x + d.z * d.z)))
+        best = min(best, math.hypot(x - a.x - d.x * t, z - a.z - d.z * t))
+    return best
+
+
+def hill(x, z):
+    h = -.30 + .16 * noise.noise(V((x * .33, z * .33, 2))) + .05 * noise.noise(V((x * 1.1, z * 1.1, 5)))
+    h -= .12 * smooth(1 - path_off(x, z) / .85)
+    e = out_of(x, z)
+    bank = smooth((e - .93) / .30)
+    h += bank * (1.55 + .5 * noise.noise(V((x * .25, z * .25, 8)))) + max(0, e - 1.2) * 1.5
+    near = min(1, math.hypot(max(0, abs(x + .3) - 4.9), max(0, z - 8.9, -3 - z)) / 1.4)
+    h = lerp(-.34, h, smooth(near))                                  # flat under the cottage and its step
+    d = math.hypot((x - POND.x) / PR[0], (z - POND.z) / PR[1])
+    return h if d > 1.45 else lerp(ICE - .22, h, smooth((d - .92) / .5))
+
+
+GX = [-40, -30, -20, -15, -12, -10, *[-8.6 + .68 * i for i in range(28)], 11, 13, 16, 21, 30, 40]
+GZ = [-22, -10, -5, -2.5, 1, 4, 6.5, 8, *[9 + .68 * i for i in range(20)], 23.2, 25, 28, 33, 40, 48]
+high = [[hill(x, z) for z in GZ] for x in GX]
+
+
+def level(x, z):
+    """The height of the net itself, so that what stands on it neither floats nor sinks."""
+    i = next(k for k in range(len(GX) - 1) if x <= GX[k + 1])
+    j = next(k for k in range(len(GZ) - 1) if z <= GZ[k + 1])
+    u, v = (x - GX[i]) / (GX[i + 1] - GX[i]), (z - GZ[j]) / (GZ[j + 1] - GZ[j])
+    a, b, c, d = high[i][j], high[i + 1][j], high[i][j + 1], high[i + 1][j + 1]
+    return min(a + (b - a) * u + (d - b) * v, a + (d - c) * u + (c - a) * v) if abs(a + d - b - c) > .02 else a + (b - a) * u + (c - a) * v
+
+
+on = lambda x, z, up=0: V((x, level(x, z) + up, z))
+ground = r.part("snowfield", solid=True, smooth_angle=80, lm=.6)
+ground.sheet(lambda u, v: V((GX[round(u * (len(GX) - 1))], high[round(u * (len(GX) - 1))][round(v * (len(GZ) - 1))], GZ[round(v * (len(GZ) - 1))])), len(GX) - 1, len(GZ) - 1, "c_snow")
+# All of this is baked, and the next room is 160 m off: so the far things are small and near, and look as if they were not.
+FROM, PULL = V((0, 1.6, 10)), .8
+nearer = lambda q: FROM + (q - FROM) * PULL
+r.sky(62, "c_sky", .85, (0, -6, 10), segments=36).rig["lm"] = .02
+
+# Mountains, and the forest between: dark at the foot, and white where the moon gets at them.
+far = r.part("mountains", loose=True, lm=0, thin=True)
+RING = 96
+
+
+def ridge(k, row):
+    a = 2 * math.pi * k / RING
+    way = V((math.sin(a), 0, math.cos(a)))
+    tall = 7.5 + 9 * abs(noise.noise(way * 1.9 + V((3, 0, 1)))) ** .8 * 1.6 + 3.2 * noise.noise(way * 7) + 1.1 * noise.noise(way * 19)
+    rad, y = ((50, -2), (52, .24 * tall + 1.0 * noise.noise(way * 11)), (54.5, .52 * tall + 1.5 * noise.noise(way * 13 + V((0, 0, 4)))), (57, .76 * tall + 1.0 * noise.noise(way * 17)), (59, tall))[row]
+    return nearer(V((0, 0, 10)) + way * rad + UP * y)
+
+
+def moonlit(c):
+    q = noise.noise(c * .23) + .6 * noise.noise(c * .7)
+    f_ = max(0, min(1, (c.y / PULL - 3.0) / 8 + q * .55))
+    side = .5 + .5 * noise.noise(V((c.x * .16, c.y * .3, c.z * .16)))
+    return mix(mix("#07101b", "#0d1a29", side), mix("#22384f", "#4a6886", side), f_)
+
+
+far.sheet(lambda u, v: ridge(round(u * RING), round(v * 4)), RING, 4, "c_far", colour=moonlit)
+
+
+def distant(x, z, tall, lit):
+    """One of a great many: ragged skirts, one over the other, with snow on the shoulders of each."""
+    y = level(x, z) - .3
+    turn = rng.uniform(0, 6.28)
+    pts, faces, cols = [], [], []
+    for s in range(8):
+        f_ = s / 7
+        lo, wide = y + tall * (.05 + .80 * f_ ** .94), tall * (.165 * (1 - f_) ** .85 + .022)
+        hi = lo + tall * (.215 - .06 * f_)
+        first = len(pts)
+        pts.append(V((x, hi, z)))
+        cols.append(mix("#182a39", "#3d586d", lit))
+        for k in range(10):
+            a = turn + s + 2 * math.pi * (k + rng.uniform(-.2, .2)) / 10
+            w = wide * (rng.uniform(.95, 1.15) if k % 2 else rng.uniform(.58, .74))
+            pts.append(V((x + math.cos(a) * w, lo + (0 if k % 2 else tall * .035), z + math.sin(a) * w)))
+            cols.append(mix("#050b11", "#0e1c27", rng.uniform(.1, .9) * lit + .1) if k % 2 else mix("#0a141d", "#1b2e3d", lit))
+        faces += [(first, first + 1 + (k + 1) % 10, first + 1 + k) for k in range(10)]
+    woods.tube([(x, y, z), (x, y + tall * .93, z)], [tall * .016, .01], "c_far", seg=3, caps=False, colour="#070d13")
+    table = {tuple(round(v, 3) for v in q): c for q, c in zip(pts, cols)}
+    woods.mesh(pts, faces, "c_far", closed=False, _round=True, colour=lambda c: table[tuple(round(v, 3) for v in c)])
+
+
+woods = r.part("woods", loose=True, lm=0, thin=True, smooth_angle=70)
+n = 0
+while n < 62:
+    a, d = rng.uniform(0, 360), rng.uniform(2.0, 3.7)
+    x, z = YARD.x + sin(a) * RAD[0] * d, YARD.z + cos(a) * RAD[1] * d
+    if (abs(x) < 7.5 and z < 9) or z < -12 or (abs(x) < 5 and z < 1):
+        continue
+    distant(x, z, rng.uniform(4.6, 8.6) * (1 if z > 6 else .8), rng.uniform(.35, 1))
+    n += 1
+
+# The curtains of light. The sky has its own that drift; these hang in front of them, in folds, and are brightest where a
+# fold faces you, so that each comes out in rays. They fade where they turn away.
+LENGTH = {"c_aurora": 13, "c_aurora_high": 25}
+
+
+def curtain(name, mat, turns, rad, foot, tall, folds, seed, period, n=150, fringe=1.5):
+    p = r.part(name, (0, 0, 8), loose=True, lm=0, thin=True, floats=True, smooth_angle=89, idle=dict(rock=[0, 1.2, 0], period=period, offset=seed))
+
+    def at(u):
+        t = 2 * u - 1
+        end = abs(t)                    # at either end it turns and goes straight away from you, and so goes out
+        a = lerp(turns[0], turns[1], .5 + .25 * (3 * t - t ** 3)) + 7 * noise.noise(V((u * 3.1, seed, 0))) * (1 - end ** 4)
+        d = rad + 5.5 * noise.noise(V((u * 4.2, seed, 3))) + 15 * max(0, (end - .72) / .28) ** 1.6
+        a += (1 - end ** 6) * 1.7 * math.sin(u * folds * 6.28 + 2.5 * noise.noise(V((u * 9, seed, 6)))) + (1 - end ** 6) * .55 * math.sin(u * folds * 2.7 * 6.28 + seed)
+        q = (a - turns[0]) / (turns[1] - turns[0])           # by where it is, not by how far along: so two folds that overlap end level
+        return far_off(V((sin(a) * d, foot + d * .06 - 2.7 + 2.4 * noise.noise(V((q * 5, seed, 9))) + 1.2 * math.sin(q * 5 + seed), cos(a) * d)))
+    far_off = lambda q: nearer(q + V((0, 0, 8))) - V((0, 0, 8))
+    thin = lambda u: 1 - .93 * smooth((abs(2 * u - 1) - .70) / .30)        # it goes out in a wisp at either end
+    lean = V((0, 1, .10)).normalized()
+    # Up from the foot it goes from bright to nothing over its length; below, over a metre or so.
+    p.sheet(lambda u, v: at(u) + lean * (PULL * tall * v * thin(u)), n, 2, mat, uv_scale=(1, tall), soft_to=180)
+    p.sheet(lambda u, v: at(u) - UP * (PULL * fringe * (1 - v) * thin(u)), n, 1, mat, uv_scale=(1, -LENGTH[mat]), uv_at=(0, LENGTH[mat]), soft_to=180)
+
+
+curtain("aurora", "c_aurora", (-58, 44), 45, 13.5, 13, 17, 1, 41)
+curtain("aurora_high", "c_aurora_high", (-66, 60), 47, 15.5, 25, 13, 4, 57, n=110, fringe=3)
+curtain("aurora_far", "c_aurora", (22, 112), 49, 15, 11, 12, 7, 49, n=110)
+
+# -- the pond, and the fall that froze on its way into it --------------------------------------------------------------
+pond = r.part("pond", solid=True, lm=.5)
+
+
+def rime(c):
+    """Black where it is clear, white along the old cracks and where snow has blown over it."""
+    q = V((c.x * .55, 0, c.z * .55))
+    e = math.hypot((c.x - POND.x) / PR[0], (c.z - POND.z) / PR[1])
+    crack = max(0, 1 - abs(noise.noise(q * .8 + V((9, 0, 4)))) * 13)
+    return mix("#2a4d5c", "#dcebf2", max(0, min(1, .30 + .55 * noise.noise(q * 1.3) + .5 * crack + smooth((e - .72) / .4))))
+
+
+HOLE = V((-2.35, ICE, 15.75))
+HR = .30
+
+
+def sheet_of_ice(u, v):
+    a = 2 * math.pi * (1 - u)
+    rim = V((HOLE.x + math.cos(a) * HR, ICE, HOLE.z + math.sin(a) * HR))
+    edge = V((POND.x + math.cos(a) * PR[0] * 1.22, ICE, POND.z + math.sin(a) * PR[1] * 1.22))
+    return rim.lerp(edge, v ** 1.4)
+
+
+pond.sheet(sheet_of_ice, 56, 14, "c_ice", colour=rime)
+pond.lathe([(HR, 0), (HR * .985, -.05), (HR * .97, -.24)], tuple(HOLE), "c_ice", 56, caps=False, colour="#8fbccc")
+# What was cut out to make it, and the slush.
+pond.lathe([(.27, 0), (.285, .02), (.28, .13), (.26, .15), (0, .152)], tuple(HOLE + V((-.62, .045, .28))), "c_ice", 22, (8, 0, 5), wobble=.06, colour="#b9dbe6")
+for k in range(9):
+    a, d = k * 40 + rng.uniform(-12, 12), HR * rng.uniform(1.12, 1.45)
+    pond.rock(rng.uniform(.035, .075), tuple(HOLE + V((sin(a) * d, .012, cos(a) * d))), "c_snow", (1, .6, 1), .4, 1)
+water = r.part("fishing_hole", tuple(HOLE - UP * .09), water=dict(deep=.4, volume=.5), freeze=dict(ice="skin_of_ice", thaws=90), loose=True)
+water.lathe([(HR * .99, 0), (0, .0005)], (0, 0, 0), "c_water", 28, caps=False)
+skin = r.part("skin_of_ice", tuple(HOLE - UP * .035), solid=True, loose=True)
+skin.lathe([(HR * .992, -.02), (HR * .992, 0), (HR * .5, .004), (0, .002)], (0, 0, 0), "c_ice", 28, caps=False, colour=lambda c: mix("#8fc0d0", "#eef8fb", max(0, min(1, .5 + noise.noise(c * 9)))))
+
+CLIFF = V((-6.5, 0, 17.6))
+rocks = r.part("rocks", solid=True, smooth_angle=50, lm=.5)
+for dx, dz, y, s, sx, sy in ((-.6, -.2, .3, 1.35, 1, 1.05), (-1.1, 1.3, .5, 1.3, 1.1, 1.0), (-.1, 1.1, .1, .85, 1, .9), (.05, -1.25, .0, .8, 1, .9), (-1.2, -1.6, .4, 1.25, 1, 1.0), (.7, 1.9, -.2, .55, 1.1, .7), (.62, -1.75, -.2, .5, 1, .7)):
+    q = CLIFF + V((dx, 0, dz))
+    rocks.rock(s, (q.x, level(q.x, q.z) * .4 + y - .25, q.z), "c_stone", (sx, sy, 1), .42, 3,
+               colour=lambda c: mix(mix("#4d5358", "#7d827f", max(0, min(1, .5 + .5 * noise.noise(c * 2)))), "#f2f7ff", smooth(noise.noise(c * 1.4) * .5 + (c.y - .75) * 1.1)))
+fall = r.part("frozen_fall", solid=True, smooth_angle=60, lm=.5, touch=dict(sounds=["tink_0", "tink_1", "tink_2"], volume=.4, burst="shards", count=4, burstcolour="#e4f5ff"))
+# It came over in many ropes, each of which froze as a bundle of its own.
+fw, fs = V((1, 0, -.42)).normalized(), V((.42, 0, 1)).normalized()
+for k in range(17):
+    s = (k - 8) * .130 + rng.uniform(-.03, .03)
+    lip = CLIFF + fs * s + V((.02, 1.42 - .26 * abs(s) + rng.uniform(-.06, .06), .1))
+    foot = 1 if k % 4 else rng.uniform(.45, .7)
+    out = .50 + .16 * math.cos(s * 2.2) + rng.uniform(-.06, .06)
+    low = lerp(lip.y, ICE - .03 - .05 * rng.random(), foot)
+    line, rad = through([lip - fw * .42 + UP * .10, lip, lip + fw * (out * .62) - UP * .22, V((lip.x + fw.x * out, lerp(lip.y, low, .55), lip.z + fw.z * out)), V((lip.x + fw.x * (out + .06), low, lip.z + fw.z * (out + .06)))],
+                        [.09, .10, .09, .085, .12 if foot == 1 else .008], 4)
+    fall.tube(line, [q * rng.uniform(.88, 1.14) for q in rad], "c_ice", seg=8, _smooth=True, colour=lambda c: mix("#8fc3d6", "#f1faff", max(0, min(1, .45 + .6 * noise.noise(V((c.x * 5, c.y * 1.6, c.z * 5)))))))
+for k in range(8):
+    q = CLIFF + fs * ((k - 3.5) * .30) + fw * rng.uniform(.62, .86)
+    fall.rock(rng.uniform(.13, .24), (q.x, ICE + .02, q.z), "c_ice", (1, .55, 1), .35, 2, colour="#d3eaf2")
+r.spot("glow", tuple(CLIFF + fw * 1.5 + UP * .5), colour="#5fe8c0", power=.5, reach=4, bulb=.4)
+
+# A stool, and a stick with a line on it, for whoever has the patience.
+q = HOLE + V((.86, .004, -.42))
+st = r.part("ice_stool", tuple(q), solid=True, lm=0, smooth_angle=60)
+st.lathe([(0, .399), (.150, .40), (.166, .408), (.170, .425), (.166, .440), (.150, .446), (0, .447)], (0, 0, 0), "c_log", 28, caps=False, colour="#d9b890")
+for k in range(3):
+    timber(st, (sin(120 * k) * .19, 0, cos(120 * k) * .19), (sin(120 * k) * .10, .405, cos(120 * k) * .10), .017, "c_log", "#b9966c", seg=9, nu=1, seed=k)
+r.spot("seat", tuple(q + UP * .45), (0, -64, 0), name="ice_stool", text="Wait for a bite", size=[.4, .2, .4])
+rod = r.part("ice_rod", tuple(HOLE + V((.36, .003, .10))), (0, -72, 0), turned=True, loose=True, grab=dict(name="Stick and line", mass=.2, sounds=["wood_0"], volume=.3))
+rod.tube([(0, .012, -.10), (0, .11, .10), (0, .235, .34)], [.011, .009, .004], "c_grey", seg=8, _smooth=True)
+rod.tube([(0, .235, .34), (0, .045, .37)], .0016, "ink", seg=4)
+rod.tube([(-.05, .0, .02), (0, .066, .015), (.05, .0, .02)], .007, "c_grey", seg=6)
+rod.ball(.016, (0, .045, .37), "c_enamel", seg=10, colour="#c23a34")
+
+# -- firs, close to ---------------------------------------------------------------------------------------------------
+near = r.part("firs", lm=0, thin=True, smooth_angle=75)
+for a, d, tall, wide in ((-78, 1.36, 5.6, 1.75), (-62, 1.62, 7.6, 2.1), (-22, 1.34, 5.2, 1.6), (-3, 1.42, 6.6, 1.9), (30, 1.33, 4.7, 1.5), (52, 1.40, 6.9, 2.0), (76, 1.34, 5.4, 1.7), (103, 1.36, 6.2, 1.8), (-38, 1.55, 6.4, 1.8)):
+    x, z = YARD.x + sin(a) * RAD[0] * d, YARD.z + cos(a) * RAD[1] * d
+    laden(near, needles, tuple(on(x, z, -.1)), tall, wide, None, "c_pillow", rng, tiers=9 if tall > 6 else 8, boughs=9)
+for x, z, tall, wide in ((-7.9, 5.4, 4.6, 1.5), (-8.8, 7.6, 5.8, 1.7), (1.55, 19.6, 1.9, .8)):
+    laden(near, needles, tuple(on(x, z, -.1)), tall, wide, None, "c_pillow", rng, tiers=7 if tall > 3 else 6, boughs=8)
+
+# -- a fence, up to its knees ---------------------------------------------------------------------------------------------
+fence = r.part("fence", solid=True, lm=0, smooth_angle=60)
+posts = []
+for a in range(-104, 130, 17):
+    k = .965 + .02 * math.sin(a)
+    x, z = YARD.x + sin(a) * RAD[0] * k, YARD.z + cos(a) * RAD[1] * k
+    bare = math.hypot(x - CLIFF.x, z - CLIFF.z) < 1.9 or (abs(x) < 5.6 and z < 10.0)
+    posts.append(None if bare else on(x, z))
+for k, q in enumerate(posts):
+    if q is None:
+        continue
+    top = q + V((rng.uniform(-.05, .05), .98 + rng.uniform(-.06, .06), rng.uniform(-.05, .05)))
+    timber(fence, q - UP * .4, top, .060, "c_grey", worn(rng), seg=10, nu=2, seed=k, r1=.050, caps=(False, "#b9a892"))
+    fence.lathe([(.066, -.02), (.080, .02), (.062, .075), (0, .105)], tuple(top), "c_snow", 12, caps=False, wobble=.08)
+    b = posts[k + 1] if k + 1 < len(posts) else None
+    if b is None:
+        continue
+    for h_ in (.42, .80):
+        lo, hi = q + UP * (h_ + rng.uniform(-.05, .05)), b + UP * (h_ + rng.uniform(-.05, .05))
+        d = (hi - lo).normalized()
+        timber(fence, lo - d * .16, hi + d * .16, .038, "c_grey", worn(rng), seg=8, nu=3, seed=k + 40, r1=.032, caps=("#b9a892", "#b9a892"))
+        # Snow lies along the top of each.
+        fence.sheet(lambda u, v: lo.lerp(hi, .03 + .94 * u) + UP * (.030 + (.045 + .02 * noise.noise(V((u * 6, k, h_)))) * (1 - (2 * v - 1) ** 2) * min(1, 9 * u, 9 * (1 - u))) + d.cross(UP) * ((.5 - v) * .066), 8, 4, "c_pillow", colour="#ffffff")
+# And what really stops people, where the fence and the banks are.
+for k in range(24):
+    a = 15 * k
+    x, z = YARD.x + sin(a) * RAD[0] * 1.03, YARD.z + cos(a) * RAD[1] * 1.03
+    if abs(x) < 4.2 and z < 9.2:
+        continue
+    way = V((RAD[0] * cos(a), 0, -RAD[1] * sin(a)))
+    r.collider((way.length * math.radians(15) * 1.25, 9, .3), (x, 3, z), (0, math.degrees(math.atan2(-way.z, way.x)), 0))
+
+# Nor round the corners of the cottage: it has drifted up there, higher than anybody would want to wade.
+drifts = r.part("drifts", solid=True, lm=.5, smooth_angle=80)
+for cx, cz, rx, rz, tall in ((5.75, 8.05, 2.15, 2.5, 1.85), (-5.75, 9.0, 2.45, 2.0, 1.75)):
+    def mound(u, v):
+        a, d = 2 * math.pi * (1 - u), v
+        q = noise.noise(V((math.cos(a) * 1.3, math.sin(a) * 1.3, cx)))
+        x, z = cx + math.cos(a) * rx * d * (1 + .16 * q), cz + math.sin(a) * rz * d * (1 + .16 * q)
+        return V((x, lerp(level(x, z) - .12, tall - .34 + .10 * noise.noise(V((x * 1.4, z * 1.4, 2))), (.5 + .5 * math.cos(math.pi * d)) ** .85), z))
+    drifts.sheet(mound, 24, 8, "c_snow")
+r.collider((.3, 9, 2.8), (4.55, 3, 8.75), (0, 27, 0))
+r.collider((2.4, 9, .3), (-4.75, 3, 9.35), (0, -24, 0))
+
+# -- the way out: the step, its door, and the window beside it ------------------------------------------------------------------
+stoop = r.part("stoop", solid=True, smooth_angle=50)
+DS0, DS1, DD = -.05, 4.02, 1.62
+for k in range(9):
+    z, y = -.21 - (k + .5) * DD / 9, -.052 + rng.uniform(-.004, .004)
+    into(stoop, BM, lambda p: hewn(p, (DS0 + rng.uniform(-.03, .03), y, z), (DS1 + rng.uniform(-.03, .03), y, z), DD / 9 - .012, .055, "c_grey", mix("#d8c6ae", "#a8937a", rng.random()), n=4, rough=.003, seed=k))
+for s in (DS0 + .10, (DS0 + DS1) / 2, DS1 - .10):
+    into(stoop, BM, lambda p: hewn(p, (s, -.165, -.20), (s, -.165, -.17 - DD), .12, .17, "c_grey", "#8d7a66", n=2))
+into(stoop, BM, lambda p: hewn(p, (.30, -.245, -.36 - DD), (2.10, -.245, -.34 - DD), .34, .10, "c_grey", "#b9a48a", n=4, seed=4))
+into(stoop, BM, lambda p: p.box((OUTDOOR[1] - OUTDOOR[0], .06, .27), (sum(OUTDOOR[:2]) / 2, -.026, -.105), "c_grey", bevel=.008, colour="#b9a48a"))
+# Swept, but not lately: snow in the corners, and against the wall.
+swept = r.part("deck_snow", lm=.5, smooth_angle=80)
+for s, z, w, d, h_ in ((3.42, -.78, .52, .55, .15), (DS0 + .36, -1.35, .30, .40, .10), (2.05, -.44, .75, .17, .07)):
+    def heap(u, v):
+        a, b = 2 * u - 1, 2 * v - 1
+        k = max(0, 1 - a * a) * max(0, 1 - b * b)
+        return BM @ V((s + a * w * (1 + .1 * noise.noise(V((b * 2, s, 0)))), -.0155 + h_ * k ** .45 * (1 + .3 * noise.noise(V((a * 2, b * 2, s)))), z + b * d))
+    swept.sheet(heap, 10, 8, "c_snow")
+for s in (DS0 + .05, DS1 - .05):       # a post at each corner, and a rail to one side
+    into(stoop, BM, lambda p: timber(p, (s, -.5, -.14 - DD), (s, .98, -.14 - DD), .062, "c_log", worn(rng), seg=12, nu=2, seed=int(s * 9), caps=(False, "#d8c8b4")))
+    stoop.lathe([(.070, -.015), (.086, .02), (.066, .085), (0, .115)], tuple(BM @ V((s, .98, -.14 - DD))), "c_snow", 14, caps=False, wobble=.06)
+for y, rad in ((.80, .040), (.40, .034)):
+    into(stoop, BM, lambda p: timber(p, (DS1 - .05, y, -.16), (DS1 - .05, y, -.10 - DD), rad, "c_log", worn(rng), seg=10, nu=2, seed=3 + int(y * 9)))
+stoop.sheet(lambda u, v: BM @ V((DS1 - .05 + (v - .5) * .07, .83 + .05 * (1 - (2 * v - 1) ** 2) * min(1, 8 * u, 8 * (1 - u)), -.26 - u * (DD - .28))), 8, 4, "c_pillow", colour="#ffffff")
+
+
+def lining(p, m, hole):
+    """What a hole in a log wall is finished with: four planks as deep as the wall, and flat boards round it on both faces."""
+    s0, s1, y0, y1 = hole
+    foot = y0 < 0
+    y0 = max(0, y0)
+    deep, mid, t = .345, -.030, .042
+    wood, pale = "c_grey", "#dcc7a6"
+
+    def make(q):
+        for s, k in ((s0, 1), (s1, -1)):
+            q.box((t, y1 - y0, deep), (s + k * t / 2, (y0 + y1) / 2, mid), wood, bevel=.004, colour=pale)
+        for y in (y1 - t / 2,) if foot else (y1 - t / 2, y0 + t / 2):
+            q.box((s1 - s0 - 2 * t - .002, t, deep), ((s0 + s1) / 2, y, mid), wood, bevel=.004, colour=pale)
+        for face, tint in ((1, pale), (-1, "#b7a386")):
+            z = mid + face * (deep / 2 + .011)
+            for s, k in ((s0, -1), (s1, 1)):
+                q.box((.115, y1 - y0 + (0 if foot else .02), .028), (s + k * .040, (y0 + y1) / 2 - (0 if foot else .01), z), wood, bevel=.006, colour=tint)
+            q.box((s1 - s0 + .27, .135, .034), ((s0 + s1) / 2, y1 + .050, z + face * .002), wood, (0, 0, .5), bevel=.006, colour=tint, taper=.985)
+            if not foot:
+                q.box((s1 - s0 + .24, .045, .10 if face > 0 else .085), ((s0 + s1) / 2, y0 - .010, z + face * .030), wood, bevel=.010, colour=tint)
+                q.box((s1 - s0 + .12, .075, .024), ((s0 + s1) / 2, y0 - .070, z - face * .001), wood, bevel=.006, colour=tint)
+    into(p, m, make)
+
+
+def sash(p, w, h, bars, at=(0, 0, 0), stile=.062, deep=.042, foot=.085, mat="c_log", tint="#e8c89c", bar=.026):
+    """A frame with bars, its lower corner at at, seen from both sides. It says where its panes go: middle and size."""
+    x, y, z = at
+    for s in (stile / 2, w - stile / 2):
+        p.box((stile, h, deep), (x + s, y + h / 2, z), mat, bevel=.005, colour=tint, spin_uv=1)
+    p.box((w - 2 * stile + .002, stile, deep - .002), (x + w / 2, y + h - stile / 2, z), mat, bevel=.005, colour=tint)
+    p.box((w - 2 * stile + .002, foot, deep - .002), (x + w / 2, y + foot / 2, z), mat, bevel=.005, colour=tint)
+    iw, ih = w - 2 * stile, h - stile - foot
+    for i in range(1, bars[0]):
+        p.box((bar, ih + .004, deep * .7), (x + stile + iw * i / bars[0], y + foot + ih / 2, z), mat, bevel=.005, colour=tint, spin_uv=1)
+    for i in range(1, bars[1]):
+        p.box((iw + .004, bar, deep * .62), (x + w / 2, y + foot + ih * i / bars[1], z), mat, bevel=.005, colour=tint)
+    return [(x + stile + iw * (i + .5) / bars[0], y + foot + ih * (j + .5) / bars[1], iw / bars[0] - bar * .9, ih / bars[1] - bar * .9) for i in range(bars[0]) for j in range(bars[1])]
+
+
+def snow_on(p, m, s0, s1, y, z, d=.05, h_=.06, n=9, seed=0):
+    """A line of it along a ledge."""
+    p.sheet(lambda u, v: m @ V((lerp(s0, s1, u), y + h_ * (1 - (2 * v - 1) ** 2) * min(1, 7 * u, 7 * (1 - u)) * (1 + .4 * noise.noise(V((u * 7, seed, 0)))), z + (v - .5) * d)), n, 4, "c_pillow", colour="#ffffff")
+
+
+frames = r.part("window_frames", solid=True, smooth_angle=40)
+for m, hole in ((BM, OUTDOOR), (BM, BIG), (BM, CASEMENT), (LM, BEDSIDE)):
+    lining(frames, m, hole)
+T = .042
+panes = r.part("panes", loose=True, thin=True)
+
+
+def glaze(m, hole, bars, z=-.06):
+    s0, s1, y0, y1 = hole
+    cells = []
+    into(frames, m, lambda p: cells.extend(sash(p, s1 - s0 - 2 * T, y1 - y0 - 2 * T, bars, (s0 + T, y0 + T, z))))
+    into(panes, m, lambda p: [p.card(w, h_, (x, y, z), "c_pane", both=True) for x, y, w, h_ in cells])
+    for i in range(1, bars[1]):    # what has blown on to the bars outside
+        snow_on(frames, m, s0 + T + .06, s1 - T - .06, y0 + T + .085 + (cells[1][1] - cells[0][1]) * i + .010, z - .024, .030, .022, 18, i)
+    snow_on(frames, m, s0 + T + .01, s1 - T - .01, y0 + T - .003, -.142, .110, .055, 16, 5)
+
+
+glaze(BM, BIG, (3, 2))
+glaze(LM, BEDSIDE, (2, 1))
+s0, s1, y0, y1 = BEDSIDE
+r.part("breath_on_glass", tuple(LM @ V(((s0 + s1) / 2, (y0 + y1) / 2 + .012, -.026))), (0, spin(LM), 0), trace=dict(regrow=70, pixels=512), floats=True, loose=True, turned=True).card(s1 - s0 - 2 * T - .13, y1 - y0 - 2 * T - .15, (0, 0, 0), "fogged")
+
+# The narrow one opens. Do not leave it.
+s0, s1, y0, y1 = CASEMENT
+w, h_ = s1 - s0 - 2 * T - .006, y1 - y0 - 2 * T - .006
+CAS_AT = BM @ V((s0 + T + .003, y0 + T + .003, .060))
+cas = r.part("casement", tuple(CAS_AT), (0, spin(BM), 0), turned=True, loose=True, solid=True, smooth_angle=40,
+             hinge=dict(open=-105, axis="y", seconds=.8, text="Open the window", sound="creak_0", shuts="wood_1"))
+cells = sash(cas, w, h_, (1, 3), stile=.055, foot=.07)
+cg = r.part("casement_glass", tuple(CAS_AT), (0, spin(BM), 0), turned=True, loose=True, parent=cas)
+for x, y, a, b in cells:
+    cg.card(a, b, (x, y, 0), "c_pane", both=True)
+cas.box((.020, .085, .008), (w - .028, h_ * .46, .025), "c_iron", bevel=.002, colour="#4a4a4c")
+cas.tube([(w - .028, h_ * .46, .028), (w - .028, h_ * .46, .050), (w - .075, h_ * .455, .054)], [.006, .006, .0045], "c_iron", seg=8, colour="#4a4a4c", ends="round")
+
+# Out into the snow.
+s0, s1, _, y1 = OUTDOOR
+w, h_ = s1 - s0 - 2 * T - .008, y1 - T - .016
+DOOR_AT = BM @ V((s0 + T + .004, .010, .085))
+door = r.part("snow_door", tuple(DOOR_AT), (0, spin(BM), 0), turned=True, loose=True, solid=True, smooth_angle=40,
+              hinge=dict(open=-94, axis="y", seconds=1.0, text="Open or shut", sound="creak_1", shuts="door_close"))
+cells = sash(door, w, h_ - .92, (2, 2), (0, .92, 0), stile=.095, foot=.06, deep=.050, tint="#d8ab74")
+for k in range(5):                      # planks below, and the ledge and brace that hold them
+    a, b = w * k / 5, w * (k + 1) / 5
+    door.box((b - a - .004, .925, .040), ((a + b) / 2, .4625, 0), "c_log", bevel=.004, colour=mix("#d8ab74", "#b98a58", rng.random()), spin_uv=1)
+for face in (-1, 1):
+    for y in (.13, .80):
+        door.box((w - .06, .105, .022), (w / 2, y, face * .030), "c_log", bevel=.005, colour="#c1925f")
+        door.box((w * .52, .034, .006), (w * .27, y, face * .043), "c_iron", bevel=.002, colour="#3c3d40", taper=.9)    # strap hinges
+        for x in (.05, .16, .30, .43):
+            door.ball(.0075, (x * w + .02, y, face * .046), "c_iron", seg=8, colour="#55575a")
+    hewn(door, V((.10, .185, face * .0275)), V((w - .10, .745, face * .0275)), .020, .095, "c_log", "#c1925f", n=1, rough=0)
+    door.box((.032, .17, .007), (w - .047, 1.02, face * .029), "c_iron", bevel=.002, colour="#3c3d40")
+    door.curve([(w - .047, 1.075, face * .031), (w - .047, 1.07, face * .070), (w - .047, 1.02, face * .078), (w - .047, .97, face * .070), (w - .047, .963, face * .031)], .0065, "c_iron", seg=8, steps=3, colour="#3c3d40")
+dg = r.part("snow_door_glass", tuple(DOOR_AT), (0, spin(BM), 0), turned=True, loose=True, parent=door)
+for x, y, a, b in cells:
+    dg.card(a, b, (x, y, 0), "c_pane", both=True)
+
+# -- the hearth ---------------------------------------------------------------------------------------------------------------
+# In its own axes: x along the wall from the middle of the fire (left is more), y up, z into the room.
+H = BM @ Matrix.Translation((FIRE, 0, 0))
+HY = spin(BM)
+hp = lambda x, y, z: tuple(H @ V((x, y, z)))
+DEEP, UPPER_DEEP, WIDE, NARROW, MANTEL = .54, .40, 1.03, .79, 1.62
+OPEN, SPRING, RAD_, CY = .52, .60, .725, .095
+SLAB = .11                                                      # the top of the hearthstone
+arch = [(RAD_ * sin(a), CY + RAD_ * cos(a)) for a in (45.8, 36, 27, 18, 9, 0, -9, -18, -27, -36, -45.8)]
+hearth = r.part("fireplace", solid=True, smooth_angle=50, lm=1.4)
+into(hearth, H, lambda p: p.plate([(-WIDE, 0), (-OPEN, 0), (-OPEN, SPRING), *arch[1:-1][::-1], (OPEN, SPRING), (OPEN, 0), (WIDE, 0), (WIDE, MANTEL - .125), (-WIDE, MANTEL - .125)], DEEP + .1, (0, 0, 0), "c_mortar", offset=-.1,
+                                  colour=lambda c: mix("#2a2420", "#ffffff", smooth((max(abs(c.x) - .53, c.y - .84)) / .10))))
+
+
+back = [(.514, DEEP - .02), (.41, .12), (0, .10), (-.41, .12), (-.514, DEEP - .02)]
+hearth.sheet(lambda u, v: H @ V((back[round(u * 4)][0], lerp(.0, .84, v), back[round(u * 4)][1])), 4, 3, "c_soot", colour=lambda c: mix("#3a2f28", "#120f0e", smooth(c.y / .7)))
+hearth.sheet(lambda u, v: H @ V((lerp(-.514, .514, u), .835 - .10 * (1 - v), lerp(.10, DEEP - .05, v))), 2, 2, "c_soot", colour="#0d0b0a")
+into(hearth, H, lambda p: p.box((2 * OPEN - .01, .03, DEEP - .10), (0, SLAB + .003, DEEP / 2 + .05), "c_soot", bevel=0, colour="#2c2623"))
+
+face = H @ Matrix.Translation((0, 0, DEEP))
+half = lambda y: math.sqrt(max(0, (RAD_ + .17) ** 2 - (y - CY) ** 2)) if y > SPRING - .02 else OPEN
+
+
+def lower(lo, hi):
+    if lo > CY + RAD_ + .05:
+        return [(-WIDE - .05, WIDE + .05)]
+    k = max(OPEN + .004, half(hi) - .02) if hi > SPRING else OPEN + .004
+    return [(-WIDE - .05, -k), (k, WIDE + .05)] if k > .06 else [(-WIDE - .05, WIDE + .05)]
+
+
+masonry(hearth, face, SLAB, MANTEL - .09, lower, "c_stone", rng, rows=(.12, .20), wide=(.15, .34), proud=(.035, .07))
+for k in range(9):                      # the arch, and its keystone
+    a = (k - 4) * 10.6
+    m = face @ Matrix.Translation((0, CY, 0)) @ Matrix.Rotation(math.radians(-a), 4, "Z")
+    big = k == 4
+    stone(hearth, m, 0, RAD_ + (.115 if big else .092), .148 if big else .126, .25 if big else .185, .128 if big else rng.uniform(.096, .110), "c_stone", mix("#cbbfa9", "#a89c8c", rng.random()), rng)
+for side in (-1, 1):
+    m = H @ Matrix.Translation((side * (WIDE + .009), 0, 0)) @ Matrix.Rotation(math.radians(90 * side), 4, "Y")
+    masonry(hearth, m, 0, MANTEL - .09, lambda lo, hi: [(-side * .56 if side > 0 else .04, -.04 if side > 0 else .56)], "c_stone", rng, rows=(.13, .22), wide=(.17, .32))
+    m = H @ Matrix.Translation((side * NARROW, 0, 0)) @ Matrix.Rotation(math.radians(90 * side), 4, "Y")
+    lim = roof(*(lambda q: (q.x, q.z))(H @ V((side * NARROW, 0, .2)))) + .05
+    masonry(hearth, m, MANTEL + .01, lim, lambda lo, hi: [(-.42, -.04) if side > 0 else (.04, .42)], "c_stone", rng, rows=(.15, .25), wide=(.17, .32))
+sky_at = lambda x: (lambda q: roof(q.x, q.z))(H @ V((x, 0, UPPER_DEEP)))
+
+
+def upper(lo, hi):
+    xs = [x for x in (lerp(-NARROW - .05, NARROW + .05, k / 40) for k in range(41)) if sky_at(x) > lo + .04]
+    return [(min(xs), max(xs))] if xs and max(xs) - min(xs) > .1 else []
+
+
+into(hearth, H, lambda p: p.plate([(-NARROW, MANTEL - .12), (NARROW, MANTEL - .12), (NARROW, sky_at(NARROW) + .035), (-NARROW, sky_at(-NARROW) + .035)], UPPER_DEEP + .1, (0, 0, 0), "c_mortar", offset=-.1))
+masonry(hearth, H @ Matrix.Translation((0, 0, UPPER_DEEP)), MANTEL + .01, 4.85, upper, "c_stone", rng, rows=(.15, .27), wide=(.18, .42), n=8)
+# Hearthstone: four flags, thick ones, and none of them quite square.
+for x0, x1, k in ((-1.30, -.52, .02), (-.505, .14, -.02), (.155, .74, .015), (.755, 1.30, -.01)):
+    into(hearth, H, lambda p: p.prism([(x0, .10), (x1, .10), (x1 + k, 1.24 + k), (lerp(x0, x1, .5), 1.27 - k), (x0 + k, 1.22)], SLAB + .1, (0, -.1, 0), "c_stone", bevel=.014, colour=mix("#c3b7a3", "#9d9488", rng.random())))
+beam = r.part("mantel", solid=True, smooth_angle=40)
+into(beam, H, lambda p: hewn(p, (-1.27, MANTEL - .085, .42), (1.27, MANTEL - .080, .43), .56, .165, "c_grey", "#9b7a58", n=12, rough=.018, seed=5, chamfer=.14))
+for x in (-.84, .84):
+    into(beam, H, lambda p: p.prism([(x - .09, .50), (x + .09, .50), (x + .08, .69), (x - .08, .69)], .20, (0, MANTEL - .365, 0), "c_stone", bevel=.02, colour="#b7ab98"))
+
+fire = r.part("grate", solid=True, lm=0, smooth_angle=55)
+for x in (-.27, .27):                   # a pair of dogs
+    fire.tube([hp(x, SLAB + .02, .50), hp(x, SLAB + .115, .47), hp(x, SLAB + .115, .16), hp(x, SLAB + .02, .14)], .012, "c_iron", seg=8, colour="#2f2e2e")
+    fire.lathe([(.016, 0), (.012, .05), (.020, .07), (.012, .09), (.013, .27), (.022, .285), (.013, .30), (.030, .325), (.033, .345), (.020, .372), (0, .378)], hp(x, SLAB + .015, .52), "c_iron", 14, colour="#3b3937")
+    fire.tube([hp(x - .07, SLAB + .018, .56), hp(x, SLAB + .06, .52), hp(x + .07, SLAB + .018, .56)], .011, "c_iron", seg=8, colour="#2f2e2e", _smooth=True)
+charred = lambda c: mix("#1c1512", "#6b5442", max(0, min(1, .35 + .9 * noise.noise(c * 7))))
+for a, b, rad, y in (((-.40, .20), (.37, .26), .070, .20), ((-.36, .40), (.40, .36), .064, .195), ((-.27, .24), (.33, .41), .056, .305), ((.20, .19), (-.30, .37), .046, .385)):
+    timber(fire, hp(a[0], SLAB + y, a[1]), hp(b[0], SLAB + y + rng.uniform(-.02, .03), b[1]), rad, "bark", charred, seg=10, nu=4, seed=int(rad * 999), caps=("#8a6a4c", "#8a6a4c"), rough=.10)
+coals = r.part("embers", loose=True, lm=0, smooth_angle=40)
+for k in range(34):
+    x, z = rng.gauss(0, .17), .29 + rng.gauss(0, .075)
+    if abs(x) < .42 and .14 < z < .50:
+        coals.rock(rng.uniform(.022, .045), hp(x, SLAB + .035 + rng.uniform(0, .035) * (1 - abs(x) * 2), z), "c_embers", (1, .7, 1), .5, 1, colour=lambda c, k=rng.uniform(.45, 1): (k, k * .9, k * .8))
+fire.lathe([(.44, 0), (.38, .025), (.2, .045), (0, .05)], hp(0, SLAB + .017, .30), "c_mortar", 20, caps=False, scale=(1, 1, .46), rot=(0, HY, 0), wobble=.15, colour="#a39c94")
+r.spot("flame", hp(0, SLAB + .30, .30), (0, HY, 0), name="hearth_fire", size=[.40, .56, .28], relights=60, light=dict(colour="#ff9440", power=3.6, reach=6.5, bulb=.3))
+r.spot("flame", hp(-.23, SLAB + .25, .33), (0, HY, 0), name="hearth_fire", size=[.24, .36, .2], relights=60, nouse=True)
+r.spot("flame", hp(.24, SLAB + .25, .28), (0, HY, 0), name="hearth_fire", size=[.26, .40, .2], relights=60, nouse=True)
+r.spot("sound", hp(0, .4, .5), clip="loop_fire", volume=.55, reach=8, near=1.6)
+r.spot("bits", hp(0, .75, .30), of="embers", size=[.4, .3, .15], rate=3)
+
+# On the mantel. The mugs are good china and the hearth is stone.
+top = MANTEL + .001
+MUG = ("#b43a34", "#e9dcc0", "#2f6a5c")
+for k, x in enumerate((-.60, -.43, -.27)):
+    n_ = "mantel_mug" + (f"_{k + 1}" if k else "")
+    p = r.part(n_, hp(x, top, .56 + .02 * (k % 2)), (0, HY + 40 + 35 * k, 0), grab=dict(name="Mug", mass=.3, sounds=["tink_2"], volume=.4), shatter=dict(of="china", broken=n_ + "_bits", mends=600, count=24, blow=3.2), loose=True, turned=True)
+    f.mug(p, (0, 0, 0), "c_enamel", .095, .043)
+    p.lathe([(.0410, .030), (.0446, .031), (.0446, .058), (.0410, .0585)], (0, 0, 0), "c_enamel", 22, caps=False, colour=MUG[k])
+    b = r.part(n_ + "_bits", hp(x, top, .56 + .02 * (k % 2)), (0, HY, 0), loose=True, turned=True, smooth_angle=30)
+    for j in range(7):
+        a = j * 51 + rng.uniform(-15, 15)
+        d = rng.uniform(.02, .085)
+        n0 = [(rng.uniform(.012, .026) * sin(t + rng.uniform(-20, 20)), rng.uniform(.012, .026) * cos(t)) for t in (0, 75, 150, 220, 290)]
+        b.prism(n0, .005, (sin(a) * d, .001 + .002 * (j % 3), cos(a) * d), "c_enamel", (rng.uniform(-9, 9), a, 0), colour=MUG[k] if j % 2 else "#f2ece0")
+for x, h_ in ((.55, .17), (.68, .11), (.93, .14)):
+    q = f.candle(beam, hp(x, top, .52 + .05 * (h_ < .12)), .031, h_, "linen", "brass_dull")
+    r.spot("flame", hp(x, top + h_ + .016, .52 + .05 * (h_ < .12)), name="mantel_candle", size=[.022, .05, .022], light=dict(colour="#ffb765", power=.5, reach=2.4, bulb=.03) if h_ > .15 else None)
+
+# A wreath over it, out of what the firs dropped.
+wreath = r.part("wreath", hp(0, 2.62, UPPER_DEEP + .085), (0, HY, 0), turned=True, loose=True, smooth_angle=70, swing=dict(stiffness=40, damping=2.4, push=9, limit=9, sounds=["rustle_0"], volume=.3, size=[.7, .7, .2], at_local=[0, -.33, 0]))
+WC, WR = V((0, -.31, 0)), .235
+wreath.tube([WC + V((sin(a) * WR, cos(a) * WR, 0)) for a in range(0, 361, 20)], .020, "bark", seg=7, _smooth=True)
+wreath.tube([(0, .0, -.02), (0, -.08, .004)], .004, "c_iron", seg=6, colour="#333333")
+for k in range(120):
+    a = k * 137.5
+    ring = rng.uniform(-90, 200)
+    root = WC + V((sin(a), cos(a), 0)) * (WR + .014 * cos(ring)) + V((0, 0, .014 * sin(ring)))
+    tang = V((cos(a), -sin(a), 0))
+    out = (tang * rng.uniform(.6, .95) + V((sin(a), cos(a), 0)) * rng.uniform(-.55, .75) + V((0, 0, rng.uniform(.05, .55)))).normalized()
+    side = out.cross(V((0, 0, 1))).normalized()
+    L_, w = rng.uniform(.13, .19), rng.uniform(.075, .10)
+    wreath.sheet(lambda u, v: root + out * (L_ * v) + side * ((u - .5) * w) - V((0, 0, .03 * v * v)), 1, 2, "c_needles", uv_scale=(.5, .5), uv_at=(0, .5), colour=mix("#23483a", "#5a8a63", rng.random()))
+for k in range(16):
+    a = k * 137.5 + 40
+    wreath.ball(.0115, WC + V((sin(a), cos(a), 0)) * (WR + rng.uniform(-.03, .03)) + V((0, 0, .045 + rng.uniform(0, .015))), "c_enamel", seg=9, colour="#b5242a")
+for sx in (-1, 1):                      # and a bow
+    wreath.sheet(lambda u, v: WC + V((sx * (.015 + .115 * math.sin(math.pi * u) ** .8 * (1 if u < .5 else .9)), -WR + .02 + .055 * math.sin(2 * math.pi * u) + (v - .5) * .040, .062 + .028 * math.sin(math.pi * u))), 10, 1, "c_check")
+    wreath.sheet(lambda u, v: WC + V((sx * (.012 + .07 * v) + (u - .5) * .042, -WR + .01 - .17 * v, .060 + .005 * (sx > 0) + .014 * math.sin(v * 7 + 1))), 2, 6, "c_check")
+wreath.ball(.024, WC + V((0, -WR + .02, .078)), "c_check", scale=(1, .9, .6), seg=10)
+
+# Socks, on a line under it, to dry.
+line_at = lambda t: V((lerp(-1.10, -.34, t), MANTEL - .16 - .05 * math.sin(math.pi * t), DEEP + .19))
+hearth.tube([H @ line_at(k / 8) for k in range(9)], .0028, "linen", seg=5, _smooth=True)
+for t in (0, 1):
+    hearth.tube([H @ (line_at(t) - V((0, 0, .05))), H @ (line_at(t) + V((0, 0, .012)))], .006, "c_iron", seg=7, colour="#333333")
+for k, t in enumerate((.20, .52, .82)):
+    s = (1, .92, .72)[k]
+    p = r.part("sock" + (f"_{k + 1}" if k else ""), tuple(H @ (line_at(t) + V((0, 0, .004)))), (0, HY, 0), turned=True, loose=True, smooth_angle=80,
+               swing=dict(stiffness=14, damping=1.1, push=22, limit=28, sounds=["cloth_0"], volume=.25, size=[.16, .3, .1], at_local=[0, -.15, 0]), burn=dict(takes=9, returns=120))
+    foot = [(-.040, .012), (-.043, -.10), (-.046, -.185), (-.040, -.235), (-.012, -.262), (.045, -.262), (.094, -.250), (.108, -.226), (.098, -.198), (.062, -.180), (.040, -.150), (.040, -.10), (.040, .012)]
+    p.plate([(x * s, y * s) for x, y in foot], .030 * s, (0, 0, 0), "c_knit", bevel=.012 * s, offset=-.015 * s, colour=("#ffffff", "#c9e0d0", "#ffe9c9")[k])
+    p.box((.092 * s, .040, .036 * s), (0, -.004, 0), "c_fleece", bevel=.012, colour="#f4ecdc")
+    p.box((.012, .045, .016), (0, .020, 0), "c_grey", bevel=.003, colour="#d9b98c")
+
+# Kettle, on its trivet at the edge of the fire: red enamel, squat, chipped where it is always put down.
+tr = r.part("trivet", hp(-.86, SLAB, .86), solid=True, lm=0)
+for rad in (.115, .07):
+    tr.tube([(sin(a) * rad, .075, cos(a) * rad) for a in range(0, 361, 24)], .006, "c_iron", seg=7, _smooth=True, colour="#333231")
+for a in (30, 150, 270):
+    tr.tube([(sin(a) * .05, .075, cos(a) * .05), (sin(a) * .118, .072, cos(a) * .118), (sin(a) * .135, .006, cos(a) * .135)], .0065, "c_iron", seg=7, colour="#333231")
+ke = r.part("kettle", hp(-.86, SLAB + .082, .86), (0, HY - 60, 0), grab=dict(name="Kettle", mass=.8, pour=dict(lip=[0, .142, .178], tags=["Water", "Hot"]), sounds=["metal_1", "plate_0"], volume=.4, home_after=90), loose=True, turned=True, smooth_angle=50)
+red = lambda c: "#2a1e1c" if c.y < .006 else "#a92c2a"
+ke.lathe([(.094, 0), (.110, .004), (.120, .025), (.118, .070), (.100, .108), (.070, .130), (.060, .134)], (0, 0, 0), "c_enamel", 36, colour=red)
+ke.lathe([(.064, .133), (.066, .137), (.040, .150), (.014, .156), (.010, .160), (.016, .170), (.013, .180), (0, .183)], (0, 0, 0), "c_enamel", 28, caps=False, colour=lambda c: "#1d1b1b" if c.y > .157 else "#a92c2a")
+ke.tube([(0, .050, .100), (0, .072, .136), (0, .112, .158), (0, .142, .178)], [.022, .018, .013, .011], "c_enamel", seg=14, _smooth=True, colour="#a92c2a")
+ke.tube([(0, .1425, .1782), (0, .1445, .1795)], .0085, "ink", seg=10)
+ke.curve([(-.085, .108, 0), (-.100, .165, 0), (-.060, .232, 0), (0, .246, 0), (.060, .232, 0), (.100, .165, 0), (.085, .108, 0)], .0055, "c_iron", seg=8, steps=4, colour="#3a3837")
+ke.cyl(.012, .085, (0, .246, 0), "c_grey", rot=(0, 0, 90), seg=12, colour="#8c6844", bevel=.003)
+r.spot("bits", hp(-.80, SLAB + .26, .99), of="steam", size=[.04, .05, .04], rate=2)
+
+# Irons. The poker comes away in the hand.
+ix, iz = 1.12, 1.0
+stand = r.part("fire_irons", hp(ix, SLAB, iz), solid=True, lm=0, smooth_angle=55)
+stand.lathe([(.115, 0), (.118, .010), (.10, .022), (.03, .034), (.012, .05), (.010, .60), (.020, .615), (.010, .63), (.012, .70), (.024, .715), (.026, .735), (0, .755)], (0, 0, 0), "c_iron", 24, colour="#383634")
+stand.tube([(sin(a) * .075, .60, cos(a) * .075) for a in range(-50, 231, 20)], .006, "c_iron", seg=7, _smooth=True, colour="#383634")
+stand.tube([(0, .60, 0), (sin(90) * .075, .60, 0)], .006, "c_iron", seg=7, colour="#383634")
+for a, kind in ((20, "shovel"), (160, "brush")):
+    x, z = sin(a) * .082, cos(a) * .082
+    stand.tube([(x, .13, z), (x, .66, z)], .0055, "c_iron", seg=8, colour="#383634")
+    stand.lathe([(.008, 0), (.011, .02), (.009, .06), (.012, .085), (0, .095)], (x, .655, z), "brass_dull", 12)
+    if kind == "shovel":
+        stand.sheet(lambda u, v: V((x + (u - .5) * .095 * (1 - .12 * (1 - v)), .175 - .145 * v, z + .012 + .020 * (1 - (2 * u - 1) ** 2) * -1 + .012 * v)), 6, 3, "c_iron", colour="#383634", thick=.003)
+    else:
+        stand.lathe([(.012, .17), (.020, .155), (.030, .10), (.034, .040), (.028, .036), (0, .036)][::-1], (x, 0, z), "c_wicker", 14, caps=False, colour="#8a6a44")
+pk = r.part("poker", hp(ix - .102, SLAB + .015, iz), (0, HY + 20, 0), turned=True, loose=True, grab=dict(name="Poker", mass=.9, tags_out=["Weapon", "Damage", "DamageBlunt"], tip=[0, .02, .02], radius=.05, sounds=["metal_0", "metal_2"], volume=.5, home_after=90), smooth_angle=55)
+pk.tube([(0, .03, .055), (0, .022, .035), (0, .055, .012), (0, .09, 0), (0, .60, 0)], [.003, .006, .0075, .0065, .0065], "c_iron", seg=9, _smooth=True, colour="#3d3b39")
+pk.tube([(0, .055, .012), (0, .010, .0)], [.0065, .002], "c_iron", seg=8, colour="#3d3b39")
+pk.lathe([(.0075, 0), (.013, .008), (.010, .03), (.012, .075), (.017, .10), (.013, .118), (0, .123)], (0, .59, 0), "brass_dull", 14)
+
+# Logs for the evening, in a basket, under the narrow window.
+bq = hp(1.60, 0, .52)
+basket = r.part("log_basket", bq, (0, HY + 8, 0), solid=True, lm=0, smooth_angle=60, burn=dict(burnt=f.ash(r, (bq[0], 0, bq[2]), .32, seed=12, name="basket_ash"), takes=16, returns=300))
+basket.lathe([(.20, .0), (.235, .012), (.262, .12), (.285, .30), (.296, .325), (.290, .342), (.272, .335), (.250, .12), (.215, .03), (0, .03)], (0, 0, 0), "c_wicker", 36, scale=(1.18, 1, .86))
+for y, rad in ((.10, .262), (.21, .278), (.325, .294)):
+    basket.tube([(sin(a) * rad * 1.18, y + .005 * sin(a * 9), cos(a) * rad * .86) for a in range(0, 361, 12)], .010, "c_wicker", seg=6, _smooth=True, colour="#b98d58")
+for sx in (-1, 1):
+    basket.curve([(sx * .33, .31, -.07), (sx * .37, .40, -.045), (sx * .375, .42, .02), (sx * .35, .36, .07), (sx * .335, .31, .08)], .011, "c_wicker", seg=7, steps=3, colour="#a87c4a")
+for k, (x, y, z, a) in enumerate(((-.12, .10, .0, 12), (.03, .10, .09, -8), (.12, .10, -.06, 5), (-.02, .11, -.10, -14), (-.07, .22, .06, 18), (.07, .235, .0, -12), (-.02, .34, -.03, 30))):
+    d = V((sin(a) * .20, .20 + .05 * sin(k * 77), cos(a) * .06))
+    timber(basket, V((x, y, z)) - d * .3, V((x, y, z)) + d * 1.25, .052 + .008 * sin(k * 50), "bark", "#c9b8a4", seg=9, nu=2, seed=k, caps=("#ffffff", "#f3dfc0"), rough=.08)
+
+# -- somewhere to sit --------------------------------------------------------------------------------------------------------------
+FELT = ("#8f2f33", "#d9c7a2", "#3f6b5c", "#c98a3c", "#5a4a66")
+SX, SZ, SY = .62, 4.72, -9              # the settle: poles, pegged, and as deep as a bed
+SM = place((SX, 0, SZ), (0, SY, 0))
+sp = lambda x, y, z: SM @ V((x, y, z))
+SW, SD = 2.12, .98
+settle = r.part("settle", solid=True, lm=.5, smooth_angle=60)
+pole = lambda a, b, rad, k, tint="#e0b27c", seg=10, caps=("#f0dcba", "#f0dcba"), r1=None: timber(settle, sp(*a), sp(*b), rad, "c_log", tint, seg=seg, nu=2, seed=k, caps=caps, r1=r1)
+for sx in (-1, 1):
+    x = sx * (SW / 2)
+    pole((x, 0, SD / 2 - .05), (x, .70, SD / 2 - .05), .062, 1 + sx)
+    pole((x, 0, -SD / 2 + .06), (x, .98, -SD / 2 - .02), .062, 5 + sx, r1=.055)
+    pole((x, .60, -SD / 2 + .02), (x, .605, SD / 2 + .06), .055, 9 + sx)
+    pole((x, .20, -SD / 2 + .05), (x, .20, SD / 2 - .05), .046, 13 + sx, caps=(False, False))
+    for k in range(3):
+        z = lerp(-.24, .24, k / 2)
+        pole((x, .22, z), (x, .57, z), .024, 20 + k, seg=8, caps=(False, False))
+for y, z, rad in ((.20, SD / 2 - .05, .058), (.22, -SD / 2 + .05, .05), (.90, -SD / 2 - .015, .052), (.52, -SD / 2 + .015, .04)):
+    pole((-SW / 2, y, z), (SW / 2, y, z), rad, int(y * 50), caps=(False, False))
+into(settle, SM, lambda p: p.box((SW - .06, .035, SD - .14), (0, .245, 0), "c_grey", bevel=.004, colour="#c7ad8a"))
+into(settle, SM, lambda p: p.box((SW - .08, .46, .035), (0, .68, -SD / 2 + .035), "c_grey", (-5, 0, 0), bevel=.004, colour="#c7ad8a"))
+for sx in (-1, 1):
+    into(settle, SM, lambda p: f._pad(p, (.985, .205, .86), (sx * .497, .37, .02), "c_seat", crown=.32, cord="leather", n=9))
+for sx in (-1, 1):
+    m = SM @ place((sx * .497, .705, -.285), (72, 0, sx * 1.5))
+    into(settle, m, lambda p: f._pad(p, (.955, .20, .50), (0, 0, 0), "c_seat", crown=.40, cord="leather", n=8))
+into(settle, SM, lambda p: f.cushion(p, (-.80, .66, -.02), .44, "c_knit", (62, 38, 0), .50))
+into(settle, SM, lambda p: f.cushion(p, (.42, .665, -.10), .42, "c_check", (64, -10, 6), .50))
+into(settle, SM, lambda p: f.cushion(p, (.82, .655, .02), .40, "c_knit", (60, -36, 0), .50))
+
+
+def thrown(p, m, path, w, mat, n=8, colour="#ffffff", wave=.02, seed=0, fringe=None, thick=.012):
+    """A cloth laid over things: path is what it follows, (y, z) from one end to the other; x is across it."""
+    line, _ = through([V((0, *q)) for q in path], [0] * len(path), 3)
+    nv = len(line) - 1
+
+    def at(u, v):
+        q = line[round(v * nv)]
+        ends = abs(2 * v - 1) ** 2
+        return m @ V(((u - .5) * w * (1 - .06 * ends) + .02 * noise.noise(V((v * 4, seed, 1))), q.y + wave * .5 * noise.noise(V((u * 5, v * 4, seed))), q.z + wave * (.35 + ends) * math.sin(u * 14 + seed + 2 * noise.noise(V((u * 3, v * 3, seed))))))
+    p.sheet(at, n, nv, mat, thick=thick, colour=colour)
+    if fringe:
+        for v in (0, 1):
+            for k in range(round(w / .035)):
+                u = (k + .5) / round(w / .035)
+                q = at(u, v)
+                p.tube([q, q - UP * .055 + V((.006 * sin(k * 99), 0, .006 * cos(k * 77)))], .0042, "c_wool", seg=4, colour=fringe)
+
+
+throws = r.part("throws", loose=True, lm=0, smooth_angle=80)
+thrown(throws, SM @ place((SW / 2, 0, 0), (0, 90, 0)), [(.27, .098), (.50, .094), (.655, .062), (.676, .0), (.655, -.062), (.53, -.094), (.500, -.18), (.505, -.40)], .62, "c_tartan", 9, wave=.016, seed=3, fringe="#7c3b34")
+fur = lambda c: mix("#fff6e6", "#e9d6b8", max(0, min(1, .5 + noise.noise(c * 6))))
+thrown(throws, SM @ place((-.36, 0, 0)), [(.47, -SD / 2 - .085), (.80, -SD / 2 - .092), (.985, -SD / 2 - .045), (1.025, -SD / 2 + .06), (.95, -.245), (.64, -.075), (.515, .0), (.508, .30), (.485, .468), (.34, .505)], .66, "c_fleece", 8, colour=fur, wave=.02, seed=7, thick=.022)
+r.spot("seat", tuple(sp(-.50, .47, .10)), (0, SY, 0), name="settle_seat", text="Sink into it", size=[.8, .3, .7])
+r.spot("seat", tuple(sp(.50, .47, .10)), (0, SY, 0), name="settle_seat", text="Sink into it", size=[.8, .3, .7])
+
+# A knitted pouf, for feet or for a third.
+PF = V((1.25, 0, 6.75))
+pouf = r.part("pouf", tuple(PF), solid=True, loose=True, lm=0, smooth_angle=80, burn=dict(burnt=f.ash(r, tuple(PF), .26, seed=4, name="pouf_ash"), takes=12, returns=240))
+pf = [(.20, 0), (.262, .035), (.292, .11), (.298, .19), (.280, .27), (.225, .335), (.12, .368), (0, .372)]
+
+
+def purl(u, v):
+    q, _ = through([V((a, b, 0)) for a, b in pf], [0] * len(pf), 2)
+    c = q[min(len(q) - 1, round(v * (len(q) - 1)))]
+    a = 2 * math.pi * u + 1.0 * (c.y / .37)
+    rr = c.x * (1 + .045 * abs(math.sin(a * 12 - 1.0 * (c.y / .37) * 12)) * min(1, c.x * 8))
+    return V((math.cos(-a) * rr, c.y - .010 * (1 - abs(math.sin(a * 12))) * (c.y > .3), math.sin(-a) * rr))
+
+
+pouf.sheet(purl, 48, 14, "c_wool", colour=lambda c: mix("#a8433c", "#c4574c", min(1, c.y * 2.4)))
+pouf.ball(.026, (0, .374, 0), "c_wool", scale=(1, .45, 1), seg=12, colour="#e6d3ae")
+r.spot("seat", tuple(PF + UP * .36), (0, HY + 158, 0), name="pouf_seat", size=[.5, .2, .5])
+
+# A slice of the tree that the ridge came from, stood on end.
+TX, TZ_ = 2.02, 4.98
+table = r.part("stump", (TX, 0, TZ_), solid=True, lm=.5, smooth_angle=50)
+timber(table, (0, 0, 0), (0, .43, 0), .225, "bark", "#b7a08a", seg=18, nu=4, seed=9, r1=.215, rough=.09, caps=(False, "#d9c09a"))
+table.prism([(sin(-a) * .212 * (1 + .03 * sin(a * 3)), cos(-a) * .212 * (1 + .03 * sin(a * 3))) for a in range(0, 360, 15)], .022, (0, .4245, 0), "c_end", bevel=.006, uv_all=lambda c: (.5 + c.x * 2.0, .5 + c.z * 2.0), colour="#f0dcbc")
+TT = .447
+gl = lambda p, y, h_, rad, mat: p.lathe([(rad * .80, y), (rad, y + h_ * .22), (rad, y + h_ * .72), (rad * .72, y + h_)], (0, 0, 0), mat, 20, caps=False)
+
+
+def storm(name, at, yaw=0, hang=0, **words):
+    """An oil lantern: a tin tank, four wires, a glass, a hat with holes in. hang: how long the hook over it is."""
+    p = r.part(name, at, (0, yaw, 0), loose=True, smooth_angle=50, **words)
+    tin = lambda q: (lambda c: "#a02c2a" if c.y - at[1] + q < .052 or c.y - at[1] + q > .190 else "#3c3a39")
+    y0 = -hang - .285 if hang else 0
+    into(p, Matrix.Translation((0, y0, 0)), lambda q: (
+        q.lathe([(.062, 0), (.066, .006), (.066, .036), (.058, .046), (.030, .052), (.026, .066), (0, .066)], (0, 0, 0), "c_enamel", 26, colour="#a22d2a"),
+        q.lathe([(.040, .188), (.050, .196), (.047, .204), (.034, .212), (.032, .232), (.040, .238), (.026, .252), (0, .256)], (0, 0, 0), "c_enamel", 26, colour="#a22d2a"),
+        gl(q, .062, .130, .046, "glass_clear"),
+        q.lathe([(.0, .066), (.010, .068), (.0125, .088), (.007, .112), (0, .130)], (0, 0, 0), "c_lamp", 10, caps=False),
+        [q.curve([(sx * .060, .040, 0), (sx * .071, .075, 0), (sx * .071, .165, 0), (sx * .044, .200, 0)], .0040, "c_iron", seg=7, steps=3, colour="#4a4745") for sx in (-1, 1)],
+        [q.tube([(sin(a) * .0495, y, cos(a) * .0495) for a in range(0, 361, 24)], .0018, "c_iron", seg=5, _smooth=True, colour="#4a4745") for y in (.095, .150)],
+        q.curve([(-.047, .200, 0), (-.050, .245, 0), (0, .290, 0), (.050, .245, 0), (.047, .200, 0)], .0024, "c_iron", seg=6, steps=4, colour="#4a4745")))
+    if hang:
+        p.tube([(0, 0, 0), (0, -hang + .02, 0), (.012, -hang + .002, 0), (.010, -hang - .012, 0), (-.004, -hang - .010, 0)], .0036, "c_iron", seg=7, _smooth=True, colour="#3a3837")
+    return p
+
+
+storm("table_lantern", (TX - .06, TT, TZ_ + .10), 30, lamp=dict(bulb="c_lamp", light=dict(colour="#ffbe78", power=1.3, reach=3.2, bulb=.05, at=[0, .1, 0])))
+for k, (x, z) in enumerate(((.09, -.05), (-.10, -.09))):
+    n_ = "cocoa" + (f"_{k + 1}" if k else "")
+    p = r.part(n_, (TX + x, TT, TZ_ + z), (0, 40 + 130 * k, 0), edible=dict(drink=True, hot=True, stages=[n_ + "_gone"], returns=25, name="Cocoa"), smooth_angle=50)
+    f.mug(p, (0, 0, 0), "c_enamel", .088, .043, drink="soil")
+    for j in range(5):
+        p.box((.012, .010, .012), (sin(j * 80) * .017, .0745 + .002 * (j % 2), cos(j * 80) * .017), "white", (0, j * 37, 8), bevel=.003)
+    p.lathe([(.0410, .030), (.0446, .031), (.0446, .058), (.0410, .0585)], (0, 0, 0), "c_enamel", 22, caps=False, colour=("#2f6a5c", "#b43a34")[k])
+    p = r.part(n_ + "_gone", (TX + x, TT, TZ_ + z), (0, 40 + 130 * k, 0), smooth_angle=50)
+    f.mug(p, (0, 0, 0), "c_enamel", .088, .043)
+    p.lathe([(.0410, .030), (.0446, .031), (.0446, .058), (.0410, .0585)], (0, 0, 0), "c_enamel", 22, caps=False, colour=("#2f6a5c", "#b43a34")[k])
+    r.spot("bits", (TX + x, TT + .11, TZ_ + z), of="steam", size=[.03, .04, .03], rate=1.2)
+
+# A rag rug, plaited and then wound: every turn its own old shirt.
+RAGS = ("#8f2f33", "#d9c7a2", "#3e5f56", "#c08a48", "#d9c7a2", "#6d3a3a", "#7f8f86", "#d2b88c", "#8f2f33", "#36495a", "#d9c7a2")
+RG, RGY = V((-.52, .0, 6.28)), HY - 10
+rag = r.part("rag_rug", tuple(RG), (0, RGY, 0), smooth_angle=80, lm=.6)
+nr = len(RAGS)
+for k in range(nr):
+    a0, a1 = .06 + .84 * k / nr, .06 + .84 * (k + 1) / nr
+    w = (a1 - a0) / 2
+    plait = lambda c, k=k: mix(RAGS[k], "#2b2320" if (round(math.atan2(c.z, c.x / 1.62) * 24 / math.pi) + (c.y > .012)) % 2 else "#fff2dc", .20)
+    rag.lathe([(a1 - .001, .0), (a1 - .002, .008), (a0 + w, .0155), (a0 + .002, .008)], (0, 0, 0), "c_wool", 48, caps=False, scale=(1.62, 1, 1), colour=plait)
+rag.lathe([(.062, .008), (.03, .0145), (0, .015)], (0, 0, 0), "c_wool", 24, caps=False, scale=(1.62, 1, 1), colour=RAGS[1])
+
+# A fleece, to lie on, as near the fire as is wise.
+FL = V((-2.42, 0, 6.62))
+FY = 28
+fleece = r.part("fleece", tuple(FL), (0, FY, 0), loose=True, lm=0, smooth_angle=85)
+hide = [(0, .86), (.17, .84), (.26, .72), (.44, .78), (.52, .66), (.40, .42), (.38, .10), (.40, -.24), (.56, -.44), (.50, -.60), (.30, -.62), (.16, -.80), (0, -.84)]
+hide += [(-x, z) for x, z in hide[-2:0:-1]]
+hide, _ = through([V((x, 0, z)) for x, z in [*hide, hide[0]]], [0] * (len(hide) + 1), 2)
+hide = [(q.x, q.z) for q in hide[:-1]]
+
+
+def woolly(u, v):
+    t = u * len(hide)
+    i = int(t) % len(hide)
+    a, b = hide[i], hide[(i + 1) % len(hide)]
+    x, z = lerp(a[0], b[0], t - int(t)), lerp(a[1], b[1], t - int(t))
+    k = v
+    x, z = x * k * 1.02, z * k * 1.02
+    y = .004 + .046 * (1 - k ** 6) + .012 * noise.noise(V((x * 9, z * 9, 2))) * (k < .98)
+    return V((x, y if k < .98 else .003, z))
+
+
+fleece.sheet(woolly, 48, 7, "c_fleece", colour=fur)
+r.spot("seat", tuple(FL + UP * .05), (0, FY, 0), name="fleece_seat", lie=True, text="Lie by the fire", size=[.8, .15, 1.5])
+
+# -- the bunk ----------------------------------------------------------------------------------------------------------------------------
+B0, B1, BD, BH = 2.30, 4.42, .98, .50
+bunk = r.part("bunk", solid=True, lm=.6, smooth_angle=60)
+lp = lambda s, y, z: LM @ V((s, y, z))
+for s in (B0, B1):
+    for z in (.17, BD):
+        timber(bunk, lp(s, 0, z), lp(s, 2.12, z), .055, "c_log", "#dcae78", seg=10, nu=3, seed=int(s * 7 + z * 9), caps=(False, "#f0dcba"))
+    timber(bunk, lp(s, 2.02, .12), lp(s, 2.02, BD + .10), .042, "c_log", "#dcae78", seg=9, nu=1, seed=int(s * 11), caps=(False, "#f0dcba"))
+    into(bunk, LM, lambda p: p.box((.035, .42, BD - .24), (s, .74, (BD + .17) / 2), "c_log", bevel=.006, colour="#d4a672"))
+timber(bunk, lp(B0 - .10, 2.10, BD), lp(B1 + .10, 2.10, BD), .044, "c_log", "#dcae78", seg=9, nu=3, seed=77, caps=("#f0dcba", "#f0dcba"))
+into(bunk, LM, lambda p: p.box((B1 - B0 - .09, .20, .040), ((B0 + B1) / 2, BH - .06, BD), "c_log", bevel=.008, colour="#d4a672"))
+into(bunk, LM, lambda p: p.box((B1 - B0 - .09, .03, BD - .16), ((B0 + B1) / 2, BH - .15, (BD + .16) / 2), "c_grey", bevel=0, colour="#a58e70"))
+for k in range(2):                      # drawers under it
+    s = lerp(B0, B1, .27 + .46 * k)
+    into(bunk, LM, lambda p: (p.box((.94, .25, .030), (s, .185, BD - .022), "c_log", bevel=.008, colour="#c99a64"),
+                              [p.ball(.018, (s + e * .22, .19, BD + .010), "brass_dull", seg=12, scale=(1, 1, .8)) for e in (-1, 1)]))
+into(bunk, LM, lambda p: p.box((B1 - B0 - .10, .035, BD - .20), ((B0 + B1) / 2, .055, (BD + .15) / 2), "c_grey", bevel=0, colour="#5d5043"))
+bed = r.part("bedding", loose=True, lm=0, smooth_angle=80)
+into(bed, LM, lambda p: f._pad(p, (B1 - B0 - .12, .17, BD - .13), ((B0 + B1) / 2, BH + .025, (BD + .13) / 2 - .01), "linen", crown=.12, n=8))
+NU_, NV_ = 8, 5
+
+
+def bedtop(s, t):
+    """The top of the quilt: s along the bunk, t across it from the wall, past the edge and down."""
+    t0 = BD - .10
+    y = BH + .142 + .030 * math.exp(-((t - .52) / .28) ** 2) * (1 + .5 * noise.noise(V((s * 1.6, t * 2, 3)))) + .012 * noise.noise(V((s * 5, t * 5, 1)))
+    if t > t0:
+        k = (t - t0) / .30
+        return V((s, y - .30 * k ** 1.35, t0 + .165 * min(1, k * 2.2) ** .6 + .012 * math.sin(s * 11) * k))
+    return V((s, y, t))
+
+
+QUILT = [("c_check", "#ffffff"), ("c_wool", "#e9dcc0"), ("c_tartan", "#ffffff"), ("c_wool", "#3f6b5c"), ("c_wool", "#a8433c"), ("c_knit", "#ffffff"), ("c_wool", "#c98f4a")]
+q0, q1 = B0 + .07, B1 - .52
+for i in range(NU_):
+    for j in range(NV_):
+        mat, tint = QUILT[(i * 3 + j * 5 + (i * j) % 3) % 7]
+
+        def patch(u, v):
+            q = bedtop(lerp(q0, q1, (i + u) / NU_), lerp(.20, BD + .19, (j + v) / NV_))
+            e = 16 * u * (1 - u) * v * (1 - v)
+            out = UP if (j + v) / NV_ < .72 else V((0, .4, .9))
+            return LM @ (q + out * (.016 * e ** .7))
+        bed.sheet(patch, 3, 3, mat, colour=tint)
+hem = lambda k: LM @ (bedtop(lerp(q0, q1, k / 16), BD + .19) + V((0, .004, -.004)))
+bed.tube([hem(k) for k in range(17)], .011, "c_wool", seg=6, _smooth=True, colour="#8f2f33")
+# The sheet, turned down over it.
+bed.sheet(lambda u, v: LM @ (bedtop(q1 - .13 + .17 * u, lerp(.19, BD + .197, v)) + V((0, .023 + .014 * math.sin(math.pi * u), .024 * smooth((v - .55) / .2)))), 4, 12, "c_sheet", thick=.006)
+into(bed, LM, lambda p: f.cushion(p, (B1 - .27, BH + .215, .42), .50, "linen", (0, 4, 16), .44))
+into(bed, LM, lambda p: f.cushion(p, (B1 - .25, BH + .235, .74), .40, "c_check", (0, -12, 20), .46))
+bunny(bed, tuple(lp(B1 - .58, BH + .175, .36)), spin(LM) + 18, .17, "#cdb79c", plush="plush")
+r.spot("seat", tuple(lp((B0 + B1) / 2, BH + .18, .55)), (0, house.yaw(LEFT) - 90, 0), name="bunk_seat", lie=True, text="Under the quilt", size=[1.7, .3, .8])
+for e, (s, w) in enumerate(((B0 + .09, .30), (B1 - .10, .26))):      # its curtains, drawn back
+    def pleat(u, v):
+        wide = w * (1 - .45 * math.exp(-((v - .56) / .16) ** 2)) if e == 0 else w * (1 - .40 * math.exp(-((v - .56) / .16) ** 2))
+        way = 1 if e == 0 else -1
+        return LM @ V((s + way * (u * wide - .02), lerp(2.05, .52, v), BD + .004 + .030 * math.sin(u * 6.28 * 4) * (.55 + .45 * v)))
+    bed.sheet(pleat if e == 0 else (lambda u, v: pleat(1 - u, v)), 24, 8, "c_check")
+    bed.tube([lp(s + (1 if e == 0 else -1) * (u * w * .60 - .035), 1.195, BD + .040 * (1 if side > 0 else -1)) for side, u in ((1, 0), (1, .5), (1, 1), (-1, 1.02), (-1, .5), (-1, 0), (1, 0))], .009, "c_wool", seg=6, _smooth=True, colour="#e6d3ae")
+for k in range(9):
+    s = lerp(B0 + .08, B0 + .36, k / 4) if k < 5 else lerp(B1 - .36, B1 - .10, (k - 5) / 3)
+    bed.tube([lp(s, 2.10 + .052 * cos(a), BD + .052 * sin(a)) for a in range(0, 361, 40)], .0045, "brass_dull", seg=6, _smooth=True)
+# Snowshoes, hung over nothing in particular.
+shoes = r.part("snowshoes", loose=True, lm=0, smooth_angle=60)
+for k, (s, tilt) in enumerate(((1.30, 14), (1.62, -12))):
+    m = LM @ place((s, 1.66, .145 + .022 * k), (0, 0, tilt))
+    rim = [(0, .44), (.075, .42), (.125, .32), (.135, .16), (.115, -.02), (.065, -.20), (.022, -.36), (.010, -.50), (-.010, -.50), (-.022, -.36), (-.065, -.20), (-.115, -.02), (-.135, .16), (-.125, .32), (-.075, .42), (0, .44)]
+    into(shoes, m, lambda p: p.tube([(x, y, 0) for x, y in rim], .0105, "c_grey", seg=7, _smooth=True, colour="#b98a58"))
+
+    def across(y):
+        for (x0, y0), (x1, y1) in zip(rim, rim[1:8]):
+            if y1 <= y <= y0:
+                return lerp(x0, x1, (y0 - y) / (y0 - y1))
+        return .02
+    for y in (.235, -.075):
+        into(shoes, m, lambda p: p.box((2 * across(y), .022, .012), (0, y, 0), "c_grey", bevel=.003, colour="#a97c4e"))
+    for j in range(17):                 # rawhide, both ways on the slant
+        c = -.30 + .042 * j
+        for sl in (-1, 1):
+            t = [(x_, c + sl * x_ * 1.1) for x_ in (lerp(-.14, .14, i / 28) for i in range(29))]
+            t = [q for q in t if -.36 < q[1] < .43 and abs(q[0]) < across(q[1])]
+            if len(t) > 2:
+                into(shoes, m, lambda p: p.tube([(*t[0], .003 * sl), (*t[-1], .003 * sl)], .0021, "linen", seg=3, colour="#cdb48a"))
+    into(shoes, m, lambda p: p.box((.075, .17, .006), (0, .09, .010), "leather", bevel=.002))
+    shoes.tube([m @ V((0, .418, -.12)), m @ V((0, .418, .022))], .007, "c_iron", seg=7, colour="#3a3837")
+
+# -- under the big window: a chest to sit on ------------------------------------------------------------------------------------------
+W0, W1, WD, WH = 1.64, 3.84, .60, .40
+chest = r.part("window_seat", solid=True, lm=.6, smooth_angle=50)
+into(chest, BM, lambda p: (
+    p.box((W1 - W0, WH - .09, .035), ((W0 + W1) / 2, .06 + (WH - .09) / 2, WD - .03), "c_grey", bevel=.004, colour="#c2a988"),
+    [p.box((.035, WH - .03, WD - .16), (s, (WH - .03) / 2, .12 + (WD - .16) / 2), "c_grey", bevel=.004, colour="#b89f7e") for s in (W0 + .018, W1 - .018)],
+    hewn(p, (W0 - .02, WH - .02, .375), (W1 + .02, WH - .02, .375), .53, .045, "c_grey", "#d8c0a0", n=6, rough=.004, seed=3, chamfer=.12),
+    [p.box((.07, WH - .06, .022), (s, WH / 2 - .02, WD - .004), "c_grey", bevel=.005, colour="#d8c0a0") for s in (W0 + .035, (W0 + W1) / 2, W1 - .035)],
+    p.box((W1 - W0, .07, .022), ((W0 + W1) / 2, .035, WD + .0005), "c_grey", bevel=.005, colour="#d8c0a0")))
+soft_ = r.part("window_cushions", loose=True, lm=0, smooth_angle=80)
+into(soft_, BM, lambda p: f._pad(p, (W1 - W0 - .06, .10, .44), ((W0 + W1) / 2, WH + .048, .385), "c_check", crown=.25, cord="c_wool", n=10))
+into(soft_, BM, lambda p: f.cushion(p, (W0 + .22, WH + .285, .27), .40, "c_seat", (68, 24, 4), .5))
+into(soft_, BM, lambda p: f.cushion(p, (W1 - .24, WH + .285, .28), .42, "c_knit", (68, -20, -5), .5))
+into(soft_, BM, lambda p: f._book(p, place((W1 - .72, WH + .118, .42), (0, 30, 90)), .032, .20, .14, "c_wool", mix("#3f6b5c", "#3f6b5c", 0), rng))
+bunny(soft_, tuple(BM @ V((W0 + .56, WH + .098, .30))), HY - 14, .20, "#efe6d6", plush="plush")
+for k, s in enumerate((W0 + .75, W1 - .70)):
+    r.spot("seat", tuple(BM @ V((s, WH + .11, .42))), (0, HY, 0), name="window_seat", text="Sit in the window", size=[.8, .3, .45])
+
+# -- by the way out: a bench, boots, coats -------------------------------------------------------------------------------------------------
+E0, E1 = .55, 1.95
+wet = r.part("boot_bench", solid=True, lm=.6, smooth_angle=60)
+into(wet, R2M, lambda p: (hewn(p, (E0, .435, .34), (E1, .43, .33), .34, .060, "c_log", "#e0b47e", n=5, rough=.010, seed=8, chamfer=.3),
+                          [timber(p, (s + d * .03, 0, z), (s, .42, .335 + (z - .335) * .6), .028, "c_log", "#c99a64", seg=8, nu=1, seed=int(s * 9)) for s, d in ((E0 + .16, -1), (E1 - .16, 1)) for z in (.21, .46)],
+                          hewn(p, (E0 - .1, 1.70, .135), (E1 + .25, 1.70, .135), .035, .13, "c_grey", "#c7ad8a", n=4, rough=.004, seed=2)))
+PEGS = [E0 + .05 + .30 * k for k in range(6)]
+for s in PEGS:
+    into(wet, R2M, lambda p: timber(p, (s, 1.685, .14), (s, 1.735, .255), .013, "c_log", "#e8c594", seg=8, nu=1, seed=int(s * 50), caps=(False, "#f4e2c4")))
+r.spot("seat", tuple(R2M @ V((1.25, .47, .34))), (0, spin(R2M), 0), name="boot_seat", text="Boots off", size=[.9, .25, .4])
+
+
+def boot(p, m, s, tone_, cuff, seed):
+    """One of a pair, its toe towards +z of m, with a bit of a slouch."""
+    rings = []
+    for y, z, w, d in ((.009, .055, .046, .128), (.018, .055, .050, .134), (.045, .052, .049, .126), (.075, .035, .046, .098), (.105, .004, .044, .064), (.16, -.006, .045, .056), (.225, -.008, .050, .060), (.262, -.004, .053, .063)):
+        rings.append([V(((w + .003 * noise.noise(V((y * 20, k, seed)))) * sin(a := k * 30), y, z + (d * (1.0 if cos(a) > 0 else .62)) * cos(a) + .010 * noise.noise(V((y * 12, seed, 1))) * (y > .1))) * s for k in range(12)])
+    into(p, m, lambda q: (q.loft(rings, "leather" if tone_ is None else "c_enamel", colour=tone_ or "#ffffff"),
+                          q.tube([V((sin(a) * .055, .262, -.004 + cos(a) * .064)) * s for a in range(0, 361, 30)], .017 * s, "c_fleece", seg=7, _smooth=True, colour=cuff),
+                          q.lathe([(0, .264 * s), (.046 * s, .266 * s)][::-1], (0, 0, -.004 * s), "ink", 12, caps=False),
+                          q.prism([(sin(a) * .054 * s, (.055 + cos(a) * (.140 if cos(a) > 0 else .088)) * s) for a in range(0, 360, 24)], .016 * s, (0, -.001, 0), "ink"),
+                          [q.tube([V((-.030, y, z)) * s, V((0, y + .008, z + .008)) * s, V((.030, y, z)) * s], .0032 * s, "linen", seg=5) for y, z in ((.10, .058), (.13, .051), (.165, .041), (.20, .042))]))
+
+
+boots = r.part("boots", solid=True, lm=0, smooth_angle=75)
+for k, (s, z, a, big, tone_, cuff) in enumerate(((.74, .47, 4, 1.10, None, "#efe2c8"), (.89, .455, -5, 1.10, None, "#efe2c8"), (1.16, .60, 12, .95, "#8c2b2b", "#fff6e6"), (1.30, .57, -2, .95, "#8c2b2b", "#fff6e6"), (1.62, .50, -8, .68, "#3f6b5c", "#fff6e6"), (1.73, .53, 9, .68, "#3f6b5c", "#fff6e6"))):
+    boot(boots, R2M @ place((s, .001, z), (0, a, 0)), big, tone_, cuff, k)
+melt = r.part("puddle", loose=True, lm=0, thin=True)
+melt.lathe([(.24, .0032), (0, .0036)], tuple(R2M @ V((1.24, 0, .68))), "c_icicle", 20, (0, spin(R2M), 0), caps=False, wobble=.35, scale=(1, 1, .56))
+
+coats = r.part("coats", loose=True, lm=0, smooth_angle=80)
+
+
+def coat(s, long, wide, mat, tint, seed, lining_="#d9c7a2"):
+    """Hung by the loop in its collar, so all of it falls from one place."""
+    rings = []
+    for k in range(9):
+        t = k / 8
+        w = lerp(.055, wide, smooth(t * 3.2) * .78 + .22 * t)
+        d = lerp(.030, .105, smooth(t * 2.2))
+        rings.append([V((s + w * sin(a) * (1 + .05 * noise.noise(V((a * .1, t * 2, seed)))), 1.70 - long * t - .035 * abs(sin(a)) * smooth(t * 5) * (1 - t) * 3 + .010 * math.sin(a * .21 + seed) * t,
+                         .245 + max(-.085, d * cos(a)) + .022 * t * math.sin(a * .1396 * 1.0 + seed) + .010 * noise.noise(V((a * .06, t * 3, seed + 4))))) for a in range(0, 360, 20)])
+    into(coats, R2M, lambda p: p.loft(rings, mat, colour=tint))
+    for sx in (-1, 1):                  # sleeves
+        path = [V((s + sx * wide * .62, 1.70 - long * .13, .27)), V((s + sx * wide * .98, 1.70 - long * .34, .30)), V((s + sx * wide * 1.02, 1.70 - long * .60, .315)), V((s + sx * wide * .95, 1.70 - long * .72, .335))]
+        into(coats, R2M, lambda p: (p.tube(path, [.052, .055, .050, .047], mat, seg=10, _smooth=True, colour=tint),
+                                    p.tube([path[-1] + V((0, .02, -.002)), path[-1] - V((0, .022, -.003))], .052, "c_fleece", seg=10, colour="#efe2c8")))
+    into(coats, R2M, lambda p: (p.tube([V((s + .085 * sin(a), 1.665 - .028 * cos(a), .262 + .065 * cos(a))) for a in range(0, 361, 30)], .030, "c_fleece", seg=8, _smooth=True, colour="#efe2c8"),
+                                [p.box((.012, .045, .016), (s + .012, 1.70 - long * y_, .245 + lerp(.030, .105, smooth(y_ * 2.2)) + .004 + .022 * y_ * math.sin(seed)), "c_grey", bevel=.004, colour="#e4c79a") for y_ in (.30, .46, .62)]))
+
+
+coat(PEGS[1], .86, .205, "c_wool", "#7c2f33", 1)
+coat(PEGS[3] + .02, .62, .165, "c_wool", "#c98f3c", 5)
+thrown(coats, R2M @ place((PEGS[4] + .04, 0, .215)), [(1.02, .035), (1.40, .045), (1.70, .040), (1.755, .012), (1.70, -.028), (1.38, -.040), (1.18, -.035)], .17, "c_knit", 6, wave=.012, seed=5, fringe="#d9c7a2")
+hat_ = [(.108, 0), (.116, .012), (.116, .055), (.108, .064), (.104, .10), (.080, .145), (.040, .168), (0, .172)]
+into(coats, R2M, lambda p: (p.lathe(hat_, (PEGS[5], 1.60, .235), "c_knit", 22, (24, 0, 0), caps=False), p.lathe([(.100, .06), (.112, 0)], (PEGS[5], 1.60, .235), "c_wool", 22, (24, 0, 0), caps=False, colour="#5a1f22"), p.ball(.036, tuple(place((PEGS[5], 1.60, .235), (24, 0, 0)) @ V((0, .185, 0))), "c_fleece", seg=12)))
+
+# -- where the cocoa is made ------------------------------------------------------------------------------------------------------------------
+C0, C1, CD, CH = .42, 2.52, .60, .88
+galley = r.part("counter", solid=True, lm=.7, smooth_angle=50)
+into(galley, L2M, lambda p: (
+    hewn(p, (C0 - .03, CH - .03, .375), (C1 + .03, CH - .03, .37), .52, .062, "c_log", "#f0cfa0", n=8, rough=.007, seed=6, chamfer=.18),
+    [p.box((.045, CH - .07, CD - .18), (s, (CH - .07) / 2, .12 + (CD - .18) / 2), "c_grey", bevel=.004, colour="#b89f7e") for s in (C0 + .03, 1.18, C1 - .03)],
+    p.box((C1 - C0 - .05, .035, CD - .20), ((C0 + C1) / 2, .12, .12 + (CD - .20) / 2), "c_grey", bevel=.004, colour="#a98f70"),
+    p.box((C1 - 1.18 - .08, .030, CD - .21), ((1.18 + C1) / 2, .47, .12 + (CD - .21) / 2), "c_grey", bevel=.004, colour="#b89f7e"),
+    p.box((C1 - C0, CH - .1, .02), ((C0 + C1) / 2, CH / 2, .135), "c_grey", bevel=0, colour="#6f5b46"),
+    [p.box((.168, CH - .25, .028), (C0 + .15 + .176 * k, .14 + (CH - .25) / 2, CD - .062), "c_grey", bevel=.004, colour=mix("#7f9a8c", "#5f7a6c", rng.random())) for k in range(4)],
+    [p.box((.66, .085, .020), (C0 + .413, y, CD - .040), "c_grey", bevel=.004, colour="#6d897b") for y in (.24, .66)],
+    p.curve([(C0 + .69, .52, CD - .032), (C0 + .69, .52, CD - .005), (C0 + .69, .42, CD - .005), (C0 + .69, .42, CD - .032)], .006, "c_iron", seg=7, steps=3, colour="#3a3837")))
+into(galley, L2M, lambda p: (hewn(p, (C0 + .05, 1.52, .225), (C1 - .15, 1.52, .225), .215, .040, "c_log", "#e6bf8c", n=6, rough=.005, seed=9, chamfer=.2),
+                             [p.prism([(s - .02, .11), (s + .02, .11), (s + .015, .30), (s - .015, .30)], .10, (0, 1.40, 0), "c_grey", bevel=.012, colour="#b89f7e") for s in (C0 + .25, C1 - .38)]))
+pots = r.part("larder", loose=True, lm=0, smooth_angle=50)
+yy = CH + .001
+JAR = ((.70, "#7a2230"), (.80, "#c8862a"), (.90, "#5d7a34"))
+into(pots, L2M, lambda p: (
+    [(p.lathe([(.030, 0), (.038, .004), (.040, .020), (.040, .075), (.030, .092), (.030, .098)], (s, 1.541, .235), "c_enamel", 18, caps=False, colour=c_), p.lathe([(.034, .094), (.035, .098), (.034, .112), (0, .114)], (s, 1.541, .235), "c_check", 16, caps=False)) for s, c_ in JAR],
+    f.books(p, (1.42, 1.541, .225), .50, "c_wool", rng, 0, .22, .15),
+    [f.plate(p, (2.05, 1.541 + .011 * j, .225), .098, "c_enamel") for j in range(4)],
+    p.lathe([(.055, 0), (.075, .004), (.080, .05), (.076, .056), (.070, .05), (.052, .012), (0, .010)], (2.05, 1.588, .225), "c_enamel", 24, colour="#a92c2a"),
+    # A cocoa tin, a pan, a loaf that somebody has begun.
+    p.box((.105, .150, .075), (.66, yy + .075, .27), "c_enamel", (0, 14, 0), bevel=.008, colour="#5a2f24"), p.box((.088, .012, .058), (.66, yy + .156, .27), "brass_dull", (0, 14, 0), bevel=.004),
+    p.lathe([(.090, 0), (.098, .006), (.102, .078), (.106, .080), (.106, .084), (.099, .084), (.094, .010), (0, .009)], (.94, yy, .36), "c_enamel", 28, colour="#e9dcc0"), p.lathe([(.0965, .052), (0, .052)], (.94, yy, .36), "soil", 28, caps=False),
+    p.tube([(1.04, yy + .066, .39), (1.12, yy + .078, .42), (1.21, yy + .082, .455)], .009, "c_enamel", seg=9, _smooth=True, colour="#e9dcc0"),
+    p.tube([(.92, yy + .030, .34), (.86, yy + .20, .25)], .0065, "c_log", seg=8, colour="#d9b07c"),
+    p.prism([(1.42, .24), (1.86, .23), (1.87, .46), (1.41, .455)], .022, (0, yy, 0), "c_log", bevel=.006, colour="#c89a66"),
+    p.ball(.095, (1.70, yy + .066, .35), "paint", scale=(1.35, .72, .92), seg=18, rough=.04, colour=lambda c: mix("#a8622a", "#e2b06a", max(0, min(1, .45 + 1.2 * noise.noise(c * 22))))),
+    [p.box((.012, .082, .115), (1.515 - .021 * j, yy + .055 - .012 * j, .35), "paint", (0, 0, 14 + 20 * j), bevel=.005, colour="#f1dcb4") for j in range(2)],
+    p.box((.17, .022, .0025), (1.60, yy + .026, .435), "steel", (90, 12, 0), bevel=.001), p.box((.10, .020, .015), (1.735, yy + .030, .408), "c_grey", (0, 12, 0), bevel=.004, colour="#5d4632"),
+    # Below: flour, a crock, blankets.
+    p.lathe([(.12, 0), (.135, .01), (.14, .12), (.12, .22), (.105, .235), (.112, .25), (.100, .25), (0, .22)], (1.42, .138, .35), "c_enamel", 26, colour=lambda c: "#c9b48e" if c.y < .30 else "#7a4b2c"),
+    [p.box((.44, .062, .30), (2.10, .172 + .066 * j, .34), m_, (0, 3 * j - 3, 0), bevel=.024, segments=2, colour=c_) for j, (m_, c_) in enumerate((("c_wool", "#8f2f33"), ("c_wool", "#d9c7a2"), ("c_tartan", "#ffffff"), ("c_wool", "#3f6b5c")))],
+    [p.ball(.062 - .006 * j, (1.44 + .13 * j, .486 + .058 - .006 * j, .36 - .03 * (j % 2)), "c_wool", seg=14, rough=.03, colour=c_) for j, c_ in enumerate(("#a8433c", "#e6d3ae", "#3f6b5c"))],
+    p.lathe([(.085, 0), (.10, .008), (.115, .11), (.12, .17), (.110, .172), (.10, .02), (0, .015)], (2.18, .486, .34), "c_wicker", 24)))
+BO = L2M @ V((2.18, yy, .36))
+bowl = r.part("bowl", tuple(BO), loose=True, solid=True, lm=0, smooth_angle=50)
+bowl.lathe([(.06, 0), (.065, .012), (.10, .03), (.142, .078), (.148, .080), (.146, .086), (.136, .084), (.092, .038), (0, .024)], (0, 0, 0), "c_log", 30, colour="#c08c56")
+for j, (x, y, z) in enumerate(((-.05, .062, .025), (.052, .064, .022), (0, .062, -.055), (.0, .112, .0))):
+    n_ = "clementine" + (f"_{j + 1}" if j else "")
+    words = dict(edible=dict(stages=[n_ + "_half", n_ + "_peel"], returns=40, name="Clementine", crumbs="drops")) if j else {}
+    c_ = bowl if not j else r.part(n_, tuple(BO + V((x, y, z))), loose=True, smooth_angle=70, **words)
+    o = V((x, y, z)) if not j else V()
+    c_.ball(.036, tuple(o), "c_enamel", scale=(1, .86, 1), seg=14, colour="#e8822a")
+    c_.tube([o + V((0, .029, 0)), o + V((.002, .036, .001))], .003, "bark", seg=5)
+    if j:
+        h1 = r.part(n_ + "_half", tuple(BO + V((x, y, z))), loose=True, smooth_angle=60)
+        for a in range(0, 200, 36):
+            h1.ball(.017, (sin(a) * .014, 0, cos(a) * .014), "c_enamel", scale=(.75, 1.35, 1), seg=8, rot=(0, a, 0), colour="#f2a24a")
+        h2 = r.part(n_ + "_peel", tuple(BO + V((x, y, z))), loose=True, smooth_angle=60)
+        h2.lathe([(0, -.024), (.022, -.018), (.032, -.008), (.034, .006)], (0, 0, 0), "c_enamel", 10, caps=False, wobble=.5, colour="#e8822a")
+r.spot("touch", tuple(L2M @ V((.94, yy + .06, .36))), tags=["Hand"], sounds=["plate_0", "metal_1"], volume=.3, radius=.12)
+
+# Something on the front wall, which is a long one. The bolt has its own stretch of it, by the door.
+weave = r.part("wall_blanket", (-2.62, 2.12, .185), loose=True, lm=0, smooth_angle=80, burn=dict(takes=12, returns=240))
+timber(weave, (-.66, 0, 0), (.66, 0, 0), .020, "c_log", "#e6bf8c", seg=9, nu=3, seed=4, caps=("#f4e2c4", "#f4e2c4"))
+weave.sheet(lambda u, v: V((lerp(.56, -.56, u) * 1.0, .024 - 1.20 * v, .024 + .012 * math.sin(u * 19) * v + .008 * noise.noise(V((u * 4, v * 4, 2))))), 14, 8, "c_knit")
+for k in range(26):
+    x = lerp(-.55, .55, k / 25)
+    weave.tube([(x, -1.172, .024 + .012 * math.sin((.5 - x / 1.12) * 19)), (x + .005 * sin(k * 90), -1.245, .026)], .0055, "c_wool", seg=4, colour="#e6d3ae")
+weave.tube([(-.60, .018, 0), (0, .20, -.03), (.60, .018, 0)], .0035, "linen", seg=5)
+timber(galley, (-2.62, 2.318, .06), (-2.62, 2.325, .185), .012, "c_log", "#e8c594", seg=8, nu=1, caps=(False, "#f4e2c4"))
+# Skis, and the sledge that is too good to use.
+ski = r.part("skis", solid=True, lm=0, smooth_angle=60)
+for k, (x, a, tint) in enumerate(((2.72, 3, "#d9a464"), (2.90, -4, "#d9a464"))):
+    m = place((x, .0, .50), (-9.5, 0, a))
+    path = [V((0, y, z)) for y, z in ((.0, 0), (.5, .010), (1.0, .018), (1.5, .010), (1.72, .0), (1.84, .018), (1.93, .065), (1.965, .10))]
+    line, wide = through(path, [.036, .034, .031, .035, .038, .036, .024, .008], 2)
+    into(ski, m, lambda p: p.loft([[q + V((sx * w, 0, sz * .006 * (1.4 if .7 < q.y < 1.2 else 1))) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for q, w in zip(line, wide)], "c_log", soft=False, colour=tint, uv_all=lambda c: (c.y, c.x)))
+    into(ski, m, lambda p: (p.box((.062, .20, .022), (0, .93, .034), "leather", bevel=.006), p.tube([(-.040, .98, .024), (-.034, .99, .075), (.034, .99, .075), (.040, .98, .024)], .008, "leather", seg=7, _smooth=True)))
+for x, a in ((2.50, 6), (3.10, -5)):
+    m = place((x, .0, .46), (-9, 0, a))
+    into(ski, m, lambda p: (p.tube([(0, 0, 0), (0, 1.28, 0)], .0085, "c_log", seg=8, colour="#caa06c"), p.tube([(0, 1.14, 0), (0, 1.285, 0)], .013, "leather", seg=9, ends="round"),
+                            p.tube([(sin(b) * .062, .11, cos(b) * .062) for b in range(0, 361, 30)], .0045, "c_grey", seg=6, _smooth=True, colour="#b98a58"), [p.tube([(0, .125, 0), (sin(b) * .062, .11, cos(b) * .062)], .0028, "leather", seg=4) for b in range(0, 360, 90)],
+                            p.tube([(.005, 1.24, .01), (.045, 1.12, .03), (0, 1.02, .035), (-.045, 1.12, .03), (-.005, 1.24, .01)], .0035, "leather", seg=5, _smooth=True)))
+
+
+def sledge(p, m, tint="#c98a50", red_="#9c2f2c"):
+    """Its runners along z, 1.02 long, standing on y = 0."""
+    def make(q):
+        for sx in (-1, 1):
+            run = [(sx * .19, .018, -.50), (sx * .19, .012, -.2), (sx * .19, .012, .25), (sx * .19, .05, .42), (sx * .19, .15, .52), (sx * .19, .23, .50)]
+            q.tube(run, .016, "c_grey", seg=8, _smooth=True, colour=red_)
+            for z in (-.36, 0, .30):
+                q.tube([(sx * .19, .02, z), (sx * .165, .185, z)], .013, "c_grey", seg=7, colour=tint)
+            q.box((.030, .022, .92), (sx * .165, .186, -.03), "c_grey", bevel=.004, colour=red_)
+        for z in (-.36, 0, .30):
+            q.box((.35, .020, .034), (0, .190, z), "c_grey", bevel=.004, colour=tint)
+        for k_ in range(5):
+            q.box((.068, .014, .98), (-.156 + .078 * k_, .206, -.02), "c_grey", (.4 * (k_ % 2), 0, 0), bevel=.005, colour=mix(tint, "#e6c196", .25 * (k_ % 3)), spin_uv=1)
+        q.tube([(-.19, .22, .505), (.19, .22, .505)], .014, "c_grey", seg=8, colour=tint)
+        q.tube([(-.17, .215, .50), (-.12, .10, .62), (0, .03, .70), (.12, .10, .62), (.17, .215, .50)], .006, "linen", seg=6, _smooth=True)
+    into(p, m, make)
+
+
+old = r.part("old_sledge", loose=True, lm=0, smooth_angle=60)
+sledge(old, RM @ place((2.95, 1.42, .335), (-90, 0, 0)))
+for s in (2.76, 3.14):
+    into(old, RM, lambda p: p.tube([(s, 1.10, .06), (s, 1.10, .19), (s, 1.135, .20)], .008, "c_iron", seg=7, colour="#3a3837"))
+
+# Knitting, down by the settle, where it was dropped.
+KN = sp(-SW / 2 - .30, 0, .02)
+kb = r.part("knitting", tuple(KN), loose=True, lm=0, smooth_angle=70)
+kb.lathe([(.12, 0), (.14, .008), (.165, .12), (.172, .19), (.164, .195), (.152, .12), (.125, .02), (0, .018)], (0, 0, 0), "c_wicker", 26)
+for j, (x, y, z, c_) in enumerate(((-.05, .15, .04, "#a8433c"), (.06, .15, .02, "#e6d3ae"), (0, .15, -.07, "#c98f4a"), (.0, .21, .0, "#3f6b5c"))):
+    kb.ball(.066, (x, y, z), "c_wool", seg=14, rough=.03, colour=c_)
+for a in (20, -35):
+    kb.tube([(.0, .15, .0), (sin(a) * .13, .42, .06)], .0036, "c_log", seg=7, colour="#e6c9a0")
+    kb.ball(.008, (sin(a) * .13, .422, .06), "c_enamel", seg=8, colour="#9c2f2c")
+thrown(kb, place((.13, 0, .05), (0, 60, 0)), [(.17, -.06), (.215, .0), (.205, .05), (.12, .085), (.02, .10), (.006, .20)], .17, "c_knit", 5, wave=.008, seed=2, thick=.008)
+
+# Two lanterns, from the beams.
+for k, (x, y, z) in enumerate(((1.35, 2.505, 2.80), (-1.75, 2.53, 5.92))):
+    storm("hanging_lantern" + ("_2" if k else ""), (x, y, z), 40 * k, .14, swing=dict(stiffness=14, damping=.7, push=10, limit=22, sounds=["metal_1"], volume=.25, size=[.2, .4, .2], at_local=[0, -.3, 0]),
+          lamp=dict(bulb="c_lamp", notap=True, light=dict(colour="#ffcf96", power=2.0, reach=5, bulb=.06, at=[0, -.30, 0])))
+f.home_mat(r, (0, 0, 1.72), 0, "velvet_red", "c_wool", "brass_line")
+
+# -- the map ---------------------------------------------------------------------------------------------------------------------------------
+# A tree holds up three slices of another, and on each is one floor of the building, whittled: every room is a small pen with a
+# lantern in it. The real floors lie flat; these lean towards whoever is looking, each by as much as it takes for all three to be
+# seen from the same slant, and for none to hide the next. Doors are where Commons.py has them, and it is turned the way it stands.
+KP, KY_ = V((2.42, 0, 2.52)), -135
+KB = place((0, 0, 0), (0, KY_, 0))
+kiosk_words = dict(marks={})
+kiosk = r.part("kiosk", tuple(KP), solid=True, lm=1.2, smooth_angle=50, whereabouts=kiosk_words)
+K = .0205                               # a metre of the building
+ON = lambda x, z: ((x + z) * .70711 * K, (z - x) * .70711 * K)       # its plan, on a slice
+LOWER = ((-5.20, -15.10), (-7.91, -7.91), (-15.10, -5.20), (15.10, -5.20), (7.91, -7.91), (5.20, -15.10), (5.20, 15.10), (7.91, 7.91), (15.10, 5.20), (-15.10, 5.20), (-7.91, 7.91), (-5.20, 15.10))
+GALLERY = ((-4.40, -14.70), (-7.11, -7.11), (-14.70, -4.40), (14.70, -4.40), (7.11, -7.11), (4.40, -14.70), (4.40, 14.70), (7.11, 7.11), (14.70, 4.40), (-14.70, 4.40), (-7.11, 7.11), (-4.40, 14.70))
+WAYS = (-90, 225, 180, 180, 135, 90, 90, 45, 0, 0, -45, -90)
+TRAYS = {"G": (.62, .22, 10), "L1": (1.15, .02, 24), "L2": (1.72, -.12, 40)}
+SLICE, THICK = .478, .036
+word = lambda i: ((i % 8) / 8 + .012, 1 - (i // 8 + 1) / 8 + .012, (i % 8 + 1) / 8 - .012, 1 - (i // 8) / 8 - .012)
+
+into(kiosk, KB, lambda p: (
+    timber(p, (0, 0, -.50), (.01, 2.36, -.505), .092, "bark", "#c2ad96", seg=16, nu=9, seed=21, r1=.070, rough=.10, caps=(False, "#e8d2b0")),
+    [timber(p, (sin(a) * .04, .20, -.50 + cos(a) * .04), (sin(a) * .36, .015, -.50 + cos(a) * .30), .062, "bark", "#b8a28a", seg=9, nu=3, seed=30 + a, r1=.030, rough=.12) for a in (-100, -38, 24, 85, 150, 205)],
+    [timber(p, (sx * .02, y - drop, -.47), place((0, y, z), (lean, 0, 0)) @ V((sx * .17, -THICK - .014, -.10)), .040, "bark", "#c2ad96", seg=9, nu=3, seed=40 + int(y * 9) + sx, r1=.026, rough=.10) for (y, z, lean), drop in zip(TRAYS.values(), (.16, .24, .30)) for sx in (-1, 1)]))
+
+
+def pen(p, x, z, yaw, w, floor_, rail, d=None, h=.017, t=.0045):
+    """A room with no lid."""
+    d = d or w
+    m = place((x, 0, z), (0, yaw, 0))
+    sq = lambda k, y: [V((sx * (w / 2 - k), y, sz * (d / 2 - k))) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    pts = [*sq(0, .001), *sq(0, h), *sq(t, h), *sq(t, .0045)]
+    side = lambda a, b: [(a + j, a + (j + 1) % 4, b + (j + 1) % 4, b + j) for j in range(4)]
+    into(p, m, lambda q: (q.mesh(pts, [*side(0, 4), *side(4, 8), *side(8, 12), (0, 1, 2, 3)], "c_log", colour=rail),
+                          q.mesh([V((c.x, .0045, c.z)) for c in sq(t, 0)], [(0, 3, 2, 1)], "paint", closed=False, colour=floor_)))
+
+
+def lamp_at(p, x, z):
+    """The lantern of a room where nobody is."""
+    p.lathe([(.0125, .0045), (.0125, .0085), (.0085, .0095)], (x, 0, z), "c_iron", 9, caps=False, colour="#2c2b2a")
+    p.lathe([(.0082, .0090), (.0092, .019), (.0082, .0290)], (x, 0, z), "c_enamel", 9, caps=False, colour="#56636a")
+    p.lathe([(.0130, .0285), (.0125, .0315), (.0060, .0385), (.0025, .0400), (.0025, .0440), (0, .0445)], (x, 0, z), "c_iron", 9, caps=False, colour="#2c2b2a")
+
+
+def mark(name, T, x, z, w, d, yaw, lx, lz):
+    """And of one where somebody is: the same lantern lit, and its light on the floor."""
+    at = T @ V((lx, .019, lz))
+    n_ = "mark_" + name.replace("-", "_")
+    p = r.part(n_, tuple(at), loose=True, lm=0, thin=True, smooth_angle=80)
+    into(p, Matrix.Translation(-at) @ T, lambda q: (
+        q.lathe([(.0096, .0096), (.0112, .019), (.0096, .0284)], (lx, 0, lz), "c_mark", 9, caps=False),
+        into(q, place((x, 0, z), (0, yaw, 0)), lambda s: s.mesh([(sx * (w / 2 - .0052), .0078, sz * (d / 2 - .0052)) for sx, sz in ((-1, -1), (-1, 1), (1, 1), (1, -1))], [(0, 1, 2, 3)], "c_mark", closed=False, colour="#e0c08c"))))
+    kiosk_words["marks"][name] = n_
+
+
+def plaque(p, x, z, i, w=.040, lean=-28, y=.0045):
+    m = place((x, y, z), (lean, 0, 0))
+    into(p, m, lambda q: (q.box((w, w * .92, .005), (0, w * .46, 0), "c_enamel", bevel=.0015, colour="#c9a468" if i > 11 else "#7b5a3c"),
+                          q.card(w - .004, w * .92 - .004, (0, w * .46, .0056), "c_words", uv_box=word(i))))
+
+
+FLOORS = {"L1": ("#7fa99b", "#e7cfa4"), "L2": ("#b98a9a", "#e7cfa4")}
+for level_, (ty, tz, lean) in TRAYS.items():
+    T_ = KB @ place((0, ty, tz), (lean, 0, 0))
+    TW = Matrix.Translation(KP) @ T_
+    rimmed = [(SLICE * (1 + .018 * sin(a * 3 + ty * 300) + .010 * sin(a * 7)) * sin(a), SLICE * (1 + .018 * sin(a * 3 + ty * 300) + .010 * sin(a * 7)) * cos(a)) for a in range(0, 360, 9)]
+
+    def slab_of(p):
+        p.prism(rimmed, THICK, (0, -THICK, 0), "c_end", uv_all=lambda c: (.5 + c.x * .90, .5 + c.z * .90), colour="#f3e0c2")
+        belt = ((.998, .001), (1.030, THICK * .4), (.99, THICK + .002))
+
+        def bark_(u, v):
+            (x, z), (k, down) = rimmed[round(u * 40) % 40], belt[round(v * 2)]
+            return V((x * k, -down, z * k))
+        p.sheet(bark_, 40, 2, "bark", colour="#a38d76")
+    into(kiosk, T_, slab_of)
+    w_ = 4.4 if level_ == "L2" else 5.2
+    ends_ = {a: 21.4 for a in range(4)}
+    if level_ == "G":
+        ends_[3] = 17.4                 # room for the beach, which is behind a painting at that end
+    q_ = []
+    for a in range(4):                  # +z, +x, -z, -x: the end of each arm, and the slanted wall on the way to the next
+        fx, fz = ((0, 1), (1, 0), (0, -1), (-1, 0))[a]
+        sx, sz = fz, -fx
+        far_, near_ = ends_[a], 15.82 - w_ if level_ != "L2" else 14.22 - w_
+        q_ += [(fx * far_ - sx * w_, fz * far_ - sz * w_), (fx * far_ + sx * w_, fz * far_ + sz * w_), (fx * near_ + sx * w_, fz * near_ + sz * w_)]
+        gx, gz = ((1, 0), (0, -1), (-1, 0), (0, 1))[a]
+        q_ += [(gx * near_ + fx * w_, gz * near_ + fz * w_)]
+    into(kiosk, T_, lambda p: p.prism([ON(x, z) for x, z in q_], .0055, (0, -.001, 0), "paint", colour="#d9c7a0", bevel=.001))
+    eight = lambda rad: [ON(rad * sin(a), rad * cos(a)) for a in range(22, 382, 45)]
+    if level_ != "G":                   # where the hall goes on down, and a rail round it
+        into(kiosk, T_, lambda p: (p.prism(eight(4.6), .0035, (0, .0045, 0), "c_iron", colour="#2b2622"),
+                                   p.tube([(x, .016, z) for x, z in [*eight(4.9), eight(4.9)[0]]], .0022, "brass_dull", seg=6),
+                                   [p.tube([(x, .004, z), (x, .016, z)], .0018, "brass_dull", seg=5) for x, z in eight(4.9)]))
+    # The great tree goes up through all of them.
+    G_ = "#5c9a76"
+    if level_ != "L2":
+        skirts = ((.012, .070, .052), (.036, .060, .044), (.060, .050, .040)) if level_ == "G" else ((.006, .040, .040), (.030, .030, .036), (.052, .021, .036))
+        for y, rad, tall in skirts:
+            into(kiosk, T_, lambda p: (p.lathe([(rad * .5, y + .010), (rad * 1.04, y), (rad * .55, y + tall * .42)], (0, 0, 0), "c_wool", 14, caps=False, wobble=.10, colour=G_),
+                                       p.lathe([(rad * .74, y + tall * .26), (rad * .30, y + tall * .82), (0, y + tall)], (0, 0, 0), "c_snow", 14, caps=False, wobble=.10)))
+        into(kiosk, T_, lambda p: p.cyl(.011, .02, (0, .001, 0), "bark", seg=9))
+    else:
+        into(kiosk, T_, lambda p: (p.lathe([(.013, .008), (.005, .024), (0, .036)], (0, 0, 0), "c_snow", 10, caps=False), p.ball(.0065, (0, .038, 0), "brass", seg=10)))
+    # The lift at one end, stairs at two.
+    into(kiosk, T_ @ place((ON(19.9, 0)[0], .0045, ON(19.9, 0)[1]), (0, 135, 0)), lambda p: (p.box((.052, .034, .030), (0, .017, 0), "c_log", bevel=.002, colour="#8d6a48"), p.box((.030, .026, .004), (0, .014, -.0165), "brass", bevel=.001)))
+    for s in (-1, 1):
+        for j in range(5):
+            x, z = ON(0, s * (18.4 + .62 * j))
+            h_ = .004 + .0036 * j
+            into(kiosk, T_ @ place((x, .0045, z), (0, 45, 0)), lambda p: p.box((.082, h_, .0126), (0, h_ / 2, 0), "c_log", bevel=0, colour="#c79f6e"))
+    # A letter on the edge of each, and the lantern of the floor itself.
+    into(kiosk, T_, lambda p: plaque(p, 0, SLICE - .052, {"G": 12, "L1": 13, "L2": 14}[level_], .066, -24, 0))
+    hx, hz = ON(0, 13.2)
+    into(kiosk, T_, lambda p: (lamp_at(p, hx, hz), p.lathe([(.034, .0045), (.034, .0065), (.030, .0072), (0, .0072)][:3], (hx, 0, hz), "brass_dull", 20, caps=False)))
+    at = TW @ V((hx, .019, hz))
+    p = r.part("mark_" + level_, tuple(at), loose=True, lm=0, thin=True, smooth_angle=80)
+    into(p, Matrix.Translation(-at) @ TW, lambda q: (q.lathe([(.0096, .0096), (.0112, .019), (.0096, .0284)], (hx, 0, hz), "c_mark", 9, caps=False), q.lathe([(.0295, .0085), (0, .0085)], (hx, 0, hz), "c_mark", 18, caps=False, colour="#e0c08c")))
+    kiosk_words["marks"][level_] = "mark_" + level_
+    if level_ == "G":
+        continue
+    for i, ((dx, dz), way) in enumerate(zip(GALLERY if level_ == "L2" else LOWER, WAYS)):
+        slant = way % 90 != 0
+        out = 2.62 if slant else 2.56
+        cx, cz = dx + sin(way) * out, dz + cos(way) * out
+        if not slant:                   # a little along, clear of the room in the corner
+            cx, cz = (cx, cz + math.copysign(1.0, cz)) if abs(dz) > abs(dx) else (cx + math.copysign(1.0, cx), cz)
+        x, z = ON(cx, cz)
+        name, here = f"{level_}-{i + 1:02d}", level_ == "L2" and i == 5
+        w = .104
+        into(kiosk, T_, lambda p: pen(p, x, z, way + 45, w, "#f1f5fb" if here else FLOORS[level_][0], "#c2302c" if here else FLOORS[level_][1], h=.021 if here else .017))
+        lx, lz = (x, z - .034) if not slant else (x + .026, z - .026)
+        into(kiosk, T_, lambda p: (lamp_at(p, lx, lz), plaque(p, x, z + (.028 if not slant else .036), i, .045)))
+        mark(name, TW, x, z, w, w, way + 45, lx, lz)
+        if here:                        # this very cottage, and a flag on it
+            def tiny(p):
+                b = V((x - .030, .0045, z - .006))
+                m = place(tuple(b), (0, 45, 0))
+                into(p, m, lambda q: (q.plate([(-.013, 0), (.013, 0), (.013, .013), (0, .022), (-.013, .013)], .026, (0, 0, -.013), "c_log", colour="#c98d52"),
+                                      [q.box((.0215, .0035, .032), (s * .0085, .0195, 0), "c_snow", (0, 0, -s * 36), bevel=.001) for s in (-1, 1)]))
+                p.tube([(x + .012, .004, z - .050), (x + .012, .118, z - .050)], .0024, "brass", seg=8)
+                p.ball(.0052, (x + .012, .120, z - .050), "brass", seg=10)
+                into(p, place((x + .013, .096, z - .050), (-14, 0, 0)), lambda q: (q.box((.148, .038, .0035), (-.0755, 0, 0), "c_enamel", bevel=.001, colour="#a82826"), q.card(.146, .036, (-.0755, 0, .0050), "c_words", uv_box=(.012, .637, .488, .738))))
+            into(kiosk, T_, tiny)
+# The two rooms with no door. One is a beach, behind the painting at the west end of the hall; the other is in the walls.
+T_ = KB @ place((0, TRAYS["G"][0], TRAYS["G"][1]), (TRAYS["G"][2], 0, 0))
+TW = Matrix.Translation(KP) @ T_
+bx_, bz_ = ON(-20.1, 0)
+into(kiosk, T_, lambda p: (pen(p, bx_, bz_, -45, .100, "#e8cf95", "#d9b25c", d=.094), lamp_at(p, *ON(-19.0, 1.1))))
+into(kiosk, T_ @ place((bx_, 0, bz_), (0, -45, 0)), lambda p: (
+    p.mesh([(-.0452, .0112, .014), (.0452, .0112, .006), (.0452, .0112, .0422), (-.0452, .0112, .0422)], [(0, 3, 2, 1)], "c_enamel", closed=False, colour="#3f9fb4"),
+    p.tube([(-.0452 + .0113 * k, .0118, .014 - .001 * k + .0022 * (k % 2)) for k in range(9)], .0016, "c_snow", seg=5, _smooth=True),
+    p.tube([(-.026, .0045, -.018), (-.024, .036, -.016)], .0012, "white", seg=6), p.lathe([(.0165, .031), (.009, .0365), (0, .0385)], (-.0245, 0, -.016), "c_check", 10, caps=False),
+    # The frame that it is seen through from the hall.
+    [p.box((.0055, .060, .008), (s * .047, .031, -.0525), "brass", bevel=.001) for s in (-1, 1)], [p.box((.0995, .0055, .008), (0, y, -.0525), "brass", bevel=.001) for y in (.0035, .060)]))
+mark("BigWalk", TW, bx_, bz_, .100, .094, -45, *ON(-19.0, 1.1))
+mx, mz = 0, .286
+into(kiosk, T_, lambda p: (pen(p, mx, mz, 0, .092, "#cdb9a2", "#e7cfa4", d=.072), lamp_at(p, mx + .024, mz + .004)))
+hole_ = lambda s, y0=0: [(-.0095 * s, y0), (.0095 * s, y0), *[(.0095 * s * cos(a), .013 * s + .0095 * s * sin(a)) for a in range(0, 181, 20)]]
+into(kiosk, T_ @ place((mx, .0045, mz - .031), (0, 0, 0)), lambda p: (p.box((.092, .040, .010), (0, .020, 0), "c_log", bevel=.0015, colour="#e7cfa4"), p.box((.092, .008, .003), (0, .004, .0066), "c_log", bevel=0, colour="#8d6a48"),
+                                                              p.plate(hole_(1.25), .0035, (0, .0005, .0050), "c_log", colour="#a97a4a"), p.plate(hole_(1), .0010, (0, .001, .0118), "ink")))
+bunny(kiosk, tuple(T_ @ V((mx - .026, .0045, mz + .004))), KY_ + 20, .017, "#8d8378", plush="c_wool", seg=8)
+mark("MouseHole", TW, mx, mz, .092, .072, 0, mx + .024, mz + .004)
+# What it is, on a board over it, under a shingle and a bit of a ridge.
+into(kiosk, KB @ place((0, 2.225, -.40), (9, 0, 0)), lambda p: (
+    p.box((.86, .272, .026), (0, 0, 0), "c_grey", bevel=.006, colour="#a5835c"), p.card(.80, .225, (0, 0, .0165), "c_words", uv_box=(0, 1 - 736 / 1024, 1, 1 - 448 / 1024)),
+    [p.box((.88, .016, .095), (0, .158 - .030 * j, -.018 + .040 * j), "c_grey", (24, 0, 0), bevel=.004, colour=mix("#8f7354", "#b99871", j / 2)) for j in range(3)],
+    [p.box((.030, .30, .045), (s * .36, 0, -.034), "c_grey", bevel=.006, colour="#8f7354") for s in (-1, 1)], hewn(p, (-.38, -.02, -.075), (.38, -.02, -.075), .05, .06, "c_grey", "#8f7354", n=2, rough=.003)))
+
+# -- out in it ----------------------------------------------------------------------------------------------------------------------------------
+CZ = .21                                # clear of the outside of the gable
+smoke_at = H @ V((0, 0, CZ))
+stack = r.part("chimney", solid=True, lm=.4, smooth_angle=50)
+CB, CT = roof(smoke_at.x, smoke_at.z) - .36, 5.72
+into(stack, H @ Matrix.Translation((0, 0, CZ)), lambda p: p.box((1.0, CT - CB, .56), (0, (CT + CB) / 2, 0), "c_mortar", bevel=0))
+for a, w, d in ((0, 1.0, .28), (90, .56, .50), (180, 1.0, .28), (270, .56, .50)):
+    masonry(stack, H @ Matrix.Translation((0, 0, CZ)) @ Matrix.Rotation(math.radians(a), 4, "Y") @ Matrix.Translation((0, 0, d)), CB + (.0 if a != 180 else .1), CT, lambda lo, hi: [(-w / 2 - .03, w / 2 + .03)], "c_stone", rng, rows=(.18, .27), wide=(.24, .46), n=7)
+into(stack, H @ Matrix.Translation((0, CT, CZ)), lambda p: (p.box((1.22, .075, .84), (0, .036, 0), "c_stone", bevel=.02, colour="#a39a8d"), p.lathe([(.15, .07), (.165, .09), (.135, .12), (.125, .36), (.150, .38), (.150, .41), (.115, .41), (.105, .30), (0, .28)], (-.12, 0, 0), "c_enamel", 20, caps=False, colour=lambda c: "#3a2a22" if c.y > CT + .40 else "#a4603f")))
+stack.sheet(lambda u, v: H @ V((lerp(-.58, .58, u), CT + .058 + .10 * (1 - (2 * u - 1) ** 6) * (1 - (2 * v - 1) ** 6) * (1 + .3 * noise.noise(V((u * 3, v * 3, 1)))), CZ + lerp(-.39, .39, v))), 10, 6, "c_snow")
+r.spot("bits", tuple(H @ V((-.12, CT + .75, CZ))), of="smoke", size=[.15, .3, .15], rate=3, colour="#8fa3b8")
+
+ice = r.part("icicles", loose=True, lm=0, thin=True, smooth_angle=80)
+for k in range(64):
+    if k < 40:                          # along the eave you see from the yard, and up the gable
+        z = lerp(9.72, 5.4, (k % 20) / 20 + rng.uniform(-.015, .015))
+        x = XL - .02 if k < 20 else XR + .02
+        top = V((x, roof(x, z) - .08, z))
+    else:
+        x = rng.uniform(XL + .1, XR - .1)
+        top = V((x, roof(x, Z1) - .088, Z1 + .024))
+    long = rng.uniform(.08, .34) * (1 if k < 40 else .62)
+    ice.lathe([(0, -long), (.006, -long * .72), (.013, -long * .30), (.021, 0)], tuple(top), "c_icicle", 7, caps=False, wobble=.25)
+
+# The wood that is left, against the wall where the eave keeps it dry.
+pile = r.part("woodpile", solid=True, lm=0, smooth_angle=55)
+for row in range(5):
+    for k in range(9 - row % 2):
+        rad = rng.uniform(.079, .087)
+        s, y = 6.02 + .165 * k + .082 * (row % 2), -.26 + row * .142
+        into(pile, BM, lambda p: timber(p, (s, y, -.27), (s + rng.uniform(-.01, .01), y + rng.uniform(-.008, .008), -.68 + rng.uniform(-.04, .04)), rad, "bark", "#a8968a", seg=9, nu=1, seed=row * 9 + k, caps=(False, mix("#fff0d4", "#d2b48c", rng.random())), rough=.10))
+snow_on(pile, BM, 5.93, 7.42, .395, -.47, .50, .10, 16, 3)
+
+# Who lives here.
+SN = on(4.15, 13.7)
+SNY = math.degrees(math.atan2(-1.6 - SN.x, 12.0 - SN.z))
+man = r.part("snowman", tuple(SN), (0, SNY, 0), solid=True, lm=.5, smooth_angle=75)
+for y, rad, sq in ((.30, .43, .86), (.88, .315, .90), (1.34, .215, .95)):
+    man.ball(rad, (0, y, .01), "c_snow", scale=(1, sq, 1), seg=26, rough=.035)
+for x, y, z in ((-.075, 1.40, .192), (.078, 1.405, .190), *[(.012 * k, 1.03 - .13 * k, .296 + .012 * k)for k in range(3)], *[(.028 * k, 1.268 + .006 * k * k, .200 - .004 * k * k) for k in range(-2, 3)]):
+    man.ball(.022 if y > 1.38 or y < 1.1 else .011, (x, y, z), "ink", seg=9, rough=.10)
+man.tube([(0, 1.345, .19), (.006, 1.340, .30), (.0, 1.325, .41)], [.030, .021, .004], "c_enamel", seg=10, _smooth=True, colour="#dd7a2a", ends="round")
+for sx, tip in ((-1, (.80, 1.22, .16)), (1, (.74, 1.02, .30))):
+    man.tube([(sx * .20, .94, .02), (sx * .50, 1.02 if sx < 0 else .92, .08), (sx * tip[0], tip[1], tip[2])], [.018, .014, .009], "bark", seg=7, _smooth=True, colour="#8b7362")
+    for a in (-.10, .10):
+        man.tube([(sx * lerp(.50, tip[0], .45), lerp(1.02 if sx < 0 else .92, tip[1], .45), lerp(.08, tip[2], .45)), (sx * (tip[0] - .02), tip[1] + a, tip[2] + .05)], [.009, .005], "bark", seg=5, colour="#8b7362")
+man.lathe([(.265, 1.515), (.270, 1.525), (.175, 1.535), (.168, 1.55), (.178, 1.76), (.160, 1.775), (0, 1.78)], (0, 0, -.012), "c_wool", 26, (-6, 0, 4), colour="#2c2a30")
+man.lathe([(.171, 1.552), (.174, 1.556), (.1755, 1.598), (.171, 1.602)], (0, 0, -.012), "c_check", 26, (-6, 0, 4), caps=False)
+man.tube([(sin(a) * .215, 1.145 + .018 * cos(a * 2), cos(a) * .215 + .005) for a in range(0, 361, 20)], .040, "c_knit", seg=9, _smooth=True)
+thrown(man, place((.09, 0, 0), (0, 14, 0)), [(1.145, .225), (1.10, .285), (.95, .325), (.80, .335), (.70, .332)], .11, "c_knit", 4, wave=.006, seed=3, fringe="#d9c7a2")
+
+# Ammunition.
+BL_ = on(5.75, 12.3)
+heap_ = r.part("snowball_heap", tuple(BL_), solid=True, lm=0, smooth_angle=80)
+for y, n_, rad in ((.055, 7, .15), (.055, 1, 0), (.150, 4, .085), (.232, 1, 0)):
+    for k in range(n_):
+        heap_.ball(.066 * rng.uniform(.93, 1.05), (sin(360 * k / n_ + y * 300) * rad, y, cos(360 * k / n_ + y * 300) * rad), "c_snow", seg=11, rough=.05)
+for k in range(5):
+    a, d = 40 + 62 * k, .30 + .04 * (k % 2)
+    q = on(BL_.x + sin(a) * d, BL_.z + cos(a) * d, .052)
+    r.part("snowball" + (f"_{k + 1}" if k else ""), tuple(q), loose=True, lm=0, smooth_angle=80, grab=dict(name="Snowball", mass=.2, home_after=20, tags_out=["Cold", "Freezer"], radius=.08, sounds=["Cottage/snow_0", "Cottage/snow_2"], volume=.6),
+           touch=dict(sounds=["Cottage/snow_1", "Cottage/snow_3"], volume=.5, burst="snow", count=9, cooldown=.4)).ball(.062, (0, 0, 0), "c_snow", seg=12, rough=.05)
+
+# Ice lanterns: a bucket of water left out overnight, tipped out before it froze to the middle.
+for k, (x, z) in enumerate(((3.55, 11.2), (.55, 13.55), (-1.05, 18.6))):
+    q = on(x, z, .0)
+    n_ = "ice_lantern" + (f"_{k + 1}" if k else "")
+    icy = lambda c: mix("#8fd0e4", "#f3fbff", max(0, min(1, .5 + .8 * noise.noise(c * 14))))
+    p = r.part(n_, tuple(q), loose=True, solid=True, lm=0, smooth_angle=70, shatter=dict(of="ice", broken=n_ + "_bits", mends=300, count=30, blow=2.6))
+    p.lathe([(.105, 0), (.118, .012), (.140, .27), (.137, .285), (.112, .288), (.106, .275), (.088, .05), (0, .045)], (0, 0, 0), "c_icicle", 22, wobble=.05)
+    p.lathe([(.110, .001), (.122, .014), (.128, .075), (.108, .078)], (0, 0, 0), "c_ice", 22, caps=False, colour=icy)
+    b = r.part(n_ + "_bits", tuple(q), loose=True, lm=0)
+    for j in range(9):
+        a, d = j * 40 + rng.uniform(-10, 10), rng.uniform(.05, .20)
+        b.rock(rng.uniform(.03, .055), (sin(a) * d, .012, cos(a) * d), "c_ice", (1, .5, .8), .5, 1, colour="#c8e8f2")
+    f.candle(stoop, tuple(q + UP * .046), .026, .085, "linen")
+    r.spot("flame", tuple(q + UP * .148), name="ice_candle", size=[.022, .055, .022], relights=45, light=dict(colour="#ffb765", power=1.0, reach=3, bulb=.05))
+    r.light(tuple(q + UP * .30), "#ffb765", .7, 3.5, bulb=.1)
+
+# A log to sit on, that faces the lights, and the sledge that does get used.
+BN, BNY = on(1.0, 17.0), -6
+seat_ = r.part("log_bench", tuple(BN), (0, BNY, 0), solid=True, lm=.5, smooth_angle=60)
+timber(seat_, (-.98, .31, 0), (.98, .32, .01), .185, "bark", "#a8968a", -180, 0, 12, 6, seed=3, rough=.07)
+seat_.box((1.955, .036, .378), (0, .310, .003), "c_log", bevel=.010, colour="#d9b486", uv_all=lambda c: (c.x, c.z))
+for sx in (-1, 1):
+    seat_.plate([(sin(a) * .182, .31 - .182 * cos(a)) for a in range(-90, 91, 18)], .012, (sx * .975, 0, 0), "c_end", (0, 90, 0), offset=-.006, uv_all=lambda c: (.5 + c.x * 2.3, .5 + (c.y - .31) * 2.3), colour="#e2cba6")
+    timber(seat_, (sx * .62, -.02, -.20), (sx * .62, .045, .20), .10, "bark", "#94837a", seg=10, nu=2, seed=5 + sx, caps=("#e2cba6", "#e2cba6"))
+
+
+def cap_of_snow(u, v):
+    a, b = 2 * u - 1, 2 * v - 1
+    x, z = a * math.sqrt(1 - b * b / 2), b * math.sqrt(1 - a * a / 2)
+    return V((.76 + .20 * x * (1 + .2 * noise.noise(V((z * 2, 1, 0)))), .322 + .06 * max(0, 1 - x * x - z * z) ** .55, .15 * z))
+
+
+seat_.sheet(lambda u, v: cap_of_snow(u, v), 8, 8, "c_snow")
+thrown(seat_, place((-.42, 0, 0)), [(.13, -.215), (.27, -.200), (.338, -.150), (.340, .0), (.338, .150), (.27, .200), (.15, .215)], .60, "c_tartan", 8, wave=.010, seed=8, fringe="#7c3b34")
+for k, x in enumerate((-.42, .20)):
+    r.spot("seat", tuple(place(tuple(BN), (0, BNY, 0)) @ V((x, .36, .02))), (0, BNY, 0), name="aurora_seat", text="Look up", size=[.5, .25, .4])
+used = r.part("sledge", solid=True, lm=0, smooth_angle=60)
+sledge(used, place(tuple(on(5.45, 10.75, .012)), (3, -62, 0)), "#b98a58", "#2f5f6b")
+
+# Something has been across, on its way to the wood.
+tracks = r.part("tracks", floats=True, loose=True, lm=0, thin=True, smooth_angle=80)
+way_ = [V((5.6, 0, 11.6)), V((4.9, 0, 14.6)), V((3.9, 0, 16.6)), V((4.6, 0, 18.4)), V((6.2, 0, 19.9))]
+dots, _ = through(way_, [0] * 5, 6)
+for a, b in zip(dots, dots[1:]):
+    d = (b - a).normalized()
+    s = V((d.z, 0, -d.x))
+    for along_, over, long, w in ((.0, -.055, .062, .022), (.0, .055, .062, .022), (-.17, -.020, .030, .018), (-.25, .020, .030, .018)):
+        c = a + d * along_ + s * over
+        ring = [on(*(lambda q: (q.x, q.z))(c + d * long * cos(t) + s * w * sin(t)), .006) for t in range(0, 360, 45)]
+        tracks.mesh([*ring], [tuple(range(8))[::1]], "c_snow", closed=False, colour="#8fa9c4")
+bunny(near, tuple(on(6.35, 20.0, .02)), 205, .24, "#f3f6fa", plush="plush")
+
+# -- what it sounds and feels like ------------------------------------------------------------------------------------------------------------------
+r.spot("sound", (.6, 2.2, 16), clip="loop_wind", volume=.30, reach=20, near=6)
+r.spot("sound", (-7.2, 2, 6.0), clip="loop_wind", volume=.10, reach=6, near=1, pitch=.8)
+r.spot("bits", (.6, 4.6, 16.6), of="snow", size=[15, 9.5, 10.2], rate=120)
+r.spot("bits", (-7.7, 3.0, 6.2), of="snow", size=[2.4, 6, 4], rate=16)
+r.spot("bits", (-.6, 1.6, 5.4), of="motes", size=[5, 2.4, 5], rate=4)
+for x, z in ((3.0, 11.7), (.3, 12.4), (5.9, 13.6), (3.2, 14.5), (.4, 15.2), (5.4, 16.4), (2.6, 17.4), (-.2, 18.1), (-4.6, 12.7), (-2.2, 12.6)):
+    r.spot("touch", (x, level(x, z) + .10, z), name="crunch", size=[2.75, .5, 2.75], tags=["Foot"], sounds=[f"Cottage/snow_{k}" for k in range(5)], volume=.14, pitch=.25, cooldown=.33)
+r.spot("probe", (0, 1.8, 5.0), size=[9, 5, 9], centre=[-.3, .4, -.6])
+r.spot("probe", (.6, 2.2, 15.3), size=[30, 12, 20], centre=[0, 2.5, 4.4])      # or the snow has the hearth in it
+r.spot("bunny", tuple(BM @ V((W1 - .42, WH + .11, .36))), (0, HY, 0))
+r.spot("bunny", tuple(on(-.3, 17.2, .01)), (0, 160, 0))
+r.spot("bunny", (TX - .55, .02, TZ_ + 1.1), (0, -40, 0))
+
+# -- light. The fire has most of the room, the lanterns the rest of it; the moon and the sky have the snow. ----------------------------------------------
+r.light(hp(0, .62, .95), "#ffb67a", 5.6, 9, bulb=.32)
+r.light((1.35, 1.98, 2.80), "#ffeedd", 3.3, 9, bulb=.14)
+r.light((-1.75, 2.0, 5.92), "#ffeedd", 2.9, 9, bulb=.14)
+r.light(tuple(BM @ V((2.77, 1.75, .55))), "#a9c4ff", 1.0, 6, bulb=.6)          # what comes in at the window
+r.light((TX - .06, TT + .16, TZ_ + .10), "#ffd3a0", 1.0, 3.5, bulb=.06)
+# Out of doors a light is as strong as its reach says, which look.py does not know: hence look.
+r.light((36, 21, 20), "#b4cdff", 2.0, 75, "spot", rot=(28, -100, 0), angle=74, bulb=.8, look=560)
+r.light((-2, 11, 24), "#7ff0c0", .42, 30, bulb=4, look=20)
+r.light((6, 10, 12), "#9fc0ff", .32, 30, bulb=3, look=13)
+r.light(tuple(KP + KB @ V((.35, 1.25, 1.25))), "#ffe6c6", .9, 3.0, bulb=.25)       # so that the ground floor is not in the shade of the others
+r.air(ambient="#2a3a4c", fog="#142433", density=.004, bounds=((.6, 4, 11.6), (28, 10, 31)))
+r.spawn((0, 0, 1.30), 4)
+r.save()

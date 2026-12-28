@@ -44,6 +44,9 @@ another person's room, run a file, or send anything anywhere.
 `scripts/check-rooms.py` names what is over budget. In order of what it usually buys: join still parts, share
 palette materials, drop faces nobody can see, halve textures. Keep the look; compare `dist/look/<Id>.jpg` before and after.
 
+**PC first.** Never take a feature, a room or quality from the PC world so that Quest fits. Leave it out on Quest instead:
+`"away_on_quest"` in `world.json`.
+
 ## Unity
 
 - MCP for Unity is in the project (**Window > MCP for Unity**). Prefer it to guessing.

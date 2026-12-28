@@ -23,12 +23,16 @@ What makes something belong here. Read before making a room; break any of it on 
 
 ## Budgets
 
+**The PC world comes first.** Nothing is taken out of it, thinned or made plainer so that Quest can keep up. What Quest cannot
+carry, Quest goes without: coarser textures, a picture in a doorway instead of a view, or [a door that is shut
+there](ROOMS.md#what-quest-goes-without).
+
 The world has to cost less than **5 ms a frame** in the editor on a middling PC, and never melt Ceri's GPU.
 Only the room you are in is drawn, and as much of one other as shows through the nearest door.
 
 | One room | Aim | Stops a merge |
 | --- | --- | --- |
-| Triangles | 125,000 | 180,000 (the commons 300,000) |
+| Triangles | 175,000 | 250,000 (the commons 400,000) |
 | Parts (separate objects) | 160 | |
 | Materials of its own | 60 | |
 | Texture side | 1024 | (warns over 2048) |
@@ -67,7 +71,8 @@ Lamp, Swinger, Shatter, Flame, Bloom...          does what that thing does, and 
 
 ## How rooms fit together
 
-Rooms stand 160 m apart, and no one can tell. From a distance a doorway shows a picture, made at the bake, of what is
+Rooms stand 160 m apart, and no one can tell. A sky gives light to the bake, so nothing outside a room, its sky included,
+goes further than 75 m. From a distance a doorway shows a picture, made at the bake, of what is
 behind it. Within a few metres the room behind wakes, and `Portal.cs` draws it into the opening from where your
 eyes would be over there. As your head crosses the threshold you are moved to that very spot, so nothing jumps.
 

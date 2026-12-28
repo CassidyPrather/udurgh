@@ -1,6 +1,7 @@
 """Alien Bloom: a low tide on somewhere else. Everything here opens if you are gentle, and sulks at fire."""
 import math
 import pathlib
+import random
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
@@ -38,6 +39,13 @@ r.mat("tide", shader="Water", colour="#1d6f86", alpha=.78, props={"_Deep": "#071
 r.mat("frond", "#ffffff", gloss=.4, wrap=.9, twosided=True, sway=.07, glow="#06303a", power=.4)
 r.mat("jelly_pink", shader="Glass", colour="#ff9ad8", alpha=.30, tex="jelly", gloss=.9, glow="#ff5fb8", power=.35)
 r.mat("jelly_blue", shader="Glass", colour="#9ac8ff", alpha=.30, tex="jelly", gloss=.9, glow="#4f8cff", power=.35)
+r.mat("crack", "#dcecee", shader="Glass", alpha=.62, gloss=.8)
+r.mat("bubble", "#c4ecff", shader="Glass", alpha=.20, gloss=.95)
+r.mat("rime", "#ffffff", gloss=.75, wrap=.4, glow="#3f86a8", power=.35)
+r.mat("sheet_ice", "#ffffff", gloss=.75, wrap=.4)
+r.mat("husk", "#ffffff", gloss=.12, wrap=.8, twosided=True, sway=.05)
+r.mat("ember", "#5a1606", glow="#ff5a1c", power=1.0)
+r.mat("wick", "#ff9a40", glow="#ff9434", power=1.25)
 r.mat("jelly_lace", "#ffffff", gloss=.5, wrap=1, twosided=True, sway=.05, glow="#7a5cff", power=.35)
 
 
@@ -358,7 +366,7 @@ mesh(g, points, squares, "silt", cols=[soil(*q) for q in points])
 SEA = [0, 7, 13, 20, 28, 38, 49, 61]
 r.part("sea", (0, -.62, 7), water=dict(deep=1, volume=.5), loose=True).sheet(lambda u, v: (math.cos(6.28319 * u) * SEA[round(v * 7)], 0, -math.sin(6.28319 * u) * SEA[round(v * 7)]), 40, 7, "tide", uv_scale=(1, 1))
 for i, (px, pz, pr) in enumerate(((-3.6, 5.2, 1.50), (3.5, 6.6, 1.20), (-2.4, 11.0, 1.25))):
-    r.part("pool", (px, -.13, pz), water=dict(deep=.4, sounds=["splash_0", f"chime_{i * 2}", "splash_2"]), loose=True).lathe([(pr, 0), (0, .001)], (0, 0, 0), "tide", 40, caps=False)
+    r.part("pool", (px, -.13, pz), water=dict(deep=.4, sounds=["splash_0", f"chime_{i * 2}", "splash_2"]), **(dict(freeze=dict(ice="pool_ice", thaws=180)) if i == 0 else {}), loose=True).lathe([(pr, 0), (0, .001)], (0, 0, 0), "tide", 40, caps=False)
 
 # Basalt, which cools into columns here as it does on Earth.
 rk = r.part("rocks", solid=True)
@@ -874,6 +882,177 @@ r.spot("sound", (0, 0, 14), clip="loop_sea", volume=.28, reach=30, near=10, pitc
 r.spot("sound", (bx, 2, bz), clip="loop_night", volume=.25, reach=18, near=4, pitch=.7)
 r.spot("probe", (0, 1.9, 6), size=[40, 20, 40], open=True)
 r.air(ambient="#4a4a78", fog=AIR, density=.020, bounds=((0, 3, 7), (20, 10, 20)))
+
+# -- what can be done to it ---------------------------------------------------------------------------------------
+
+fate = random.Random(7)  # a luck of its own, so that the rest of the island stays as it was
+
+
+def splinter(p, corners, at, glass="glass_clear", thick=.002, dull=()):
+    """One flat piece of glass, its edges white where it broke. dull: which edges are in the frame, and are not drawn."""
+    n = len(corners)
+    for z in (thick, -thick):
+        p.mesh([at(*q, z) for q in (corners if z > 0 else corners[::-1])], [range(n)], glass, closed=False)
+    for i in range(n):
+        if i not in dull:
+            a, b = corners[i], corners[(i + 1) % n]
+            p.mesh([at(*a, thick), at(*a, -thick), at(*b, -thick), at(*b, thick)], [range(4)], "crack", closed=False)
+
+
+def strewn(p, places, size, glass="glass_clear", thick=.002):
+    """And what is out, lying where it fell: places are (x, y, z) in the part."""
+    for x, y, z in places:
+        n, turn = fate.choice((3, 3, 4, 5)), fate.uniform(0, 6.28)
+        ways = [(turn + (i + fate.uniform(-.25, .25)) / n * 6.283, size * fate.uniform(.45, 1.15)) for i in range(n)]
+        q = [(math.cos(a) * far, math.sin(a) * far * .8) for a, far in ways]
+        tilt = fate.uniform(-.05, .05)
+        splinter(p, q, lambda a, b, h: (x + a, y + thick + .001 + abs(tilt) * size * 1.3 + h + a * tilt, z - b), glass, thick)
+
+
+def clearing(x, z, room=.12):
+    """The nearest place to there where nothing else is standing."""
+    for i in range(400):
+        a, d = i * 2.4, .06 * i ** .5
+        if free(x + math.cos(a) * d, z + math.sin(a) * d, room):
+            return x + math.cos(a) * d, level(x + math.cos(a) * d, z + math.sin(a) * d), z + math.sin(a) * d
+    raise SystemExit(f"AlienBloom: nowhere to put anything near {x}, {z}")
+
+
+# The first pool sets, if something cold enough gets into it.
+def frosted(c):
+    q = Vector((c.x * 1.4, 0, c.z * 1.4))
+    return mix("#35708a", "#b4d6e4", max(0, min(1, .36 + .65 * noise.noise(q) + .35 * noise.noise(q * 3.3) + .5 * max(0, 1 - abs(noise.noise(q * .7 + Vector((5, 0, 2)))) * 12))))
+
+
+r.part("pool_ice", (POOLS[0][0], -.13, POOLS[0][1]), solid=True, loose=True).sheet(
+    lambda u, v: (lambda x, z: (x * math.sqrt(1 - z * z / 2) * 1.50, .012, z * math.sqrt(1 - x * x / 2) * 1.50))(u * 2 - 1, v * 2 - 1), 10, 10, "sheet_ice", uv_scale=(1, 1), colour=frosted)
+beds = r.part("fruit_beds")
+
+
+def bed(at, dark, pale, n=5, size=.17):
+    """A rosette of leaves for a fruit to sit in."""
+    for k in range(n):
+        m = Matrix.Translation(at) @ place((0, 0, 0), (0, 360 * k / n + 15, 0)) @ place((0, -.012, .035))
+        blade(beds, size * (1 + .15 * (k % 2)), size * .24, [(0, 48), (.5, 74), (1, 52)], lambda s, v: mix(dark, pale, ease(v)), lambda s, v: mix(dark, pale, .4 * v), "leaf_alien", m=m, nu=4, nv=3, cup=2, rr=.06, thick=.025)
+
+
+# This is cold enough: a fruit that keeps the winter in.
+q = clearing(-1.62, 4.85)
+bed(q, "#1f4a7a", "#bfe6f4")
+ff = r.part("frost_fruit", (q[0], q[1] + .012, q[2]), grab=dict(name="Frost fruit", mass=.2, tags_out=["Cold", "Freezer"], tip=[0, .055, 0], radius=.075, sounds=["tink_1", "chime_3"], volume=.4, home_after=90))
+ff.lathe([(0, 0), (.028, .005), (.048, .026), (.054, .052), (.047, .080), (.027, .100), (0, .107)], (0, 0, 0), "rime", 14, caps=False, colour=lambda c: mix("#5fa8d8", "#f2fcff", max(0, min(1, c.y * 7 + .5 * noise.noise(c * 60)))))
+for k in range(13):
+    t, a = 1 - 2 * (k + .8) / 14, k * 2.4
+    way = Vector((math.cos(a) * math.sqrt(1 - t * t), t, math.sin(a) * math.sqrt(1 - t * t)))
+    foot = Vector((way.x * .050, .054 + way.y * .049, way.z * .050))
+    if way.y > -.55:
+        ff.tube([foot - way * .008, foot + way * fate.uniform(.012, .026), foot + way * .036], [.0065, .0050, .0006], "rime", seg=4, caps=False, colour="#e6f8ff")
+
+# And this is the other sort.
+q = clearing(1.62, 4.75)
+bed(q, "#4a1c3a", "#e0743a")
+ef = r.part("ember_fruit", (q[0], q[1] + .012, q[2]), grab=dict(name="Ember fruit", mass=.2, tags_out=["Fire", "Hot"], tip=[0, .135, 0], radius=.05, sounds=["rustle_0"], volume=.4, home_after=90))
+ef.lathe([(0, .006), (.026, .010), (.043, .032), (.046, .056), (.036, .080), (.020, .094), (.014, .098), (0, .092)], (0, 0, 0), "ember", 12, caps=False)
+for k in range(6):
+    # Its husk has split into ribs.
+    a = k * math.pi / 3
+    at = lambda d, y: (math.cos(a) * d, y, math.sin(a) * d)
+    ef.tube([at(.010, .001), at(.046, .020), at(.055, .056), at(.040, .090), at(.026, .108), at(.034, .124)], [.007, .0085, .0082, .0065, .0045, .0015], "husk", seg=4, caps=False, colour="#2a1420")
+for dx, dz, k in ((0, 0, 1), (.007, .004, .6)):
+    ef.lathe([(0, .086), (.008, .096), (.0115, .112), (.0090, .134), (.0040, .158), (0, .172)], (dx, .086 * (1 - k), dz), "wick", 7, scale=k, caps=False, lean=(.004, .002))
+
+# Last year's fronds, and as dry as that sounds. Something had been waiting underneath.
+q = clearing(2.8, 4.8, .2)
+tinder = r.part("dry_fronds", q, burn=dict(takes=9, burnt="dry_fronds_ash", flame=1.5), touch=dict(sounds=["rustle_0"], volume=.4), loose=True)
+for k in range(11):
+    a, L, hang = k * 2.4 + fate.uniform(-.2, .2), fate.uniform(.55, .95), fate.uniform(.35, .85)
+    pts, cols, sw = [], [], []
+    for j in range(7):
+        v = j / 6
+        w = .050 * L ** .5 * math.sin(math.pi * (.13 + .87 * v ** .9)) ** .7
+        curl = .9 * math.sin(v * 5 + a)
+        c = Vector((math.cos(a) * (.03 + L * hang * v ** 1.7), L * math.sin(v * 2.35) * .92 - .02, math.sin(a) * (.03 + L * hang * v ** 1.7)))
+        for s in (-1, 0, 1):
+            pts.append(c + Vector((math.sin(a) * s * w + math.cos(a) * curl * w * s * .6, abs(s) * w * .7, -math.cos(a) * s * w + math.sin(a) * curl * w * s * .6)))
+            cols.append(mix(mix("#5a4030", "#c9a46a", v), "#efdcae", .35 * (s == 0) + .3 * (k % 3 == 0)))
+            sw.append(v)
+    mesh(tinder, pts, [(j * 3 + s, j * 3 + s + 1, j * 3 + s + 4, j * 3 + s + 3) for j in range(6) for s in (0, 1)], "husk", cols=cols, sways=sw)
+f.ash(r, q, .24, 9, name="dry_fronds_ash")
+sprout = r.parts[-1]
+for k in range(2):
+    m = place((.02, .04, .01), (0, 180 * k + 30, 0)) @ place((0, 0, .008))
+    blade(sprout, .13 - .02 * k, .026, [(0, 8), (.6, 40), (1, 95)], lambda s, v: mix("#2f9a70", "#c8ffd0", v), lambda s, v: mix("#2f7a64", "#8fe8c0", v), "leaf_alien", m=m, nu=4, nv=3, cup=2, rr=.02, thick=.02)
+
+# A leaf that fills when it rains. It is as much use as a bucket, for somebody small.
+q = clearing(2.2, 7.9)
+lc = r.part("leaf_cup", (q[0], q[1] - .004, q[2]), (0, 200, 0), grab=dict(name="Leaf cup", mass=.3, pour=dict(lip=[0, .150, .068], tags=["Water", "Wet"]), sounds=["rustle_0", "drip_1"], volume=.4, home_after=60))
+lc.lathe([(0, 0), (.026, .003), (.050, .026), (.058, .062), (.050, .104), (.047, .128), (.066, .152), (.0665, .1575), (.056, .1535), (.0435, .128), (.046, .110)], (0, 0, 0), "leaf_alien", 14, caps=False,
+         colour=lambda c: mix("#2f8a78", "#e6a0d8", max(0, min(1, (c.y - .085) * 14 + .4 * math.sin(math.atan2(c.z, c.x) * 9)))))
+lc.lathe([(.0462, 0), (0, .0006)], (0, .112, 0), "water_clear", 14, caps=False)
+blade(lc, .15, .040, [(0, 12), (.55, 34), (1, 80)], lambda s, v: mix("#2f8a78", "#e6a0d8", v), lambda s, v: mix("#1f6a62", "#8fe8c0", v), "leaf_alien", m=place((0, .118, -.050)), nu=4, nv=5, cup=2, rr=.05, thick=.02)
+
+# A seed in its own glass, on a stalk. Whoever wants the seed has to break something.
+q = clearing(1.48, 3.25, .05)
+high = .92
+stalk_ = r.part("glass_stalk", q)
+limb(stalk_, [(.05, -.08, .03), (.02, .25, -.03), (-.03, .60, .01), (0, high, 0)], [.030, .021, .017, .024], "stalk", seg=8, steps=3, ribs=3, deep=.12, twist=.6, colour=lambda u, a: mix("#54407e", "#46a88c", ease(u * 1.6)))
+for k in range(5):
+    m = place((0, high - .012, 0), (0, 72 * k, 0)) @ place((0, 0, .014))
+    blade(stalk_, .10, .030, [(0, 62), (.5, 48), (1, 80)], lambda s, v: mix("#3f9a80", "#b07ad0", v), lambda s, v: mix("#2f7a64", "#b07ad0", v), "stalk", m=m, nu=4, nv=3, cup=1.6, rr=.02, thick=.03)
+stalk_.tube([(0, high, 0), (.004, high + .10, 0)], [.006, .003], "stalk", seg=6, caps=False, colour="#ffc9a0")
+stalk_.ball(.030, (.004, high + .125, 0), "heart", (1, 1.35, 1), 8)
+EGG = [(.030, .004), (.078, .030), (.112, .080), (.122, .140), (.108, .205), (.066, .262), (0, .288)]
+egg = (q[0], q[1] + high, q[2])
+
+
+def glassy(p, line=EGG, seg=14):
+    p.lathe(line, (0, 0, 0), "bubble", seg, caps=False)
+    p.lathe([(max(0, d - .003), y) for d, y in line][::-1], (0, 0, 0), "bubble", seg, caps=False)
+
+
+glassy(r.part("glass_seed", egg, loose=True, shatter=dict(of="glass", cracked="glass_seed_cracked", broken="glass_seed_broken", mends=600, count=34, open=True)))
+ec, eb = r.part("glass_seed_cracked", egg, loose=True), r.part("glass_seed_broken", egg, loose=True)
+ec.lathe(EGG, (0, 0, 0), "bubble", 14, caps=False)
+hit = Vector((-.35, .25, -.90)).normalized()
+side_ = hit.cross(Vector((0, 1, 0))).normalized()
+over_ = side_.cross(hit)
+
+
+def on_egg(a, t):
+    """A place on the glass: t round from where it was hit, in the direction a."""
+    d = hit * math.cos(t) + (side_ * math.cos(a) + over_ * math.sin(a)) * math.sin(t)
+    y = .144 + d.y * .143
+    lo, hi = next((u, v) for u, v in zip(EGG, EGG[1:]) if v[1] >= y - 1e-6)
+    wide = lo[0] + (hi[0] - lo[0]) * max(0, min(1, (y - lo[1]) / (hi[1] - lo[1])))
+    flat_ = Vector((d.x, 0, d.z)).normalized() * (wide + .0008)
+    return Vector((flat_.x, y, flat_.z))
+
+
+rays = [(k * .785 + fate.uniform(-.25, .25), fate.uniform(1.1, 1.9)) for k in range(8)]
+for k, (a, far) in enumerate(rays):
+    ec.tube([on_egg(a + w, far * t) for t, w in ((.06, 0), (.3, fate.uniform(-.1, .1)), (.62, fate.uniform(-.14, .14)), (1, fate.uniform(-.1, .1)))], [.0026, .0022, .0017, .0008], "crack", seg=3, caps=False)
+    b = rays[(k + 1) % 8][0] + (6.283 if k == 7 else 0)
+    ec.tube([on_egg(a, .09), on_egg(b, .09)], .0022, "crack", seg=3, caps=False)
+    if k % 4 != 3:
+        ec.tube([on_egg(a, .42), on_egg((a + b) / 2, .40), on_egg(b, .43)], .0015, "crack", seg=3, caps=False)
+# Broken, the bottom of it stays on the stalk with the seed standing in it.
+teeth = 14
+rim = [(2 * math.pi * k / teeth, (.075 if k % 2 else .125) + fate.uniform(-.02, .045)) for k in range(teeth)]
+
+
+def low_egg(a, y, less=0.0):
+    lo, hi = next((u, v) for u, v in zip(EGG, EGG[1:]) if v[1] >= y)
+    d = lo[0] + (hi[0] - lo[0]) * (y - lo[1]) / (hi[1] - lo[1]) - less
+    return Vector((math.cos(a) * d, y, math.sin(a) * d))
+
+
+for (a, ya), (b, yb) in zip(rim, rim[1:] + [(2 * math.pi, rim[0][1])]):
+    for less in (0, .003):
+        quads = [[low_egg(a, .005, less), low_egg(a, .030, less), low_egg(b, .030, less), low_egg(b, .005, less)], [low_egg(a, .030, less), low_egg(a, ya, less), low_egg(b, yb, less), low_egg(b, .030, less)]]
+        for c in quads:
+            eb.mesh([tuple(v) for v in (c if not less else c[::-1])], [range(4)], "bubble", closed=False)
+    eb.tube([low_egg(a, ya, .0015), low_egg(b, yb, .0015)], .0018, "crack", seg=3, caps=False)
+strewn(eb, [(x, level(q[0] + x, q[2] + z) - egg[1] + .006, z) for x, z in ((fate.gauss(0, .20), fate.gauss(0, .20)) for _ in range(9))], .035, "bubble")
 
 # On the landing: a cutting. It took.
 p = r.part("porch_pot", (-1.40, 0, -.50), porch=True, solid=True)

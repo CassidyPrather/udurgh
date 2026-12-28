@@ -1,6 +1,14 @@
 {
  "id": "CerisMoon",
  "materials": {
+  "ash_char": {
+   "gloss": 0.3,
+   "colour": "#17120f"
+  },
+  "ash_heap": {
+   "gloss": 0.05,
+   "colour": "#625c57"
+  },
   "bolster": {
    "tex": "teddy",
    "tile": 0.34,
@@ -161,6 +169,12 @@
     "_CloudSpeed": 0.008
    },
    "colour": "#ffffff"
+  },
+  "spilt": {
+   "shader": "Glass",
+   "alpha": 0.3,
+   "gloss": 0.98,
+   "colour": "#ff9ac0"
   },
   "star_glow": {
    "glow": "#ffdc8c",
@@ -626,9 +640,75 @@
    "name": "vanity",
    "at": [-3.5662, 0.0, 2.6411],
    "rot": [0.0, 60.0, 0.0],
-   "mats": ["icing", "gold", "pearl", "looking_glass", "moonstone", "star_glow", "scent", "crystal", "plush", "ink", "ceri_pink", "cotton"],
-   "tris": 10330,
+   "mats": ["icing", "gold", "pearl", "looking_glass", "moonstone", "star_glow", "plush", "ink", "ceri_pink", "cotton"],
+   "tris": 9010,
    "solid": true
+  },
+  {
+   "name": "scent_bottle",
+   "at": [-3.7602, 0.77, 3.0371],
+   "rot": [0.0, 60.0, 0.0],
+   "mats": ["scent", "gold", "crystal"],
+   "tris": 440,
+   "shatter": {
+    "of": "glass",
+    "broken": "scent_bottle_broken_125",
+    "open": true,
+    "shardcolour": "#ff9ac0"
+   },
+   "loose": true
+  },
+  {
+   "name": "scent_bottle_broken_125",
+   "at": [-3.7602, 0.77, 3.0371],
+   "rot": [0.0, 60.0, 0.0],
+   "mats": ["scent", "spilt", "gold", "crystal"],
+   "tris": 434,
+   "loose": true
+  },
+  {
+   "name": "scent_bottle_2",
+   "at": [-3.7931, 0.77, 2.9142],
+   "rot": [0.0, 60.0, 0.0],
+   "mats": ["crystal", "gold"],
+   "tris": 440,
+   "shatter": {
+    "of": "glass",
+    "broken": "scent_bottle_broken_95",
+    "open": true,
+    "shardcolour": "#d9f4ff"
+   },
+   "loose": true
+  },
+  {
+   "name": "scent_bottle_broken_95",
+   "at": [-3.7931, 0.77, 2.9142],
+   "rot": [0.0, 60.0, 0.0],
+   "mats": ["crystal", "spilt", "gold"],
+   "tris": 454,
+   "loose": true
+  },
+  {
+   "name": "scent_bottle_3",
+   "at": [-3.6714, 0.77, 3.0133],
+   "rot": [0.0, 60.0, 0.0],
+   "mats": ["scent", "gold", "crystal"],
+   "tris": 440,
+   "shatter": {
+    "of": "glass",
+    "broken": "scent_bottle_broken_70",
+    "open": true,
+    "shardcolour": "#ff9ac0"
+   },
+   "loose": true
+  },
+  {
+   "name": "scent_bottle_broken_70",
+   "at": [-3.6714, 0.77, 3.0133],
+   "rot": [0.0, 60.0, 0.0],
+   "mats": ["scent", "spilt", "gold", "crystal"],
+   "tris": 434,
+   "loose": true
   },
   {
    "name": "pouf",
@@ -1007,13 +1087,60 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["papers", "lacquer_pin", "string_red"],
-   "tris": 1304,
+   "tris": 1320,
    "lm": 0,
    "touch": {
     "sounds": ["book_0"],
     "volume": 0.4,
     "burst": "stars",
     "count": 2
+   },
+   "burn": {
+    "takes": 9,
+    "burnt": "paper_trail_burnt",
+    "flame": 1.2,
+    "damp": 45
+   }
+  },
+  {
+   "name": "paper_trail_burnt",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["papers", "lacquer_pin", "string_red"],
+   "tris": 1222,
+   "lm": 0,
+   "loose": true
+  },
+  {
+   "name": "paper_ash",
+   "at": [3.6895, 0.002, 6.3452],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ash_char", "ash_heap"],
+   "tris": 311,
+   "loose": true,
+   "parent": "paper_trail_burnt"
+  },
+  {
+   "name": "burrow_cloud",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["cloud", "plush", "ink", "ceri_pink", "icing"],
+   "tris": 2866,
+   "solid": true,
+   "lm": 0
+  },
+  {
+   "name": "bunny_tunnel",
+   "at": [1.6322, 0.0, 1.0442],
+   "rot": [0.0, -41.1859, 0.0],
+   "mats": ["cotton"],
+   "tris": 185,
+   "hole": {
+    "way": "burrow",
+    "yaw": -41.185925165709655,
+    "out": 1,
+    "handle": 0.35,
+    "text": "Break in"
    }
   },
   {
@@ -1256,5 +1383,5 @@
    [10.4, 7.6, 10.4]
   ]
  },
- "triangles": 169021
+ "triangles": 174943
 }

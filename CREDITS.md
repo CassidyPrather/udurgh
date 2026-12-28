@@ -5,7 +5,8 @@ Everything not listed is ours, [AGPL-3.0](LICENSE), with a
 
 ## People
 
-The building is Pixel's. The rooms were asked for by Cassidy, Ceri, Cor, Milane and Pixel. Claude (Anthropic) wrote
+The building is Pixel's. The rooms were asked for by Cassidy, Ceri, Cor, Kulvar, Milane, Nimblecat, Pixel and SillyMe. The rope
+bridge was Rita's idea. Claude (Anthropic) wrote
 the code and made the rooms.
 
 ## In the repository
@@ -28,13 +29,17 @@ the code and made the rooms.
 ### CC0
 
 Fetched from the mirror at cc0.cor.home, which Cor keeps. Textures are in `Shared/Textures`, resized; sounds in
-`Shared/Audio`.
+`Shared/Audio`; unless a room is named.
 
 | From | What |
 | --- | --- |
 | [Poly Haven](https://polyhaven.com) | `bark` (bark_brown_02), `cedar` (chinese_cedar_bark), `cliff` (cliff_side), `cloth` (caban), `cobble` (cobblestone_05), `forest` (forrest_ground_01), `grass` (leafy_grass), `parquet` (herringbone_parquet), `planks` (old_planks_02), `planks_dark` (dark_wooden_planks), `rust` (rust_coarse_01), `sand` (coast_sand_01), `teddy` (curly_teddy_natural) |
 | [ambientCG](https://ambientcg.com) | `boards` (WoodFloor043), `carpet` (Carpet014), `ceiling` (OfficeCeiling001), `marble_black` (Marble016), `marble_white` (Marble012), `moss` (Moss002), `plaster` (PaintedPlaster017) and `skim` (the same with its cracks filled), `snow` (Snow006), `terrazzo`, `_navy`, `_green` (Terrazzo011, 015, 016) |
-| [Kenney](https://kenney.nl) | Impact Sounds: `glass_*`, `metal_*`, `plate_*`, `wood_*`. RPG Audio: `book_*`, `cloth_*`, `creak_*`, `door_*`. Interface Sounds: `click` |
+| [Kenney](https://kenney.nl) | Impact Sounds: `glass_*`, `metal_*`, `plate_*`, `wood_*`, and mixed by `Art/sound/breaks.py`: `china_smash`, `ice_sets`, `bulb_pop`. RPG Audio: `book_*`, `cloth_*`, `creak_*`, `door_*`, and in the mix: `bolt_*`. Interface Sounds: `click` |
+| In `Rooms/CatTower/Textures` | ambientCG: `pile` (Carpet013), `kraft` (Cardboard002) |
+| In `Rooms/Rain/Textures`, `Rooms/Winter/Textures` | ambientCG: `ice` (Ice003). Poly Haven: `burnt` (burned_ground_01) |
+| In `Rooms/Burrow` | Poly Haven: `earth_wall` (excavated_soil_wall), `flags` (slate_floor_02), `veneer` (oak_veneer_01), `brickwork` (brick_wall_006). [KIRI Engine](https://www.kiriengine.app)'s Fruit and Veg, cut down: `burrow_veg_x.jpg` and `Art/rooms/Burrow/veg.json` (A134, A31, A15, A77, A110, A33, A80). [BigSoundBank](https://bigsoundbank.com), by Joseph Sardin: `loop_tick` (1567), `loop_simmer` (0149), `drawer_*` (1499, 1500), `crunch` (1598) |
+| In `Rooms/Cottage` | Poly Haven: `pine_log` (coated_pine), `floor_worn` (wood_floor_worn), `roof_boards` (hinoki_planks), `fieldstone` (rock_wall_03), `weathered` (rough_wood), `red_check` (fabric_pattern_07), `tartan` (wool_boucle), `sheepskin` (curly_teddy_natural). Kenney, Impact Sounds: `snow_*` (footstep_snow) |
 | [KayKit](https://kaylousberg.itch.io), by Kay Lousberg | Furniture Bits: some furniture, and `furniturebits_texture.png` |
 
 The other sounds are made by [`Art/sound/synth.py`](Art/sound/synth.py), and the other pictures by the scripts in

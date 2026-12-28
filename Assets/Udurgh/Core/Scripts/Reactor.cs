@@ -95,6 +95,21 @@ public class Reactor : UdonSharpBehaviour
         me.PlayHapticEventInHand(left < right ? VRC_Pickup.PickupHand.Left : VRC_Pickup.PickupHand.Right, 0.05f, 0.2f + 0.6f * strength, 120f);
     }
 
+    /// <summary>
+    /// How bad it was: 0 nothing, 1 something sharp, which goes through and leaves cracks, 2 something blunt, which takes
+    /// all of it out. fist: metres a second at which a bare hand counts as blunt.
+    /// </summary>
+    public int Blow(float fist)
+    {
+        // A hammer that lies next to a glass has not hit it. What avatars carry may be no more than a flash that says so.
+        bool swung = byPlayer || speed > 0.5f;
+        if (swung && Had("DamageBlunt")) return 2;
+        if (swung && (Had("DamageSharp") || Had("Projectile") || Had("Damage"))) return 1;
+        // A sword that is only being carried past is no blow.
+        if (Had("Weapon") && speed > 0.8f) return 1;
+        return speed > fist ? 2 : 0;
+    }
+
     /// <summary>Whether what touched it carried a tag.</summary>
     public bool Had(string wanted)
     {

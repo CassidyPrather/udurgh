@@ -38,16 +38,18 @@ namespace Udurgh.Editor
 
         /// <summary>Whether anything on this object has to go on running, for everyone, while nobody looks.</summary>
         public static bool NeedsNetwork(JObject o) =>
-            new[] { "lamp", "shatter", "flame", "edible", "grab", "toggle", "dimmer", "board_game", "pool", "darts", "claw", "collector", "launcher", "carry_home" }.Any(k => o[k] != null)
+            new[] { "lamp", "shatter", "flame", "edible", "grab", "toggle", "dimmer", "board_game", "pool", "darts", "claw", "collector", "launcher", "carry_home", "hinge" }.Any(k => o[k] != null)
             || (string)o["kind"] == "flame" || (string)o["kind"] == "arcade";
 
         public static bool Moves(JObject o) =>
-            new[] { "swing", "idle", "edible", "grab", "shatter", "loose", "guest", "bloom", "shy", "carry_home", "comfort", "collector", "launcher" }.Any(k => o[k] != null) || o["parent"] != null;
+            new[] { "swing", "idle", "edible", "grab", "shatter", "loose", "guest", "bloom", "shy", "carry_home", "comfort", "collector", "launcher", "hinge" }.Any(k => o[k] != null) || o["parent"] != null;
 
         /// <summary>Second pass, once every part exists: gives one part what its rig asks for.</summary>
         public void Dress(GameObject go, JObject o)
         {
-            foreach (var word in o)
+            // These have to do with what the others make of it.
+            var last = new[] { "burn", "freeze" }.Concat(o["grab"] != null ? new[] { "shatter" } : new string[0]).ToArray();
+            foreach (var word in o.Properties().OrderBy(p => last.Contains(p.Name)).Select(p => new KeyValuePair<string, JToken>(p.Name, p.Value)).ToArray())
             {
                 var s = word.Value as JObject ?? new JObject();
                 bool plain = word.Value.Type == JTokenType.Boolean && !(bool)word.Value;
@@ -59,7 +61,10 @@ namespace Udurgh.Editor
                     case "idle": Idle(go, s); break;
                     case "lamp": Lamp(go, s); break;
                     case "water": Water(go, s); break;
-                    case "shatter": Shatter(go, s); break;
+                    case "shatter": Shatter(go, s, o["grab"] != null); break;
+                    case "burn": Burn(go, s); break;
+                    case "freeze": Freeze(go, s); break;
+                    case "hinge": Hinge(go, s); break;
                     case "edible": Edible(go, s); break;
                     case "grab": Grab(go, s); break;
                     case "toggle": Toggle(go, s); break;
@@ -87,6 +92,7 @@ namespace Udurgh.Editor
                     case "comfort": Comfort(go, s); break;
                     case "collector": Collector(go, s); break;
                     case "launcher": Launcher(go, s); break;
+                    case "whereabouts": Whereabouts(go, s); break;
                 }
             }
         }
@@ -116,7 +122,12 @@ namespace Udurgh.Editor
                 case "board":
                 case "way":
                 case "directory":
-                    // Boards hangs the words here, and stands the portal there. Residents hangs who lives where.
+                case "homeworld":
+                case "licence":
+                case "departures":
+                case "lock":
+                    // Boards hangs the words here, and stands the portal there. Residents hangs who lives where. A lock is
+                    // where the bolt goes of a room that has no door to put it by.
                     go.name = (string)o["kind"] + " place";
                     break;
                 case "pictures":
@@ -176,6 +187,10 @@ namespace Udurgh.Editor
             });
         }
 
+        /// <summary>A Reactor for something that is not in any rig: a box that hears blows and answers taps.</summary>
+        public static Reactor Hear(GameObject go, Vector3 size, string[] sounds, float volume, UdonSharpBehaviour target, string mine) =>
+            new RoomRig().Listen(go, new JObject { ["size"] = Arr(size), ["sounds"] = new JArray(sounds), ["volume"] = volume, ["cooldown"] = 0.12f }, target, null, mine);
+
         private static JArray Arr(Vector3 v) => new JArray(v.x, v.y, v.z);
 
         private static void CopyBounds(GameObject from, GameObject to, out Vector3 centre, out Vector3 size)
@@ -232,7 +247,7 @@ namespace Udurgh.Editor
         {
             Udon.Add<Idle>(go, i =>
             {
-                i.spin = V(s["spin"], Vector3.zero);
+                i.spin = V(s["spin"] is JValue round ? new JArray(0, (float)round, 0) : s["spin"], Vector3.zero);
                 i.bob = V(s["bob"], Vector3.zero);
                 i.rock = V(s["rock"], Vector3.zero);
                 i.period = F(s, "period", 4);
@@ -266,6 +281,9 @@ namespace Udurgh.Editor
                 a.fizz = Clip("spark");
                 a.sparks = s["dry"] == null ? Burst(go.transform, "sparks", null) : null;
                 a.on = s["off"] == null;
+                a.tough = s["tough"] != null;
+                a.pop = Clip("bulb_pop");
+                a.glass = s["tough"] == null ? Burst(go.transform, "shards", null) : null;
                 a.tap = s["notap"] == null;
             }, "Switch", 1.5f);
             Interactable(go, s);
@@ -300,43 +318,219 @@ namespace Udurgh.Editor
             wet.contentTypes = DynamicsUsageFlags.Everything;
         }
 
-        private void Shatter(GameObject go, JObject s)
+        /// <summary>What each thing sounds like, and what flies off it. The first sound is a crack, the second the end of it.</summary>
+        private static readonly Dictionary<string, string[]> Breaks = new Dictionary<string, string[]>
+        {
+            { "glass", new[] { "glass_2", "glass_smash", "shards", null } },
+            { "china", new[] { "plate_1", "china_smash", "shards", "#f4efe4" } },
+            { "wood", new[] { "wood_1", "wood_smash", "splinters", null } },
+            { "plaster", new[] { "wood_0", "china_smash", "dust", "#e8e2d6" } },
+            { "ice", new[] { "ice_sets", "glass_1", "shards", "#e4f5ff" } },
+        };
+
+        /// <summary>s: of, cracked, broken, mends, blow, open, count, shardcolour. carried: it is a thing that is picked up.</summary>
+        private void Shatter(GameObject go, JObject s, bool carried)
         {
             GameObject cracked = s["cracked"] != null ? Made[(string)s["cracked"]] : null;
             GameObject broken = s["broken"] != null ? Made[(string)s["broken"]] : null;
+            string of = (string)s["of"] ?? "glass";
+            if (!Breaks.TryGetValue(of, out string[] how)) throw new Exception($"{Root.name}: {go.name} is to break like {of}, and nobody knows how that is; there are {string.Join(", ", Breaks.Keys)}");
             CopyBounds(go, go, out Vector3 centre, out Vector3 size);
-            // The script outlives the pane, so it lives beside it.
+            // The script outlives the pane, so it lives beside it; or on what is carried, whose looks are then a child of it.
             var keeper = new GameObject(go.name + " keeper");
-            keeper.transform.SetParent(Logic, false);
+            keeper.transform.SetParent(carried ? go.transform : Logic, false);
             keeper.transform.SetPositionAndRotation(go.transform.position, go.transform.rotation);
+            GameObject whole = carried ? Looks(go) : go;
             BoxCollider blocker = null;
-            if (s["open"] == null)
+            if (s["open"] == null && !carried)
             {
                 blocker = keeper.AddComponent<BoxCollider>();
                 blocker.center = centre;
                 blocker.size = Vector3.Max(size, Vector3.one * 0.03f);
             }
             var voice = Voice(keeper, 0.9f, 14);
-            var shards = Burst(keeper.transform, "shards", s["shardcolour"]);
+            var shards = Burst(keeper.transform, how[2], s["shardcolour"] ?? (how[3] == null ? null : new JValue(how[3])));
+            shards.transform.localPosition = centre;
             var glass = Udon.Add<Shatter>(keeper, g =>
             {
-                g.whole = go;
+                g.whole = whole;
                 g.cracked = cracked;
                 g.broken = broken;
                 g.voice = voice;
-                g.crackSound = Clip("glass_2");
-                g.breakSound = Clip("glass_0");
+                g.crackSound = Clip(how[0]);
+                g.breakSound = Clip(how[1]);
                 g.blocker = blocker;
                 g.shards = shards;
                 g.shardCount = (int)F(s, "count", 40);
-                g.blow = F(s, "blow", 3.2f);
-                g.mends = F(s, "mends", 45);
+                // What is in somebody's hand is not to break of being picked up.
+                g.blow = F(s, "blow", carried ? 6 : 3.2f);
+                g.mends = F(s, "mends", 600);
+                if (!carried) return;
+                g.carried = go.GetComponent<VRCPickup>();
+                g.relay = go.GetComponent<Relay>();
             });
-            var zone = new JObject { ["size"] = Arr(Vector3.Max(size, Vector3.one * 0.08f)), ["at_local"] = Arr(centre), ["sounds"] = new JArray("tink_0", "tink_1", "tink_2"), ["volume"] = 0.35f };
+            var zone = new JObject { ["size"] = Arr(Vector3.Max(size, Vector3.one * 0.08f)), ["at_local"] = Arr(centre), ["volume"] = 0.35f,
+                ["sounds"] = of == "wood" ? new JArray("wood_0", "wood_1") : of == "china" || of == "plaster" ? new JArray("plate_0", "plate_1") : new JArray("tink_0", "tink_1", "tink_2") };
             var r = Listen(keeper, zone, glass, "_Touched", "_Struck");
             Udon.Add<Shatter>(keeper, g => g.reactor = r);
+            if (carried)
+            {
+                Udon.Add<Relay>(go, l => l.fragile = glass);
+                if (broken != null) GameObjectUtility.SetStaticEditorFlags(broken, 0);
+            }
             if (cracked != null) cracked.SetActive(false);
             if (broken != null) broken.SetActive(false);
+        }
+
+        /// <summary>Hands what is seen of a thing, and the parts that hang on it, to a child that can be hidden without it.</summary>
+        private GameObject Looks(GameObject go)
+        {
+            var parts = new HashSet<GameObject>(Made.Values);
+            var hang = go.transform.Cast<Transform>().Where(t => parts.Contains(t.gameObject)).ToArray();
+            var looks = new GameObject("looks") { layer = go.layer };
+            looks.transform.SetParent(go.transform, false);
+            foreach (Transform one in hang) one.SetParent(looks.transform, true);
+            var filter = go.GetComponent<MeshFilter>();
+            var skin = go.GetComponent<MeshRenderer>();
+            if (filter == null || skin == null) return looks;
+            EditorUtility.CopySerialized(filter, looks.AddComponent<MeshFilter>());
+            EditorUtility.CopySerialized(skin, looks.AddComponent<MeshRenderer>());
+            UnityEngine.Object.DestroyImmediate(skin);
+            UnityEngine.Object.DestroyImmediate(filter);
+            return looks;
+        }
+
+        /// <summary>s: takes, burnt, also, flame (how high, against what suits its size), damp, returns.</summary>
+        private void Burn(GameObject go, JObject s)
+        {
+            var whole = new List<GameObject> { go };
+            if (s["also"] != null) whole.AddRange(s["also"].Select(n => Made[(string)n]));
+            GameObject burnt = s["burnt"] != null ? Made[(string)s["burnt"]] : null;
+            var skins = whole.SelectMany(g => g.GetComponentsInChildren<MeshRenderer>(true)).Distinct().ToArray();
+            if (skins.Length == 0) throw new Exception($"{Root.name}: {go.name} is to burn, and there is nothing of it to see");
+            Bounds b = skins[0].bounds;
+            foreach (var skin in skins) b.Encapsulate(skin.bounds);
+            var keeper = new GameObject(go.name + " fire");
+            keeper.transform.SetParent(Logic, false);
+            keeper.transform.position = b.center;
+            var burning = new GameObject("burning");
+            burning.transform.SetParent(keeper.transform, false);
+            float high = F(s, "flame", 1) * Mathf.Clamp(b.size.y * 0.7f, 0.22f, 1.5f);
+            int many = Mathf.Clamp(Mathf.RoundToInt((b.size.x + b.size.z) * (b.size.y + 0.3f) * 2.5f), 3, 10);
+            for (int i = 0; i < many; i++)
+            {
+                // Round and round, and further in the higher up.
+                float up = Mathf.Repeat(i * 0.618f, 1) * 0.72f, out_ = Mathf.Sqrt((i + 0.5f) / many) * 0.42f * (1 - 0.7f * up), tall = high * (0.65f + 0.5f * Mathf.Repeat(i * 0.37f, 1));
+                var card = new GameObject("flame", typeof(MeshFilter), typeof(MeshRenderer));
+                card.transform.SetParent(burning.transform, false);
+                card.transform.localPosition = new Vector3(Mathf.Cos(i * 2.4f) * out_ * b.size.x, (up - 0.5f) * b.size.y, Mathf.Sin(i * 2.4f) * out_ * b.size.z);
+                card.transform.localScale = new Vector3(tall * 0.75f, tall, 1);
+                card.GetComponent<MeshFilter>().sharedMesh = Card();
+                Flat(card.GetComponent<MeshRenderer>(), "flame");
+            }
+            var hot = burning.AddComponent<VRCContactSender>();
+            hot.shapeType = ContactBase.ShapeType.Box;
+            hot.size = Vector3.Min(b.size + Vector3.one * 0.12f, Vector3.one * 5);
+            hot.collisionTags = new List<string> { "Fire", "Hot" };
+            hot.contentTypes = DynamicsUsageFlags.Everything;
+            Glow(burning, Vector3.up * b.size.y * 0.25f, new JObject { ["colour"] = "#ff8a3c", ["power"] = 2 + 3 * high, ["reach"] = 4 + 2 * high, ["bulb"] = 0.25f });
+            Loop(burning, new JObject { ["clip"] = "loop_fire", ["volume"] = 0.8f, ["reach"] = 14, ["near"] = 1 });
+            foreach (string of in new[] { "embers", "smoke" })
+            {
+                var air = new GameObject(of);
+                air.transform.SetParent(burning.transform, false);
+                air.transform.localPosition = Vector3.up * b.size.y * 0.35f;
+                Bits(air, new JObject { ["of"] = of, ["size"] = Arr(Vector3.Max(b.size * 0.7f, Vector3.one * 0.15f)) });
+            }
+            burning.SetActive(false);
+            var voice = Voice(keeper, 0.8f, 12);
+            var puff = Burst(keeper.transform, "smoke", null);
+            var fire = Udon.Add<Burn>(keeper, f =>
+            {
+                f.whole = whole.ToArray();
+                f.burnt = burnt;
+                f.burning = burning;
+                f.skins = skins;
+                f.smoke = puff;
+                f.voice = voice;
+                f.catches = Clip("ignite");
+                f.hisses = Clip("hiss");
+                f.takes = F(s, "takes", 14);
+                f.damp = F(s, "damp", 60);
+                f.returns = F(s, "returns", 0);
+            });
+            Vector3 catches = s["at_local"] != null ? keeper.transform.InverseTransformPoint(go.transform.TransformPoint(V(s["at_local"], Vector3.zero))) : Vector3.zero;
+            var r = Listen(keeper, new JObject { ["size"] = s["size"] ?? Arr(Vector3.Min(b.size + Vector3.one * 0.06f, Vector3.one * 6)), ["at_local"] = Arr(catches), ["cooldown"] = 0.15f },
+                fire, null, "_Mine", new[] { "Fire", "Water", "Wet" });
+            Udon.Add<Burn>(keeper, f => f.reactor = r);
+            if (burnt != null) burnt.SetActive(false);
+        }
+
+        /// <summary>s: ice, thaws. On water: what listens and wets there stops while it is hard.</summary>
+        private void Freeze(GameObject go, JObject s)
+        {
+            GameObject ice = Made[(string)s["ice"]];
+            CopyBounds(go, go, out Vector3 centre, out Vector3 size);
+            var keeper = new GameObject(go.name + " frost");
+            keeper.transform.SetParent(Logic, false);
+            keeper.transform.SetPositionAndRotation(go.transform.position, go.transform.rotation);
+            var voice = Voice(keeper, 0.9f, 14, 2);
+            var frost = Burst(keeper.transform, "snow", null);
+            frost.transform.localPosition = centre;
+            var shape = frost.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(size.x * 0.8f, size.z * 0.8f, 0.1f);
+            var cold = Udon.Add<Freeze>(keeper, f =>
+            {
+                f.ice = ice;
+                f.ears = go.GetComponentsInChildren<VRCContactReceiver>(true);
+                f.mouths = go.GetComponentsInChildren<VRCContactSender>(true);
+                f.voice = voice;
+                f.sets = Clip("ice_sets");
+                f.melts = Clip("drip_1");
+                f.frost = frost;
+                f.thaws = F(s, "thaws", 120);
+            });
+            var zone = new JObject { ["size"] = Arr(new Vector3(size.x, Mathf.Max(size.y, 0.3f), size.z)), ["at_local"] = Arr(centre), ["cooldown"] = 0.3f };
+            var r = Listen(keeper, zone, cold, null, "_Mine", new[] { "Cold", "Freezer", "Fire", "Hot" });
+            Udon.Add<Freeze>(keeper, f => f.reactor = r);
+            ice.SetActive(false);
+        }
+
+        /// <summary>s: open (degrees), axis (x, y or z), seconds, text, sound, shuts.</summary>
+        private void Hinge(GameObject go, JObject s)
+        {
+            CopyBounds(go, go, out Vector3 centre, out Vector3 size);
+            int about = Mathf.Max(0, "xyz".IndexOf((string)s["axis"] ?? "y", StringComparison.Ordinal));
+            var voice = Voice(go, 0.5f, 9);
+            var solids = go.GetComponentsInChildren<Collider>(true).Where(c => !c.isTrigger).ToArray();
+            // Round all of it, or a click would have to find the frame.
+            var box = go.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.center = centre;
+            box.size = Vector3.Max(size + Vector3.one * 0.01f, Vector3.one * 0.06f);
+            Vector3 axis = Vector3.zero;
+            axis[about] = 1;
+            var hinge = Udon.Add<Hinge>(go, h =>
+            {
+                h.axis = axis;
+                h.open = F(s, "open", 75);
+                h.seconds = Mathf.Max(0.1f, F(s, "seconds", 0.7f));
+                h.solids = solids;
+                h.voice = voice;
+                h.creak = Clip((string)s["sound"] ?? "creak_0");
+                h.shuts = Clip((string)s["shuts"] ?? "wood_0");
+            }, (string)s["text"] ?? "Open or shut", 2.2f);
+            // A finger opens it at the edge that swings, where the handle is.
+            Vector3 low = centre - size / 2, high = centre + size / 2, far = Vector3.zero, zone = Vector3.zero;
+            int wide = Enumerable.Range(0, 3).Where(i => i != about).OrderByDescending(i => Mathf.Max(Mathf.Abs(low[i]), Mathf.Abs(high[i]))).First();
+            for (int i = 0; i < 3; i++)
+            {
+                far[i] = i == wide ? (Mathf.Abs(low[i]) > Mathf.Abs(high[i]) ? low[i] + size[i] * 0.08f : high[i] - size[i] * 0.08f) : centre[i];
+                zone[i] = i == wide ? Mathf.Clamp(size[i] * 0.2f, 0.06f, 0.16f) : Mathf.Clamp(size[i], 0.08f, 0.5f);
+            }
+            var r = Listen(go, new JObject { ["size"] = Arr(zone), ["at_local"] = Arr(far), ["cooldown"] = 1 }, hinge, null, "_Mine", new[] { "Finger" });
+            Udon.Add<Hinge>(go, h => h.reactor = r);
         }
 
         private void Edible(GameObject go, JObject s)
@@ -390,6 +584,13 @@ namespace Udurgh.Editor
         {
             CopyBounds(go, go, out Vector3 centre, out Vector3 size);
             var pickup = MakePickup(go, new Bounds(centre, size), s, null, (string)s["use"] ?? "");
+            string[] says = s["tags_out"] != null ? s["tags_out"].Select(t => (string)t).ToArray() : new string[0];
+            if (says.Contains("DamageBlunt") || says.Contains("DamageSharp"))
+                Udon.Add<Relay>(go, l =>
+                {
+                    l.blunt = says.Contains("DamageBlunt");
+                    l.sharp = !l.blunt;
+                });
             if (s["pour"] is JObject pour) { Pours(go, pickup, pour); return; }
             if (s["tags_out"] == null) return;
             var sender = go.AddComponent<VRCContactSender>();
@@ -506,6 +707,15 @@ namespace Udurgh.Editor
                 r.goesHome = F(s, "home_after", 120);
                 r.still = still;
             });
+            if (s["free"] != null)
+            {
+                // A paw that sweeps past takes it along.
+                var paw = new GameObject("paw");
+                paw.transform.SetParent(go.transform, false);
+                var relay = go.GetComponent<Relay>();
+                var swipe = Listen(paw, new JObject { ["size"] = Arr(Vector3.Max(b.size, Vector3.one * 0.05f)), ["at_local"] = Arr(b.center), ["cooldown"] = 0.4f }, relay, null, "_Pawed", new[] { "Hand", "Foot" });
+                Udon.Add<Relay>(go, l => l.paw = swipe);
+            }
             if (s["sounds"] != null || s["burst"] != null)
             {
                 var knock = new GameObject("knock");
@@ -515,6 +725,18 @@ namespace Udurgh.Editor
                 Listen(knock, zone, null, null, null);
             }
             return pickup;
+        }
+
+        /// <summary>WorldTools says which rooms they are.</summary>
+        private void Whereabouts(GameObject go, JObject s)
+        {
+            var marks = ((JObject)s["marks"]).Properties().ToArray();
+            Udon.Add<global::Whereabouts>(go, w =>
+            {
+                w.keys = marks.Select(m => m.Name).ToArray();
+                w.marks = marks.Select(m => Made[(string)m.Value]).ToArray();
+            });
+            foreach (var mark in marks) Made[(string)mark.Value].SetActive(false);
         }
 
         private void Toggle(GameObject go, JObject s)
@@ -1686,7 +1908,7 @@ namespace Udurgh.Editor
         }
 
         /// <summary>A handful, let go by Reactor.Emit where something was touched.</summary>
-        private static ParticleSystem Burst(Transform parent, string kind, JToken colour)
+        public static ParticleSystem Burst(Transform parent, string kind, JToken colour)
         {
             string material = "bit_dot";
             float speed = 1.5f, size = 0.02f, life = 0.7f, gravity = 1, spin = 0, cone = 60;
@@ -1694,6 +1916,7 @@ namespace Udurgh.Editor
             switch (kind)
             {
                 case "shards": material = "bit_shard"; speed = 2.6f; size = 0.045f; life = 1.4f; spin = 9; tint = new Color(0.8f, 0.95f, 1, 0.8f); break;
+                case "splinters": material = "bit_shard"; speed = 2.2f; size = 0.05f; life = 1.3f; spin = 7; tint = new Color(0.62f, 0.42f, 0.24f); break;
                 case "drops": material = "bit_dot"; speed = 1.6f; size = 0.018f; life = 0.6f; cone = 25; tint = new Color(0.8f, 0.92f, 1, 0.8f); break;
                 case "stream": material = "bit_dot"; speed = 0.25f; size = 0.022f; life = 0.55f; cone = 2; tint = new Color(0.8f, 0.92f, 1, 0.75f); break;
                 case "sparks": material = "bit_spark"; speed = 2.4f; size = 0.012f; life = 0.5f; tint = new Color(1, 0.8f, 0.45f); break;
@@ -1756,6 +1979,7 @@ namespace Udurgh.Editor
                 case "rain": material = "bit_streak"; rate = 260; life = box.y / 8.5f; size = 0.014f; fall = 8.5f; drift = 0; noise = 0; top = stretch = true; tint.a = 0.35f; break;
                 case "snow": rate = 60; life = box.y / 0.6f; size = 0.028f; fall = 0.6f; noise = 0.25f; top = true; tint.a = 0.9f; break;
                 case "embers": material = "bit_spark"; rate = 9; life = 3; size = 0.016f; fall = -0.7f; noise = 0.4f; tint = new Color(1, 0.55f, 0.2f); break;
+                case "smoke": rate = 14; life = 3.4f; size = 0.3f; fall = -0.7f; noise = 0.35f; tint = new Color(0.16f, 0.15f, 0.15f, 0.3f); break;
                 case "motes": rate = 9; life = 9; size = 0.012f; tint = new Color(1, 0.93f, 0.8f, 0.4f); break;
                 case "leaves": material = "bit_petal"; rate = 3; life = box.y / 0.5f; size = 0.055f; fall = 0.5f; noise = 0.35f; spin = 2; top = true; tint = new Color(0.62f, 0.5f, 0.2f); break;
                 case "petals": material = "bit_petal"; rate = 8; life = box.y / 0.45f; size = 0.04f; fall = 0.45f; noise = 0.35f; spin = 2; top = true; tint = new Color(1, 0.75f, 0.85f); break;

@@ -42,12 +42,12 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BumpScale: 1
+    - _BumpScale: 0.8
     - _Cull: 2
     - _Cutoff: 0.5
     - _Dims: 0
     - _GlossFromTexture: 0
-    - _Glossiness: 0.06
+    - _Glossiness: 0.05
     - _Metallic: 0
     - _Relief: 1
     - _Sway: 0.05

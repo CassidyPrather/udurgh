@@ -21,6 +21,12 @@
    "gloss": 0.45,
    "colour": "#202322"
   },
+  "crack": {
+   "shader": "Glass",
+   "alpha": 0.62,
+   "gloss": 0.8,
+   "colour": "#dcecee"
+  },
   "ecru_wall": {
    "tex": "plaster",
    "tile": 2.4,
@@ -96,6 +102,10 @@
    "gloss": 0.8,
    "colour": "#5f9a94"
   },
+  "pool_ice": {
+   "gloss": 0.75,
+   "colour": "#ffffff"
+  },
   "pool_tile": {
    "tex": "tiles",
    "tile": 1.2,
@@ -145,6 +155,10 @@
    "power": 0.35,
    "colour": "#c9a04e"
   },
+  "signal_red": {
+   "gloss": 0.75,
+   "colour": "#a8241c"
+  },
   "static": {
    "shader": "Static",
    "colour": "#ffffff"
@@ -172,6 +186,11 @@
   "void": {
    "gloss": 0.05,
    "colour": "#16150f"
+  },
+  "wick": {
+   "glow": "#ff9434",
+   "power": 1.25,
+   "colour": "#ff9a40"
   }
  },
  "nodes": [
@@ -304,6 +323,21 @@
    "rot": [0.0, 188.0, 0.0],
    "mats": ["screen_dark"],
    "tris": 160,
+   "loose": true,
+   "shatter": {
+    "of": "glass",
+    "broken": "tv_broken",
+    "mends": 600,
+    "count": 40,
+    "open": true
+   }
+  },
+  {
+   "name": "tv_broken",
+   "at": [-5.3143, 0.765, 5.5474],
+   "rot": [0.0, 188.0, 0.0],
+   "mats": ["void", "glass_clear", "crack"],
+   "tris": 308,
    "loose": true
   },
   {
@@ -354,6 +388,39 @@
    "mats": ["veneer", "void", "carbon", "brass_dull", "putty", "key", "screen_glow", "screen_dark", "ecru_wall", "book", "stock", "mustard", "ink", "white"],
    "tris": 6880,
    "solid": true
+  },
+  {
+   "name": "candle_jar",
+   "at": [-7.5109, 0.7403, 7.5032],
+   "rot": [0.0, 92.2457, 0.0],
+   "mats": ["glass_clear", "key", "void", "wick"],
+   "tris": 400,
+   "grab": {
+    "name": "Candle",
+    "mass": 0.3,
+    "tags_out": ["Fire", "Hot"],
+    "tip": [0, 0.092, 0],
+    "radius": 0.04,
+    "sounds": ["tink_0", "tink_1"],
+    "home_after": 90
+   }
+  },
+  {
+   "name": "duster",
+   "at": [-7.4838, 0.7403, 8.1927],
+   "rot": [0.0, 120.2457, 0.0],
+   "mats": ["stock", "carbon", "signal_red"],
+   "tris": 488,
+   "grab": {
+    "name": "Compressed air",
+    "mass": 0.4,
+    "tags_out": ["Cold", "Freezer"],
+    "tip": [0, 0.208, 0.085],
+    "radius": 0.05,
+    "sounds": ["metal_1"],
+    "volume": 0.3,
+    "home_after": 90
+   }
   },
   {
    "name": "desk_chair",
@@ -515,10 +582,29 @@
    "mats": ["glass_clear"],
    "tris": 2,
    "loose": true,
-   "touch": {
-    "sounds": ["tink_0", "tink_1"],
-    "volume": 0.3
+   "shatter": {
+    "of": "glass",
+    "cracked": "machine_glass_cracked",
+    "broken": "machine_glass_broken",
+    "mends": 600,
+    "count": 50
    }
+  },
+  {
+   "name": "machine_glass_cracked",
+   "at": [1.3357, 0.0, 19.0075],
+   "rot": [0.0, -177.9174, 0.0],
+   "mats": ["glass_clear", "crack"],
+   "tris": 320,
+   "loose": true
+  },
+  {
+   "name": "machine_glass_broken",
+   "at": [1.3357, 0.0, 19.0075],
+   "rot": [0.0, -177.9174, 0.0],
+   "mats": ["glass_clear", "crack"],
+   "tris": 216,
+   "loose": true
   },
   {
    "name": "almond_water",
@@ -614,7 +700,20 @@
    "touch": {
     "sounds": ["metal_1", "metal_2"],
     "volume": 0.3
+   },
+   "burn": {
+    "takes": 12,
+    "burnt": "bin_burnt",
+    "flame": 1.1
    }
+  },
+  {
+   "name": "bin_burnt",
+   "at": [0.5591, 0.0, 19.1158],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stock"],
+   "tris": 428,
+   "loose": true
   },
   {
    "name": "pool_walls",
@@ -642,6 +741,19 @@
     "deep": 0.5,
     "volume": 0.7
    },
+   "freeze": {
+    "ice": "pool_ice",
+    "thaws": 180
+   },
+   "loose": true
+  },
+  {
+   "name": "pool_ice",
+   "at": [5.625, -0.09, 15.9],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["pool_ice"],
+   "tris": 224,
+   "solid": true,
    "loose": true
   },
   {
@@ -666,7 +778,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["trim", "carbon"],
-   "tris": 590,
+   "tris": 614,
    "solid": true
   },
   {
@@ -676,9 +788,52 @@
    "mats": ["glass_clear"],
    "tris": 24,
    "loose": true,
-   "touch": {
-    "sounds": ["tink_0", "tink_2"],
-    "volume": 0.35
+   "shatter": {
+    "of": "glass",
+    "cracked": "bay_glass_cracked",
+    "broken": "bay_glass_broken",
+    "mends": 600,
+    "count": 70
+   }
+  },
+  {
+   "name": "bay_glass_cracked",
+   "at": [3.2107, 1.575, 15.3507],
+   "rot": [0.0, 87.3057, 0.0],
+   "mats": ["glass_clear", "crack"],
+   "tris": 434,
+   "loose": true
+  },
+  {
+   "name": "bay_glass_broken",
+   "at": [3.2107, 1.575, 15.3507],
+   "rot": [0.0, 87.3057, 0.0],
+   "mats": ["glass_clear", "crack"],
+   "tris": 316,
+   "loose": true
+  },
+  {
+   "name": "extinguisher",
+   "at": [3.0835, 0.62, 13.5445],
+   "rot": [0.0, -92.6943, 0.0],
+   "mats": ["signal_red", "key", "brass_dull", "steel", "carbon"],
+   "tris": 828,
+   "sender": {
+    "tags": ["Weapon", "Damage", "DamageBlunt"],
+    "at_local": [0, 0.03, 0],
+    "radius": 0.09
+   },
+   "grab": {
+    "name": "Fire extinguisher",
+    "mass": 2.5,
+    "tags_out": ["DamageBlunt"],
+    "pour": {
+     "lip": [0, 0.13, 0.085],
+     "tags": ["Water", "Wet"]
+    },
+    "sounds": ["metal_0", "metal_1"],
+    "volume": 0.5,
+    "home_after": 90
    }
   },
   {
@@ -1208,19 +1363,19 @@
    "kind": "seat",
    "name": "waiting",
    "at": [7.2565460205078125, 0.47, 5.608058929443359],
-   "rot": [0, -89.15585966423824, 0]
+   "rot": [0, -85.38308131463334, 0]
   },
   {
    "kind": "seat",
    "name": "waiting",
    "at": [7.350631237030029, 0.47, 7.282773494720459],
-   "rot": [0, -85.49323757623166, 0]
+   "rot": [0, -84.46878425549798, 0]
   },
   {
    "kind": "seat",
    "name": "waiting",
    "at": [7.444715976715088, 0.47, 8.957487106323242],
-   "rot": [0, -88.47454962690385, 0]
+   "rot": [0, -89.60723289436268, 0]
   },
   {
    "kind": "sound",
@@ -1343,5 +1498,5 @@
    [16.4, 4.7, 20.8]
   ]
  },
- "triangles": 138559
+ "triangles": 142545
 }

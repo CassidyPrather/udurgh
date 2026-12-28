@@ -3,8 +3,8 @@ using UnityEngine;
 using VRC.SDKBase;
 
 /// <summary>
-/// A mouse hole, or a painting. Click it and you are at the other one of its pair, in some other room. Nobody is made
-/// any smaller: the room on the other side is built large. Into a painting you can walk or jump as well, and it ripples.
+/// A mouse hole, or a painting. Click a hole and you are at the other one of its pair, in some other room. Nobody is made
+/// any smaller: the room on the other side is built large. A painting is walked or jumped into, and it ripples.
 /// </summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
 public class Hole : UdonSharpBehaviour
@@ -26,6 +26,9 @@ public class Hole : UdonSharpBehaviour
     public RoomDirector director;
     public Hole far;
     public int room;
+    public Locks locks;
+    [Tooltip("The room this end is in.")]
+    public int from;
 
     private Vector4[] _rings;
     private int _next;
@@ -35,6 +38,8 @@ public class Hole : UdonSharpBehaviour
 
     private void Start()
     {
+        // Nobody clicks on a painting to be in it.
+        if (paint != null) DisableInteractive = true;
         Wake();
     }
 
@@ -61,8 +66,15 @@ public class Hole : UdonSharpBehaviour
 
     public override void Interact()
     {
-        if (paint == null) _Go();
-        else Dive(Networking.LocalPlayer);
+        if (paint != null) return;
+        if (Shut()) voice.PlayOneShot(voice.clip, 0.3f);
+        else _Go();
+    }
+
+    /// <summary>Whether either end is in a room that is bolted.</summary>
+    private bool Shut()
+    {
+        return locks != null && (locks.Shut(room) || locks.Shut(from));
     }
 
     public override void OnPlayerTriggerStay(VRCPlayerApi player)
@@ -80,7 +92,7 @@ public class Hole : UdonSharpBehaviour
 
     private void Dive(VRCPlayerApi me)
     {
-        if (_going || far == null || !Utilities.IsValid(me)) return;
+        if (_going || far == null || !Utilities.IsValid(me) || Shut()) return;
         _going = true;
         Vector3 head = me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position;
         Vector3 at = transform.InverseTransformPoint(head + Vector3.down * 0.35f);
@@ -93,7 +105,7 @@ public class Hole : UdonSharpBehaviour
     public void _Go()
     {
         _going = false;
-        if (far == null) return;
+        if (far == null || Shut()) return;
         director.Send(room, far.arrive.position, far.arrive.rotation);
         // This side is asleep by now.
         far._Out();

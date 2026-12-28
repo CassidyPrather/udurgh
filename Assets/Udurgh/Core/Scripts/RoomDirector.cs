@@ -16,6 +16,9 @@ public class RoomDirector : UdonSharpBehaviour
     [Tooltip("Everything that can be carried from room to room.")]
     public Relay[] things;
 
+    [Tooltip("Which rooms are bolted.")]
+    public Locks locks;
+
     public float walk = 2f;
     public float run = 4f;
     public float jump = 3f;
@@ -54,6 +57,8 @@ public class RoomDirector : UdonSharpBehaviour
             Send(here, rooms[here].spawn.position, rooms[here].spawn.rotation);
             return;
         }
+        // Whoever gets into a bolted room is out of it again before there is anything to see.
+        if (locks != null && locks.Barred(now)) return;
         Enter(now);
         Things(at, 16);
     }
@@ -121,7 +126,7 @@ public class RoomDirector : UdonSharpBehaviour
     public void Send(int index, Vector3 position, Quaternion rotation)
     {
         VRCPlayerApi me = Networking.LocalPlayer;
-        if (!Utilities.IsValid(me)) return;
+        if (!Utilities.IsValid(me) || (locks != null && locks.Barred(index))) return;
         Enter(index);
         _next = Time.time + interval;
         me.TeleportTo(position, rotation, VRC_SceneDescriptor.SpawnOrientation.AlignPlayerWithSpawnPoint, false);

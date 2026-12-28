@@ -17,13 +17,16 @@ takes the [touch settings](#touch-settings).
 | --- | --- | --- |
 | `touch` | Sound and burst when anything reaches it | touch settings |
 | `swing` | Sways when pushed, and in wind | `stiffness` (30), `damping` (1.6), `push` (60), `limit` degrees (40), `stands`: pivot at the bottom, like a reed |
-| `idle` | Moves by itself, for ever | `spin` degrees a second, `bob` metres, `rock` degrees, `period` (4), `offset` |
-| `lamp` | Touch or click to switch. A hard knock makes it flicker, water makes it fizz | `bulb`: the material that glows, `light`: a [glow](#lights), `also`: other parts that glow with it, `off`: starts off, `notap`: only knocks, `dry`: no sparks |
+| `idle` | Moves by itself, for ever | `spin` degrees a second, about y or as three numbers, `bob` metres, `rock` degrees, `period` (4), `offset` |
+| `lamp` | Touch or click to switch. A knock makes it flicker, water makes it fizz, and a real blow or anything sharp breaks it: dark until [put back](#breaking-burning-freezing) | `bulb`: the material that glows, `light`: a [glow](#lights), `also`: other parts that glow with it, `off`: starts off, `notap`: only knocks, `dry`: no sparks, `tough`: cannot be broken |
+| `hinge` | Click it, or touch the edge that swings, and it opens or shuts for everybody. The part's origin is on its hinges. `turned`, `loose`; parts that have it as `parent` go along | `open` degrees (75; less than 0 for the other way), `axis`: x, y or z (y), `seconds` (0.7), `text`, `sound`, `shuts`: its sound when it is shut |
 | `flash` | Lights up where touched, then fades | `colour`, `power` (3), `fade` seconds (1.2), `slot`: which material |
 | `water` | Ripples, splashes, and is wet to others | `deep` (0.3), `rain` drops a second, `send`: tags (Water, Wet) |
-| `shatter` | Cracks, breaks, and mends | `cracked`, `broken`: parts to show instead, `count` of shards, `blow`: how hard a hit breaks it (3.2), `mends` seconds (45), `open`: never blocks the way |
+| `shatter` | [Cracks, breaks](#breaking-burning-freezing), and mends | `of`: glass, china, wood, plaster or ice (glass), `cracked`, `broken`: parts to show instead, `count` of shards, `blow`: how fast a bare hand breaks it (3.2), `mends` seconds (600; 0 for never by itself), `open`: never blocks the way |
+| `burn` | [Catches fire](#breaking-burning-freezing) and leaves ash | `takes` seconds (14), `burnt`: the part that is left, `also`: parts that go with it, `flame`: how high, against what suits its size (1), `damp`: seconds that water keeps it from catching (60), `returns` seconds (0: when somebody asks), `size`, `at_local`: where it catches, if not all over (6 m at most) |
+| `freeze` | On a part with `water`: Cold makes it ice, Fire or Hot water again | `ice`: the part to show, `solid` if it is to be walked on, `thaws` seconds (120) |
 | `edible` | Pick up, bring to your face | `stages`: parts, one for each bite, `returns` seconds (30), `drink`: clinks with other drinks and refills from water, `hot`, `cold`, `name`, `crumbs`: a burst |
-| `grab` | Pick up and throw | `name`, `mass` (0.4), `home_after`: seconds alone before it goes back (120), `free`: falls from the start, not only once taken, `floats`, `tags_out` and `tip` and `radius`: what it touches others as, `point=[x,y,z]`: flies that way first, and sticks, `use`: what the Use button does, in a few words |
+| `grab` | Pick up and throw | `name`, `mass` (0.4), `home_after`: seconds alone before it goes back (120), `free`: falls from the start, not only once taken, and a hand that sweeps past takes it along, `floats`, `tags_out` and `tip` and `radius`: what it touches others as, `point=[x,y,z]`: flies that way first, and sticks, `use`: what the Use button does, in a few words |
 | `grab: pour` | Tip it and it runs | `pour=dict(lip=[x,y,z], colour, tags)`; tags are Water, Wet, Hot unless you say |
 | `trace` | Keeps marks. Desktop players click and draw | `regrow` seconds to fade (45), `pixels` (512), `chalk`: chalk marks, water wipes, `feet`: ground that remembers steps, with `size` and `at_local` of the walkable patch. Needs the material `fogged` or `chalk`, or two colours in the material's `trace` |
 | `bloom` | Opens when touched, shuts later | `petals`: parts, `heart`: a part, `shut`, `open` degrees (70), `opens` seconds (1.6), `stays` seconds (7) |
@@ -31,7 +34,7 @@ takes the [touch settings](#touch-settings).
 | `screen` | Shows whatever the picture house is playing | `light`: a glow that goes with it. Use a flat card |
 | `home` | Click to arrive here from now on | `yaw`, `lit`: a part shown while it is yours. `furniture.home_mat(r, at)` makes one |
 | `press` | Click, and something elsewhere is told | `message`, `text`, `sound`, `handle`: how wide the place to click is. Whoever is told is wired up in the editor code |
-| `hole` | Click to be on the far side of the other hole with the same `way`, wherever that is. A `way` has two ends. With `size` it is a painting: a flat part facing +z with a `shader="Painting"` material, that ripples, and can be walked or jumped into | `way`, `yaw`: which way it faces, `out`: how far from it people land (1), `text`, `size`: width and height, `down`: how far its middle is above the floor. `furniture.mouse_hole(r, way, at, yaw)` makes one for the foot of a wall |
+| `hole` | Click to be on the far side of the other hole with the same `way`, wherever that is. A `way` has two ends. With `size` it is a painting: a flat part facing +z with a `shader="Painting"` material, that ripples, and is walked or jumped into, not clicked | `way`, `yaw`: which way it faces, `out`: how far from it people land (1), `text`, `size`: width and height, `down`: how far its middle is above the floor. `furniture.mouse_hole(r, way, at, yaw)` makes one for the foot of a wall |
 | `clock` | Tells the time where each person really is | `hour`, `minute`, `second`: parts that point at twelve, `turned`, `loose`, with this one as `parent` |
 | `dimmer` | Click to turn the whole room down a step, baked light and all, for everybody. Only in a room without a door: the shaders dim all they draw | `levels` ([1, .3, .08]), `knob`: a part to turn, `turn`: degrees a step, `text`, `sound`. Lamps in view want `dims=True` on their material |
 | `carry_home` | Arrive wherever each person last put it down. The world has one, in the commons | `furniture.carried_mat(r, at)` makes it |
@@ -43,12 +46,33 @@ takes the [touch settings](#touch-settings).
 | `claw` | A claw machine's works. Its grip depends on the aim, never on luck | `bridge`, `trolley`, `rod`, `head`, `fingers`, `prongs`: where they are hinged, `prizes`: parts with `grab`, `stick`, `button`, `deck`, `flap`, `drop` |
 | `collector` | Comes for whoever takes a prize through the claw machine's glass, and only while they are not looking. The part stands on its feet, facing +z, and is hidden until then | `bench`: `at` and `yaw` of where it leaves people |
 | `launcher` | Pick up, aim, shoot. Its pins stay where they land for a while. The part's origin is where the hand closes, +z the way it shoots | `muzzle`: where the point of a loaded pin is, `ready`: the part that is that pin, `pin`: a loose one to copy, its point at its origin and its length back along -z |
-| `comfort` | A switch for how the world treats whoever turns it, kept for them from visit to visit. `which`: 0 solid furniture, 1 seats, 2 how loud rooms are, 3 open doors. Furniture is off until somebody turns it on: people pass through, things still land on it. What always stays solid is the list `Stays` in `WorldTools.cs` | `from`, `step`: degrees about z, `words`: one to a place |
+| `comfort` | A switch for how the world treats whoever turns it, kept for them from visit to visit. `which`: 0 solid furniture, 1 seats, 2 how loud rooms are, 3 open doors, 4 whether they arrive on the doorstep first. Furniture is off until somebody turns it on: people pass through, things still land on it. What always stays solid is the list `Stays` in `WorldTools.cs` | `from`, `step`: degrees about z, `words`: one to a place |
+| `whereabouts` | A map's marks: each is shown while somebody is there. It never says who, and a bolted room looks empty | `marks`: a part for each door (`L1-01`), for each room without one by its folder's name, and for the commons' floors (`G`, `L1`, `L2`) |
 | `guest` | Eats what it is offered. See the Honda | `mouth`, `needle`, `courses` (8) |
 | `shy` | Ajar until looked at | `ajar`, `clip`, `light`, `mark`: where looking counts, `nerve`: seconds before it dares again |
 
 The games split their part into its pieces by which given place each is nearest to, so keep those places apart. Their
 rules are plain C# in `Core/Rules`, which `scripts/test.sh` tries without Unity.
+
+## Breaking, burning, freezing
+
+What touches a thing says what it is, in VRChat's standard tags, and so do things in the world: `grab=dict(tags_out=[...])`.
+
+| To be | `tags_out` | It |
+| --- | --- | --- |
+| blunt | `Weapon`, `Damage`, `DamageBlunt` | takes a pane out in one go. So does a fist that means it |
+| sharp | `Weapon`, `Damage`, `DamageSharp`, and `Projectile` if it is thrown | cracks it, and takes it out the second time |
+| on fire | `Fire`, `Hot` | lights what burns and thaws what is frozen. `Hot` alone lights only candles |
+| wet | `Water`, `Wet` | puts fires out, and what it wets does not catch until it is dry |
+| cold | `Cold`, `Freezer` | freezes water |
+
+- A part with both `grab` and `shatter` breaks where it lands. Its `broken` part is laid on the floor there, so it lies flat with
+  its origin on the floor. It has no `cracked`.
+- `furniture.ash(r, at, across, seed)` makes a heap of ash and gives its name: `burn=dict(burnt=furniture.ash(r, (1, 0, 3), .4))`. What
+  burns takes the seats in it along, and what it touches catches too.
+- Everything broken, burnt or frozen is put back by one switch in the commons: a `press` with the message `_Restore`.
+- The windows of the galleries are one synced script for all of them, `Panes.cs`. The commons lists them under `r.rig["panes"]`: where
+  each is, and which `hinge` it swings with.
 
 These change how a part is built and do nothing by themselves:
 
@@ -71,16 +95,18 @@ These change how a part is built and do nothing by themselves:
 | `touch` | An unseen thing that answers | touch settings |
 | `sender` | Tells others it is hot, wet, windy | `tags`, `radius` or `size` |
 | `sound` | A loop | `clip`: from `Shared/Audio`, or `Id/name` from the room's own `Audio/` (name it `loop_…`), `volume` (0.4), `reach` metres (12), `near` (1.5), `pitch` |
-| `bits` | Something in the air: rain, snow, embers, motes, leaves, petals, bubbles, fireflies, stars, steam | `of`, `size` of the box, `rate`, `colour` |
+| `bits` | Something in the air: rain, snow, embers, motes, leaves, petals, bubbles, fireflies, stars, steam, smoke | `of`, `size` of the box, `rate`, `colour` |
 | `flame` | A flame. Fire lights it; water, wind and cold put it out | `size`, `light`, `out`: starts unlit, `relights` after seconds, `nouse` |
 | `glow` | A [light](#lights) with no switch | as below |
 | `seat`, `mirror` | As on a part | `on`: the part that a seat is in, if it swings or bobs |
 | `probe` | What shiny things reflect. One to a room is enough | `size`, `open`: outdoors |
 | `bunny` | Somewhere the quantum bunny may be when nobody is looking. The first in a room counts | |
-| `pictures` | A wall for photographs from [`Assets/Udurgh/Pictures`](../Assets/Udurgh/Pictures/README.md) | `size` of the wall. Walls fill in order of `name` |
+| `pictures` | A wall for photographs from [`Assets/Udurgh/Pictures`](../Assets/Udurgh/Pictures/README.md) | `size` of the wall. Walls fill in order of `name`. In any room but the commons they are the pictures in the folder with its name |
 | `controls` | The video player's buttons | `width` |
 | `board`, `way` | The board that takes requests, and where the portal beside it stands. The world has one of each, in the commons. `Boards.cs` puts the words on it; [server/README.md](../server/README.md) has the rest | |
 | `directory` | The board that says who lives where. The world has one, in the commons, and `Residents.cs` fills it from every `room.json` | |
+| `departures`, `homeworld`, `licence` | The worlds that are waiting; how to make this one home; what the licence is. In the commons, and `Boards.cs` writes them | `areas`: where the words go |
+| `lock` | Where the bolt of a room without a door is. Rooms with one have it to the right of the way out, 1.2 m up: keep that wall clear, or say with this where it is to be instead | |
 | `arcade` | An arcade machine that plays, at the middle of its deck | `game`: 0 to 4, as in `ArcadeRules`, `stick`, `night`: the colour behind the game, `glass`: `at`, `tilt`, `size` and `bow` of the tube, and touch settings |
 | `cabbage` | A winter cabbage's crossing | `to`, `degree` 3 to 5, `period`, `crossing` |
 
@@ -90,7 +116,7 @@ These change how a part is built and do nothing by themselves:
 | --- | --- |
 | `sounds` | Names in `Shared/Audio`, one picked each time |
 | `volume` (0.7), `reach` (8), `pitch` (0.07) | How loud, how many metres away, how much it varies |
-| `burst`, `count` (8), `burstcolour` | shards, drops, stream, sparks, dust, leaves, petals, crumbs, smoke, notes, bubbles, stars, snow |
+| `burst`, `count` (8), `burstcolour` | shards, splinters, drops, stream, sparks, dust, leaves, petals, crumbs, smoke, notes, bubbles, stars, snow |
 | `cooldown` (0.1) | Seconds before it answers again |
 | `tags` | What it hears. Hands, feet, heads, weapons and thrown things unless you say |
 | `radius`, or `size` with `at_local`, `margin` | Where it listens. The part's own bounds unless you say. No wider than 3 m |

@@ -42,7 +42,11 @@ room's door instead.
 Respawning takes you to where you arrive. Respawning when you are already in that room takes you to the commons.
 
 The brass switches in the commons change the world for you alone, and are kept for your next visit: solid furniture and
-seats (both off until you turn them on), how loud the rooms are, and whether you see through the doors.
+seats (both off until you turn them on), how loud the rooms are, whether you see through the doors, and whether you arrive
+straight in or **on the doorstep**: a small room of your own with a mirror, where nobody sees you until you open the door.
+
+Any room can be **bolted** from inside, with the bolt by its door. Nobody else can then get in, see in or hear you, and whoever
+lives there arrives in the commons. It opens by itself when the last of you has left.
 
 ### If you do not arrive
 
@@ -64,35 +68,41 @@ each day. Everything else the world needs is in the world.
 
 ## What is in it
 
-A round commons with a winter tree, a kitchen, and twelve rooms behind twelve doors. The doors
+A round commons with a winter tree, a kitchen, and fifteen rooms behind fifteen doors. The doors
 are open: look through one and you see the room, walk through and you are in it.
 
-![The twelve rooms, in the order of their doors](docs/pictures/rooms.jpg)
+![The fifteen rooms, in the order of their doors](docs/pictures/rooms.jpg)
 
 | Door | Room | For |
 | --- | --- | --- |
 | L1-01 | The apartment: [the apartment world](https://github.com/CassidyPrather/apartment) in one room. The computer has [wirenook.net](https://wirenook.net) open | Cassidy |
 | L1-02 | The picture house: put on a YouTube link and every screen in the building shows it | everyone |
 | L1-03 | The Hallowing Wood: a corner of [Cor's own world](https://github.com/CorVous/Hallowing-Wood) | Cor |
-| L1-04 | Pink Hill Zone: a corner of Cor's floating island | Cassidy |
-| L1-05 | The Keelhouse | Cassidy |
+| L1-04 | The cat tower, life size if you are the cat | Nimblecat |
+| L1-05 | The burrow, and its kitchen. There is a frying pan in it | Kulvar |
 | L1-06 | Dinner for a 2014 Honda Accord. Feed it | everyone |
 | L1-07 | I just like rain | Milane |
-| L1-08 | Cor's nest | Cor |
-| L1-09 | Ceri's moon | Ceri |
+| L1-08 | Ceri's moon. There is a tunnel | Ceri |
+| L1-09 | Cor's nest | Cor |
 | L1-10 | Pixel's office. The pool is through there | Pixel |
 | L1-11 | Alien bloom | Cor |
 | L1-12 | Thirty-nine, for Hatsune Miku | Ceri |
+| L2-04 | Pink Hill Zone: a corner of Cor's floating island | Cassidy |
+| L2-05 | The Keelhouse | Cassidy |
+| L2-06 | A winter cottage, with a map of the building that lights up where somebody is. Never who | SillyMe |
 | No door | In the walls. Look for the mouse holes: there are four | Fratal |
 | No door | The big walk: the beach in the big picture as you come in, and the bush behind it. Jump into the picture | Ceri |
-| L2-01 to L2-12 | Vacant. One of these is yours | you |
+| The rest of L2 | Vacant. One of these is yours | you |
 
-Rooms may [take turns](docs/ROOMS.md#taking-turns): the door of one that is away is shut.
+On a Quest or a phone [some doors may be shut](docs/ROOMS.md#what-quest-goes-without), when all of it is more than those can
+download.
 
 Touch things. Nearly everything answers a hand, a foot, or something thrown: glass breaks and mends, windows
 fog and can be drawn on, kettles pour and put out candles, darts stick, cups clink, lamps swing. Props that
 other people's avatars carry work too, because all of it listens for
 [VRChat's standard contact tags](https://creators.vrchat.com/common-components/contacts/).
+Things also break, burn and freeze: a frying pan takes a window out, a pin only cracks it, a match does for the winter tree and
+water saves it. One switch in the commons puts everything back.
 Upstairs, one door is ajar. Don't look at that.
 
 The games in the commons can be played: five arcade machines and a claw machine, chess, draughts, pool and darts. Click
@@ -103,7 +113,8 @@ The board by the entrance says who lives behind which door. The **intercoms** sp
 wait for the four bells, and talk; click again, or walk away, to stop.
 
 By the café is a **board that takes requests**: click the slip under it, write, press enter. Give it a link to a world on
-vrchat.com instead and a portal there opens in the arch beside it; turn the globe for the other worlds people asked for.
+vrchat.com instead and a portal there opens in the arch beside it. The worlds that are waiting are listed next to it: click
+one, or turn the globe for the next.
 Writing needs **Allow Untrusted URLs** in VRChat's settings. Reading does not, as long as one person there has it on.
 What it says is kept on [a small server](server/README.md), where anybody can add to it.
 

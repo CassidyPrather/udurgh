@@ -116,6 +116,7 @@ namespace Udurgh.Editor
                 if (building != null) ((GameObject)PrefabUtility.InstantiatePrefab(building)).transform.SetParent(c.Visual, false);
                 Udon.Apply(c.Room);
                 Ground(c);
+                Seats(c);
 
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{folder}/{id}.prefab");
                 string own = $"{Rooms}{id}/{id}.prefab";
@@ -145,7 +146,17 @@ namespace Udurgh.Editor
                 .Concat(c.Root.GetComponentsInChildren<Quantum>(true).Select(q => q.body))
                 .Concat(c.Root.GetComponentsInChildren<DontLook>(true).Select(d => d.leaf))
                 .Concat(c.Root.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("vacant ")))
+                .Concat(c.Root.GetComponentsInChildren<Shatter>(true).SelectMany(s => new[] { s.cracked, s.broken }).Select(g => g != null ? g.transform : null))
                 .Where(t => t != null).ToArray();
+            // What burns or freezes is solid only at times, and is told which colliders those are.
+            var fires = c.Root.GetComponentsInChildren<Burn>(true);
+            var frosts = c.Root.GetComponentsInChildren<Freeze>(true);
+            var comes = new Dictionary<UnityEngine.Object, List<Collider>>();
+            void Tells(UnityEngine.Object who, Collider what)
+            {
+                if (!comes.TryGetValue(who, out var list)) comes[who] = list = new List<Collider>();
+                list.Add(what);
+            }
             foreach (Transform branch in new[] { c.Visual, c.Porch })
             {
                 var solid = Child(branch == c.Visual ? c.Root : c.Porch.gameObject, "Solid");
@@ -159,9 +170,30 @@ namespace Udurgh.Editor
                     go.transform.SetPositionAndRotation(one.transform.position, one.transform.rotation);
                     go.transform.localScale = one.transform.lossyScale;
                     go.layer = one.gameObject.layer;
-                    EditorUtility.CopySerialized(one, go.AddComponent(one.GetType()));
+                    var copy = (Collider)go.AddComponent(one.GetType());
+                    EditorUtility.CopySerialized(one, copy);
+                    foreach (var fire in fires.Where(f => f.whole.Any(w => one.transform.IsChildOf(w.transform)))) Tells(fire, copy);
+                    foreach (var frost in frosts.Where(f => one.transform.IsChildOf(f.ice.transform)))
+                    {
+                        copy.enabled = false;
+                        Tells(frost, copy);
+                    }
                     UnityEngine.Object.DestroyImmediate(one);
                 }
+            }
+            foreach (var fire in fires) Udon.Add<Burn>(fire.gameObject, f => f.solids = comes.TryGetValue(f, out var list) ? list.ToArray() : new Collider[0]);
+            foreach (var frost in frosts) Udon.Add<Freeze>(frost.gameObject, f => f.solids = comes.TryGetValue(f, out var list) ? list.ToArray() : new Collider[0]);
+        }
+
+        /// <summary>Tells every fire which seats go up with it: those that are in what burns.</summary>
+        private static void Seats(RoomRig c)
+        {
+            foreach (var fire in c.Root.GetComponentsInChildren<Burn>(true))
+            {
+                Bounds b = fire.skins[0].bounds;
+                foreach (var skin in fire.skins) b.Encapsulate(skin.bounds);
+                b.Expand(new Vector3(-0.05f, 0.4f, -0.05f));
+                Udon.Add<Burn>(fire.gameObject, f => f.seats = c.Root.GetComponentsInChildren<Seat>(true).Where(s => b.Contains(s.transform.position)).Select(s => s.gameObject).ToArray());
             }
         }
 

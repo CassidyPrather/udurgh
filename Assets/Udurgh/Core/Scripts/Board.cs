@@ -37,6 +37,16 @@ public class Board : UdonSharpBehaviour
     public AudioClip chime;
     public AudioClip refuse;
 
+    [Header("The worlds that are waiting, by the way out")]
+    [Tooltip("What each is called, a line each. Pressing one is _Pick0 and so on.")]
+    public Text[] rows;
+    [Tooltip("The number of each, which is lit for the one the way leads to.")]
+    public Text[] marks;
+    [Tooltip("How many more there are.")]
+    public Text more;
+    public Color lit = Color.white;
+    public Color dull = Color.gray;
+
     [Header("The way out")]
     public VRCPortalMarker way;
     public AudioClip opens;
@@ -52,6 +62,7 @@ public class Board : UdonSharpBehaviour
     [UdonSynced] private double _until;
 
     private string[] _worlds = new string[0];
+    private string[] _names = new string[0];
     private string _text = "";
     private string _said = "";
     private int _letter;
@@ -150,6 +161,7 @@ public class Board : UdonSharpBehaviour
         int asks = 0;
         int many = 0;
         string[] found = new string[lines.Length];
+        string[] names = new string[lines.Length];
         foreach (string line in lines)
         {
             string[] cell = line.Split('\t');
@@ -157,6 +169,13 @@ public class Board : UdonSharpBehaviour
             {
                 asks++;
                 all += (cell[1] == "1" ? "✓  " : "•  ") + cell[2] + "\n";
+            }
+            else if (cell.Length == 3 && cell[0] == "n")
+            {
+                // What the world whose line came before it is called.
+                string called = World(cell[1]);
+                for (int i = 0; i < many; i++)
+                    if (found[i] == called) names[i] = cell[2];
             }
             else if (cell.Length == 2 && cell[0] == "w")
             {
@@ -170,7 +189,45 @@ public class Board : UdonSharpBehaviour
         }
         list.text = all;
         _worlds = new string[many];
-        for (int i = 0; i < many; i++) _worlds[i] = found[i];
+        _names = new string[many];
+        for (int i = 0; i < many; i++)
+        {
+            _worlds[i] = found[i];
+            _names[i] = names[i];
+        }
+        Waiting();
+    }
+
+    /// <summary>The list by the way out.</summary>
+    private void Waiting()
+    {
+        if (rows == null) return;
+        for (int i = 0; i < rows.Length; i++)
+        {
+            bool one = i < _worlds.Length;
+            bool there = one && way.gameObject.activeSelf && _worlds[i] == _chosen;
+            string called = one ? _names[i] : "";
+            if (one && string.IsNullOrEmpty(called)) called = "somewhere, " + _worlds[i].Substring(5, 8);
+            rows[i].text = !one ? "" : called.Length > 34 ? called.Substring(0, 33) + "…" : called;
+            rows[i].color = there ? lit : dull;
+            marks[i].text = one ? (i + 1).ToString() : "";
+            marks[i].color = rows[i].color;
+        }
+        if (more != null) more.text = _worlds.Length == 0 ? "Nowhere yet" : _worlds.Length > rows.Length ? "and " + (_worlds.Length - rows.Length) + " more" : "";
+    }
+
+    public void _Pick0() { Pick(0); }
+    public void _Pick1() { Pick(1); }
+    public void _Pick2() { Pick(2); }
+    public void _Pick3() { Pick(3); }
+    public void _Pick4() { Pick(4); }
+    public void _Pick5() { Pick(5); }
+    public void _Pick6() { Pick(6); }
+    public void _Pick7() { Pick(7); }
+
+    private void Pick(int row)
+    {
+        if (row < _worlds.Length) Choose(_worlds[row]);
     }
 
     // -- writing ----------------------------------------------------------------------------------
@@ -290,6 +347,7 @@ public class Board : UdonSharpBehaviour
         if (world.Length == 0 || left <= 0f || left > stays + 30f)
         {
             way.gameObject.SetActive(false);
+            Waiting();
             return;
         }
         SendCustomEventDelayedSeconds(nameof(_Way), left + 0.5f);
@@ -297,6 +355,7 @@ public class Board : UdonSharpBehaviour
         way.gameObject.SetActive(true);
         way.roomId = world;
         way.RefreshPortal();
+        Waiting();
         voice.PlayOneShot(opens);
     }
 

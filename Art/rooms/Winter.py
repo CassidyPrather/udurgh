@@ -5,13 +5,14 @@ The tree is built the way a noble fir grows: a trunk, tiers of boughs, twigs alo
 along each twig. The textures come from Art/rooms/Winter/make_textures.py."""
 import math
 import pathlib
+import random
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
 from kit import Room, mix, place
 
 import bmesh
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, noise
 from usagi import bunny, star
 
 r = Room("Winter", seed=25)
@@ -28,6 +29,8 @@ r.mat("wrap", "#ffffff", tex="wrap_big", gloss=.4, relief=False)
 r.mat("ribbon", "#ffffff", gloss=.7, twosided=True)
 r.mat("skirt", "#7d1f2b", tex="cloth", tile=.8, gloss=.1, wrap=.6)
 r.mat("bauble_glass", "#ffd9e4", shader="Glass", alpha=.42)
+r.mat("burnt_ground", "#ffffff", tex="burnt", tile=.9, gloss=.05)
+r.mat("charred", "#1d1917", tex="bark", tile=.35, gloss=.3)
 
 UP = Vector((0, 1, 0))
 smooth = lambda f: (lambda t: t * t * (3 - 2 * t))(max(0, min(1, f)))
@@ -61,7 +64,7 @@ reach = lambda h: .16 + WIDE * max(0, 1 - (h - LOW) / (TOP + .32 - LOW)) ** .90
 wood = r.part("trunk", thin=True, lm=0, loose=True)
 wood.tube([trunk_at(y) for y in (BASE, .7, 1, 1.4, 2, 2.8, 3.7, 4.7, 5.7, 6.7, 7.6, 8.4, 9.0, 9.52)],
           [trunk_r(BASE) * 1.12] + [trunk_r(y) for y in (.7, 1, 1.4, 2, 2.8, 3.7, 4.7, 5.7, 6.7, 7.6, 8.4, 9.0, 9.52)], "bark", seg=14)
-t = r.part("tree", thin=True, lm=0, loose=True)
+t = r.part("tree", thin=True, lm=0, loose=True, burn=dict(takes=34, burnt="tree_burnt", also=(goes := ["trunk", "tree_lights", "garlands", "baubles"]), flame=2.4, damp=90, size=[4.2, 4.4, 4.2], at_local=[0, 2.8, 0]))
 BRANCH, HAND, ROD, BENT = (0, 0, .5, 1), (.5, .5, .5, .5), (.5, 0, .25, .5), (.75, 0, .25, .5)
 
 
@@ -482,18 +485,73 @@ for k, tier in enumerate(tiers[:-1]):
             thick = b.thick(s) if not j else .0032
             if p.y < 2.05 and near < 19 and j < 2:
                 near += 1
-                if near % 8 == 3:
-                    g = r.part("glass_bauble", tuple(p), shatter=dict(open=True, count=22, blow=.6, mends=30))
+                if near % 4 == 3:
+                    # These hang on the tree's own part, so that whatever becomes of it becomes of them.
+                    left = r.part("glass_bauble_broken", tuple(p), parent=t, loose=True)
+                    g = r.part("glass_bauble", tuple(p), parent=t, shatter=dict(open=True, count=22, blow=.6, mends=30, broken=left.name))
+                    end = hook(left, along, thick=thick, fine=False)
+                    y = cap(left, tuple(end), .095, False)
+                    for way in (1, -1):
+                        def neck(u, v):
+                            m = round(u * 12) % 12
+                            q = math.radians(16 + v * (30, 74, 40, 92, 52, 66, 24, 80, 58, 100, 44, 70)[m])
+                            return math.cos(math.tau * u * way) * math.sin(q) * .095, y - .095 + math.cos(q) * .095, -math.sin(math.tau * u * way) * math.sin(q) * .095
+                        left.sheet(neck, 12, 1, "bauble_glass")
                     end = hook(g, along, thick=thick)
                     y = cap(g, tuple(end), .095)
-                    g.ball(.095, (0, y - .095, 0), "bauble_glass", seg=18)
+                    g.ball(.095, (0, y - .095, 0), "bauble_glass", seg=15)
                     continue
                 g = r.part("bauble", tuple(p), swing=dict(sounds=[f"chime_{near % 6}", "tink_1"], volume=.3, stiffness=26, damping=1.1, push=40, limit=40, margin=.05), loose=True)
+                goes.append(g.name)
                 rad = {"ball": .080, "band": .080, "drop": .070, "onion": .078, "carrot": .060, "cane": .062, "bell": .058, "star": .080}[kind]
                 ornament(g, (0, 0, 0), kind, rad, colour, along, 16, thick)
             else:
                 rad = {"ball": .078, "band": .078, "drop": .066, "onion": .074, "carrot": .060, "cane": .062, "bell": .056, "star": .082}[kind] * lerp(1, .68, f) * big * rng.uniform(.88, 1.1)
                 ornament(hi, tuple(p), "band" if kind == "onion" and k > 4 else kind, rad, colour, along, 11 if k < 2 else 9 if k < 5 else 7, thick, k > 4)
+
+# -- the tree again, after somebody has been careless with a match --------------------------------------------------------
+own = random.Random(7)
+bt = r.part("tree_burnt", thin=True, lm=0, loose=True)
+heights = (BASE, 1.2, 2.2, 3.4, 4.7, 6.2, 7.6, 8.6, 9.52)
+bt.tube([trunk_at(y) for y in heights], [trunk_r(y) * .93 for y in heights[:-1]] + [trunk_r(9.52)], "charred", seg=9)
+for k, tier in enumerate(tiers[:-1]):
+    for b in tier:
+        # The thick end of a bough is what a fire leaves, and the odd twig on it.
+        s = own.uniform(.34, .66) * (1.1 if k < 3 else 1)
+        kink = b.at(s) + UP * b.length * .03 + Vector((own.uniform(-.03, .03), 0, own.uniform(-.03, .03)))
+        if k < 9:
+            bt.tube([b.root, b.at(s * .55), kink], [b.thick(0) * .95, b.thick(.3) * .85, .003], "charred", seg=3, caps=False)
+        else:
+            bt.tube([b.root, kink], [b.thick(0), .003], "charred", seg=3, caps=False)
+        if k < 6:
+            for w in own.sample(b.twigs, min(2 if k < 3 else 1, len(b.twigs))):
+                if w[0] < s:
+                    # From where the bough is now, not where it was.
+                    q = w[0] / s
+                    root = b.root.lerp(b.at(s * .55), q / .55) if q < .55 else b.at(s * .55).lerp(kink, (q - .55) / .45)
+                    bt.tube([root, root + w[3](own.uniform(.3, .6)) - w[3](0)], [.006, .002], "charred", seg=3, caps=False)
+
+
+def drift(u, v):
+    """Everything that was on it, round the tub."""
+    a = -math.tau * u
+    far = 1.30 + .34 * noise.noise(Vector((math.cos(a) * 1.6, math.sin(a) * 1.6, 2.2))) + .05 * math.sin(a * 9)
+    q = lerp(.705, far, v)
+    heap = (1 - v) ** 1.4 * .17 * (1 + .9 * noise.noise(Vector((math.cos(a) * 2.4, math.sin(a) * 2.4, 7 + v))))
+    return math.cos(a) * q, .017 + .075 * max(0, 1 - (q - .72) / .20) ** 2 + (.016 + heap if v < 1 else -.006), math.sin(a) * q
+
+
+bt.sheet(drift, 38, 3, "burnt_ground", colour=lambda co: mix("#2a2624", "#ffffff", max(0, min(1, .72 + 1.4 * noise.noise(co * 2.3)))))
+for i in range(13):  # ends of boughs, as they fell
+    a, d, w_ = own.uniform(0, 6.28), own.uniform(.84, 1.2), own.uniform(0, 6.28)
+    c, way = Vector((math.cos(a) * d, .090 - .055 * (d - .84) / .36, math.sin(a) * d)), Vector((math.cos(w_), own.uniform(-.1, .2), math.sin(w_))) * own.uniform(.10, .22)
+    bt.tube([c - way, c + way * .3, c + way], [.014, .017, .005], "charred", seg=4)
+for i in range(6):  # and what will not burn: some of the brass-necked ones, blackened on the side that was down
+    a, d = i * 1.13 + .5, 1.0 + .13 * (i % 3)
+    turned(bt, (math.cos(a) * d, .085, math.sin(a) * d), ARC(.068 - .006 * (i % 2), 0, 5), mix(COL[i], "#1a1614", .35), 9, rot=(70 + 30 * i, 50 * i, 0))
+for n_, i in ((0, 1), (0, 4), (1, 2), (2, 5)):
+    b = tiers[n_][i]
+    ornament(bt, tuple(b.at(.30)), "ball", .070, mix(COL[(n_ + i) % 6], "#1a1614", .45), b.way(.3), 9, b.thick(.3), True)
 
 # -- Ceri asked to be on top of the tree. Pixel was supposed to. Here we are. -----------------------------
 PERCH = 9.52
@@ -619,8 +677,10 @@ PILE = (
     (286, 1.24, (.44, .52, .40), 280, 6, CREAM, None),
     (322, 1.26, (.50, .18, .42), 330, 4, "#f7efe2", ((.32, .13, .26), 350, 0, GREEN)),
 )
+heap = []
 for a, d, size, yaw, design, ribbon, over in PILE:
-    p = r.part("presents", spot(a, d), solid=True, touch=ANSWERS)
+    p = r.part("presents", spot(a, d), solid=True, touch=ANSWERS, **({} if heap else dict(burn=dict(takes=20, burnt="presents_ash", also=heap, flame=1.5))))
+    heap.append(p.name)
     # What carries another has its bow left off, so that the top one can sit flat.
     wrapped(p, (0, 0, 0), size, yaw, design, ribbon, over is None)
     if over:
@@ -629,13 +689,40 @@ for a, d, size, yaw, design, ribbon, over in PILE:
             p.box((w[0], size[1] + q * 2, w[1]), (0, size[1] / 2, 0), "ribbon", (0, yaw, 0), bevel=.002, colour=ribbon)
         wrapped(p, (.02, size[1] + .005, -.01), *over)
 p = r.part("presents", spot(112, 1.24), solid=True, touch=ANSWERS)
+heap.append(p.name)
 hatbox(p, (0, 0, 0), .20, .27, CREAM, BLUE, GOLD)
 p = r.part("presents", spot(254, 1.30), solid=True, touch=dict(ANSWERS, sounds=["bite", "rustle_0"]))
+heap.append(p.name)
+heap.pop(0)  # that one is the one that has the rest with it
 carrot(p, (-.02, 0, -.33), .74, 10)
 for i, a in enumerate((52, 128, 214, 309)):
     size = ((.26, .2, .26), (.34, .12, .24), (.2, .3, .2), (.3, .16, .3))[i]
     g = r.part("present", spot(a, 1.72, FLOOR - .002), (0, a * 1.7, 0), grab=dict(name="A present", free=True, mass=.5, sounds=["cloth_1", "wood_1"], volume=.4), loose=True)
     wrapped(g, (0, 0, 0), size, 0, (3, 1, 0, 2)[i], (GOLD, CREAM, GREEN, RED)[i])
+
+# What is left of them: a drift of ash for each, and the corners, which are always last.
+pa = r.part("presents_ash", loose=True)
+for i, (a, d, size, yaw, design, ribbon, over) in enumerate(PILE + ((112, 1.24, (.36, .27, .36), 0, 0, BLUE, None), (254, 1.30, (.24, .2, .62), 10, 0, "#dd7a2c", None))):
+    c = Vector(spot(a, d))
+
+    def lump(u, v):
+        w_ = -math.tau * u
+        q = v * (1 + .3 * noise.noise(Vector((math.cos(w_) * 1.5, math.sin(w_) * 1.5, i * 3.1))))
+        x, z = math.cos(w_) * q * size[0] * .66, math.sin(w_) * q * size[2] * .66
+        y = .034 + .22 * size[1] * (1 - v * v) * (1 + noise.noise(Vector((x * 7, i, z * 7)))) if v < 1 else -.006
+        return c + Matrix.Rotation(math.radians(yaw), 3, "Y") @ Vector((x, y, z))
+    pa.sheet(lump, 11, 2, "burnt_ground", colour=lambda co: mix("#3a3532", "#ffffff", max(0, min(1, .7 + 1.4 * noise.noise(co * 4)))))
+    if i < 8:
+        m = place(tuple(c), (0, yaw, 0))
+        for sx, sz in own.sample([(-1, -1), (1, -1), (1, 1), (-1, 1)], 2):  # a corner still standing, two sides of it
+            x, z, up, run = sx * size[0] / 2, sz * size[2] / 2, size[1] * own.uniform(.3, .62), own.uniform(.35, .6)
+            for e, other in ((Vector((-sx * size[0] * run, 0, 0)), 1), (Vector((0, 0, -sz * size[2] * run)), -1)):
+                q = [Vector((x, 0, z)), Vector((x, 0, z)) + e, Vector((x, up * .45, z)) + e * .62, Vector((x, up, z))]
+                q = [m @ k_ for k_ in q]
+                thin = (q[1] - q[0]).cross(q[3] - q[0]).normalized() * .0012
+                pa.mesh([tuple(k_ + thin) for k_ in q] + [tuple(k_ - thin) for k_ in q], [(0, 1, 2, 3), (7, 6, 5, 4)], "charred", closed=False)
+    if i % 3 == 1:
+        bow(pa, tuple(c + Vector((.02, size[1] * .20 + .02, .03))), .13, 30 * i, mix(ribbon, "#1a1614", .5), loops=4)
 
 # -- a train. It has been going round since the first of December -----------------------------------------
 R = 2.35

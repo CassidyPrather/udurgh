@@ -31,7 +31,11 @@ public class Launcher : UdonSharpBehaviour
     public float deep = 0.05f;
     public LayerMask stops = 1 | 1 << 11 | 1 << 17;
 
+    [Tooltip("The galleries' glass, which has too many panes for each to listen.")]
+    public Panes panes;
+
     private Vector3[] _going;
+    private bool[] _mine;
     private float[] _till;
     private int _next;
     private float _ready;
@@ -41,6 +45,7 @@ public class Launcher : UdonSharpBehaviour
     {
         _going = new Vector3[pins.Length];
         _till = new float[pins.Length];
+        _mine = new bool[pins.Length];
         for (int i = 0; i < pins.Length; i++) pins[i].gameObject.SetActive(false);
     }
 
@@ -62,6 +67,7 @@ public class Launcher : UdonSharpBehaviour
         pins[i].gameObject.SetActive(true);
         points[i].SetActive(true);
         _going[i] = way.normalized * speed;
+        _mine[i] = Utilities.IsValid(NetworkCalling.CallingPlayer) && NetworkCalling.CallingPlayer.isLocal;
         _till[i] = Time.time + 2.5f;
         voice.pitch = Random.Range(0.94f, 1.06f);
         voice.PlayOneShot(twang);
@@ -96,6 +102,8 @@ public class Launcher : UdonSharpBehaviour
             RaycastHit hit;
             if (Physics.Raycast(at - v.normalized * 0.05f, v, out hit, v.magnitude * Time.deltaTime + 0.05f, stops, QueryTriggerInteraction.Ignore))
             {
+                // Everybody's pin hits. The one that counts is on the machine of whoever let it off.
+                if (_mine[i] && panes != null) panes.Hit(hit.point, false);
                 pins[i].position = hit.point + v.normalized * deep;
                 _going[i] = Vector3.zero;
                 _till[i] = Time.time + stands;

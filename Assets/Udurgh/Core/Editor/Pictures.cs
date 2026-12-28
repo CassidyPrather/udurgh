@@ -8,6 +8,7 @@ namespace Udurgh.Editor
 {
     /// <summary>
     /// Hangs whatever is in Assets/Udurgh/Pictures on the walls that a room set aside for it: r.spot("pictures", …).
+    /// A room's own are in the folder with its name; the rest go in the commons.
     /// Each is framed at its own shape and they are spaced to fill the wall. Git ignores the folder, so a picture is
     /// in the world and not in the repository.
     /// </summary>
@@ -20,8 +21,17 @@ namespace Udurgh.Editor
 
         public static void Hang(IEnumerable<Transform> walls)
         {
+            foreach (var room in walls.GroupBy(w => w.GetComponentInParent<Room>(true)))
+            {
+                string own = room.Key == null ? "Commons" : room.Key.name;
+                Hang(room, own == "Commons" ? Folder : Folder + "/" + own, own);
+            }
+        }
+
+        private static void Hang(IEnumerable<Transform> walls, string folder, string where)
+        {
             var on = walls.OrderBy(w => w.name, System.StringComparer.Ordinal).ToArray();
-            string[] files = !Directory.Exists(Folder) ? new string[0] : Directory.GetFiles(Folder)
+            string[] files = !Directory.Exists(folder) ? new string[0] : Directory.GetFiles(folder)
                 .Where(f => new[] { ".jpg", ".jpeg", ".png", ".tga", ".psd", ".tif", ".tiff" }.Contains(Path.GetExtension(f).ToLowerInvariant()))
                 .Select(f => f.Replace('\\', '/')).OrderBy(f => f, System.StringComparer.OrdinalIgnoreCase).ToArray();
             if (files.Length == 0 || on.Length == 0) return;
@@ -33,7 +43,7 @@ namespace Udurgh.Editor
                 Fill(on[w], files.Skip(next).Take(many).ToArray());
                 next += many;
             }
-            Debug.Log($"[Udurgh] {files.Length} pictures on {used} walls");
+            Debug.Log($"[Udurgh] {where}: {files.Length} pictures on {used} walls");
         }
 
         private static void Fill(Transform wall, string[] files)

@@ -11,12 +11,24 @@
    "alpha": 0.42,
    "colour": "#ffd9e4"
   },
+  "burnt_ground": {
+   "tex": "burnt",
+   "tile": 0.9,
+   "gloss": 0.05,
+   "colour": "#ffffff"
+  },
   "ceri_pink": {
    "tex": "cloth",
    "tile": 0.4,
    "gloss": 0.1,
    "wrap": 0.6,
    "colour": "#ff9fc0"
+  },
+  "charred": {
+   "tex": "bark",
+   "tile": 0.35,
+   "gloss": 0.3,
+   "colour": "#1d1917"
   },
   "fairy_warm": {
    "glow": "#ffc56e",
@@ -89,7 +101,16 @@
    "tris": 31572,
    "thin": true,
    "lm": 0,
-   "loose": true
+   "loose": true,
+   "burn": {
+    "takes": 34,
+    "burnt": "tree_burnt",
+    "also": ["trunk", "tree_lights", "garlands", "baubles", "bauble", "bauble_2", "bauble_3", "bauble_4", "bauble_5", "bauble_6", "bauble_7", "bauble_8", "bauble_9", "bauble_10", "bauble_11", "bauble_12", "bauble_13", "bauble_14"],
+    "flame": 2.4,
+    "damp": 90,
+    "size": [4.2, 4.4, 4.2],
+    "at_local": [0, 2.8, 0]
+   }
   },
   {
    "name": "tub",
@@ -104,7 +125,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["skirt", "ribbon", "plush"],
-   "tris": 5478
+   "tris": 5078
   },
   {
    "name": "tree_lights",
@@ -178,17 +199,28 @@
    "loose": true
   },
   {
+   "name": "glass_bauble_broken",
+   "at": [1.5693, 1.1547, 1.6873],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["brass", "bauble_glass"],
+   "tris": 137,
+   "loose": true,
+   "parent": "tree"
+  },
+  {
    "name": "glass_bauble",
    "at": [1.5693, 1.1547, 1.6873],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "bauble_glass"],
-   "tris": 478,
+   "tris": 368,
    "shatter": {
     "open": true,
     "count": 22,
     "blow": 0.6,
-    "mends": 30
-   }
+    "mends": 30,
+    "broken": "glass_bauble_broken"
+   },
+   "parent": "tree"
   },
   {
    "name": "bauble_3",
@@ -242,24 +274,31 @@
    "loose": true
   },
   {
-   "name": "bauble_6",
+   "name": "glass_bauble_broken_2",
    "at": [2.3547, 1.1075, -0.9728],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["brass", "bauble", "paint_gloss"],
-   "tris": 566,
-   "swing": {
-    "sounds": ["chime_1", "tink_1"],
-    "volume": 0.3,
-    "stiffness": 26,
-    "damping": 1.1,
-    "push": 40,
-    "limit": 40,
-    "margin": 0.05
-   },
-   "loose": true
+   "mats": ["brass", "bauble_glass"],
+   "tris": 122,
+   "loose": true,
+   "parent": "tree"
   },
   {
-   "name": "bauble_7",
+   "name": "glass_bauble_2",
+   "at": [2.3547, 1.1075, -0.9728],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["brass", "bauble_glass"],
+   "tris": 368,
+   "shatter": {
+    "open": true,
+    "count": 22,
+    "blow": 0.6,
+    "mends": 30,
+    "broken": "glass_bauble_broken_2"
+   },
+   "parent": "tree"
+  },
+  {
+   "name": "bauble_6",
    "at": [1.9277, 1.0055, -0.0619],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "bauble"],
@@ -276,7 +315,7 @@
    "loose": true
   },
   {
-   "name": "bauble_8",
+   "name": "bauble_7",
    "at": [1.623, 1.0742, -1.8596],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "bauble"],
@@ -293,7 +332,7 @@
    "loose": true
   },
   {
-   "name": "bauble_9",
+   "name": "bauble_8",
    "at": [0.8614, 0.9257, -1.7946],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "bauble"],
@@ -310,20 +349,31 @@
    "loose": true
   },
   {
-   "name": "glass_bauble_2",
+   "name": "glass_bauble_broken_3",
    "at": [0.048, 1.1126, -2.3877],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "bauble_glass"],
-   "tris": 478,
+   "tris": 122,
+   "loose": true,
+   "parent": "tree"
+  },
+  {
+   "name": "glass_bauble_3",
+   "at": [0.048, 1.1126, -2.3877],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["brass", "bauble_glass"],
+   "tris": 370,
    "shatter": {
     "open": true,
     "count": 22,
     "blow": 0.6,
-    "mends": 30
-   }
+    "mends": 30,
+    "broken": "glass_bauble_broken_3"
+   },
+   "parent": "tree"
   },
   {
-   "name": "bauble_10",
+   "name": "bauble_9",
    "at": [0.5633, 1.0675, -1.7678],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "star_gold"],
@@ -340,7 +390,7 @@
    "loose": true
   },
   {
-   "name": "bauble_11",
+   "name": "bauble_10",
    "at": [-1.1516, 1.03, -1.9184],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["paint_gloss"],
@@ -357,7 +407,7 @@
    "loose": true
   },
   {
-   "name": "bauble_12",
+   "name": "bauble_11",
    "at": [-1.3317, 0.9089, -1.3589],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "bauble"],
@@ -374,24 +424,31 @@
    "loose": true
   },
   {
-   "name": "bauble_13",
+   "name": "glass_bauble_broken_4",
    "at": [-2.1361, 1.1824, -1.0375],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["brass", "bauble"],
-   "tris": 654,
-   "swing": {
-    "sounds": ["chime_3", "tink_1"],
-    "volume": 0.3,
-    "stiffness": 26,
-    "damping": 1.1,
-    "push": 40,
-    "limit": 40,
-    "margin": 0.05
-   },
-   "loose": true
+   "mats": ["brass", "bauble_glass"],
+   "tris": 122,
+   "loose": true,
+   "parent": "tree"
   },
   {
-   "name": "bauble_14",
+   "name": "glass_bauble_4",
+   "at": [-2.1361, 1.1824, -1.0375],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["brass", "bauble_glass"],
+   "tris": 370,
+   "shatter": {
+    "open": true,
+    "count": 22,
+    "blow": 0.6,
+    "mends": 30,
+    "broken": "glass_bauble_broken_4"
+   },
+   "parent": "tree"
+  },
+  {
+   "name": "bauble_12",
    "at": [-1.3338, 1.0122, -1.2807],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "bauble"],
@@ -408,7 +465,7 @@
    "loose": true
   },
   {
-   "name": "bauble_15",
+   "name": "bauble_13",
    "at": [-2.3295, 1.0641, 0.1109],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "bauble"],
@@ -425,7 +482,7 @@
    "loose": true
   },
   {
-   "name": "bauble_16",
+   "name": "bauble_14",
    "at": [-1.9335, 0.9448, 0.4791],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "bauble"],
@@ -442,17 +499,38 @@
    "loose": true
   },
   {
-   "name": "glass_bauble_3",
+   "name": "glass_bauble_broken_5",
    "at": [-2.0003, 1.115, 1.3545],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "bauble_glass"],
-   "tris": 478,
+   "tris": 122,
+   "loose": true,
+   "parent": "tree"
+  },
+  {
+   "name": "glass_bauble_5",
+   "at": [-2.0003, 1.115, 1.3545],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["brass", "bauble_glass"],
+   "tris": 370,
    "shatter": {
     "open": true,
     "count": 22,
     "blow": 0.6,
-    "mends": 30
-   }
+    "mends": 30,
+    "broken": "glass_bauble_broken_5"
+   },
+   "parent": "tree"
+  },
+  {
+   "name": "tree_burnt",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["charred", "burnt_ground", "bauble", "brass"],
+   "tris": 3489,
+   "thin": true,
+   "lm": 0,
+   "loose": true
   },
   {
    "name": "ceri",
@@ -486,6 +564,12 @@
     "volume": 0.35,
     "burst": "stars",
     "count": 5
+   },
+   "burn": {
+    "takes": 20,
+    "burnt": "presents_ash",
+    "also": ["presents_2", "presents_3", "presents_4", "presents_5", "presents_6", "presents_7", "presents_8", "presents_9", "presents_10"],
+    "flame": 1.5
    }
   },
   {
@@ -675,6 +759,14 @@
    "loose": true
   },
   {
+   "name": "presents_ash",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["burnt_ground", "charred", "ribbon"],
+   "tris": 956,
+   "loose": true
+  },
+  {
    "name": "track",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
@@ -839,5 +931,5 @@
   ]
  },
  "dressing": true,
- "triangles": 126419
+ "triangles": 130281
 }

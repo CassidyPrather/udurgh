@@ -1,0 +1,2037 @@
+{
+ "id": "CatTower",
+ "materials": {
+  "ash_char": {
+   "gloss": 0.3,
+   "colour": "#17120f"
+  },
+  "ash_heap": {
+   "gloss": 0.05,
+   "colour": "#625c57"
+  },
+  "biscuit": {
+   "tex": "sand",
+   "tile": 0.16,
+   "gloss": 0.15,
+   "wrap": 0.3,
+   "relief": 0.8,
+   "colour": "#ffffff"
+  },
+  "blind": {
+   "tex": "cloth",
+   "tile": 1.6,
+   "gloss": 0.08,
+   "wrap": 0.8,
+   "relief": 0.5,
+   "colour": "#eadfc6"
+  },
+  "blind_lit": {
+   "tex": "cloth",
+   "tile": 1.6,
+   "gloss": 0.08,
+   "wrap": 0.8,
+   "relief": 0.5,
+   "glow": "#e8d3a8",
+   "power": 0.3,
+   "colour": "#eadfc6"
+  },
+  "buckram": {
+   "tex": "cloth",
+   "tile": 0.7,
+   "gloss": 0.25,
+   "relief": 0.6,
+   "colour": "#ffffff"
+  },
+  "char": {
+   "gloss": 0.12,
+   "colour": "#1b1715"
+  },
+  "china": {
+   "gloss": 0.82,
+   "colour": "#ffffff"
+  },
+  "clay_print": {
+   "gloss": 0.2,
+   "colour": "#ffffff"
+  },
+  "door_cream": {
+   "tex": "skim",
+   "tile": 3.0,
+   "gloss": 0.5,
+   "relief": 0.3,
+   "colour": "#e4dcc6"
+  },
+  "drape": {
+   "tex": "cloth",
+   "tile": 1.3,
+   "gloss": 0.1,
+   "wrap": 0.6,
+   "relief": 0.9,
+   "twosided": true,
+   "colour": "#4b8592"
+  },
+  "ember": {
+   "glow": "#ff5a1c",
+   "power": 1.6,
+   "colour": "#2a1a14"
+  },
+  "fans": {
+   "tex": "fans",
+   "tile": 2.7,
+   "gloss": 0.12,
+   "relief": false,
+   "colour": "#ffffff"
+  },
+  "feathers": {
+   "gloss": 0.25,
+   "wrap": 0.8,
+   "twosided": true,
+   "colour": "#ffffff"
+  },
+  "felt": {
+   "tex": "pile",
+   "tile": 0.16,
+   "gloss": 0.02,
+   "wrap": 0.8,
+   "relief": 0.5,
+   "colour": "#ffffff"
+  },
+  "fibre": {
+   "gloss": 0.1,
+   "wrap": 0.8,
+   "twosided": true,
+   "colour": "#e6c78d"
+  },
+  "fleece": {
+   "tex": "pile",
+   "tile": 0.42,
+   "gloss": 0.02,
+   "wrap": 0.8,
+   "relief": 0.8,
+   "colour": "#ffffff"
+  },
+  "flutes": {
+   "tex": "flutes",
+   "tile": 0.034,
+   "gloss": 0.08,
+   "relief": false,
+   "colour": "#d3a878"
+  },
+  "garden": {
+   "gloss": 0,
+   "glow": "#ffffff",
+   "power": 1.1,
+   "twosided": true,
+   "colour": "#000000"
+  },
+  "ice": {
+   "gloss": 0.86,
+   "wrap": 0.5,
+   "colour": "#d9edf4"
+  },
+  "knit": {
+   "tex": "knit",
+   "tile": 0.34,
+   "gloss": 0.04,
+   "wrap": 0.8,
+   "relief": 0.9,
+   "colour": "#ffffff"
+  },
+  "kraft": {
+   "tex": "kraft",
+   "tile": 1.5,
+   "gloss": 0.14,
+   "relief": 0.35,
+   "colour": "#cda06d"
+  },
+  "laser": {
+   "glow": "#ff2418",
+   "power": 2.4,
+   "colour": "#ff2a2a"
+  },
+  "leafy": {
+   "gloss": 0.3,
+   "wrap": 0.8,
+   "twosided": true,
+   "colour": "#ffffff"
+  },
+  "night_shade": {
+   "glow": "#ffc987",
+   "power": 0.85,
+   "colour": "#fff0d6"
+  },
+  "page_edge": {
+   "tex": "pages",
+   "tile": 0.5,
+   "gloss": 0.08,
+   "relief": false,
+   "colour": "#ffffff"
+  },
+  "pane": {
+   "shader": "Glass",
+   "alpha": 0.07,
+   "gloss": 0.95,
+   "colour": "#d9e8ea"
+  },
+  "pile": {
+   "tex": "pile",
+   "tile": 0.85,
+   "gloss": 0.03,
+   "wrap": 0.6,
+   "relief": 0.5,
+   "colour": "#ffffff"
+  },
+  "plank": {
+   "tex": "plank",
+   "tile": 3.3,
+   "gloss": 0.42,
+   "relief": 0.45,
+   "colour": "#ffffff"
+  },
+  "plastic": {
+   "gloss": 0.72,
+   "colour": "#ffffff"
+  },
+  "shaft": {
+   "shader": "Beam",
+   "props": {
+    "_Color": "#ffe0a6*0.085",
+    "_Length": 7.6
+   },
+   "colour": "#ffffff"
+  },
+  "sisal": {
+   "tex": "sisal",
+   "tile": 0.6,
+   "gloss": 0.1,
+   "wrap": 0.2,
+   "relief": 1,
+   "colour": "#dcb87c"
+  },
+  "sky_morning": {
+   "shader": "Sky",
+   "props": {
+    "_Top": "#5e97c6*1.05",
+    "_Middle": "#a5cbdd*1.1",
+    "_Low": "#f1e6cb*1.15",
+    "_BakeBoost": 1.6
+   },
+   "colour": "#ffffff"
+  },
+  "sofa_cloth": {
+   "tex": "cloth",
+   "tile": 1.5,
+   "gloss": 0.1,
+   "wrap": 0.6,
+   "relief": 1,
+   "colour": "#c2714e"
+  },
+  "still_water": {
+   "shader": "Glass",
+   "alpha": 0.3,
+   "gloss": 0.9,
+   "colour": "#a9cfd8"
+  },
+  "terracotta": {
+   "tex": "plaster",
+   "tile": 0.9,
+   "gloss": 0.12,
+   "relief": 0.6,
+   "colour": "#c07650"
+  },
+  "tile_gap": {
+   "gloss": 0.05,
+   "colour": "#15120f"
+  },
+  "trim_cream": {
+   "tex": "skim",
+   "tile": 3.4,
+   "gloss": 0.5,
+   "relief": 0.2,
+   "colour": "#ebe3cf"
+  },
+  "tuft": {
+   "gloss": 0.04,
+   "wrap": 0.9,
+   "twosided": true,
+   "colour": "#ffffff"
+  },
+  "tumbler": {
+   "shader": "Glass",
+   "alpha": 0.2,
+   "gloss": 0.96,
+   "colour": "#d4e6ea"
+  },
+  "wall_art": {
+   "tex": "wall_art_x",
+   "gloss": 0.35,
+   "relief": false,
+   "colour": "#ffffff"
+  },
+  "wool_rug": {
+   "tex": "pile",
+   "tile": 0.62,
+   "gloss": 0.03,
+   "wrap": 0.5,
+   "relief": 0.8,
+   "colour": "#ffffff"
+  },
+  "yarn": {
+   "tex": "sisal",
+   "tile": 0.42,
+   "gloss": 0.05,
+   "wrap": 0.8,
+   "relief": 0.7,
+   "colour": "#ffffff"
+  }
+ },
+ "nodes": [
+  {
+   "name": "walls",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["fans", "door_cream"],
+   "tris": 568,
+   "solid": true
+  },
+  {
+   "name": "ceiling",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ivory"],
+   "tris": 632
+  },
+  {
+   "name": "floor",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["plank", "tile_gap"],
+   "tris": 2870,
+   "lm": 1.3
+  },
+  {
+   "name": "doorframe",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["walnut", "brass"],
+   "tris": 1474
+  },
+  {
+   "name": "trim",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["trim_cream"],
+   "tris": 848,
+   "lm": 0.6
+  },
+  {
+   "name": "great_door",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["trim_cream", "door_cream", "tile_gap", "brass", "brass_dull"],
+   "tris": 2434,
+   "lm": 0.7
+  },
+  {
+   "name": "window_frames",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["trim_cream", "brass_dull"],
+   "tris": 1346,
+   "lm": 0.7
+  },
+  {
+   "name": "window_glass",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["pane"],
+   "tris": 4,
+   "loose": true
+  },
+  {
+   "name": "blind",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["blind_lit", "trim_cream"],
+   "tris": 224,
+   "loose": true,
+   "lm": 0
+  },
+  {
+   "name": "acorn",
+   "at": [5.6276, 6.392, 10.5808],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["yarn", "walnut", "plank"],
+   "tris": 412,
+   "swing": {
+    "sounds": ["wood_0", "wood_1"],
+    "volume": 0.35,
+    "stiffness": 9,
+    "damping": 0.6,
+    "push": 14,
+    "limit": 26,
+    "radius": 0.28,
+    "at_local": [0, -2.62, 0]
+   },
+   "loose": true,
+   "thin": true
+  },
+  {
+   "name": "curtain_rod",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["brass_dull"],
+   "tris": 816,
+   "lm": 0.4
+  },
+  {
+   "name": "ash_5",
+   "at": [3.0999, 0.001, 12.744],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ash_char", "ash_heap"],
+   "tris": 486,
+   "loose": true
+  },
+  {
+   "name": "curtain",
+   "at": [3.0999, 8.32, 12.744],
+   "rot": [0.0, -122.3474, 0.0],
+   "mats": ["drape", "brass_dull"],
+   "tris": 3514,
+   "turned": true,
+   "loose": true,
+   "thin": true,
+   "lm": 0,
+   "swing": {
+    "sounds": ["cloth_0", "cloth_1"],
+    "volume": 0.35,
+    "stiffness": 26,
+    "damping": 2.2,
+    "push": 2.2,
+    "limit": 2.4,
+    "size": [1.0, 2.6, 0.8],
+    "at_local": [0, -6.6, 0]
+   },
+   "burn": {
+    "takes": 16,
+    "burnt": "ash_5",
+    "flame": 1.6,
+    "damp": 60
+   }
+  },
+  {
+   "name": "tower",
+   "at": [0.62, 0.0, 9.62],
+   "rot": [0.0, -5.0, 0.0],
+   "mats": ["pile", "sisal"],
+   "tris": 7478,
+   "lm": 1.4
+  },
+  {
+   "name": "tower_posts",
+   "at": [0.62, 0.0, 9.62],
+   "rot": [0.0, -5.0, 0.0],
+   "mats": ["sisal", "fibre", "brass_dull", "yarn"],
+   "tris": 10591,
+   "lm": 0.8,
+   "touch": {
+    "sounds": ["CatTower/scratch_0", "CatTower/scratch_1"],
+    "volume": 0.5,
+    "cooldown": 0.5,
+    "burst": "dust",
+    "burstcolour": "#e6c78d",
+    "count": 3,
+    "size": [4.3, 2.0, 0.9],
+    "at_local": [0, 1.3, -1.1]
+   }
+  },
+  {
+   "name": "condo",
+   "at": [0.62, 0.0, 9.62],
+   "rot": [0.0, -5.0, 0.0],
+   "mats": ["pile", "fleece"],
+   "tris": 2995,
+   "lm": 1.0
+  },
+  {
+   "name": "condo_cushion",
+   "at": [0.62, 0.0, 9.62],
+   "rot": [0.0, -5.0, 0.0],
+   "mats": ["fleece"],
+   "tris": 622,
+   "lm": 0,
+   "touch": {
+    "sounds": ["cloth_0", "cloth_1"],
+    "volume": 0.3
+   }
+  },
+  {
+   "name": "roof_cushion",
+   "at": [0.62, 0.0, 9.62],
+   "rot": [0.0, -5.0, 0.0],
+   "mats": ["fleece"],
+   "tris": 622,
+   "lm": 0,
+   "touch": {
+    "sounds": ["cloth_0"],
+    "volume": 0.3
+   }
+  },
+  {
+   "name": "spring_ball",
+   "at": [1.1084, 2.37, 10.004],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["brass_dull", "steel", "tuft"],
+   "tris": 2878,
+   "swing": {
+    "stands": true,
+    "sounds": ["twang"],
+    "volume": 0.4,
+    "stiffness": 46,
+    "damping": 0.8,
+    "push": 60,
+    "limit": 34
+   },
+   "loose": true
+  },
+  {
+   "name": "hammock",
+   "at": [0.62, 0.0, 9.62],
+   "rot": [0.0, -5.0, 0.0],
+   "mats": ["blind", "fleece", "yarn"],
+   "tris": 3381,
+   "lm": 0,
+   "touch": {
+    "sounds": ["cloth_1", "creak_1"],
+    "volume": 0.3
+   }
+  },
+  {
+   "name": "top_perch",
+   "at": [0.62, 0.0, 9.62],
+   "rot": [0.0, -5.0, 0.0],
+   "mats": ["pile", "fleece"],
+   "tris": 2510,
+   "lm": 0,
+   "touch": {
+    "sounds": ["cloth_0", "cloth_1"],
+    "volume": 0.25,
+    "size": [2.2, 0.5, 2.2],
+    "at_local": [-1.66, 5.640000000000001, 1.46]
+   }
+  },
+  {
+   "name": "pompom",
+   "at": [1.8665, 3.39, 8.2233],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["yarn", "tuft"],
+   "tris": 1788,
+   "swing": {
+    "sounds": ["cloth_0", "CatTower/jingle"],
+    "volume": 0.45,
+    "stiffness": 11,
+    "damping": 0.55,
+    "push": 26,
+    "limit": 48,
+    "radius": 0.32,
+    "at_local": [0, -1.42, 0]
+   },
+   "loose": true,
+   "thin": true
+  },
+  {
+   "name": "feather_toy",
+   "at": [1.4207, 4.42, 10.7943],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["yarn", "brass", "feathers"],
+   "tris": 1000,
+   "swing": {
+    "sounds": ["rustle_0", "CatTower/jingle"],
+    "volume": 0.4,
+    "stiffness": 12,
+    "damping": 0.6,
+    "push": 26,
+    "limit": 46,
+    "radius": 0.3,
+    "at_local": [0, -1.3, 0]
+   },
+   "loose": true,
+   "thin": true
+  },
+  {
+   "name": "rug",
+   "at": [1.55, 0.0, 5.18],
+   "rot": [0.0, -5.0, 0.0],
+   "mats": ["wool_rug", "yarn"],
+   "tris": 3413,
+   "lm": 1.5
+  },
+  {
+   "name": "sofa",
+   "at": [-3.8152, 0.0, 5.0401],
+   "rot": [0.0, 92.3091, 0.0],
+   "mats": ["sofa_cloth", "walnut"],
+   "tris": 6599,
+   "lm": 0.8,
+   "touch": {
+    "sounds": ["cloth_0", "cloth_1"],
+    "volume": 0.3,
+    "size": [6.6, 2.6, 0.8],
+    "at_local": [0, 1.4, 1.3]
+   }
+  },
+  {
+   "name": "sofa_cushions",
+   "at": [-3.8152, 0.0, 5.0401],
+   "rot": [0.0, 92.3091, 0.0],
+   "mats": ["fleece", "drape", "blind"],
+   "tris": 3540,
+   "lm": 0,
+   "touch": {
+    "sounds": ["cloth_1"],
+    "volume": 0.3
+   }
+  },
+  {
+   "name": "throw",
+   "at": [-3.8152, 0.0, 5.0401],
+   "rot": [0.0, 92.3091, 0.0],
+   "mats": ["knit", "yarn"],
+   "tris": 5299,
+   "lm": 0
+  },
+  {
+   "name": "scratches",
+   "at": [-3.8152, 0.0, 5.0401],
+   "rot": [0.0, 92.3091, 0.0],
+   "mats": ["fibre"],
+   "tris": 929,
+   "lm": 0,
+   "loose": true,
+   "thin": true
+  },
+  {
+   "name": "under_sofa",
+   "at": [-3.8152, 0.0, 5.0401],
+   "rot": [0.0, 92.3091, 0.0],
+   "mats": ["tuft", "yarn"],
+   "tris": 4300,
+   "lm": 0.3
+  },
+  {
+   "name": "ash_9",
+   "at": [3.35, 0.035, 3.45],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ash_char", "ash_heap"],
+   "tris": 511,
+   "loose": true
+  },
+  {
+   "name": "cardboard_box",
+   "at": [3.35, 0.034, 3.45],
+   "rot": [0.0, 24.0, 0.0],
+   "mats": ["kraft", "flutes", "plastic", "ink"],
+   "tris": 464,
+   "solid": true,
+   "lm": 0,
+   "loose": true,
+   "touch": {
+    "sounds": ["wood_0", "CatTower/scratch_1"],
+    "volume": 0.25
+   },
+   "burn": {
+    "takes": 18,
+    "burnt": "ash_9",
+    "also": ["box_blanket"],
+    "flame": 1.8,
+    "damp": 60
+   }
+  },
+  {
+   "name": "box_blanket",
+   "at": [3.35, 0.034, 3.45],
+   "rot": [0.0, 24.0, 0.0],
+   "mats": ["fleece"],
+   "tris": 622,
+   "lm": 0,
+   "loose": true,
+   "touch": {
+    "sounds": ["cloth_0"],
+    "volume": 0.3
+   }
+  },
+  {
+   "name": "bitten_off",
+   "at": [2.4305, 0.034, 2.4911],
+   "rot": [0.0, 60.0, 0.0],
+   "mats": ["kraft", "flutes"],
+   "tris": 40,
+   "lm": 0.4
+  },
+  {
+   "name": "cat_bed",
+   "at": [3.35, 0.03, 6.35],
+   "rot": [0.0, 205.0, 0.0],
+   "mats": ["fleece", "buckram"],
+   "tris": 1744,
+   "lm": 0,
+   "touch": {
+    "sounds": ["cloth_0", "cloth_1"],
+    "volume": 0.3
+   }
+  },
+  {
+   "name": "bed_tag",
+   "at": [2.8281, 0.292, 5.2307],
+   "rot": [0.0, 205.0, 0.0],
+   "mats": ["brass_dull", "brass"],
+   "tris": 422,
+   "swing": {
+    "sounds": ["tink_1"],
+    "volume": 0.35,
+    "stiffness": 40,
+    "damping": 1.0,
+    "push": 40,
+    "limit": 30
+   },
+   "loose": true,
+   "turned": true
+  },
+  {
+   "name": "bookcase",
+   "at": [6.0305, 0.0, 4.9741],
+   "rot": [0.0, -82.3039, 0.0],
+   "mats": ["walnut", "buckram"],
+   "tris": 1265,
+   "lm": 0.8
+  },
+  {
+   "name": "steps",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["buckram", "page_edge", "brass_dull"],
+   "tris": 5607,
+   "lm": 0.6
+  },
+  {
+   "name": "tumbler_bits",
+   "at": [5.1645, 0.002, 8.6244],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["tumbler"],
+   "tris": 676,
+   "loose": true,
+   "lm": 0
+  },
+  {
+   "name": "glass_of_water",
+   "at": [5.7137, 1.958, 8.9722],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["tumbler", "still_water"],
+   "tris": 600,
+   "grab": {
+    "name": "Somebody's water",
+    "free": true,
+    "mass": 0.3,
+    "sounds": ["tink_0", "tink_2"],
+    "volume": 0.35,
+    "home_after": 600
+   },
+   "shatter": {
+    "of": "glass",
+    "broken": "tumbler_bits",
+    "open": true,
+    "count": 26,
+    "mends": 600
+   },
+   "loose": true
+  },
+  {
+   "name": "vase_bits",
+   "at": [4.193, 0.002, 9.7846],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["china", "leafy"],
+   "tris": 2014,
+   "loose": true,
+   "lm": 0
+  },
+  {
+   "name": "vase",
+   "at": [4.9956, 1.958, 10.2929],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["china", "leafy"],
+   "tris": 3792,
+   "grab": {
+    "name": "The good vase",
+    "free": true,
+    "mass": 0.7,
+    "sounds": ["plate_0"],
+    "volume": 0.35,
+    "home_after": 600
+   },
+   "shatter": {
+    "of": "china",
+    "broken": "vase_bits",
+    "open": true,
+    "count": 26,
+    "mends": 600
+   },
+   "loose": true
+  },
+  {
+   "name": "pot_bits",
+   "at": [3.7503, 0.002, 11.1378],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["terracotta", "soil", "leafy"],
+   "tris": 1125,
+   "loose": true,
+   "lm": 0
+  },
+  {
+   "name": "cat_grass",
+   "at": [4.1862, 1.958, 11.6269],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["terracotta", "soil", "leafy"],
+   "tris": 958,
+   "grab": {
+    "name": "Cat grass",
+    "free": true,
+    "mass": 0.9,
+    "sounds": ["plate_1"],
+    "volume": 0.35,
+    "home_after": 600
+   },
+   "shatter": {
+    "of": "china",
+    "broken": "pot_bits",
+    "open": true,
+    "count": 26,
+    "mends": 600
+   },
+   "loose": true
+  },
+  {
+   "name": "mug_bits",
+   "at": [4.7087, 0.002, 4.5271],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["china", "soil"],
+   "tris": 688,
+   "loose": true,
+   "lm": 0
+  },
+  {
+   "name": "mug",
+   "at": [5.4817, 1.6322, 4.4226],
+   "rot": [0.0, 25.0, 0.0],
+   "mats": ["china", "soil"],
+   "tris": 1650,
+   "grab": {
+    "name": "Cold tea",
+    "free": true,
+    "mass": 0.4,
+    "sounds": ["plate_0", "tink_1"],
+    "volume": 0.35,
+    "home_after": 600
+   },
+   "shatter": {
+    "of": "china",
+    "broken": "mug_bits",
+    "open": true,
+    "count": 26,
+    "mends": 600
+   },
+   "loose": true
+  },
+  {
+   "name": "lucky_bits",
+   "at": [4.8453, 0.002, 5.5379],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["china", "brass"],
+   "tris": 1523,
+   "loose": true,
+   "lm": 0
+  },
+  {
+   "name": "lucky_cat",
+   "at": [5.6427, 1.6322, 5.3898],
+   "rot": [0.0, -98.3039, 0.0],
+   "mats": ["china", "ink", "brass"],
+   "tris": 4504,
+   "grab": {
+    "name": "The other cat",
+    "free": true,
+    "mass": 0.6,
+    "sounds": ["plate_1"],
+    "volume": 0.35,
+    "home_after": 600
+   },
+   "shatter": {
+    "of": "china",
+    "broken": "lucky_bits",
+    "open": true,
+    "count": 26,
+    "mends": 600
+   },
+   "loose": true
+  },
+  {
+   "name": "candle_jar",
+   "at": [6.2041, 1.6322, 3.7196],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["tumbler", "china", "ink"],
+   "tris": 748,
+   "lm": 0,
+   "loose": true,
+   "touch": {
+    "sounds": ["tink_0"],
+    "volume": 0.3
+   }
+  },
+  {
+   "name": "saucer",
+   "at": [6.2587, 1.6322, 4.7213],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["china"],
+   "tris": 360,
+   "lm": 0,
+   "loose": true
+  },
+  {
+   "name": "match",
+   "at": [6.2587, 1.6782, 4.7213],
+   "rot": [0.0, -20.3039, 4.0],
+   "mats": ["plank", "char", "ember"],
+   "tris": 172,
+   "turned": true,
+   "loose": true,
+   "grab": {
+    "name": "A match, still going",
+    "mass": 0.05,
+    "tags_out": ["Fire", "Hot"],
+    "tip": [0.2, 0.002, 0],
+    "radius": 0.05,
+    "sounds": ["wood_0"],
+    "volume": 0.2,
+    "home_after": 60
+   }
+  },
+  {
+   "name": "place_mat",
+   "at": [-2.84, 0.0, 0.8],
+   "rot": [0.0, 4.0, 0.0],
+   "mats": ["buckram", "yarn", "biscuit"],
+   "tris": 1218,
+   "lm": 0.7
+  },
+  {
+   "name": "food_bowl",
+   "at": [-3.1991, 0.021, 0.8251],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["china", "biscuit"],
+   "tris": 6119,
+   "lm": 0,
+   "touch": {
+    "sounds": ["plate_0", "plate_1"],
+    "volume": 0.35
+   }
+  },
+  {
+   "name": "biscuit",
+   "at": [-3.1724, 0.256, 0.9215],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["biscuit"],
+   "tris": 64,
+   "edible": {
+    "name": "A biscuit",
+    "returns": 40,
+    "crumbcolour": "#a8683a"
+   },
+   "loose": true
+  },
+  {
+   "name": "biscuit_2",
+   "at": [-3.2958, 0.256, 0.7996],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["biscuit"],
+   "tris": 104,
+   "edible": {
+    "name": "A biscuit",
+    "returns": 40,
+    "crumbcolour": "#a8683a"
+   },
+   "loose": true
+  },
+  {
+   "name": "biscuit_3",
+   "at": [-3.1283, 0.256, 0.7546],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["biscuit"],
+   "tris": 140,
+   "edible": {
+    "name": "A biscuit",
+    "returns": 40,
+    "crumbcolour": "#a8683a"
+   },
+   "loose": true
+  },
+  {
+   "name": "water_bowl",
+   "at": [-2.4795, 0.021, 0.7948],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["china"],
+   "tris": 1417,
+   "lm": 0,
+   "touch": {
+    "sounds": ["plate_1"],
+    "volume": 0.35
+   }
+  },
+  {
+   "name": "bowl_water",
+   "at": [-2.4795, 0.191, 0.7948],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["water_clear"],
+   "tris": 108,
+   "loose": true,
+   "water": {
+    "deep": 0.1,
+    "sounds": ["drip_0", "drip_1", "splash_0"],
+    "volume": 0.35
+   },
+   "freeze": {
+    "ice": "bowl_ice",
+    "thaws": 120
+   }
+  },
+  {
+   "name": "bowl_ice",
+   "at": [-2.4795, 0.193, 0.7948],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ice", "china"],
+   "tris": 314,
+   "loose": true,
+   "solid": true,
+   "lm": 0
+  },
+  {
+   "name": "yarn_ball",
+   "at": [0.1323, 0.235, 3.6004],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["yarn"],
+   "tris": 3954,
+   "grab": {
+    "name": "Yarn",
+    "free": true,
+    "mass": 0.3,
+    "sounds": ["cloth_0", "cloth_1"],
+    "volume": 0.4,
+    "home_after": 300
+   },
+   "loose": true
+  },
+  {
+   "name": "yarn_tail",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["yarn"],
+   "tris": 764,
+   "loose": true,
+   "lm": 0
+  },
+  {
+   "name": "jingle_ball",
+   "at": [1.1851, 0.155, 3.0401],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["plastic", "brass"],
+   "tris": 1699,
+   "grab": {
+    "name": "Jingle ball",
+    "free": true,
+    "mass": 0.12,
+    "sounds": ["CatTower/jingle"],
+    "volume": 0.5,
+    "home_after": 240
+   },
+   "loose": true
+  },
+  {
+   "name": "felt_mouse",
+   "at": [2.5923, 0.135, 4.97],
+   "rot": [0.0, 128.0, 0.0],
+   "mats": ["felt", "yarn", "ink"],
+   "tris": 2070,
+   "turned": true,
+   "grab": {
+    "name": "Mouse",
+    "free": true,
+    "mass": 0.15,
+    "sounds": ["squeak"],
+    "volume": 0.35,
+    "home_after": 240
+   },
+   "loose": true
+  },
+  {
+   "name": "feather_wand",
+   "at": [0.9367, 0.06, 5.8792],
+   "rot": [0.0, 62.0, 0.0],
+   "mats": ["plank", "yarn", "brass", "feathers"],
+   "tris": 1816,
+   "turned": true,
+   "grab": {
+    "name": "Feathers on a stick",
+    "mass": 0.1,
+    "sounds": ["rustle_0", "CatTower/jingle"],
+    "volume": 0.35,
+    "home_after": 240,
+    "tags_out": ["Wind"],
+    "tip": [0, 0.02, 1.15],
+    "radius": 0.16
+   },
+   "loose": true
+  },
+  {
+   "name": "laser_pen",
+   "at": [5.5163, 1.6682, 3.4089],
+   "rot": [0.0, -190.3039, 0.0],
+   "mats": ["plastic", "brass_dull", "laser"],
+   "tris": 344,
+   "turned": true,
+   "loose": true,
+   "toggle": {
+    "shows": ["laser_dot"],
+    "on": true,
+    "everyone": true,
+    "text": "The red dot"
+   }
+  },
+  {
+   "name": "laser_dot",
+   "at": [0.7443, 0.038, 5.2099],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["laser"],
+   "tris": 33,
+   "idle": {
+    "bob": [1.25, 0, 1.05],
+    "period": 9
+   },
+   "loose": true,
+   "thin": true,
+   "lm": 0
+  },
+  {
+   "name": "lamp_shade",
+   "at": [-5.02, 0.0, 0.98],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["bulb_warm", "brass_dull", "blind"],
+   "tris": 2546,
+   "lm": 0.3,
+   "loose": true,
+   "thin": true
+  },
+  {
+   "name": "lamp_pull",
+   "at": [-4.56, 6.02, 1.4],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["bulb_warm", "brass_dull", "walnut"],
+   "tris": 1758,
+   "loose": true,
+   "thin": true,
+   "turned": true,
+   "swing": {
+    "sounds": ["tink_0"],
+    "volume": 0.3,
+    "stiffness": 10,
+    "damping": 0.7,
+    "push": 9,
+    "limit": 16,
+    "size": [0.5, 0.7, 0.5],
+    "at_local": [0, -4.55, 0]
+   },
+   "lamp": {
+    "bulb": "bulb_warm",
+    "also": ["lamp_shade"],
+    "size": [0.34, 0.5, 0.34],
+    "at_local": [0, -4.55, 0],
+    "light": {
+     "colour": "#ffcf94",
+     "power": 3.2,
+     "reach": 9,
+     "at": [-0.46, 0.25, -0.42],
+     "bulb": 0.4
+    }
+   }
+  },
+  {
+   "name": "sockets",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["plastic", "ink", "steel"],
+   "tris": 1359,
+   "lm": 0.4
+  },
+  {
+   "name": "night_light",
+   "at": [4.1511, 1.29, 0.045],
+   "rot": [0.0, -0.0, 0.0],
+   "mats": ["night_shade", "plastic"],
+   "tris": 584,
+   "turned": true,
+   "loose": true,
+   "lamp": {
+    "bulb": "night_shade",
+    "light": {
+     "colour": "#ffc387",
+     "power": 0.7,
+     "reach": 3.4,
+     "at": [0, 0.1, 0.3],
+     "bulb": 0.08
+    }
+   }
+  },
+  {
+   "name": "pictures",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["brass_dull", "ink", "trim_cream", "wall_art", "walnut"],
+   "tris": 519,
+   "lm": 0.9
+  },
+  {
+   "name": "clock",
+   "at": [6.7656, 5.35, 4.9555],
+   "rot": [0.0, -82.3039, 0.0],
+   "mats": ["walnut", "trim_cream", "plastic", "pane"],
+   "tris": 1924,
+   "turned": true,
+   "lm": 0.4,
+   "clock": {
+    "hour": "clock_hour",
+    "minute": "clock_minute",
+    "second": "clock_second"
+   }
+  },
+  {
+   "name": "clock_hour",
+   "at": [6.6903, 5.35, 4.9657],
+   "rot": [0.0, -82.3039, 0.0],
+   "mats": ["ink"],
+   "tris": 46,
+   "turned": true,
+   "loose": true,
+   "parent": "clock"
+  },
+  {
+   "name": "clock_minute",
+   "at": [6.6804, 5.35, 4.967],
+   "rot": [0.0, -82.3039, 0.0],
+   "mats": ["ink"],
+   "tris": 46,
+   "turned": true,
+   "loose": true,
+   "parent": "clock"
+  },
+  {
+   "name": "clock_second",
+   "at": [6.6705, 5.35, 4.9684],
+   "rot": [0.0, -82.3039, 0.0],
+   "mats": ["brass"],
+   "tris": 46,
+   "turned": true,
+   "loose": true,
+   "parent": "clock"
+  },
+  {
+   "name": "shelf",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["walnut", "china", "soil", "buckram", "page_edge"],
+   "tris": 641,
+   "lm": 0.4
+  },
+  {
+   "name": "trailing_plant",
+   "at": [-3.2066, 5.6, 12.2092],
+   "rot": [0.0, 173.4431, 0.0],
+   "mats": ["leafy"],
+   "tris": 3972,
+   "lm": 0,
+   "loose": true,
+   "thin": true,
+   "touch": {
+    "sounds": ["rustle_0", "rustle_1"],
+    "volume": 0.35,
+    "burst": "leaves",
+    "count": 3,
+    "size": [1.6, 1.6, 0.9],
+    "at_local": [0, -2.2, 0.4],
+    "cooldown": 0.6
+   }
+  },
+  {
+   "name": "garden",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["garden"],
+   "tris": 3121,
+   "loose": true,
+   "thin": true
+  },
+  {
+   "name": "branch",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["bark", "leafy"],
+   "tris": 1833,
+   "loose": true,
+   "thin": true,
+   "lm": 0
+  },
+  {
+   "name": "feeder",
+   "at": [6.7339, 3.85, 12.9682],
+   "rot": [0.0, -122.3474, 0.0],
+   "mats": ["steel", "copper", "biscuit"],
+   "tris": 2688,
+   "loose": true,
+   "lm": 0
+  },
+  {
+   "name": "blue_tit",
+   "at": [6.8236, 4.21, 12.7705],
+   "rot": [-68.0, -32.3474, 0.0],
+   "mats": ["feathers", "ink"],
+   "tris": 1491,
+   "turned": true,
+   "loose": true,
+   "lm": 0,
+   "idle": {
+    "rock": [7, 5, 0],
+    "period": 1.3
+   }
+  },
+  {
+   "name": "blue_tit_2",
+   "at": [6.4988, 3.87, 12.9376],
+   "rot": [-8.0, 89.6526, 0.0],
+   "mats": ["feathers", "ink"],
+   "tris": 1491,
+   "turned": true,
+   "loose": true,
+   "lm": 0,
+   "idle": {
+    "rock": [9, 14, 0],
+    "period": 1.9,
+    "offset": 0.4
+   }
+  },
+  {
+   "name": "blue_tit_3",
+   "at": [7.3526, 6.225, 11.7857],
+   "rot": [-14.0, -108.3474, 0.0],
+   "mats": ["feathers", "ink"],
+   "tris": 1491,
+   "turned": true,
+   "loose": true,
+   "lm": 0,
+   "idle": {
+    "rock": [4, 22, 0],
+    "period": 3.1,
+    "offset": 0.2
+   }
+  },
+  {
+   "name": "sunbeam",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["shaft"],
+   "tris": 640,
+   "loose": true,
+   "thin": true,
+   "lm": 0
+  },
+  {
+   "name": "paw_prints",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["clay_print"],
+   "tris": 360,
+   "lm": 0,
+   "loose": true
+  },
+  {
+   "name": "porch_post",
+   "at": [-1.38, 0.0, -0.5],
+   "rot": [0.0, 14.0, 0.0],
+   "mats": ["pile", "sisal"],
+   "tris": 1300,
+   "porch": true,
+   "solid": true,
+   "touch": {
+    "sounds": ["CatTower/scratch_0", "CatTower/scratch_1"],
+    "volume": 0.4,
+    "cooldown": 0.5,
+    "burst": "dust",
+    "burstcolour": "#e6c78d",
+    "count": 2
+   }
+  },
+  {
+   "name": "porch_pompom",
+   "at": [-1.2987, 0.572, -0.6079],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["yarn", "tuft"],
+   "tris": 836,
+   "porch": true,
+   "loose": true,
+   "thin": true,
+   "swing": {
+    "sounds": ["cloth_0", "CatTower/jingle"],
+    "volume": 0.35,
+    "stiffness": 14,
+    "damping": 0.7,
+    "push": 30,
+    "limit": 50
+   }
+  },
+  {
+   "name": "home_mat",
+   "at": [0.0, 0.004, 1.22],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["brass_dull", "velvet_green"],
+   "tris": 84,
+   "home": {
+    "lit": "home_mat_lit",
+    "yaw": 0
+   },
+   "loose": true
+  },
+  {
+   "name": "home_mat_lit",
+   "at": [0.0, 0.024, 1.22],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["brass_line"],
+   "tris": 958,
+   "loose": true
+  },
+  {
+   "name": "sky",
+   "at": [0.0, -6.0, 6.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["sky_morning"],
+   "tris": 960,
+   "sky": true,
+   "lm": 0.015
+  }
+ ],
+ "lights": [
+  {
+   "at": [0.19785910844802856, 1.75, 9.28192138671875],
+   "colour": [1.0, 0.6724431569576875, 0.35153259950043936],
+   "power": 0.3,
+   "reach": 2.8,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 0.25
+  },
+  {
+   "at": [-5.02, 6.1, 0.98],
+   "colour": [1.0, 0.6239603916750761, 0.2961382707983211],
+   "power": 1.1,
+   "reach": 9,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 0.4
+  },
+  {
+   "at": [4.1511101722717285, 1.399999976158142, 0.5],
+   "colour": [1.0, 0.5457244613701866, 0.24228112246555486],
+   "power": 0.3,
+   "reach": 3.0,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 0.1
+  },
+  {
+   "at": [6.816985607147217, 6.400000095367432, 9.52894401550293],
+   "colour": [1.0, 0.8148465722161012, 0.5520114015120001],
+   "power": 0.8,
+   "reach": 6,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 0.3
+  },
+  {
+   "at": [27.189693450927734, 36.32192611694336, 36.97294616699219],
+   "colour": [1.0, 0.7156935005064807, 0.39157247774972326],
+   "power": 9.5,
+   "reach": 190,
+   "kind": "spot",
+   "rot": [43.00000094131499, -140.99999868583492, 0],
+   "size": [1, 1],
+   "angle": 16,
+   "bulb": 0.45,
+   "look": 330
+  },
+  {
+   "at": [5.916549205780029, 4.449999809265137, 10.763788223266602],
+   "colour": [0.6514056374198242, 0.7758222183174236, 0.8549926081242338],
+   "power": 1.6,
+   "reach": 17,
+   "kind": "area",
+   "rot": [4, -122.34744349944204, 0],
+   "size": [4.45, 4.2],
+   "angle": 70,
+   "look": 12
+  },
+  {
+   "at": [-0.4, 7.4, 4.4],
+   "colour": [1.0, 0.8227857543962835, 0.6038273388553378],
+   "power": 2.5,
+   "reach": 15,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 0.8
+  },
+  {
+   "at": [3.3, 5.4, 2.4],
+   "colour": [1.0, 0.8549926081242338, 0.6724431569576875],
+   "power": 1.5,
+   "reach": 11,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 0.7
+  },
+  {
+   "at": [-3.0, 5.2, 10.4],
+   "colour": [1.0, 0.8069522576692516, 0.5775804404296506],
+   "power": 1.3,
+   "reach": 9,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 0.6
+  },
+  {
+   "at": [-2.4, 2.9, 1.5],
+   "colour": [1.0, 0.8069522576692516, 0.5775804404296506],
+   "power": 0.55,
+   "reach": 6,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 0.5
+  }
+ ],
+ "colliders": [
+  {
+   "size": [15, 0.4, 14.6],
+   "at": [0.6, -0.2, 6.95],
+   "rot": [0, 0, 0]
+  },
+  {
+   "size": [5.75, 0.2, 1.58],
+   "at": [5.504559516906738, 1.8569999933242798, 10.348981857299805],
+   "rot": [0, -122.34744349944204, 0]
+  },
+  {
+   "size": [5.45, 6.4, 0.2],
+   "at": [6.1193060874938965, 4.949999809265137, 10.892200469970703],
+   "rot": [0, -122.34744349944204, 0]
+  },
+  {
+   "size": [0.2, 6.4, 0.92],
+   "at": [7.033822536468506, 4.949999809265137, 8.36422061920166],
+   "rot": [0, -122.34744349944204, 0]
+  },
+  {
+   "size": [0.2, 6.4, 0.92],
+   "at": [4.224799156188965, 4.949999809265137, 12.799520492553711],
+   "rot": [0, -122.34744349944204, 0]
+  },
+  {
+   "size": [4.8, 0.165, 3.58],
+   "at": [0.6390523314476013, 0.08749999850988388, 9.631705284118652],
+   "rot": [0, -5.0, 0]
+  },
+  {
+   "size": [1.42, 0.14, 1.16],
+   "at": [2.089897632598877, 1.1299999952316284, 10.832724571228027],
+   "rot": [0, -5.0, 0]
+  },
+  {
+   "size": [2.48, 0.14, 2.22],
+   "at": [0.24430453777313232, 2.299999952316284, 9.095258712768555],
+   "rot": [0, -5.0, 0]
+  },
+  {
+   "size": [0.7649999999999999, 0.14, 1.2400000000000002],
+   "at": [-1.3442578315734863, 2.299999952316284, 8.46440601348877],
+   "rot": [0, -5.0, 0]
+  },
+  {
+   "size": [1.36, 0.14, 1.085],
+   "at": [-0.8972222805023193, 2.299999952316284, 10.669258117675781],
+   "rot": [0, -5.0, 0]
+  },
+  {
+   "size": [1.3800000000000003, 0.14, 1.18],
+   "at": [2.2573583126068115, 3.450000047683716, 8.689163208007812],
+   "rot": [0, -5.0, 0]
+  },
+  {
+   "size": [1.44, 0.14, 1.02],
+   "at": [2.020791530609131, 4.480000019073486, 11.278397560119629],
+   "rot": [0, -5.0, 0]
+  },
+  {
+   "size": [0.78, 0.105, 2.541029536365872],
+   "at": [2.104057788848877, 0.6452085375785828, 9.179288864135742],
+   "rot": [-24.570222875115014, -5.0, 0]
+  },
+  {
+   "size": [0.82, 0.105, 2.1145718092590435],
+   "at": [0.5477144718170166, 1.7426683902740479, 10.788145065307617],
+   "rot": [-35.504612662896484, -95.0, 0]
+  },
+  {
+   "size": [0.76, 0.105, 2.130270912715632],
+   "at": [0.7909069657325745, 2.9069712162017822, 8.46048355102539],
+   "rot": [-34.159690370007894, 85.0, 0]
+  },
+  {
+   "size": [0.78, 0.105, 1.952700829167041],
+   "at": [2.138050079345703, 3.991776704788208, 10.052863121032715],
+   "rot": [-33.775845636096356, -5.0, 0]
+  },
+  {
+   "size": [0.8, 0.105, 1.893550750086709],
+   "at": [0.5217340588569641, 4.947271347045898, 11.137208938598633],
+   "rot": [-29.56656951715416, -95.0, 0]
+  },
+  {
+   "size": [0.35100000000000003, 4.279999999999999, 0.35100000000000003],
+   "at": [2.5102953910827637, 2.2899999618530273, 11.190727233886719],
+   "rot": [0, 15.0, 0]
+  },
+  {
+   "size": [0.35100000000000003, 0.93, 0.35100000000000003],
+   "at": [1.548719048500061, 0.6150000095367432, 11.166829109191895],
+   "rot": [0, 15.0, 0]
+  },
+  {
+   "size": [0.35100000000000003, 3.25, 0.35100000000000003],
+   "at": [2.7742552757263184, 1.774999976158142, 8.403124809265137],
+   "rot": [0, 15.0, 0]
+  },
+  {
+   "size": [0.35100000000000003, 5.16, 0.35100000000000003],
+   "at": [-1.2752445936203003, 2.7300000190734863, 10.859535217285156],
+   "rot": [0, 15.0, 0]
+  },
+  {
+   "size": [0.35100000000000003, 3.71, 0.35100000000000003],
+   "at": [-1.4777441024780273, 2.005000114440918, 8.814103126525879],
+   "rot": [0, 15.0, 0]
+  },
+  {
+   "size": [0.09000000000000008, 2.095, 1.92],
+   "at": [-0.8075525164604187, 1.2174999713897705, 9.01327133178711],
+   "rot": [0, -5.0, 0]
+  },
+  {
+   "size": [0.08999999999999997, 2.095, 1.92],
+   "at": [1.2744945287704468, 1.2174999713897705, 9.195426940917969],
+   "rot": [0, -5.0, 0]
+  },
+  {
+   "size": [2.18, 2.095, 0.08999999999999997],
+   "at": [0.15372352302074432, 1.2174999713897705, 10.015867233276367],
+   "rot": [0, -5.0, 0]
+  },
+  {
+   "size": [0.43000000000000016, 2.095, 0.09000000000000008],
+   "at": [-0.5584518313407898, 1.2174999713897705, 8.116570472717285],
+   "rot": [0, -5.0, 0]
+  },
+  {
+   "size": [0.51, 2.095, 0.09000000000000008],
+   "at": [1.1450411081314087, 1.2174999713897705, 8.265605926513672],
+   "rot": [0, -5.0, 0]
+  },
+  {
+   "size": [0.8, 0.05, 0.7],
+   "at": [-1.3665324449539185, 2.7099997997283936, 9.837690353393555],
+   "rot": [0, 4.806087655197411, 0]
+  },
+  {
+   "size": [0.6, 0.05, 0.5294172866354903],
+   "at": [-1.3995904922485352, 2.932429075241089, 9.444513320922852],
+   "rot": [45.67718903280954, 4.80608522725527, 0]
+  },
+  {
+   "size": [0.6, 0.05, 0.5414567894553438],
+   "at": [-1.3334741592407227, 2.951629161834717, 10.230868339538574],
+   "rot": [-47.00572684236617, 4.806081825420783, 0]
+  },
+  {
+   "size": [1.8768, 0.14, 0.8160000000000001],
+   "at": [-1.1609305143356323, 5.360000133514404, 10.929765701293945],
+   "rot": [0, -5.0, 0]
+  },
+  {
+   "size": [0.8160000000000001, 0.14, 1.8768],
+   "at": [-1.1609305143356323, 5.360000133514404, 10.929765701293945],
+   "rot": [0, -5.0, 0]
+  },
+  {
+   "size": [1.8768, 0.14, 0.8160000000000001],
+   "at": [-1.1609305143356323, 5.360000133514404, 10.929765701293945],
+   "rot": [0, 40.0, 0]
+  },
+  {
+   "size": [0.8160000000000001, 0.14, 1.8768],
+   "at": [-1.1609305143356323, 5.360000133514404, 10.929765701293945],
+   "rot": [0, 40.0, 0]
+  },
+  {
+   "size": [0.72, 0.3, 0.22],
+   "at": [-0.47149065136909485, 5.570000171661377, 10.351256370544434],
+   "rot": [0, 130.0, 0]
+  },
+  {
+   "size": [0.72, 0.3, 0.22],
+   "at": [-0.9914057850837708, 5.570000171661377, 10.045875549316406],
+   "rot": [0, 169.14285714285714, 0]
+  },
+  {
+   "size": [0.72, 0.3, 0.22],
+   "at": [-1.5874124765396118, 5.570000171661377, 10.137229919433594],
+   "rot": [0, 208.28571428571428, 0]
+  },
+  {
+   "size": [0.72, 0.3, 0.22],
+   "at": [-1.9919921159744263, 5.570000171661377, 10.584314346313477],
+   "rot": [0, 247.42857142857144, 0]
+  },
+  {
+   "size": [0.72, 0.3, 0.22],
+   "at": [-2.0235490798950195, 5.570000171661377, 11.186454772949219],
+   "rot": [0, 286.57142857142856, 0]
+  },
+  {
+   "size": [0.72, 0.3, 0.22],
+   "at": [-1.6679186820983887, 5.570000171661377, 11.673380851745605],
+   "rot": [0, 325.7142857142857, 0]
+  },
+  {
+   "size": [0.72, 0.3, 0.22],
+   "at": [-1.084726095199585, 5.570000171661377, 11.826533317565918],
+   "rot": [0, 364.8571428571429, 0]
+  },
+  {
+   "size": [0.72, 0.3, 0.22],
+   "at": [-0.5357379913330078, 5.570000171661377, 11.577171325683594],
+   "rot": [0, 404.0, 0]
+  },
+  {
+   "size": [6.3, 0.028, 5.0],
+   "at": [1.55, 0.014, 5.18],
+   "rot": [0, -5.0, 0]
+  },
+  {
+   "size": [6.705, 2.03, 3.0],
+   "at": [-3.7952587604522705, 1.0149999856948853, 5.039291858673096],
+   "rot": [0, 92.30906278902569, 0]
+  },
+  {
+   "size": [0.86, 2.6, 2.9],
+   "at": [-3.6202194690704346, 1.2999999523162842, 8.387457847595215],
+   "rot": [0, 92.30906278902569, 0]
+  },
+  {
+   "size": [0.86, 2.6, 2.9],
+   "at": [-3.8903629779815674, 1.2999999523162842, 1.687902569770813],
+   "rot": [0, 92.30906278902569, 0]
+  },
+  {
+   "size": [6.705, 3.45, 0.95],
+   "at": [-5.054235458374023, 1.7200000286102295, 5.090057373046875],
+   "rot": [0, 92.30906278902569, 0]
+  },
+  {
+   "size": [1.2, 0.32, 1.2],
+   "at": [-3.30936336517334, 2.1700000762939453, 7.161438465118408],
+   "rot": [0, 104.30906278902569, 0]
+  },
+  {
+   "size": [0.68, 0.42, 0.3],
+   "at": [4.035893440246582, 0.23000000417232513, 7.035893440246582],
+   "rot": [0, 45.0, 0]
+  },
+  {
+   "size": [0.68, 0.42, 0.3],
+   "at": [4.316308975219727, 0.23000000417232513, 6.43454122543335],
+   "rot": [0, 85.00000000000001, 0]
+  },
+  {
+   "size": [0.68, 0.42, 0.3],
+   "at": [4.144577503204346, 0.23000000417232513, 5.793631076812744],
+   "rot": [0, 125.0, 0]
+  },
+  {
+   "size": [0.68, 0.42, 0.3],
+   "at": [3.6010546684265137, 0.23000000417232513, 5.413052082061768],
+   "rot": [0, 165.0, 0]
+  },
+  {
+   "size": [0.68, 0.42, 0.3],
+   "at": [2.470881462097168, 0.23000000417232513, 5.940060138702393],
+   "rot": [0, 245.0, 0]
+  },
+  {
+   "size": [0.68, 0.42, 0.3],
+   "at": [2.4130518436431885, 0.23000000417232513, 6.6010541915893555],
+   "rot": [0, 285.0, 0]
+  },
+  {
+   "size": [0.68, 0.42, 0.3],
+   "at": [2.793630599975586, 0.23000000417232513, 7.144577503204346],
+   "rot": [0, 325.0, 0]
+  },
+  {
+   "size": [0.68, 0.42, 0.3],
+   "at": [3.4345407485961914, 0.23000000417232513, 7.316308975219727],
+   "rot": [0, 365.0, 0]
+  },
+  {
+   "size": [1.5, 0.14, 1.5],
+   "at": [3.35, 0.1, 6.35],
+   "rot": [0, 205.0, 0]
+  },
+  {
+   "size": [0.8, 0.22, 0.3],
+   "at": [2.9400603771209717, 0.12999999523162842, 5.470881462097168],
+   "rot": [0, 205.0, 0]
+  },
+  {
+   "size": [4.86, 1.6312499999999999, 1.395],
+   "at": [6.030496611975275, 0.8156249999999999, 4.974112411179816],
+   "rot": [0, -82.30394827798344, 0]
+  },
+  {
+   "size": [0.94, 1.3679999999999999, 0.92],
+   "at": [5.637179751419178, 0.6839999999999999, 2.100903952469886],
+   "rot": [0, -80.30394827798344, 0]
+  },
+  {
+   "size": [0.94, 1.0244, 0.92],
+   "at": [5.512903943929883, 0.5122, 1.3306082146698612],
+   "rot": [0, -86.30394827798344, 0]
+  },
+  {
+   "size": [1.12, 0.6908, 0.86],
+   "at": [5.211856513718748, 0.3454, 0.7456548449357676],
+   "rot": [0, -58.30394827798344, 0]
+  },
+  {
+   "size": [1.12, 0.36719999999999997, 0.86],
+   "at": [4.320498997933462, 0.18359999999999999, 1.1688353963001759],
+   "rot": [0, -8.303948277983437, 0]
+  },
+  {
+   "size": [1.3, 0.15860000000000007, 0.92],
+   "at": [6.226418493825316, 1.71155, 6.461270646275309],
+   "rot": [0, -79.30394827798344, 0]
+  },
+  {
+   "size": [0.86, 0.16075000000000017, 0.86],
+   "at": [6.246774014017529, 1.871225, 6.7612467333184325],
+   "rot": [0, -87.30394827798344, 0]
+  },
+  {
+   "size": [1.836658913502567, 0.085, 0.98],
+   "at": [6.035454273223877, 2.002, 7.333587169647217],
+   "rot": [0, -97.46938383944942, 0]
+  },
+  {
+   "size": [0.6, 0.22, 0.6],
+   "at": [-3.199122905731201, 0.13, 0.8251123428344727],
+   "rot": [0, 20, 0]
+  },
+  {
+   "size": [0.6, 0.22, 0.6],
+   "at": [-2.4794816970825195, 0.13, 0.7948389053344727],
+   "rot": [0, 20, 0]
+  },
+  {
+   "size": [0.34, 6, 0.34],
+   "at": [-5.02, 3, 0.98],
+   "rot": [0, 20, 0]
+  },
+  {
+   "size": [1.1, 0.16, 1.1],
+   "at": [-5.02, 0.08, 0.98],
+   "rot": [0, 20, 0]
+  }
+ ],
+ "spots": [
+  {
+   "kind": "seat",
+   "name": "condo_seat",
+   "at": [0.2065746933221817, 0.3400000035762787, 9.18230152130127],
+   "rot": [0, 175.0, 0],
+   "text": "Curl up in the box with the round door"
+  },
+  {
+   "kind": "seat",
+   "name": "roof_seat",
+   "at": [0.18478575348854065, 2.4800000190734863, 9.431350708007812],
+   "rot": [0, 175.0, 0],
+   "text": "Sit on the roof"
+  },
+  {
+   "kind": "seat",
+   "name": "hammock_seat",
+   "at": [-1.3665324449539185, 2.7799997329711914, 9.837690353393555],
+   "rot": [0, 184.80608765519742, 0],
+   "lie": true,
+   "text": "Lie in the hammock"
+  },
+  {
+   "kind": "seat",
+   "name": "perch_seat",
+   "at": [-1.1609305143356323, 5.559999942779541, 10.929765701293945],
+   "rot": [0, 163.0, 0],
+   "lie": true,
+   "text": "Lie at the very top"
+  },
+  {
+   "kind": "seat",
+   "name": "sofa_seat",
+   "at": [-3.0356340408325195, 2.059999942779541, 5.759271144866943],
+   "rot": [0, 96.30906278902569, 0],
+   "text": "Sit on the furniture anyway"
+  },
+  {
+   "kind": "seat",
+   "name": "sofa_seat",
+   "at": [-3.096068859100342, 2.059999942779541, 4.260489463806152],
+   "rot": [0, 87.30906278902569, 0],
+   "text": "Sit on the furniture anyway"
+  },
+  {
+   "kind": "seat",
+   "name": "box_seat",
+   "at": [3.3906736373901367, 0.164000004529953, 3.5413546562194824],
+   "rot": [0, 204.0, 0],
+   "text": "If I fits"
+  },
+  {
+   "kind": "seat",
+   "name": "cat_bed_seat",
+   "at": [3.35, 0.2, 6.35],
+   "rot": [0, 205.0, 0],
+   "lie": true,
+   "text": "Have a nap. Nobody called dibs"
+  },
+  {
+   "kind": "flame",
+   "name": "candle",
+   "at": [6.2160543556213375, 1.8942499513626099, 3.719569683074951],
+   "rot": [0, 0, 0],
+   "size": [0.07, 0.17, 0.07],
+   "relights": 60,
+   "light": {
+    "colour": "#ffb55e",
+    "power": 1.0,
+    "reach": 3.4,
+    "bulb": 0.06
+   }
+  },
+  {
+   "kind": "seat",
+   "name": "sill_seat",
+   "at": [4.728029727935791, 1.9800000190734863, 11.070457458496094],
+   "rot": [0, -122.34744349944204, 0],
+   "lie": true,
+   "text": "Lie in the sun"
+  },
+  {
+   "kind": "spawn",
+   "name": "spawn",
+   "at": [0, 0, 1.95],
+   "rot": [0, 0, 0]
+  },
+  {
+   "kind": "sound",
+   "name": "garden",
+   "at": [6.524819374084473, 4.599999904632568, 11.149025917053223],
+   "rot": [0, 0, 0],
+   "clip": "CatTower/loop_birds",
+   "volume": 0.3,
+   "reach": 17,
+   "near": 3
+  },
+  {
+   "kind": "sound",
+   "name": "somebody asleep",
+   "at": [0.2264985591173172, 0.75, 9.18404483795166],
+   "rot": [0, 0, 0],
+   "clip": "CatTower/loop_purr",
+   "volume": 0.42,
+   "reach": 5,
+   "near": 0.8
+  },
+  {
+   "kind": "sound",
+   "name": "somebody else asleep",
+   "at": [3.35, 0.5, 6.35],
+   "rot": [0, 0, 0],
+   "clip": "CatTower/loop_purr",
+   "volume": 0.3,
+   "reach": 3.4,
+   "near": 0.6,
+   "pitch": 0.92
+  },
+  {
+   "kind": "bits",
+   "name": "sunbeam",
+   "at": [2.1, 2.6, 6.9],
+   "rot": [0, 0, 0],
+   "of": "motes",
+   "size": [4.2, 4.2, 4.2],
+   "rate": 16
+  },
+  {
+   "kind": "probe",
+   "name": "probe",
+   "at": [0.6, 2.3, 5.2],
+   "rot": [0, 0, 0],
+   "size": [13.4, 10.2, 13.6],
+   "centre": [0, 2.7, 1.5],
+   "resolution": 256
+  }
+ ],
+ "air": {
+  "ambient": [0.5457244613701866, 0.5028864580325687, 0.4072402119017367],
+  "bounds": [
+   [0.6, 4.9, 6.6],
+   [13.8, 10.4, 14.2]
+  ]
+ },
+ "triangles": 153916
+}

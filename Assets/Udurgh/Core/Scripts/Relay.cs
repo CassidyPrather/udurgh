@@ -27,6 +27,15 @@ public class Relay : UdonSharpBehaviour
     public Vector3 point;
     public Rigidbody body;
 
+    [Tooltip("What it hits hard enough to matter, and how hard that is. Sharp: it leaves cracks.")]
+    public Panes panes;
+    public bool blunt;
+    public bool sharp;
+    [Tooltip("If set, it breaks when it comes down hard.")]
+    public Shatter fragile;
+    [Tooltip("If set, a hand that goes past takes it along: off the edge of a shelf, say.")]
+    public Reactor paw;
+
     [Tooltip("What it looks like and the contacts it carries. They are off while the local player is nowhere near.")]
     public Renderer[] seen;
     public VRCContactReceiver[] ears;
@@ -88,9 +97,31 @@ public class Relay : UdonSharpBehaviour
             if (mouth != null) mouth.enabled = near;
     }
 
+    /// <summary>Somebody's hand, on their own machine.</summary>
+    public void _Pawed()
+    {
+        if (pickup.IsHeld || !pickup.pickupable || paw.speed < 1.1f) return;
+        Networking.SetOwner(Networking.LocalPlayer, gameObject);
+        if (still) sync.SetKinematic(false);
+        Vector3 push = Vector3.ClampMagnitude(paw.velocity, 2.5f) * 0.7f;
+        push.y = Mathf.Max(push.y, 0.2f);
+        body.velocity = push;
+        body.angularVelocity = Vector3.Cross(Vector3.up, push) * 3f;
+        if (goesHome <= 0f) return;
+        _drops++;
+        SendCustomEventDelayedSeconds(nameof(_Home), goesHome);
+    }
+
     private void OnCollisionEnter(Collision hit)
     {
-        if (!_flies || hit == null) return;
+        if (hit == null) return;
+        if (Networking.IsOwner(gameObject))
+        {
+            float hard = hit.relativeVelocity.magnitude;
+            if (fragile != null && hard > 2.6f) fragile._Fell();
+            if (panes != null && hard > (blunt || sharp ? 2.5f : 6f)) panes.Hit(hit.GetContact(0).point, blunt);
+        }
+        if (!_flies) return;
         _flies = false;
         if (hit.relativeVelocity.sqrMagnitude > 4f && hit.rigidbody == null) sync.SetKinematic(true);
     }
@@ -112,6 +143,11 @@ public class Relay : UdonSharpBehaviour
     {
         _drops--;
         if (_drops > 0 || pickup.IsHeld || !Networking.IsOwner(gameObject)) return;
+        _Return();
+    }
+
+    public void _Return()
+    {
         sync.Respawn();
         if (still) sync.SetKinematic(true);
     }

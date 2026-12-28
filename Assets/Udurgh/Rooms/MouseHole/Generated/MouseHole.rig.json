@@ -5,6 +5,12 @@
    "gloss": 0.8,
    "colour": "#ffffff"
   },
+  "bead_glass": {
+   "shader": "Glass",
+   "alpha": 0.55,
+   "gloss": 0.96,
+   "colour": "#ffffff"
+  },
   "bean": {
    "gloss": 0.45,
    "colour": "#4a2c1b"
@@ -32,6 +38,11 @@
   "cord_green": {
    "gloss": 0.35,
    "colour": "#2f5a3c"
+  },
+  "crack_line": {
+   "gloss": 0.35,
+   "twosided": true,
+   "colour": "#eef5f6"
   },
   "dry_leaf": {
    "gloss": 0.25,
@@ -323,7 +334,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["iron"],
-   "tris": 1120
+   "tris": 1200
   },
   {
    "name": "fairy",
@@ -1149,8 +1160,8 @@
    "name": "watch",
    "at": [-1.0869, 2.05, 7.0537],
    "rot": [0.0, 89.2996, 0.0],
-   "mats": ["brass_dull", "bakelite", "ink", "hide", "lens"],
-   "tris": 1458,
+   "mats": ["brass_dull", "bakelite", "ink", "hide"],
+   "tris": 1546,
    "touch": {
     "sounds": ["tink_1", "click"],
     "volume": 0.3
@@ -1160,6 +1171,40 @@
     "minute": "minute_hand",
     "second": "second_hand"
    }
+  },
+  {
+   "name": "watch_glass",
+   "at": [-1.0384, 2.05, 7.0543],
+   "rot": [-0.0, 89.2996, 0.0],
+   "mats": ["lens"],
+   "tris": 22,
+   "shatter": {
+    "of": "glass",
+    "cracked": "watch_glass_cracked",
+    "broken": "watch_glass_broken",
+    "count": 24,
+    "open": true
+   },
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "watch_glass_cracked",
+   "at": [-1.0384, 2.05, 7.0543],
+   "rot": [-0.0, 89.2996, 0.0],
+   "mats": ["lens", "crack_line"],
+   "tris": 146,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "watch_glass_broken",
+   "at": [-1.0384, 2.05, 7.0543],
+   "rot": [-0.0, 89.2996, 0.0],
+   "mats": ["lens", "crack_line"],
+   "tris": 72,
+   "turned": true,
+   "loose": true
   },
   {
    "name": "hour_hand",
@@ -1350,6 +1395,10 @@
     "volume": 0.3,
     "burst": "crumbs",
     "burstcolour": "#fff0cc"
+   },
+   "burn": {
+    "takes": 15,
+    "burnt": "popcorn_burnt"
    }
   },
   {
@@ -1364,7 +1413,12 @@
     "burst": "dust",
     "count": 3
    },
-   "lm": 0.6
+   "lm": 0.6,
+   "burn": {
+    "takes": 7,
+    "burnt": "leaf_ash",
+    "flame": 1.6
+   }
   },
   {
    "name": "dust_bunny",
@@ -1528,6 +1582,136 @@
     "sounds": ["cloth_0", "cloth_1"],
     "volume": 0.3
    }
+  },
+  {
+   "name": "ledge",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["matchwood", "iron"],
+   "tris": 244
+  },
+  {
+   "name": "bead",
+   "at": [-0.4836, 1.605, 16.0204],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["bead_glass"],
+   "tris": 280,
+   "loose": true,
+   "shatter": {
+    "open": true,
+    "count": 20,
+    "blow": 1.4,
+    "broken": "bead_broken",
+    "shardcolour": "#4fb0c8"
+   }
+  },
+  {
+   "name": "bead_broken",
+   "at": [-0.4836, 1.605, 16.0204],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["bead_glass"],
+   "tris": 120,
+   "loose": true
+  },
+  {
+   "name": "bead_2",
+   "at": [-0.6831, 1.605, 16.0349],
+   "rot": [0.0, 40.0, 0.0],
+   "mats": ["bead_glass"],
+   "tris": 280,
+   "loose": true,
+   "shatter": {
+    "open": true,
+    "count": 20,
+    "blow": 1.4,
+    "broken": "bead_broken_2",
+    "shardcolour": "#e0a23c"
+   }
+  },
+  {
+   "name": "bead_broken_2",
+   "at": [-0.6831, 1.605, 16.0349],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["bead_glass"],
+   "tris": 120,
+   "loose": true
+  },
+  {
+   "name": "bead_3",
+   "at": [-0.8925, 1.605, 16.0502],
+   "rot": [0.0, 80.0, 0.0],
+   "mats": ["bead_glass"],
+   "tris": 280,
+   "loose": true,
+   "shatter": {
+    "open": true,
+    "count": 20,
+    "blow": 1.4,
+    "broken": "bead_broken_3",
+    "shardcolour": "#c8506a"
+   }
+  },
+  {
+   "name": "bead_broken_3",
+   "at": [-0.8925, 1.605, 16.0502],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["bead_glass"],
+   "tris": 120,
+   "loose": true
+  },
+  {
+   "name": "vial",
+   "at": [-1.1116, 1.605, 16.0712],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["bead_glass", "bakelite", "popped"],
+   "tris": 770,
+   "loose": true,
+   "shatter": {
+    "open": true,
+    "count": 26,
+    "blow": 1.4,
+    "broken": "vial_broken",
+    "shardcolour": "#cfe6d8"
+   }
+  },
+  {
+   "name": "vial_broken",
+   "at": [-1.1116, 1.605, 16.0712],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["bead_glass", "bakelite", "popped"],
+   "tris": 250,
+   "loose": true
+  },
+  {
+   "name": "target",
+   "at": [0.7683, 2.62, 15.864],
+   "rot": [0.0, -175.8335, 0.0],
+   "mats": ["bakelite", "thread"],
+   "tris": 769,
+   "swing": {
+    "sounds": ["plate_0", "plate_1", "tink_1"],
+    "volume": 0.5,
+    "stiffness": 9,
+    "damping": 0.6,
+    "push": 60,
+    "limit": 50
+   }
+  },
+  {
+   "name": "leaf_ash",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["dry_leaf"],
+   "tris": 536,
+   "loose": true
+  },
+  {
+   "name": "popcorn_burnt",
+   "at": [0.7, 0.0, 14.25],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["popped"],
+   "tris": 502,
+   "loose": true
   }
  ],
  "lights": [
@@ -2030,6 +2214,12 @@
    "size": [3.4, 5.6, 16.8],
    "centre": [-0.1, 0.9, 0.6999999999999993],
    "resolution": 256
+  },
+  {
+   "kind": "lock",
+   "name": "lock",
+   "at": [0.8616085363380405, 1.18, 0.2129148935620996],
+   "rot": [0, -2.404136053753694, 0]
   }
  ],
  "air": {
@@ -2040,5 +2230,5 @@
   ]
  },
  "doorless": true,
- "triangles": 133585
+ "triangles": 138264
 }

@@ -29,6 +29,8 @@ namespace Udurgh.Editor
         public class Entry
         {
             public string Id, Title, By, Door;
+            /// <summary>There is one for each person. See Doorstep.cs.</summary>
+            public bool Alone;
             public Room Room;
         }
 
@@ -37,6 +39,8 @@ namespace Udurgh.Editor
         {
             var settings = JObject.Parse(File.ReadAllText(Settings));
             var away = new HashSet<string>(settings["away"]?.Select(a => (string)a) ?? Enumerable.Empty<string>());
+            foreach (string id in settings["always"]?.Select(a => (string)a) ?? Enumerable.Empty<string>())
+                if (away.Contains(id)) throw new System.Exception($"{Settings}: {id} is always in the world, and cannot be away");
             foreach (string id in away)
                 if (id == "Commons" || !File.Exists($"{RoomTools.Rooms}{id}/room.json")) throw new System.Exception($"{Settings}: {id} cannot be away; no room with a room.json is called that");
             return away;
@@ -66,15 +70,26 @@ namespace Udurgh.Editor
             var porches = new GameObject("Porches");
             also.Add(doors);
             also.Add(porches);
+            var panes = Glazing.Hang(commons, also);
 
             var logic = new GameObject("World");
             var director = Udon.Add<RoomDirector>(logic);
+            var shut = new Dictionary<Room, GameObject>();
             string[] all = Doors.All().ToArray();
             int doorless = 0;
             foreach (var e in entries)
             {
                 e.Room = Bring(e.Id);
                 e.Room.id = e.Id;
+                if (e.Alone)
+                {
+                    // It is somewhere else for everybody, so nothing may be worked out about where it stands.
+                    e.Room.alone = true;
+                    e.Room.transform.position = new Vector3(-1.4f, 0, -4.4f) * Apart;
+                    foreach (Transform t in e.Room.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(t.gameObject, 0);
+                    Udon.Apply(e.Room);
+                    continue;
+                }
                 int place = e.Door != null ? System.Array.IndexOf(all, e.Door) : all.Length + doorless++;
                 e.Room.transform.position = new Vector3((place % 6 - 2.5f) * Apart, 0, (place / 6 + 2) * Apart);
                 if (e.Door == null) continue;
@@ -99,7 +114,9 @@ namespace Udurgh.Editor
                     also.Add(porch.gameObject);
                 }
                 var vacant = commons.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "vacant " + e.Door);
-                if (vacant != null) vacant.gameObject.SetActive(false);
+                if (vacant == null) continue;
+                vacant.gameObject.SetActive(false);
+                shut[e.Room] = vacant.gameObject;
             }
             commons.also = also.ToArray();
             Udon.Apply(commons);
@@ -123,11 +140,16 @@ namespace Udurgh.Editor
 
             var arrival = new GameObject("Arrival").transform;
             arrival.SetPositionAndRotation(commons.spawn.position, commons.spawn.rotation);
+            Transform lobby = new GameObject("Lobby").transform, home = new GameObject("Home").transform;
+            lobby.SetPositionAndRotation(arrival.position, arrival.rotation);
+            home.SetPositionAndRotation(arrival.position, arrival.rotation);
             var mats = Object.FindObjectsOfType<HomeMat>(true);
             var keeper = Udon.Add<HomeKeeper>(new GameObject("Homes"), k =>
             {
                 k.director = director;
                 k.arrival = arrival;
+                k.lobby = lobby;
+                k.home = home;
                 k.mats = mats;
             });
             foreach (HomeMat mat in mats)
@@ -146,11 +168,16 @@ namespace Udurgh.Editor
             Bunny(director);
             Cinema(director);
             Boards.Hang(settings, commons);
+            Boards.Notices(settings, commons);
             Residents.Hang(entries, commons);
             House(director);
+            Bolts.Hang(director, keeper, shut);
+            Doorstep(director, keeper);
             Comfort(director);
+            Breakable(director, panes);
+            Mapped(director, entries);
             Pictures.Hang(Object.FindObjectsOfType<Transform>(true).Where(t => t.name.StartsWith("pictures ")));
-            foreach (Room room in director.rooms)
+            foreach (Room room in director.rooms.Where(r => !r.alone))
             {
                 var air = RoomPreview.AddVolume(room, room == commons ? 0.8f : 2);
                 foreach (var dimmer in room.GetComponentsInChildren<Dimmer>(true)) Udon.Add<Dimmer>(dimmer.gameObject, d => d.air = air);
@@ -175,6 +202,8 @@ namespace Udurgh.Editor
                 var o = JObject.Parse(File.ReadAllText(about));
                 if ((bool?)o["closed"] == true) continue;
                 var e = new Entry { Id = id, Title = (string)o["title"] ?? id, By = (string)o["by"] ?? "", Door = (string)o["door"] };
+                e.Alone = (bool?)o["private"] == true;
+                if (e.Alone && e.Door != null) throw new System.Exception($"{about}: a private room has no door");
                 // A room without a door is reached by mouse holes.
                 if (e.Door == null)
                 {
@@ -250,11 +279,17 @@ namespace Udurgh.Editor
                 var spatial = a.GetComponent<VRCSpatialAudioSource>();
                 spatial.EnableSpatialization = true;
                 spatial.UseAudioSourceVolumeCurve = false;
+                // As loud at the back row as at the front, and gone before the next room.
                 spatial.Gain = 10;
-                spatial.Near = 4;
-                spatial.Far = 24;
-                spatial.VolumetricRadius = 0.5f;
+                spatial.Near = 11;
+                spatial.Far = 45;
+                spatial.VolumetricRadius = 1.5f;
             }
+            // The player's own slider goes up steeply: at the 0.45 it comes with, films were a whisper.
+            var first = new SerializedObject(brain);
+            first.FindProperty("defaultVolume").floatValue = 0.7f;
+            first.ApplyModifiedPropertiesWithoutUndo();
+            Udon.Apply(brain);
             var spill = Udon.Add<VRCLightVolumes.LightVolumeTVGI>(new GameObject("Spill"), g =>
             {
                 g.TargetLightVolumes = new VRCLightVolumes.LightVolumeInstance[0];
@@ -332,7 +367,10 @@ namespace Udurgh.Editor
             "hills", "hut", "holdfast", "loom_tree", "yarn_tree", "bay", "hatch", "machine", "partitions", "pool_deck", "pool_walls", "dream_pool",
             "cloud_skirting", "island", "rocks", "great_stem", "deck", "pier_house", "ironwork", "boat", "jetty", "shack", "shed", "stones", "shutter",
             "branches", "old_tree", "ruler", "ladder", "matchboxes", "dominoes", "pipes", "claw_pane keeper", "Crosswalk", "L1 gallery", "L2 gallery",
-            "Crown", "Jamb", "Threshold", "Stair foundation", "Commons elbow", "vacant", "claw_machine", "phantom_door"
+            "Crown", "Jamb", "Threshold", "Stair foundation", "Commons elbow", "vacant", "claw_machine", "phantom_door", "porch_gate", "catwalk", "bridge_landings", "rock_shelf",
+            "lobby", "door_frame", "Burrow/kitchen", "parlour", "mouth", "ways_through", "bed_nest", "ribs", "kitchen_ribs", "panelling", "rings",
+            "hearth", "brick_arch", "burrow_cloud", "pane", "window_pane", "small_pane", "window_glass", "side_glass", "door_glass", "bay_glass", "evening_window",
+            "lake_ice", "pool_ice", "pond_ice", "Cottage/logs", "logs_outside", "chinking", "fence", "drifts", "stoop", "chimney", "fireplace", "skin_of_ice", "Cottage/pond"
         };
 
         /// <summary>
@@ -346,12 +384,19 @@ namespace Udurgh.Editor
             int through = LayerMask.NameToLayer("Walkthrough");
             var furniture = new List<GameObject>();
             var stays = new SortedSet<string>();
+            var instead = new Dictionary<Collider, Collider>();
             foreach (Room room in Object.FindObjectsOfType<Room>(true))
                 foreach (Collider c in room.GetComponentsInChildren<Collider>(true))
                 {
                     if (c.isTrigger || c.gameObject.layer != 0 || c.GetComponentInParent<Rigidbody>(true) != null) continue;
-                    string name = c.name;
-                    if (Stays.Any(s => name == s || name.StartsWith(s + " ") || name.StartsWith(s + "_") && int.TryParse(name.Substring(s.Length + 1), out _))) continue;
+                    string name = c.name, plain = name.EndsWith(" keeper") ? name.Substring(0, name.Length - 7) : name;
+                    if (Stays.Any(s => name == s || room.id + "/" + plain == s || name.StartsWith(s + " ") || plain.StartsWith(s + "_") && int.TryParse(plain.Substring(s.Length + 1), out _))) continue;
+                    // Nothing that size is furniture: it is what people stand on, or in.
+                    if (Mathf.Max(c.bounds.size.x, c.bounds.size.z) > 6 && name != "chairs")
+                    {
+                        stays.Add(room.id + "/" + name);
+                        continue;
+                    }
                     if (c.GetComponent<Renderer>() == null)
                     {
                         c.gameObject.layer = through;
@@ -359,7 +404,7 @@ namespace Udurgh.Editor
                         continue;
                     }
                     // Something that is clicked, or switches its own collider, needs the one it has.
-                    if (c.GetComponents<UdonSharp.UdonSharpBehaviour>().Any(b => !(b is Reactor) && !(b is Swinger) && !(b is Idle)))
+                    if (c.GetComponentInParent<Hinge>(true) != null || c.GetComponents<UdonSharp.UdonSharpBehaviour>().Any(b => !(b is Reactor) && !(b is Swinger) && !(b is Idle)))
                     {
                         stays.Add(room.id + "/" + name);
                         continue;
@@ -370,7 +415,14 @@ namespace Udurgh.Editor
                     EditorUtility.CopySerialized(c, copy);
                     c.enabled = false;
                     furniture.Add(solid);
+                    instead[c] = copy;
                 }
+            // What burns takes away what stops people, and gives it back.
+            foreach (var fire in Object.FindObjectsOfType<Burn>(true).Where(f => f.solids.Any(instead.ContainsKey)))
+            {
+                fire.solids = fire.solids.Select(c => instead.TryGetValue(c, out var copy) ? copy : c).ToArray();
+                Udon.Apply(fire);
+            }
             var seats = Object.FindObjectsOfType<Seat>(true).Select(s => s.GetComponent<Collider>()).ToArray();
             foreach (Collider seat in seats) seat.enabled = false;
             var comforts = Udon.Add<Comforts>(new GameObject("Comforts"), c =>
@@ -387,6 +439,88 @@ namespace Udurgh.Editor
                 Udon.Apply(one);
             }
             Debug.Log($"[Udurgh] {furniture.Count} pieces of furniture and {seats.Length} seats can be switched; solid all the same: {string.Join(", ", stays)}");
+        }
+
+        /// <summary>Lights for whoever is on the doorstep, who would be black: it moves, so nothing about it can be baked. They
+        /// shine on people and on nothing else, and only while the doorstep is shown.</summary>
+        public static void Welcome(Room step)
+        {
+            var old = step.visual.transform.Find("for whoever is here");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            var both = new GameObject("for whoever is here").transform;
+            both.SetParent(step.visual.transform, false);
+            void Shine(string name, Vector3 to, string colour, float power)
+            {
+                var light = new GameObject(name).AddComponent<Light>();
+                light.transform.SetParent(both, false);
+                light.transform.localRotation = Quaternion.LookRotation(to);
+                light.type = LightType.Directional;
+                light.lightmapBakeType = LightmapBakeType.Realtime;
+                light.shadows = LightShadows.None;
+                light.cullingMask = LayerMask.GetMask("Player", "PlayerLocal", "MirrorReflection");
+                ColorUtility.TryParseHtmlString(colour, out Color c);
+                light.color = c;
+                light.intensity = power;
+            }
+            // From over the glass and the lamp; and what the floor and the other walls throw back.
+            Shine("key", new Vector3(-0.6f, -0.8f, 0.35f), "#ffe6c8", 0.75f);
+            Shine("fill", new Vector3(0.7f, 0.25f, 0.55f), "#cdbfae", 0.4f);
+            Shine("behind", new Vector3(0, 0.45f, -0.9f), "#cdbfae", 0.3f);
+        }
+
+        /// <summary>The room before the first, for whoever has asked to be let in and not just to arrive.</summary>
+        private static void Doorstep(RoomDirector director, HomeKeeper keeper)
+        {
+            Room room = director.rooms.FirstOrDefault(r => r.alone);
+            if (room == null) return;
+            Welcome(room);
+            var step = Udon.Add<global::Doorstep>(new GameObject("Doorstep keeper"), d =>
+            {
+                d.director = director;
+                d.homes = keeper;
+                d.index = System.Array.IndexOf(director.rooms, room);
+            });
+            foreach (Press press in room.GetComponentsInChildren<Press>(true).Where(p => p.message == nameof(global::Doorstep._Enter)))
+            {
+                press.target = step;
+                Udon.Apply(press);
+            }
+            keeper.doorstep = step;
+            Udon.Apply(keeper);
+        }
+
+        /// <summary>Tells every map which room each of its marks is for. One for a door that nobody lives behind stays dark.</summary>
+        private static void Mapped(RoomDirector director, List<Entry> entries)
+        {
+            var floors = new Dictionary<string, Vector2> { ["G"] = new Vector2(-50, 4), ["L1"] = new Vector2(4, 8.5f), ["L2"] = new Vector2(8.5f, 50) };
+            foreach (Whereabouts map in Object.FindObjectsOfType<Whereabouts>(true))
+                Udon.Add<Whereabouts>(map.gameObject, w =>
+                {
+                    w.director = director;
+                    w.rooms = w.keys.Select(k => floors.ContainsKey(k) ? 0 : System.Array.IndexOf(director.rooms, entries.FirstOrDefault(e => !e.Alone && (e.Door == k || e.Id == k))?.Room)).ToArray();
+                    w.between = w.keys.Select(k => floors.TryGetValue(k, out Vector2 floor) ? floor : Vector2.zero).ToArray();
+                });
+        }
+
+        /// <summary>Tells what flies about of the galleries' glass, and the Restorer of everything that can be put back.</summary>
+        private static void Breakable(RoomDirector director, Panes panes)
+        {
+            if (panes != null)
+            {
+                Udon.Add<Panes>(panes.gameObject, p => p.director = director);
+                foreach (Relay thing in director.things) Udon.Add<Relay>(thing.gameObject, r => r.panes = panes);
+                foreach (Launcher launcher in Object.FindObjectsOfType<Launcher>(true)) Udon.Add<Launcher>(launcher.gameObject, l => l.panes = panes);
+            }
+            var restorer = Udon.Add<Restorer>(new GameObject("Restorer"), r => r.things =
+                Object.FindObjectsOfType<Shatter>(true).Cast<UdonSharp.UdonSharpBehaviour>()
+                    .Concat(Object.FindObjectsOfType<Burn>(true)).Concat(Object.FindObjectsOfType<Freeze>(true)).Concat(Object.FindObjectsOfType<Panes>(true))
+                    .Concat(Object.FindObjectsOfType<Lamp>(true).Where(l => !l.tough)).ToArray());
+            foreach (Press press in Object.FindObjectsOfType<Press>(true).Where(p => p.message == nameof(Restorer._Restore)))
+            {
+                press.target = restorer;
+                Udon.Apply(press);
+            }
+            Debug.Log($"[Udurgh] {restorer.things.Length} things can be put back" + (panes != null ? $", one of them {panes.at.Length} panes" : ""));
         }
 
         private static void Bunny(RoomDirector director)

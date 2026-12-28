@@ -6,13 +6,14 @@ everything here is made here."""
 import bisect
 import math
 import pathlib
+import random
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, noise
 
 import flora
 import furniture as f
@@ -464,6 +465,14 @@ def course(i):
 HUT = (WINE, ROSE, GOLD, ROSE, PLUM, BLUSH, RED, SAGE, WINE, GOLD, ROSE, PLUM, BLUSH, RED)
 for i in range(14):
     hut.tube([q[:3] for q in smooth(course(i), 3)], COIL, "cord", seg=7, colour=HUT[i])
+# A flat place for the bolt, on two battens let into the coils: nothing screws to wool.
+board = r.part("lock_board", smooth_angle=40)
+for x in (-1.205, -1.035):
+    board.box((.036, .27, .11), (x, 1.18, .144), "bark_plum", bevel=.006)
+board.box((.29, .21, .024), (-1.12, 1.18, .210), "bark_rose", bevel=.007)
+for x, y, c in ((-1.243, 1.263, GOLD), (-.997, 1.263, SAGE), (-1.243, 1.097, BLUSH), (-.997, 1.097, GOLD)):
+    board.ball(.011, (x, y, .2235), "yarn", (1, 1, .6), seg=10, colour=c)
+r.spot("lock", (-1.12, 1.18, .2225), (0, 0, 0), name="lock")
 eaves = [(q[0], q[1]) for q in smooth([(x * 1.04, z) for x, _, z in course(12)] + [(1.0, .02), (.93, -.02)], 3)]
 eaves = [q for q in eaves if not (abs(q[0]) < .95 and q[1] > -.5)]
 closed = eaves + [(-.95 + 1.9 * i / 8, .09) for i in range(1, 8)][::1]
@@ -653,7 +662,7 @@ for n, (ang, wide, tall, cols) in enumerate(LOOMS):
     a = math.radians(ang)
     cx, cz = round_tree(ang, 4.6)
     y0 = level(cx, cz)
-    w = r.part("weaving", (cx, y0, cz), (0, ang, 0), solid=True, touch=dict(sounds=["cloth_0", "cloth_1"], volume=.4, size=[wide, 1.9, .5], at_local=[0, 1.0, 0]), **ROUND)
+    w = r.part("weaving", (cx, y0, cz), (0, ang, 0), solid=True, touch=dict(sounds=["cloth_0", "cloth_1"], volume=.4, size=[wide, 1.9, .5], at_local=[0, 1.0, 0]), **({"burn": dict(takes=24, burnt="weaving_burnt", flame=1.8, damp=60)} if n else {}), **ROUND)
     back = place((cx, y0, cz), (0, ang, 0)).inverted()
     HIGH = 5.55
     half = wide / 2
@@ -699,17 +708,21 @@ for n, (ang, wide, tall, cols) in enumerate(LOOMS):
                seg=5 if gold else 4, caps=False, colour=GOLD if gold else (PLUM, "#74456f", "#4b3766", WINE)[i // 3 % 4])
     for y, c in ((3.42, "bark_rose"), (3.92, "bark_gold")):
         w.cyl(.028, wide + .5, (half + .25, y, 0), c, seg=10, rot=(0, 0, 90), bevel=.008)
-    w.cyl(.062, wide + .66, (half + .33, HIGH, 0), "bark_gold", seg=14, rot=(0, 0, 90), bevel=.014)
-    w.cyl(.071, wide + .02, (half + .01, HIGH, 0), "cord_fine", seg=14, rot=(0, 0, 90), colour=PLUM)
-    # What the beam hangs from: a rope at each end, up to the bough that comes over it.
-    for s in (-1, 1):
-        x = s * (half + .22)
-        best = min((q for _, whole in boughs for q in whole if q[1] > 6.8), key=lambda q: ((back @ (Vector(q[:3]) + Vector((tx, ty, tz)))).xz - Vector((x, 0))).length)
-        hook = back @ (Vector(best[:3]) + Vector((tx, ty, tz)))
-        w.tube([(x, HIGH, 0), tuple(hook)], .022, "cord_fine", seg=7, colour=RED if n else GOLD)
-        round_limb(w, (x, HIGH, 0), (1, 0, 0), .062, .022, RED if n else GOLD, "cord_fine", 12)
-        round_limb(w, (x + s * .045, HIGH, 0), (1, 0, 0), .062, .022, RED if n else GOLD, "cord_fine", 12)
-        round_limb(w, hook, (hook - (back @ Vector((tx, ty + 8, tz)))).normalized(), best[3], .024, RED if n else GOLD, "cord_fine", 14)
+    # The small one has been left where a spark can get at it. What it hangs from is too high up to go with it.
+    gone = r.part("weaving_burnt", (cx, y0, cz), (0, ang, 0), loose=True, **ROUND) if n else None
+    for w in (w, gone) if n else (w,):
+        w.cyl(.062, wide + .66, (half + .33, HIGH, 0), "bark_gold", seg=14, rot=(0, 0, 90), bevel=.014)
+        w.cyl(.071, wide + .02, (half + .01, HIGH, 0), "cord_fine", seg=14, rot=(0, 0, 90), colour=PLUM)
+        # What the beam hangs from: a rope at each end, up to the bough that comes over it.
+        for s in (-1, 1):
+            x = s * (half + .22)
+            best = min((q for _, whole in boughs for q in whole if q[1] > 6.8), key=lambda q: ((back @ (Vector(q[:3]) + Vector((tx, ty, tz)))).xz - Vector((x, 0))).length)
+            hook = back @ (Vector(best[:3]) + Vector((tx, ty, tz)))
+            w.tube([(x, HIGH, 0), tuple(hook)], .022, "cord_fine", seg=7, colour=RED if n else GOLD)
+            round_limb(w, (x, HIGH, 0), (1, 0, 0), .062, .022, RED if n else GOLD, "cord_fine", 12)
+            round_limb(w, (x + s * .045, HIGH, 0), (1, 0, 0), .062, .022, RED if n else GOLD, "cord_fine", 12)
+            round_limb(w, hook, (hook - (back @ Vector((tx, ty + 8, tz)))).normalized(), best[3], .024, RED if n else GOLD, "cord_fine", 14)
+    w = r.parts[-2] if n else w
     # The shuttle and its thread back to the cloth.
     w.lathe([(0, -.20), (.010, -.19), (.028, -.10), (.032, 0), (.028, .10), (.010, .19), (0, .20)], (sx, sy, sz), "bark_rose", 12, (0, 0, 88))
     w.lathe([(.030, -.07), (.038, -.055), (.040, 0), (.038, .055), (.030, .07)], (sx, sy, sz), "yarn", 12, (0, 0, 88), colour=cols[2])
@@ -717,6 +730,51 @@ for n, (ang, wide, tall, cols) in enumerate(LOOMS):
     ex = sx + d * .32
     ey = fell(ex / wide + .5)
     w.tube(smooth([(sx + d * .05, sy + .036, sz), (sx + d * .15, sy + .034, sz), (sx + d * .235, sy + .01, sz), (sx + d * .29, (sy + ey) / 2, sz), (ex, ey - .03, ripple(ex / wide + .5, ey))], 4), .006, "thread", seg=5, colour=cols[2])
+
+# What fire makes of that: the bottom beam, black; the ends of the warp, at all sorts of lengths; and a long heap of ash with
+# the two sticks in it.
+r.mat("charred", "#1c1816", tex="strand", tile=.5, gloss=.25, relief=1.3)
+r.mat("wool_ash", "#ffffff", gloss=.03, wrap=.4)
+luck = random.Random(12)
+gone.cyl(.075, wide + .50, (half + .25, .095, 0), "charred", seg=12, rot=(0, 0, 90), bevel=.015)
+for s in (-1, 1):
+    x = s * (half + .17)
+    gone.tube(smooth([(x, -.35, .13), (x, .10, .115), (x, .200, .06), (x, .190, -.06), (x, .10, -.115), (x, -.35, -.13)], 3), .030, "charred", seg=8)
+ground = lambda x, z: level(*(lambda q: (q.x, q.z))(place((cx, y0, cz), (0, ang, 0)) @ Vector((x, 0, z)))) - y0
+
+
+def scrap(u, v):
+    """The turn or two of cloth that was tight round the beam, and did not get any air."""
+    a, x = TAU * u, (v - .5) * wide * .92
+    k = 1 + .22 * noise.noise(Vector((x * 5, math.cos(a), math.sin(a)))) - (.35 if .02 < v < .98 else .60) * max(0, noise.noise(Vector((x * 2.3, 4, 1)))) * 1.2
+    return x, .095 + math.cos(a) * .100 * k, math.sin(a) * .100 * k
+
+
+gone.sheet(scrap, 12, 26, "woven", uv_scale=(1, 4), colour=lambda c: mix("#120e0d", "#5a3526", max(0, min(1, .3 + 1.6 * noise.noise(c * 6)))))
+
+
+def heap(u, v):
+    x, z = (u - .5) * (wide + .55), (v - .5) * 1.15
+    edge = max(abs(u - .5), abs(v - .5)) * 2
+    ragged = 1 + .22 * noise.noise(Vector((x * 2.2, 0, z * 2.2)))
+    x, z = x * ragged, z * ragged
+    high = max(0, 1 - (z / .52) ** 2) * (1 - (2 * u - 1) ** 4) * .13 * (1 + 1.1 * noise.noise(Vector((x * 3.1, 2, z * 4.2))))
+    return x, ground(x, z) + (-.03 if edge > .999 else .018 + high), z
+
+
+gone.sheet(heap, 26, 8, "wool_ash", colour=lambda c: mix("#1f1b1a", "#a9a29b", max(0, min(1, .42 + 1.5 * noise.noise(c * 4.3) + .3 * noise.noise(c * 19)))))
+for x0, z0, x1, z1, c in ((-1.18, .30, .92, -.22, "charred"), (-.62, -.36, 1.30, .28, "charred")):
+    a, b = Vector((x0, ground(x0, z0) + .13, z0)), Vector((x1, ground(x1, z1) + .11, z1))
+    gone.tube([a, a.lerp(b, .5) + Vector((0, .05, 0)), b], [.020, .026, .014], c, seg=8)
+for i in range(many + 1):
+    u = .012 + .976 * i / many
+    x, s = (u - .5) * wide, (1 if i % 2 else -1)
+    if luck.random() < .16:
+        continue
+    y = HIGH - luck.uniform(.35, 1.25) - 1.1 * max(0, math.sin(u * 7 + 1)) * luck.random()
+    line = [(x, HIGH, .062 * s), (x + luck.uniform(-.01, .01), (HIGH + y) / 2, .035 * s), (x + luck.uniform(-.03, .03), y, luck.uniform(-.03, .03))]
+    was = (PLUM, "#74456f", "#4b3766", WINE)[i // 3 % 4]
+    gone.tube(line, [.0065, .006, .0035], "thread", seg=4, caps=False, colour=lambda c, y=y, was=was: mix("#0f0b0b", was, min(1, max(0, (c.y - y) / .45 - .1))))
 
 # A warp nobody has started on, under the bough at the back, pegged to the hill.
 whole = boughs[2][1]
@@ -807,7 +865,8 @@ for i in range(12):
 # ---------------------------------------------------------------- yarn to sit on, yarn to throw
 for i, (x, z, rad) in enumerate(POUFS):
     y = level(x, z)
-    b = r.part("pouf", (x, y, z), solid=True, lm=0, touch=dict(sounds=["cloth_0", "cloth_1"], volume=.35), **ROUND)
+    burns = dict(burn=dict(takes=16, burnt="pouf_ash")) if i == 3 else {}
+    b = r.part("pouf", (x, y, z), solid=True, lm=0, touch=dict(sounds=["cloth_0", "cloth_1"], volume=.35), **burns, **ROUND)
     ribs, tall = 12, rad * 1.02
     shape = smooth([(.60, -.01), (.86, .06), (1.0, .28), (1.03, .52), (.93, .78), (.70, .95), (.40, .99), (.12, .93), (.03, .915)], 2)
 
@@ -824,6 +883,26 @@ for i, (x, z, rad) in enumerate(POUFS):
     b.ball(rad * .13, (0, tall * .935, 0), "yarn", (1, .5, 1), seg=14, colour=THREADS[(i + 2) % 7])
     hoop(b, [(math.sin(k / 22 * TAU) * rad * .66, .018, math.cos(k / 22 * TAU) * rad * .66) for k in range(22)][::-1], .026, "cord_fine", seg=5, colour=pair[1])
     r.spot("seat", (x, y + tall * .97, z), (0, (40, 150, 100, 0)[i], 0), name="pouf")
+
+x, z, rad = POUFS[3]
+left = r.part("pouf_ash", (x, level(x, z), z), loose=True, **ROUND)
+
+
+def heap(u, v, x=x, z=z, rad=rad * 1.05):
+    """It lies on the hill as the hill is, which is not flat."""
+    a = -TAU * u
+    q = v * rad * (1 + .26 * noise.noise(Vector((math.cos(a) * 1.7, math.sin(a) * 1.7, 5))))
+    dx, dz = math.cos(a) * q, math.sin(a) * q
+    high = rad * .34 * max(0, 1 - v * v) ** 1.2 * (1 + .9 * noise.noise(Vector((dx * 6, 1, dz * 6))))
+    return dx, level(x + dx, z + dz) - level(x, z) + (-.03 if v == 1 else .018 + high), dz
+
+
+left.sheet(heap, 24, 6, "wool_ash", colour=lambda c: mix("#1f1b1a", "#a9a29b", max(0, min(1, .42 + 1.5 * noise.noise(c * 6) + .3 * noise.noise(c * 21)))))
+for i in range(5):  # wool does not so much burn as curl up
+    a, d = i * 1.3 + .4, rad * (.35 + .13 * (i % 4))
+    dx, dz = math.cos(a) * d, math.sin(a) * d
+    lift = level(x + dx, z + dz) - level(x, z) + .004 + rad * .34 * (1 - (d / rad) ** 2)
+    left.tube(smooth([(dx + math.cos(t * 1.9 + i) * .05 * (1 - t * .14), lift + .012 * t, dz + math.sin(t * 1.9 + i) * .05 * (1 - t * .14)) for t in range(5)], 2), .010, "charred", seg=5)
 
 
 def wound(b, at, size, colour, seed=0, bands=4):
@@ -872,8 +951,13 @@ wound(basket, (-.02, .16, -.14), .10, GOLD, 9, 0)
 wound(basket, (.02, .335, -.02), .115, PLUM, 10, 3)
 wound(basket, (-.13, .335, .10), .085, BLUSH, 11, 3)
 for (x0, y0, z0), (x1, y1, z1), c in (((.02, .22, .02), (.24, .80, -.16), "bark_rose"), ((.08, .24, .02), (-.02, .84, -.20), "bark_gold")):
-    basket.tube([(x0, y0, z0), (x1, y1, z1)], .0095, c, seg=10)
-    basket.ball(.022, (x1, y1, z1), c, seg=12)
+    # They come out, and they have points. Its middle is where a hand goes; the point is down in the wool.
+    a, b = Vector((x0, y0, z0)), Vector((x1, y1, z1))
+    way = (a - b).normalized()
+    at, long = Vector((bx, level(bx, bz), bz)) + b + way * .10, (a - b).length
+    pin = r.part("knitting_needle", tuple(at), grab=dict(name="Needle", mass=.12, tags_out=["Weapon", "Damage", "DamageSharp"], tip=list(way * (long - .10)), radius=.05, sounds=["wood_1"], volume=.4), loose=True, **ROUND)
+    pin.tube([-way * .10, way * (long - .16), way * (long - .10)], [.0095, .0095, .0012], c, seg=10)
+    pin.ball(.022, tuple(-way * .10), c, seg=12)
 
 # ---------------------------------------------------------------- a house that is itself being mended
 # After Holdfast, no. 73 in Cor's plans for the island's town: a loom house with two needles driven through it, still

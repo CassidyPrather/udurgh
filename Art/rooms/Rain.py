@@ -266,6 +266,145 @@ def blob(p, c, rad, mat, n=12, **k):
     p.lathe([(rad, 0), (rad * .82, rad * .45), (0, rad * .72)], c, mat, max(8, n - 4), caps=False, **k)
 
 
+# -- what gives way: glass with a web in it, what the frame keeps of it, and ash -----------------------------------
+
+r.mat("crack_line", "#eef5f6", gloss=.35, twosided=True)
+r.mat("burnt_ground", "#ffffff", tex="burnt", tile=.9, gloss=.05)
+r.mat("charred", "#ffffff", tex="cobble", tile=.14, gloss=.3, relief=1.1)
+
+
+def clipped(poly, outline):
+    """What of a flat shape lies within an outline that has no dents. Both go anticlockwise."""
+    for a, b in zip(outline, outline[1:] + outline[:1]):
+        side = lambda q: (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0])
+        kept = []
+        for q, w_ in zip(poly, poly[1:] + poly[:1]):
+            u, v = side(q), side(w_)
+            if u >= 0:
+                kept.append(q)
+            if u * v < 0:
+                kept.append((q[0] + (w_[0] - q[0]) * u / (u - v), q[1] + (w_[1] - q[1]) * u / (u - v)))
+        poly = kept
+    return poly if len(poly) > 2 else []
+
+
+def flat_shapes(p, shapes, mat, z=0, both=True, **kw):
+    """Flat shapes of (x, y), seen from +z, and from behind too unless nobody can get there."""
+    points, faces = [], []
+    for s in shapes:
+        for way in (1, -1) if both else (1,):
+            n = len(points)
+            points += [(x, y, z - (way < 0) * .0006) for x, y in s]
+            faces.append([n + i for i in range(len(s))][::way])
+    if faces:
+        p.mesh(points, faces, mat, closed=False, **kw)
+
+
+def streak(a, b, wa, wb):
+    d = math.dist(a, b) or 1
+    x, y = -(b[1] - a[1]) / d, (b[0] - a[0]) / d
+    return [(a[0] - x * wa, a[1] - y * wa), (b[0] - x * wb, b[1] - y * wb), (b[0] + x * wb, b[1] + y * wb), (a[0] + x * wa, a[1] + y * wa)]
+
+
+def edges_(p, lines, lift):
+    """Broken edges catch the light: thin and white, a little in front of the glass."""
+    flat_shapes(p, [s for s in lines if s], "crack_line", lift, False)
+
+
+def web(p, outline, mat, hit, own, hole=.03, spokes=8, wide=.0017, lift=.003, both=True, **kw):
+    """A pane that has been hit once: a hole, cracks running out from it, and others from each of those to the next."""
+    rows = [hole, hole * 2.9, hole * 7, 3 * max(math.dist(hit, q) for q in outline)]
+    at = []
+    for i in range(spokes):
+        a = math.tau * (i + own.uniform(-.32, .32)) / spokes
+        at.append([(hit[0] + math.cos(a) * q * k, hit[1] + math.sin(a) * q * k) for q, k in zip(rows, (own.uniform(.7, 1.3), own.uniform(.75, 1.25), own.uniform(.75, 1.25), 1))])
+    cells, lines = [], []
+    for A, B in zip(at, at[1:] + at[:1]):
+        cells += [clipped([A[j], A[j + 1], B[j + 1], B[j]], outline) for j in range(3)]
+        lines += [clipped(streak(A[j], A[j + 1], wide * (1, .8, .55)[j], wide * (.8, .55, .3)[j]), outline) for j in range(3)]
+        lines += [clipped(streak(A[j], B[j], wide * (1.2, .7, .5)[j], wide * (1.2, .7, .5)[j]), outline) for j in range(2) if own.random() < (1, .8)[j]]
+    flat_shapes(p, [c for c in cells if c], mat, 0, both, **kw)
+    edges_(p, lines, lift)
+
+
+def jagged(p, outline, mat, own, hit=None, spokes=8, lift=.003, both=True, **kw):
+    """What the putty still has hold of when the rest is on the floor: daggers, all pointing to where it was hit."""
+    if hit is None:
+        k = own.uniform(.35, .65), own.uniform(.35, .65)
+        hit = tuple(min(q[c] for q in outline) + k[c] * (max(q[c] for q in outline) - min(q[c] for q in outline)) for c in (0, 1))
+    far = 3 * max(math.dist(hit, q) for q in outline)
+    ways = [math.tau * (i + own.uniform(-.34, .34)) / spokes for i in range(spokes)]
+
+    def to_edge(a):
+        x, y = hit[0] + math.cos(a) * far, hit[1] + math.sin(a) * far
+        return max(math.dist(hit, q) for q in clipped(streak(hit, (x, y), .0005, .0005), outline))
+    teeth, lines = [], []
+    for i, a in enumerate(ways):
+        b = ways[(i + 1) % spokes] + (math.tau if i == spokes - 1 else 0)
+        if own.random() < .14:
+            continue
+        c = a + (b - a) * own.uniform(.25, .75)
+        q = [(hit[0] + math.cos(w_) * d, hit[1] + math.sin(w_) * d) for w_, d in (
+            (a, to_edge(a) * own.uniform(.66, 1)), (a, far), (b, far), (b, to_edge(b) * own.uniform(.66, 1)), (c, to_edge(c) * own.choice((own.uniform(.28, .5), own.uniform(.5, .8), own.uniform(.7, .95)))))]
+        teeth.append(clipped(q, outline))
+        lines += [clipped(streak(q[u], q[v], .0014, .0008), outline) for u, v in ((3, 4), (4, 0))]
+    flat_shapes(p, [s for s in teeth if s], mat, 0, both, **kw)
+    edges_(p, lines, lift)
+
+
+def slivers(p, at, spread, count, mat, own, size=.05, thick=.004):
+    """Bits of it, lying where they fell. spread is how far, x and z."""
+    for _ in range(count):
+        s, a = size * own.uniform(.45, 1.2), own.uniform(0, 6)
+        o = [(math.cos(a + t) * s * own.uniform(.5, 1), math.sin(a + t) * s * own.uniform(.35, .8)) for t in (0, 1.9, 3.9)]
+        p.prism(o, thick, (at[0] + own.uniform(-1, 1) * spread[0], at[1] + .0005, at[2] + own.uniform(-1, 1) * spread[1]), mat, (own.uniform(0, 1.5), 0, own.uniform(0, 1.5)))
+
+
+def glazing(name, m, lights, mat, hit, seed, both=True, spokes=8, hole=.03, keep=(), **more):
+    """A window as it is, as it is once something sharp has been through it, and as it is after that. m is where, +z the way
+    it is looked at from; lights are its panes, as outlines; hit is where. It hands back the broken one, for bits on the sill."""
+    own, at, rot = random.Random(seed), tuple(m.translation), euler(m)
+    whole = r.part(name, at, rot, shatter=dict(of="glass", cracked=name + "_cracked", broken=name + "_broken", **more), turned=True, loose=True)
+    cracked, broken = (r.part(name + tail, at, rot, turned=True, loose=True) for tail in ("_cracked", "_broken"))
+    flat_shapes(whole, lights, mat, 0, both)
+    for k, light in enumerate(lights):
+        here = len(clipped([(hit[0] - .001, hit[1] - .001), (hit[0] + .001, hit[1] - .001), (hit[0], hit[1] + .001)], light)) > 2
+        if here:
+            web(cracked, light, mat, hit, own, hole, both=both)
+        else:
+            flat_shapes(cracked, [light], mat, 0, both)
+        if k in keep:
+            flat_shapes(broken, [light], mat, 0, both)
+        else:
+            jagged(broken, light, mat, own, hit if here else None, spokes, both=both)
+    return whole, broken
+
+
+def ashes(p, at, rad, seed, high=.2, ends=5, sx=1, sz=1, nu=18, nv=4, end="charred", ragged=.24, mat="burnt_ground"):
+    """A heap of ash, rad across from the middle, with the ends of whatever it was sticking out of it."""
+    own, at = random.Random(seed), Vector(at)
+
+    def lie(u, v):
+        a = -math.tau * u
+        q = v * rad * (1 + ragged * noise.noise(Vector((math.cos(a) * 1.7, math.sin(a) * 1.7, seed * 1.3))))
+        x, z = math.cos(a) * q * sx, math.sin(a) * q * sz
+        lump = 1 + .8 * noise.noise(Vector((x / rad * 2.6, seed, z / rad * 2.6)))
+        return at + Vector((x, .004 + high * rad * max(0, 1 - v * v) ** 1.3 * lump, z))
+
+    def tint(co):
+        d = co - at
+        far = math.hypot(d.x / sx, d.z / sz) / rad
+        k = .42 + 1.5 * noise.noise(co * (3.4 / rad ** .6) + Vector((seed, 0, 0)))
+        return mix("#2a2725", "#ffffff", max(.1, min(1, k)) * max(.1, min(1, 2.2 - 2 * far)))
+    p.sheet(lie, nu, nv, mat, colour=tint)
+    for i in range(ends):
+        a, d, w_ = own.uniform(0, 6.28), rad * own.uniform(.15, .7), own.uniform(0, 6.28)
+        long, thick = rad * own.uniform(.28, .55), max(.006, rad * own.uniform(.035, .06))
+        c = at + Vector((math.cos(a) * d * sx, .004 + high * rad * (1 - (d / rad) ** 2) + thick * .5, math.sin(a) * d * sz))
+        way = Vector((math.cos(w_), own.uniform(-.1, .35), math.sin(w_))).normalized() * long / 2
+        p.tube([c - way, c + way * .2, c + way], [thick * .8, thick, thick * .4], end, seg=6, colour=own.choice(("#2a2522", "#3a332e", "#211e1c")))
+
+
 # -- the cabin -------------------------------------------------------------------------------------------------
 
 plan = [(2.7, 0), (3.5, 4.4), (2.3, 7.3), (-1.9, 7.7), (-3.8, 4.4), (-2.9, 0)]
@@ -391,13 +530,30 @@ def casement(p, i, hole, widths, panes, opens):
     return w
 
 
+def lights_of(hole, widths, panes):
+    """The outlines of the panes in a casement, from the middle of its hole. Their edges are behind the bars."""
+    s0, s1, y0, y1 = hole
+    a, b, low, high = s0 + .025, s1 - .025, y0 + .015, y1 - .025
+    out, x, mid = [], a, ((s0 + s1) / 2, (y0 + y1) / 2)
+    for part_, (nx, ny) in zip(widths, panes):
+        x0, x1 = x + .044, x + part_ * (b - a) / sum(widths) - .044
+        x += part_ * (b - a) / sum(widths)
+        for q in range(nx):
+            for k in range(ny):
+                u0, u1, v0, v1 = (c + (d - c) * t for c, d, t in ((x0, x1, q / nx), (x0, x1, (q + 1) / nx), (low + .064, high - .048, k / ny), (low + .064, high - .048, (k + 1) / ny)))
+                out.append([(u - mid[0], v - mid[1]) for u, v in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))])
+    return out
+
+
 joinery = r.part("window_frames", solid=True)
 # It is warm in here and wet out there, so the panes fog, and a finger clears them.
 for i, hole, widths, panes, opens in ((2, big, (1, 2, 1), ((1, 2), (2, 2), (1, 2)), (-1, 0, 1)), (3, side, (1, 1), ((1, 2), (2, 2)), (0, 1))):
     w = casement(joinery, i, hole, widths, panes, opens)
     s0, s1, y0, y1 = hole
-    w.card(s1 - s0, y1 - y0, ((s0 + s1) / 2, (y0 + y1) / 2, -.1), "wet_glass")
-    r.part("fog", w.q((s0 + s1) / 2, (y0 + y1) / 2, -.092), (0, along(plan[i], plan[i + 1], 0)[2], 0), trace=dict(regrow=70, pixels=1024), loose=True, turned=True).card(s1 - s0 - .05, y1 - y0 - .04, (0, 0, 0), "fogged")
+    pane, gone = glazing(("window_glass", "side_glass")[i - 2], In(w, ((s0 + s1) / 2, (y0 + y1) / 2, -.1)).m, lights_of(hole, widths, panes), "wet_glass", ((-.34, .36), (.42, .22))[i - 2], 40 + i,
+                         spokes=7, hole=.035, keep=((5,), (0,))[i - 2], count=60)
+    slivers(gone, (.3, -(y1 - y0) / 2 + .0165, .13), ((s1 - s0) * .34, .045), 7, "crack_line", random.Random(i), .045)
+    r.part("fog", w.q((s0 + s1) / 2, (y0 + y1) / 2, -.092), (0, along(plan[i], plan[i + 1], 0)[2], 0), parent=pane, trace=dict(regrow=70, pixels=1024), loose=True, turned=True).card(s1 - s0 - .05, y1 - y0 - .04, (0, 0, 0), "fogged")
 
 # The way out to the porch: lined, cased on both sides, with a sill to step over, and two glazed doors hooked back.
 w = W(joinery, 0)
@@ -431,7 +587,8 @@ for hinge, yaw, k in ((s0 + .002, 166, 1), (s1 - .002, 14, -1)):
     timber(d, (wide / 2, .99, 0), (wide / 2, tall - .115, 0), .024, .032, "timber", up=UP, bevel=.007, ends=False)
     for y in (1.43, 1.86):
         timber(d, (.105, y, 0), (wide - .105, y, 0), .024, .030, "timber", up=UP, bevel=.007, ends=False)
-    d.card(wide - .2, tall - 1.09, (wide / 2, .99 + (tall - 1.105) / 2, 0), "glass_clear", both=True)
+    glazing("door_glass" if k > 0 else "door_glass_2", In(d, (wide / 2, 1.6, 0)).m, [[(x + u * .35, y - 1.6) for x, y, u in ((-.35 + .35 * q, y0_, 0), (.35 * q, y0_, 0), (.35 * q, y1_, 0), (-.35 + .35 * q, y1_, 0))]
+            for q in (0, 1) for y0_, y1_ in ((.985, 1.43), (1.43, 1.86), (1.86, 2.255))], "glass_clear", (.17, .03) if k > 0 else (-.16, -.4), 50 + k, spokes=5, hole=.022, keep=(2,) if k > 0 else (3, 5), count=34)
     for y in (.2, 1.15, 2.14):
         d.cyl(.008, .1, (-.008, y, -k * .022), "brass_dull", None, 12)
         for q in (-.004, .1):
@@ -800,21 +957,24 @@ for i, at in enumerate(((-1.23, .494, 5.68), W(tb, 2).q(-.03, .446, .60))):
     f.mug(r.part("tea_dry", at, loose=True), (0, 0, 0), ("glaze", "deco_blue_gloss")[i], yaw=yaw)
 
 # A braided rug: one long plait of rags, going round and round.
-rug_ = r.part("rug", smooth_angle=62)
+rug_ = r.part("rug", smooth_angle=62, burn=dict(takes=20, burnt="rug_ash", flame=1.2))
 RAGS = (("#a9543f", "#8f4636", "#b96a4d"), ("#e6d4b0", "#cfba92", "#efe2c6"), ("#3d6260", "#2f4d4b", "#4f7572"), ("#d29a4a", "#b57f35", "#dcae68"), ("#e6d4b0", "#cfba92", "#efe2c6"), ("#5b3f4a", "#48313a", "#6d4d59"))
-n = 14
-for k in range(n):
-    out = (k + 1) / n
-    m = round(12 + 58 * out)
-    for j in range(m):
+n_rug = 14
 
-        def strand(u, v):
-            q = out - (1 - v) / n
-            a = -2 * math.pi * (j + u + .55 * (1 - abs(2 * v - 1)) * (1 if k % 2 else -1)) / m
-            wave = 1 + .012 * math.sin(a * 3 + 1) + .008 * math.sin(a * 5)
-            y = .003 + .014 * (1 - abs(2 * v - 1)) if q > .001 else .012
-            return -.2 + 1.45 * q * wave * math.cos(a), y, 3.6 + 1.25 * q * wave * math.sin(a)
-        rug_.sheet(strand, 1, 2, "quilt", colour=RAGS[(n - 1 - k) % 6][(j * 7 + j // 3) % 3])
+
+def plait(k, m, j, u, v):
+    """One strand of it, the jth of m in the kth ring."""
+    q = (k + 1) / n_rug - (1 - v) / n_rug
+    a = -2 * math.pi * (j + u + .55 * (1 - abs(2 * v - 1)) * (1 if k % 2 else -1)) / m
+    wave = 1 + .012 * math.sin(a * 3 + 1) + .008 * math.sin(a * 5)
+    y = .003 + .014 * (1 - abs(2 * v - 1)) if q > .001 else .012
+    return -.2 + 1.45 * q * wave * math.cos(a), y, 3.6 + 1.25 * q * wave * math.sin(a)
+
+
+for k in range(n_rug):
+    m = round(12 + 58 * (k + 1) / n_rug)
+    for j in range(m):
+        rug_.sheet(lambda u, v: plait(k, m, j, u, v), 1, 2, "quilt", colour=RAGS[(n_rug - 1 - k) % 6][(j * 7 + j // 3) % 3])
 
 # Where the roof does not quite work, three things catch it, and each has its note.
 for i, (x, z, rad, hh) in enumerate(((.95, 2.05, .15, .24), (1.55, 5.35, .12, .13), (.24, 5.1, .1, .12))):
@@ -1035,7 +1195,11 @@ for z, s in ((.2, 1), (2.65, -1), (2.65, 1), (5.05, -1)):
     y = under(PX, z) - .125
     posts.curve([(PX, y - .40, z + s * .05), (PX, y - .19, z + s * .115), (PX, y + .0, z + s * .33)], [.030, .034, .030], "turned", seg=10, steps=5)
 rail = r.part("porch_rail")
-for z0, z1 in ((.2, 2.65), (2.65, 5.05)):
+GATE = .94, 1.92  # a way out to the pond, for when it will bear
+for z in GATE:
+    timber(posts, (PX, floor_y(PX) - .02, z), (PX, .985, z), .115, .115, "timber", up=(1, 0, 0), bevel=.012)
+    posts.box((.15, .026, .15), (PX, .995, z), "timber", bevel=.008)
+for z0, z1 in ((.2, GATE[0]), (GATE[1], 2.65), (2.65, 5.05)):
     timber(posts, (PX, .905, z0 + .04), (PX, .905, z1 - .04), .12, .035, "timber", bevel=.010)
     timber(posts, (PX, .862, z0 + .05), (PX, .862, z1 - .05), .045, .055, "timber", ends=False)
     timber(posts, (PX, .045, z0 + .05), (PX, .045, z1 - .05), .055, .05, "timber", ends=False)
@@ -1053,7 +1217,8 @@ for z in (.2, 5.05):
     for i in range(1, n):
         x = x0 + .07 + (PX - .0575 - x0 - .07) * i / n
         timber(rail, (x, .06, z), (x, .845, z), .034, .034, "timber", up=(0, 0, 1), bevel=.005, ends=False)
-r.collider((.15, 3, 5.4), (7.6, 1.2, 2.6))
+r.collider((.15, 3, 1.1), (7.6, 1.2, .45))
+r.collider((.15, 3, 3.44), (7.6, 1.2, 3.58))
 r.collider((4.8, 3, .15), (5.3, 1.2, .1))
 r.collider((4.8, 3, .15), (5.3, 1.2, 5.2))
 
@@ -1190,7 +1355,7 @@ def land(u, v):
 g.sheet(land, 52, len(RINGS) - 1, "wet_leaf_ground")
 RINGS = [21, 25, 30, 36, 43, 50]
 r.part("garden_far", lm=.05).sheet(land, 52, len(RINGS) - 1, "wet_leaf_ground")
-pd = r.part("pond", (10.3, WY, 2.6), water=dict(rain=8, deep=.4), loose=True)
+pd = r.part("pond", (10.3, WY, 2.6), water=dict(rain=8, deep=.4), freeze=dict(ice="pond_ice", thaws=300), loose=True)
 pd.sheet(lambda u, v: (2.62 * v * math.cos(2 * math.pi * u), 0, -2.16 * v * math.sin(2 * math.pi * u)), 48, 5, "puddle")
 st_ = r.part("stones", lm=.4)
 for i in range(24):
@@ -1317,7 +1482,7 @@ r.spawn((0, .03, 1.25), 0)
 r.spot("bits", (0, 1.8, 4), of="motes", size=[5, 2.5, 6], rate=4)
 r.spot("probe", (0, 1.6, 3.8), size=[7.6, 4.4, 8.2], centre=[-.1, .5, 0])
 r.spot("probe", (5.8, 1.2, 2.6), size=[24, 12, 26], open=True)
-r.air(ambient="#76807c", fog=AIR, density=.027, bounds=((3, 2, 3.8), (15, 8, 11)))
+r.air(ambient="#76807c", fog=AIR, density=.027, bounds=((4.45, 2, 3.8), (17.9, 8, 11)))
 
 # -- on the landing: umbrellas, and what they brought in with them -------------------------------------------------
 
@@ -1357,4 +1522,146 @@ b = r.part("porch_boots", (1.38, 0, -.46), porch=True)
 boot(b, (-.075, 0, 0), 190)
 boot(b, (.085, 0, -.03), 172)
 r.spot("bunny", (1.9, .01, 2.0), (0, -150, 0))
+
+# -- the pond, for whoever has something cold to throw at it ---------------------------------------------------------
+
+# A gate in the rail, shut by its own weight on a slack hinge, and two steps down to the stones.
+g0, g1 = GATE[0] + .0655, GATE[1] - .0655
+gate = r.part("porch_gate", (PX, .05, g0), hinge=dict(open=-96, axis="y", seconds=.9, text="Open the gate", sound="creak_0"), turned=True, loose=True, solid=True)
+wide = g1 - g0
+for z, w_ in ((.03, .06), (wide - .03, .06)):
+    timber(gate, (0, .01, z), (0, .86, z), w_, .042, "timber", up=(1, 0, 0), bevel=.007 if z > .1 else 0)
+for y in (.09, .77):
+    timber(gate, (0, y, .058), (0, y, wide - .058), .036, .075, "timber", bevel=0, ends=False)
+for i in range(4):
+    z = .06 + (wide - .12) * (i + 1) / 5
+    timber(gate, (0, .12, z), (0, .74, z), .032, .030, "timber", up=(1, 0, 0), bevel=0, ends=False)
+timber(gate, (.026, .13, .075), (.026, .735, wide - .075), .020, .055, "timber", up=(1, 0, 0), bevel=0)
+for y in (.09, .77):
+    gate.box((.005, .034, .30), (-.0235, y, .145), "iron", bevel=0)
+    gate.cyl(.009, .06, (-.012, y - .03, -.004), "iron", seg=8)
+    for z in (.10, .25):
+        gate.lathe([(.007, 0), (.004, .004)], (-.0258, y, z), "iron", 6, (0, 0, 90))
+gate.box((.006, .05, .026), (-.024, .60, wide - .03), "iron", bevel=0)
+gate.tube([(-.026, .60, wide - .03), (-.045, .60, wide - .03), (-.052, .615, wide - .075), (-.047, .61, wide - .115)], .0055, "iron", seg=6)
+
+steps = r.part("steps", solid=True)
+gz = sum(GATE) / 2
+for z in (gz - .44, gz + .44):
+    timber(steps, (7.80, -.20, z), (8.36, -.60, z), .045, .19, "timber", bevel=0)
+for x, y in ((7.99, -.245), (8.24, -.425)):
+    for k in (-.068, .068):
+        timber(steps, (x + k, y - .016, gz - .52), (x + k, y - .016, gz + .52), .130, .034, "wet_deck", bevel=.006)
+# What feet find out there: a ring of flat places round the water, its bed, and a hedge of nothing where the garden stops.
+for i in range(16):
+    a = math.tau * i / 16
+    c, s = math.cos(a), math.sin(a)
+    x, z = 10.3 + c * 2.62 * 1.42, 2.6 + s * 2.16 * 1.42
+    lift = sum(low(10.3 + c * 2.62 * q, 2.6 + s * 2.16 * q) for q in (1.1, 1.35, 1.6)) / 3
+    r.collider((1.5, .4, 2.3), (x, lift - .2, z), (0, 90 - math.degrees(math.atan2(s * 2.16, c * 2.62)) + 90, 0))
+r.collider((5.3, .3, 4.4), (10.3, WY - .33, 2.6))
+r.collider((.15, 4, 6.3), (13.35, 1, 2.6))
+r.collider((5.9, 4, .15), (10.5, 1, -.45))
+r.collider((5.9, 4, .15), (10.5, 1, 5.65))
+
+r.mat("ice_sheet", "#ffffff", tex="ice", tile=1.9, gloss=.93, relief=.35)
+r.mat("ice_clear", "#cfe6ee", shader="Glass", alpha=.42, gloss=.97)
+r.mat("frost", "#eef5fa", tex="snow", tile=.7, gloss=.35)
+own = random.Random(12)
+TOP = .034  # over the water, and the lily pads
+ice = r.part("pond_ice", (10.3, WY, 2.6), solid=True, loose=True)
+oval_ = lambda a, q, y: (2.62 * q * math.cos(a), y, 2.16 * q * math.sin(a))
+ripple = lambda x, z, k: noise.noise(Vector((x * k + 3, z * k, 1.7)))
+
+
+def thickness(co):
+    """White where air got into it, dark and clear where it did not."""
+    k = max(0, min(1, .5 + 1.5 * ripple(co.x, co.z, .85)))
+    return mix("#6f8f9c", "#ffffff", k)
+
+
+ice.sheet(lambda u, v: oval_(-math.tau * u, v * .985, TOP), 28, 4, "ice_sheet", colour=thickness)
+# Frost has come in from the edge, further in some places than in others.
+for lo_, hi_, lift in ((0, .5, .0035), (.5, 1, .0035)):
+    def rime(u, v):
+        a = -math.tau * u
+        inner = .80 + .13 * ripple(math.cos(a) * 2, math.sin(a) * 2, 1.6) + .035 * math.sin(a * 17) + .02 * math.sin(a * 41)
+        q = inner + (1.035 - inner) * (lo_ + (hi_ - lo_) * v)
+        return oval_(a, q, TOP + .004 + .012 * math.sin(math.pi * .5 * (lo_ + (hi_ - lo_) * v)) - (.05 if lo_ + (hi_ - lo_) * v > .99 else 0))
+    ice.sheet(rime, 40, 1, "frost", colour=lambda co: mix("#5d7886", "#ffffff", max(0, min(1, (math.hypot(co.x / 2.62, co.z / 2.16) - .74) * 5))))
+for x, z, rad in ((.55, -.75, .46), (-1.1, .35, .34), (1.25, .55, .27)):  # where some has blown, thinner towards its edge
+    ice.sheet(lambda u, v: (lambda a, q: (x + math.cos(a) * q * 1.5, TOP + .004 + .006 * (1 - v), z + math.sin(a) * q))(-math.tau * u, v * rad * (1 + .45 * ripple(math.cos(-math.tau * u) * 1.2 + x, math.sin(-math.tau * u) * 1.2 + z, 1.9))), 16, 2, "frost", colour=lambda co: mix("#e9f1f6", "#4a626e", max(0, min(1, 1.25 * math.hypot((co.x - x) / 1.5, co.z - z) / rad - .15))))
+
+
+def long_crack(points, w0):
+    pts = [(points[0][0], points[0][1])]
+    for a, b in zip(points, points[1:]):
+        for k in (.33, .66, 1):
+            pts.append((a[0] + (b[0] - a[0]) * k + own.uniform(-.05, .05), a[1] + (b[1] - a[1]) * k + own.uniform(-.05, .05)))
+    n = len(pts) - 1
+    for i in range(n):
+        s = streak(pts[i], pts[i + 1], w0 * (1 - i / n) + .0015, w0 * (1 - (i + 1) / n) + .0015)
+        ice.mesh([(x, TOP + .0045, z) for x, z in s], [(3, 2, 1, 0)], "crack_line", closed=False)
+
+
+long_crack([(-1.95, .75), (-.7, .25), (.45, .35), (1.7, 1.15)], .009)
+long_crack([(-.7, .25), (-.45, -.7), (.05, -1.6)], .006)
+long_crack([(.45, .35), (1.3, -.35), (2.1, -.55)], .005)
+# A leaf that came down on the wrong day. The ice has closed over it.
+lx, lz, turn_ = -1.55, -.45, .7
+LOBES = [(0, -.10), (.028, -.052), (.075, -.058), (.062, -.022), (.112, .012), (.068, .022), (.080, .064), (.036, .048), (.030, .098), (0, .135)]
+o = LOBES + [(-x, y) for x, y in LOBES[-2:0:-1]]
+o = [(lx + x * math.cos(turn_) - y * math.sin(turn_), lz + x * math.sin(turn_) + y * math.cos(turn_)) for x, y in o]
+ice.mesh([(x, TOP + .004, z) for x, z in o], [tuple(range(len(o)))[::-1]], "quilt", closed=False, colour="#8d4a24")
+for tip in (0, 4, 8, 9, 10, 14):
+    s = streak((lx - .02 * math.sin(turn_), lz + .02 * math.cos(turn_)), o[tip] if tip else (lx + .17 * math.sin(turn_), lz - .17 * math.cos(turn_)), .0016, .0007)
+    ice.mesh([(x, TOP + .0075, z) for x, z in s], [(3, 2, 1, 0)], "quilt", closed=False, colour="#4f2713")
+
+# Icicles: the drip off the beam over the rail has set. Some of them come away in the hand.
+def icicle(p, at, long, thick, seed, seg=7, core=True):
+    prof = [(0, -long), (thick * .10, -long * .985)]
+    for i in range(1, 5 if core else 3):
+        k = i / (5 if core else 3)
+        prof.append((thick * (.14 + .80 * k ** .85) * (1 + .11 * math.sin(i * 2.6 + seed)), -long * (1 - k)))
+    prof += [(thick * 1.02, -.004), (thick * .9, 0), (0, .001)]
+    p.lathe(prof, at, "ice_clear", seg, (0, seed * 50, 0), caps=False, wobble=.16)
+    if core:
+        p.lathe([(0, -long * .8), (thick * .16, -long * .45), (thick * .34, -.012), (0, -.010)], at, "frost", 5, caps=False)
+
+
+edge = lambda z: under(PX, z) - .064 - .0645
+for i, (z, long) in enumerate(((.60, .31), (3.30, .35))):
+    p = r.part("icicle", (PX, edge(z), z), grab=dict(name="Icicle", mass=.12, tags_out=["Cold", "Freezer"], tip=[0, -long * .75, 0], radius=.09, sounds=["tink_0", "tink_2"], home_after=60),
+               touch=dict(sounds=["tink_0", "tink_1"], volume=.3), loose=True)
+    icicle(p, (0, 0, 0), long, .021, i)
+more = r.part("icicles", loose=True, lm=0)
+for i, (z, long) in enumerate(((.52, .13), (.67, .18), (3.20, .19))):
+    icicle(more, (PX + .012 * (-1) ** i, edge(z), z), long, .015, i + 3, 6, False)
+
+# -- a poker, one end of which has been in the fire ---------------------------------------------------------------------
+
+h0, h1 = Vector((-.34, .069, .515)), Vector((.27, .066, .485))  # across the front of the hearth
+way = (h1 - h0).normalized()
+pk = r.part("poker", tuple(m2 @ h0), (0, 82 + math.degrees(math.atan2(way.x, way.z)), 0), turned=True, loose=True,
+            grab=dict(name="Poker", mass=.8, tags_out=["Fire", "Hot", "Weapon", "Damage", "DamageBlunt"], tip=[0, 0, .60], radius=.06, sounds=["metal_1", "metal_2"], home_after=90))
+pk.tube([(0, 0, .02), (0, 0, .16)], [.0105, .0125], "turned", seg=8)
+pk.lathe([(.0135, -.006), (.0135, .008), (.009, .012)], (0, 0, .165), "brass_dull", 10, (90, 0, 0))
+pk.tube([(0, 0, .16), (0, 0, .565)], .0065, "iron", seg=6, caps=False)
+pk.tube([(0, 0, .56), (0, 0, .600), (0, 0, .640)], [.0068, .0075, .0025], "ember_glass", seg=7)
+pk.curve([(0, 0, .545), (0, .016, .562), (0, .030, .556), (0, .034, .542)], [.006, .006, .005, .003], "iron", seg=6, steps=2)
+
+# A photograph, by the stove, where everybody who comes in goes first. Pictures.cs puts it there.
+r.spot("pictures", W(pk, 4).q(.86, 1.52, 0), (0, along(plan[4], plan[5], 0)[2], 0), name="photo", size=[.50, .89])
+
+# -- what a rug leaves -----------------------------------------------------------------------------------------------------
+
+ra = r.part("rug_ash", loose=True)
+ashes(ra, (-.2, 0, 3.6), 1.16, 6, high=.026, ends=0, sx=1.17, nu=22, nv=3, ragged=.10, mat="burnt_ground")
+for k, keep in ((13, 0),):
+    out, m = (k + 1) / n_rug, round(12 + 58 * (k + 1) / n_rug)
+    for j in range(m):
+        burnt_ = .5 + noise.noise(Vector((math.cos(math.tau * j / m) * 1.8, math.sin(math.tau * j / m) * 1.8, 4.4)))
+        if burnt_ < .47 + keep:
+            continue
+        ra.sheet(lambda u, v: plait(k, m, j, u, v), 1, 2, "quilt", colour=mix(RAGS[(n_rug - 1 - k) % 6][(j * 7 + j // 3) % 3], "#1d1917", max(.25, min(.93, 1.9 - 2.4 * (burnt_ - keep)))))
 r.save()

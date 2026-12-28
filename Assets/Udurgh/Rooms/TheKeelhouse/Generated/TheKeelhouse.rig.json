@@ -1,6 +1,14 @@
 {
  "id": "TheKeelhouse",
  "materials": {
+  "ash_char": {
+   "gloss": 0.3,
+   "colour": "#17120f"
+  },
+  "ash_heap": {
+   "gloss": 0.05,
+   "colour": "#625c57"
+  },
   "bell_brass": {
    "metal": 1,
    "gloss": 0.7,
@@ -18,12 +26,24 @@
    },
    "colour": "#1f5563"
   },
+  "cabin_inside": {
+   "glow": "#ff9a4a",
+   "power": 0.09,
+   "colour": "#4a2c1c"
+  },
   "canvas_white": {
    "tex": "skim",
    "tile": 1.2,
    "gloss": 0.45,
    "relief": 0.3,
    "colour": "#fae6bd"
+  },
+  "charred": {
+   "tex": "cobble",
+   "tile": 0.14,
+   "gloss": 0.3,
+   "relief": 1.1,
+   "colour": "#ffffff"
   },
   "coral_pale": {
    "tex": "snow",
@@ -33,6 +53,11 @@
    "glow": "#24505c",
    "power": 0.09,
    "colour": "#e9f0ec"
+  },
+  "crack_line": {
+   "gloss": 0.35,
+   "twosided": true,
+   "colour": "#5b3b24"
   },
   "cream": {
    "tex": "cloth",
@@ -262,9 +287,77 @@
    "name": "pier_house",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["oxide", "oxide_paint", "bell_brass", "lantern_glow", "roof_iron"],
-   "tris": 9380,
+   "mats": ["oxide", "oxide_paint", "bell_brass", "cabin_inside", "lantern_glow", "roof_iron"],
+   "tris": 9226,
    "solid": true
+  },
+  {
+   "name": "porthole",
+   "at": [-2.35, 1.78, -0.0275],
+   "rot": [-0.0, 0.0, 0.0],
+   "mats": ["lantern_glow"],
+   "tris": 18,
+   "shatter": {
+    "of": "glass",
+    "cracked": "porthole_cracked",
+    "broken": "porthole_broken",
+    "count": 46,
+    "open": true
+   },
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "porthole_cracked",
+   "at": [-2.35, 1.78, -0.0275],
+   "rot": [-0.0, 0.0, 0.0],
+   "mats": ["lantern_glow", "crack_line"],
+   "tris": 138,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "porthole_broken",
+   "at": [-2.35, 1.78, -0.0275],
+   "rot": [-0.0, 0.0, 0.0],
+   "mats": ["lantern_glow", "crack_line", "yard_light"],
+   "tris": 84,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "porthole_2",
+   "at": [2.35, 1.78, -0.0275],
+   "rot": [-0.0, 0.0, 0.0],
+   "mats": ["lantern_glow"],
+   "tris": 18,
+   "shatter": {
+    "of": "glass",
+    "cracked": "porthole_2_cracked",
+    "broken": "porthole_2_broken",
+    "count": 46,
+    "open": true
+   },
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "porthole_2_cracked",
+   "at": [2.35, 1.78, -0.0275],
+   "rot": [-0.0, 0.0, 0.0],
+   "mats": ["lantern_glow", "crack_line"],
+   "tris": 142,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "porthole_2_broken",
+   "at": [2.35, 1.78, -0.0275],
+   "rot": [-0.0, 0.0, 0.0],
+   "mats": ["lantern_glow", "crack_line", "yard_light"],
+   "tris": 102,
+   "turned": true,
+   "loose": true
   },
   {
    "name": "flags",
@@ -443,6 +536,23 @@
    "mats": ["cream", "stripe", "oxide_paint", "bell_brass", "rope"],
    "tris": 3352,
    "lm": 0.6
+  },
+  {
+   "name": "photo_board",
+   "at": [-3.0843, 1.58, 5.1586],
+   "rot": [0.0, 88.0, 0.0],
+   "mats": ["hull", "rope", "bell_brass"],
+   "tris": 872,
+   "turned": true,
+   "lm": 0.6
+  },
+  {
+   "name": "photo_lamp",
+   "at": [-3.0843, 1.58, 5.1586],
+   "rot": [0.0, 88.0, 0.0],
+   "mats": ["bell_brass", "lantern_glow"],
+   "tris": 506,
+   "turned": true
   },
   {
    "name": "crew_table",
@@ -791,8 +901,31 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["rope", "oxide_paint", "deck"],
-   "tris": 3112,
+   "tris": 2636,
    "solid": true
+  },
+  {
+   "name": "top_crate",
+   "at": [2.58, 0.505, 3.52],
+   "rot": [0.0, 30.0, 0.0],
+   "mats": ["deck", "oxide_paint"],
+   "tris": 476,
+   "turned": true,
+   "loose": true,
+   "shatter": {
+    "of": "wood",
+    "broken": "top_crate_broken",
+    "count": 30,
+    "blow": 2.6
+   }
+  },
+  {
+   "name": "top_crate_broken",
+   "at": [2.58, 0.505, 3.52],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["deck"],
+   "tris": 208,
+   "loose": true
   },
   {
    "name": "life_ring",
@@ -816,7 +949,86 @@
    "touch": {
     "sounds": ["wood_0", "creak_1"],
     "volume": 0.4
+   },
+   "burn": {
+    "takes": 16,
+    "burnt": "creel_ash",
+    "flame": 1.2
    }
+  },
+  {
+   "name": "creel_ash",
+   "at": [-2.1294, 0.001, 10.75],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ash_char", "ash_heap"],
+   "tris": 309,
+   "loose": true
+  },
+  {
+   "name": "creel_ribs",
+   "at": [-2.1294, 0.0, 10.75],
+   "rot": [0.0, 14.0, 0.0],
+   "mats": ["charred"],
+   "tris": 198,
+   "loose": true,
+   "parent": "creel_ash"
+  },
+  {
+   "name": "pin_rail",
+   "at": [-2.6505, 0.0, 11.62],
+   "rot": [0.0, -1.3017, 0.0],
+   "mats": ["hull", "bell_brass"],
+   "tris": 536
+  },
+  {
+   "name": "belaying_pin",
+   "at": [-2.5682, 0.9555, 11.5218],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["deck"],
+   "tris": 240,
+   "loose": true,
+   "touch": {
+    "sounds": ["wood_0"],
+    "volume": 0.25
+   },
+   "grab": {
+    "name": "Belaying pin",
+    "mass": 0.6,
+    "tags_out": ["Weapon", "Damage", "DamageBlunt"],
+    "tip": [0, -0.17, 0],
+    "radius": 0.06,
+    "sounds": ["wood_0", "wood_1"],
+    "home_after": 90
+   }
+  },
+  {
+   "name": "belaying_pin_2",
+   "at": [-2.5732, 0.9555, 11.7418],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["deck"],
+   "tris": 240,
+   "loose": true,
+   "touch": {
+    "sounds": ["wood_0"],
+    "volume": 0.25
+   },
+   "grab": {
+    "name": "Belaying pin",
+    "mass": 0.6,
+    "tags_out": ["Weapon", "Damage", "DamageBlunt"],
+    "tip": [0, -0.17, 0],
+    "radius": 0.06,
+    "sounds": ["wood_0", "wood_1"],
+    "home_after": 90
+   }
+  },
+  {
+   "name": "glass_float_broken",
+   "at": [-2.7253, 1.045, 13.35],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["rope", "float_glass"],
+   "tris": 279,
+   "loose": true
   },
   {
    "name": "glass_float",
@@ -829,6 +1041,21 @@
     "volume": 0.35,
     "stiffness": 20
    },
+   "loose": true,
+   "shatter": {
+    "open": true,
+    "count": 26,
+    "blow": 1.6,
+    "broken": "glass_float_broken",
+    "shardcolour": "#8fd8c8"
+   }
+  },
+  {
+   "name": "glass_float_broken_2",
+   "at": [-2.7577, 1.045, 13.66],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["rope", "float_glass"],
+   "tris": 280,
    "loose": true
   },
   {
@@ -842,7 +1069,14 @@
     "volume": 0.35,
     "stiffness": 20
    },
-   "loose": true
+   "loose": true,
+   "shatter": {
+    "open": true,
+    "count": 26,
+    "blow": 1.6,
+    "broken": "glass_float_broken_2",
+    "shardcolour": "#8fd8c8"
+   }
   },
   {
    "name": "seagrass",
@@ -974,6 +1208,17 @@
    "rot": [90, 0, 0],
    "size": [1, 1],
    "angle": 70
+  },
+  {
+   "at": [-2.7594761848449707, 2.1600000858306885, 5.169986248016357],
+   "colour": [1.0, 0.6239603916750761, 0.32314320911295075],
+   "power": 1.1,
+   "reach": 3.2,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 0.06
   },
   {
    "at": [-4.35, 1.75, 4.1],
@@ -1145,6 +1390,13 @@
  ],
  "spots": [
   {
+   "kind": "pictures",
+   "name": "photo",
+   "at": [-3.0717859268188477, 1.5800000429153442, 5.159080505371094],
+   "rot": [0, 88, 0],
+   "size": [1.28, 0.72]
+  },
+  {
    "kind": "seat",
    "name": "stool",
    "at": [-1.5116287469863892, 0.5049999952316284, 6.098793983459473],
@@ -1261,5 +1513,5 @@
    [16, 12, 24]
   ]
  },
- "triangles": 126907
+ "triangles": 130923
 }

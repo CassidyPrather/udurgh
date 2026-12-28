@@ -64,11 +64,12 @@ namespace Udurgh.Editor
             }
             int size = !photo && (name.EndsWith("_big") || name.EndsWith("_big_x")) ? 2048 : 1024;
             texture.maxTextureSize = size;
+            // Those can download 100 MB of world and no more, so that everybody's room fits these are a little soft.
             foreach (string platform in new[] { "Android", "iPhone" })
                 texture.SetPlatformTextureSettings(new TextureImporterPlatformSettings
                 {
                     name = platform, overridden = true, maxTextureSize = size > 1024 ? 1024 : 512,
-                    format = normal ? TextureImporterFormat.ASTC_8x8 : TextureImporterFormat.ASTC_6x6,
+                    format = normal ? TextureImporterFormat.ASTC_10x10 : TextureImporterFormat.ASTC_8x8,
                 });
         }
 

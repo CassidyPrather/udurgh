@@ -3,6 +3,7 @@
 Quantities are for the 2.4 L engine. Cars only: this menu is poisonous to people and pets."""
 import math
 import pathlib
+import random
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
@@ -58,6 +59,87 @@ r.mat("ice", "#e8f6fa", shader="Glass", alpha=.22, gloss=.95)
 r.mat("dial", "#b9ae90", tex="dial_x", gloss=.4)
 r.mat("menu", "#ffffff", tex="menu_x", gloss=.3)
 r.mat("portraits", "#ffffff", tex="portraits_x", relief=False, gloss=.35)
+r.mat("crack", "#dcecee", shader="Glass", alpha=.62, gloss=.8)
+r.mat("cinder", "#ffffff", gloss=.04)
+r.mat("dust_linen", "#fffaf0", tex="cloth", tile=.5, gloss=.1, twosided=True)
+r.mat("coil", "#3a1208", gloss=.3, glow="#ff5a1c", power=1.5)
+r.mat("water_glass", "#cfe6e8", shader="Glass", alpha=.16, gloss=.97)
+
+# ---------------------------------------------------------------------------------------------------
+# What becomes of things that are hit, or lit.
+fate = random.Random(20)  # a luck of its own, so that the rest of the room stays as it was
+
+
+def cracked(p, loop, hit, at, glass="glass_clear", hole=.03, rays=11, thick=.0015):
+    """Glass that something sharp has been through: a hole, cracks out from it to the edge, and more across those. loop is the
+    edge of the pane, going round to the left as (x, y); at(x, y, z) puts a place on it, and z in front of it, in the part."""
+    n, spokes = rays, []
+    for i in range(n):
+        a = (i + fate.uniform(-.3, .3)) / n * 2 * math.pi
+        dx, dy, far = math.cos(a), math.sin(a), 9
+        for (x0, y0), (x1, y1) in zip(loop, loop[1:] + loop[:1]):
+            ex, ey = x1 - x0, y1 - y0
+            den = dx * ey - dy * ex
+            if abs(den) > 1e-9:
+                t, s = ((x0 - hit[0]) * ey - (y0 - hit[1]) * ex) / den, ((x0 - hit[0]) * dy - (y0 - hit[1]) * dx) / den
+                if t > 1e-6 and -1e-6 <= s <= 1 + 1e-6:
+                    far = min(far, t)
+        near = min(hole * fate.uniform(.6, 1.35), far * .4)
+        row = [(near, 0), *((near + (far - near) * k * fate.uniform(.85, 1.15), fate.uniform(-.11, .11)) for k in (.26, .60)), (far, 0)]
+        spokes.append((a, [(hit[0] + q * math.cos(a + w), hit[1] + q * math.sin(a + w)) for q, w in row]))
+    for i, (a, one) in enumerate(spokes):
+        b, two = spokes[(i + 1) % n]
+        span = (b - a) % (2 * math.pi)
+        turn = lambda q: (math.atan2(q[1] - hit[1], q[0] - hit[0]) - a) % (2 * math.pi)
+        rim = sorted((q for q in loop if 1e-4 < turn(q) < span - 1e-4), key=turn)
+        for cell in ([one[0], one[1], two[1], two[0]], [one[1], one[2], two[2], two[1]], [one[2], one[3], *rim, two[3], two[2]]):
+            for z in (thick, -thick):
+                p.mesh([at(*q, z) for q in (cell if z > 0 else cell[::-1])], [range(len(cell))], glass, closed=False)
+        p.tube([at(*q, 0) for q in one], [.0040, .0032, .0024, .0018], "crack", seg=4, caps=False)
+        p.tube([at(*one[0], 0), at(*two[0], 0)], .0030, "crack", seg=4, caps=False)
+        for k in (1, 2):
+            if fate.random() < .8:
+                p.tube([at(*one[k], 0), at(*two[k], 0)], .0024 / k ** .5, "crack", seg=4, caps=False)
+
+
+def splinter(p, corners, at, glass="glass_clear", thick=.002, dull=()):
+    """One flat piece of glass, its edges white where it broke. dull: which edges are in the frame, and are not drawn."""
+    n = len(corners)
+    for z in (thick, -thick):
+        p.mesh([at(*q, z) for q in (corners if z > 0 else corners[::-1])], [range(n)], glass, closed=False)
+    for i in range(n):
+        if i not in dull:
+            a, b = corners[i], corners[(i + 1) % n]
+            p.mesh([at(*a, thick), at(*a, -thick), at(*b, -thick), at(*b, thick)], [range(4)], "crack", closed=False)
+
+
+def jagged(p, loop, at, glass="glass_clear", step=.10, deep=.12, thick=.002):
+    """What stays in the frame when the rest is out: teeth, long and short, and here and there none."""
+    line = []
+    for a, b in zip(loop, loop[1:] + loop[:1]):
+        n = max(1, round(math.dist(a, b) / step))
+        cuts = [0, *(sorted((i + fate.uniform(-.3, .3)) / n for i in range(1, n)))]
+        line += [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in cuts]
+    for a, b in zip(line, line[1:] + line[:1]):
+        if fate.random() < .14:
+            continue
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        long, tall = math.hypot(dx, dy), deep * fate.choice((.18, .3, .45, .7, 1)) * fate.uniform(.75, 1.25)
+        put = lambda s, k: (a[0] + dx * s - dy / long * tall * k, a[1] + dy * s + dx / long * tall * k)
+        s = fate.uniform(.2, .8)
+        splinter(p, [a, b, put(s, 1)] if fate.random() < .6 else [a, b, put(min(1, s + .25), 1), put(max(0, s - .2), fate.uniform(.4, .8))], at, glass, thick, dull=(0,))
+
+
+def strewn(p, places, size, glass="glass_clear", thick=.002):
+    """And what is out, lying where it fell: places are (x, y, z) in the part."""
+    for x, y, z in places:
+        n, turn = fate.choice((3, 3, 4, 5)), fate.uniform(0, 6.28)
+        ways = [(turn + (i + fate.uniform(-.25, .25)) / n * 6.283, size * fate.uniform(.45, 1.15)) for i in range(n)]
+        q = [(math.cos(a) * far, math.sin(a) * far * .8) for a, far in ways]
+        tilt = fate.uniform(-.05, .05)
+        splinter(p, q, lambda a, b, h: (x + a, y + thick + .001 + abs(tilt) * size * 1.3 + h + a * tilt, z - b), glass, thick)
+
+
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -1006,8 +1088,9 @@ for n in range(8):
     f.picture(family, tuple(m @ Vector((0, y, .012))), (1.20, .76), "black", "brass", yaw=turn, border=.085, deep=.05)
     family.card(1.20, .76, tuple(m @ Vector((0, y, .030))), "portraits", (0, turn, 0), uv_box=(n % 4 / 4 + .001, 1 - (n // 4 + 1) / 2 + .002, n % 4 / 4 + .249, 1 - n // 4 / 2 - .002))
 
-# And the next one, who is not to be seen yet. The sheet has slipped a little.
-heir = r.part("heir", (-2.93, 2.12, .032), solid=False, smooth_angle=60, touch=dict(sounds=["cloth_0", "cloth_1"], volume=.35), lm=1.5)
+# And the next one, who is not to be seen yet. The sheet has slipped a little, and it is a very dry sheet.
+HEIR = (-2.93, 2.12, .032)
+heir = r.part("heir", HEIR, lm=1.5)
 f.picture(heir, (0, 0, 0), (1.20, .76), "black", "brass", border=.085, deep=.05)
 heir.card(1.20, .76, (0, 0, .018), "portraits", uv_box=(.751, .002, .999, .498))
 
@@ -1027,7 +1110,16 @@ def dust_sheet(u, v):
     return x * pull, y - .03 * min(1, side), max(.006, z)
 
 
-heir.sheet(dust_sheet, 48, 15, "linen", both=True, uv_scale=(2.2, 2.2))
+r.part("dust_sheet", HEIR, smooth_angle=60, lm=1.5, touch=dict(sounds=["cloth_0", "cloth_1"], volume=.35),
+       burn=dict(takes=11, burnt="dust_sheet_ash", flame=1.2)).sheet(dust_sheet, 48, 15, "dust_linen", uv_scale=(2.2, 2.2))
+f.ash(r, (HEIR[0] + .05, 0, .40), .27, 12, name="dust_sheet_ash")
+gone = r.parts[-1]
+# One corner is still up there, over the frame.
+rag = [(.65, .505), (.31, .505), (.35, .415), (.42, .44), (.48, .35), (.55, .39), (.605, .27), (.65, .33)]
+for flip in (1, -1):
+    gone.mesh([(x, HEIR[1] + y, HEIR[2] - .40 + .078 + flip * .0006 + .012 * math.sin(x * 40)) for x, y in rag][::-flip], [range(len(rag))], "cinder", closed=False,
+              colour=lambda c: mix("#120f0e", "#8f8676", max(0, min(1, (c.y - HEIR[1] - .40) * 11))))
+gone.mesh([(x, HEIR[1] + .506, HEIR[2] - .40 + z) for x, z in ((.31, -.02), (.31, .076), (.65, .076), (.65, -.02))], [range(4)], "cinder", closed=False, colour="#8f8676")
 
 # Curtains either side of the garage door, on rings, on a pole.
 drape = r.part("drapes", smooth_angle=85)
@@ -1605,15 +1697,79 @@ def china(p, at, r_, rim=True, seg=40):
 
 
 # The guest's own place, laid from its side of the table, in its size.
-china(tb, (0, th, .385), .165, seg=36)
 place_ = place((0, th, .385), (0, 180, 0))
 napkin_ = [(-.055, -.10), (.055, -.10), (.068, .02), (0, .115), (-.068, .02)]
-tb.prism([(x, z) for x, z in napkin_], .010, tuple(place_ @ Vector((0, .0092, 0))), "velvet_green", (0, 180, 0), bevel=.003)
-tb.lathe([(.034, -.012), (.036, -.008), (.036, .008), (.034, .012), (.031, .010), (.031, -.010), (.034, -.012)], tuple(place_ @ Vector((0, .0199, -.02))), "brass", 24, (90, 0, 0), caps=False, scale=(1.75, 1, .34))
+
+
+def folded(p, y=.0092, at=(0, 0), yaw=180):
+    """The guest's napkin, in its ring."""
+    m = place((at[0], y, at[1]), (0, yaw, 0))
+    p.prism(napkin_, .010, tuple(m.translation), "velvet_green", (0, yaw, 0), bevel=.003)
+    p.lathe([(.034, -.012), (.036, -.008), (.036, .008), (.034, .012), (.031, .010), (.031, -.010), (.034, -.012)], tuple(m @ Vector((0, .0107, -.02))), "brass", 24, (90, yaw - 180, 0), caps=False, scale=(1.75, 1, .34))
+
+
+def in_pieces(p, r_, n=6, m=5):
+    """The same plate, dropped: wedges of it, each a little out from where it was."""
+    rings = [(.30, .0082), (.60, .0082), (.68, .0100), (.955, .0205), (1.0, .0216)]
+    cut = [[(j + fate.uniform(-.22, .22)) / n * 6.283 + fate.uniform(-.09, .09) for _ in rings] for j in range(n)]
+    for j in range(n):
+        a, b = cut[j], [q + (6.283 if j == n - 1 else 0) for q in cut[(j + 1) % n]]
+        mid = (a[-1] + b[-1]) / 2
+        way = place((math.cos(mid) * fate.uniform(.012, .045), .0035, math.sin(mid) * fate.uniform(.012, .045)), (fate.uniform(-2, 2), fate.uniform(-13, 13), fate.uniform(-2, 2)))
+        on = lambda q, t, y: way @ Vector((math.cos(t) * q * r_, y, math.sin(t) * q * r_))
+        pts = [on(q, a[k] + (b[k] - a[k]) * i / m, y - low) for low in (0, .0042) for k, (q, y) in enumerate(rings) for i in range(m + 1)]
+        w, h_ = m + 1, len(rings)
+        at_ = lambda s, k, i: s * w * h_ + k * w + i
+        faces = [(at_(s, k, i), at_(s, k, i + 1), at_(s, k + 1, i + 1), at_(s, k + 1, i)) for s in (0, 1) for k in range(h_ - 1) for i in range(m)]
+        around = [(0, i) for i in range(m)] + [(k, m) for k in range(h_ - 1)] + [(h_ - 1, i) for i in range(m, 0, -1)] + [(k, 0) for k in range(h_ - 1, 0, -1)]
+        faces += [(at_(0, *p0), at_(0, *p1), at_(1, *p1), at_(1, *p0)) for p0, p1 in zip(around, around[1:] + around[:1])]
+        p.mesh(pts, faces, "white")
+        p.tube([on(.998, a[-1] + (b[-1] - a[-1]) * (i + .02) / (m + .04), .0212) for i in range(m + 1)], .0016, "brass", seg=5)
+    for k in range(5):
+        t, q = k * 2.4, r_ * fate.uniform(.10, .26)
+        p.prism([(-.012, -.008), (.013, -.004), (.004, .012)], .0042, (math.cos(t) * q, .0008, math.sin(t) * q), "white", (0, k * 70, 0))
+
+
+HERE_ = (0, th + .0003, TZ + .385)
+gp = r.part("guest_plate", HERE_, loose=True, shatter=dict(of="china", broken="guest_plate_broken", mends=600, count=26, open=True))
+china(gp, (0, 0, 0), .165, seg=36)
+folded(gp)
+gb = r.part("guest_plate_broken", HERE_, loose=True, smooth_angle=30)
+in_pieces(gb, .165)
+folded(gb, .0265, (.012, -.006), 163)
 fork(tb, tuple(place_ @ Vector((-.205, 0, 0))), 180, 1.35)
 fork(tb, tuple(place_ @ Vector((-.255, 0, -.01))), 180, 1.15)
 knife(tb, tuple(place_ @ Vector((.205, 0, 0))), 180, 1.35)
 spoon(tb, tuple(place_ @ Vector((.255, 0, 0))), 180, 1.3)
+
+
+# A carving fork for whoever has to deal with the brake disc. It is as sharp as it looks.
+cf = r.part("carving_fork", (-1.10, th + .0003, TZ - .33), (0, 7, 0), smooth_angle=50,
+            grab=dict(name="Carving fork", mass=.15, tags_out=["Projectile", "Weapon", "Damage", "DamageSharp"], tip=[0, .012, .13], radius=.03, sounds=["tink_1", "metal_1"], volume=.3))
+m = Matrix()
+sweep(cf, m, [(-.150, .003, .003, .0075), (-.147, .0095, .0062, .0075), (-.110, .0110, .0072, .0075), (-.060, .0085, .0064, .0075), (-.032, .0090, .0066, .0075), (-.030, .0060, .0050, .0075)], "ink", 10)
+cf.lathe([(.0085, 0), (.0100, .002), (.0100, .009), (.0085, .011)], (0, .0075, -.035), "brass", 14, (90, 0, 0))
+sweep(cf, m, [(-.026, .0052, .0045, .0075), (.000, .0040, .0036, .0078), (.018, .0060, .0030, .0082), (.030, .0150, .0026, .0084), (.040, .0168, .0024, .0082)], "chrome", 8)
+for s in (-1, 1):
+    sweep(cf, Matrix.Translation((s * .0132, 0, 0)), [(.036, .0034, .0024, .0082), (.070, .0030, .0022, .0068), (.110, .0024, .0019, .0082), (.140, .0014, .0013, .0125), (.148, .0004, .0004, .0140)], "chrome", 6)
+# Water, for the staff, or for accidents.
+cr = r.part("carafe", (-.80, th + .0003, TZ + .23), grab=dict(name="Water", mass=.8, pour=dict(lip=[0, .232, .036], tags=["Water", "Wet"]), sounds=["tink_0", "tink_1"], volume=.4, home_after=60),
+            shatter=dict(of="glass", broken="carafe_broken", mends=300, count=30))
+cr.lathe([(0, .004), (.036, .0), (.044, .002), (.052, .016), (.0555, .050), (.050, .092), (.032, .132), (.0215, .165), (.0205, .190), (.0265, .218), (.0335, .232), (.0322, .2334),
+          (.0250, .219), (.0188, .190), (.0198, .166), (.0300, .1335), (.0478, .093), (.0532, .050), (.0500, .018), (.040, .0075), (0, .0075)], (0, 0, 0), "glass_clear", 24, caps=False)
+cr.lathe([(0, .0085), (.040, .0085), (.0488, .018), (.0520, .050), (.0466, .092), (.0300, .130), (0, .1302)], (0, 0, 0), "water_glass", 20, caps=False)
+# Dropped, it is its own foot, a puddle and splinters. This is laid wherever that happened.
+cb = r.part("carafe_broken", (-.80, th + .0003, TZ + .23), loose=True)
+cb.lathe([(.150, .0008), (.146, .0022), (0, .0024)], (.02, 0, .01), "water_glass", 26, caps=False, wobble=.22)
+cb.lathe([(0, .0060), (.036, .0052), (.044, .0055), (.052, .0190), (.0500, .0200), (.040, .0105), (0, .0105)], (0, 0, 0), "glass_clear", 22, caps=False)
+strewn(cb, [(math.cos(k * 2.4) * (.07 + .012 * k), .0022, math.sin(k * 2.4) * (.07 + .012 * k)) for k in range(10)], .026)
+# And what the guest lights its cigars with: pushed in, waited for, and popped out again. It stands on its knob, and it is hot.
+tb.lathe([(.030, 0), (.040, .0015), (.0455, .0075), (.0445, .0088), (.039, .0036), (0, .0032)], (.47, th, .30), "brass", 28, caps=False)
+lg = r.part("car_lighter", (.47, th + .0034, TZ + .30), grab=dict(name="Cigarette lighter", mass=.05, tags_out=["Fire", "Hot"], tip=[0, .044, 0], radius=.035, sounds=["click"], home_after=90))
+lg.lathe([(0, 0), (.0088, 0), (.0112, .0014), (.0118, .004), (.0118, .0125), (.0104, .0142), (.0088, .0142)], (0, 0, 0), "ink", 18, caps=False)
+lg.lathe([(.0088, .0142), (.0125, .0146), (.0125, .0162), (.0092, .0166), (.0092, .0330), (.0100, .0336), (.0100, .0420), (.0094, .0424), (.0088, .0420), (.0086, .0392)], (0, 0, 0), "chrome", 18, caps=False)
+lg.lathe([(.0086, .0392), (0, .0392)], (0, 0, 0), "ink", 24, caps=False)
+lg.tube([(math.cos(a) * a * .00036, .0402, math.sin(a) * a * .00036) for a in [k * .42 for k in range(3, 52, 2)]], .0012, "coil", seg=3)
 
 
 def dish(name, x, z, food, r_=.15, drink=False, **kw):
@@ -1885,7 +2041,15 @@ dl = r.part("gauge_dial", (GX, GY, GZ), (0, -34, 0), turned=True)
 dl.lathe([(0, -.055), (.300, -.055), (.350, -.045), (.376, -.020), (.384, .010), (.384, .032), (.372, .046), (.356, .046), (.352, .036), (.352, .012)], (0, 0, 0), "brass", 48, (-90, 0, 0), caps=False)
 dl.box((.10, .10, .06), (0, -.385, .008), "brass", bevel=.012)
 dl.sheet(lambda u, v: (math.cos(u * -2 * math.pi) * .353 * v, math.sin(u * -2 * math.pi) * .353 * v, -.0125), 48, 1, "dial", uv_all=lambda c_: ((c_.x + .352) / .704, (c_.y + .352) / .704))
-dl.lathe([(.351, 0), (.250, .0055), (.120, .0095), (0, .0105)], (0, 0, -.034), "glass_clear", 40, (-90, 0, 0), caps=False)
+# The glass over it is only glass.
+gg = r.part("gauge_glass", (GX, GY, GZ), (0, -34, 0), turned=True, loose=True, shatter=dict(of="glass", cracked="gauge_glass_cracked", broken="gauge_glass_broken", mends=600, count=40, open=True))
+gg.lathe([(.351, 0), (.250, .0055), (.120, .0095), (0, .0105)], (0, 0, -.034), "glass_clear", 40, (-90, 0, 0), caps=False)
+over = lambda x, y, z: (-x, y, -.034 - .0105 * (1 - min(1, math.hypot(x, y) / .351) ** 2) - z)
+round_ = [(math.cos(a) * .351, math.sin(a) * .351) for a in [k / 32 * 2 * math.pi for k in range(32)]]
+cracked(r.part("gauge_glass_cracked", (GX, GY, GZ), (0, -34, 0), turned=True, loose=True), round_, (.10, .07), over, hole=.022, rays=12)
+out_ = r.part("gauge_glass_broken", (GX, GY, GZ), (0, -34, 0), turned=True, loose=True)
+jagged(out_, round_, over, step=.10, deep=.11)
+strewn(out_, [(fate.uniform(-.34, .34), -GY, -.30 - fate.uniform(0, .38)) for _ in range(11)], .045)
 m = place((GX, GY, GZ), (0, -34, 0))
 n = r.part("needle", tuple(m @ Vector((0, -.0605, -.0190))), (0, -34, 70), turned=True, loose=True, parent=dl)
 n.plate([(-.010, -.055), (.010, -.055), (.0045, .0), (.0018, .212), (-.0018, .212), (-.0045, .0)], .0028, (0, 0, -.0014), "cherry")
@@ -1896,8 +2060,8 @@ n.lathe([(.0045, 0), (.0045, .0075)], (0, 0, 0), "brass", 12, (90, 0, 0))
 mn = r.part("menu_stand", (1.75, 0, 1.55), (0, 205, 0), solid=True)
 
 
-def easel(p, w, h_, y, frame, back_=0.0):
-    """A card in a frame on a post: a foot, a stem, a swivel, a ledge."""
+def easel(p, w, h_, y, frame, back_=0.0, paper=None):
+    """A card in a frame on a post: a foot, a stem, a swivel, a ledge. paper: what the card itself is part of, if not of the stand."""
     p.lathe([(.195, 0), (.205, .005), (.205, .014), (.190, .020), (.110, .030), (.045, .046), (.026, .070), (.018, .095), (.0145, .13), (.0135, y - .10), (.020, y - .092), (.020, y - .060), (.012, y - .052), (.0105, y)], (0, 0, -.045), "brass", 24)
     m = place((0, y, 0), (-16, 0, 0))
     q = lambda *v: tuple(m @ Vector(v))
@@ -1908,11 +2072,20 @@ def easel(p, w, h_, y, frame, back_=0.0):
         p.box((.022, h_ + .040, .020), q(s * (w / 2 + .010), 0, -.002), frame, (-16, 0, 0), bevel=.004, segments=2)
         p.box((w - .002, .022, .016), q(0, s * (h_ / 2 + .010), -.001), frame, (-16, 0, 0), bevel=.004, segments=2)
     p.box((w * .55, .010, .034), q(0, -h_ / 2 - .024, .010), "brass", (-16, 0, 0), bevel=.003)
-    p.card(w, h_, q(0, 0, .0035), "menu", (-16, 0, 0))
+    (paper or p).card(w, h_, q(0, 0, .0035), "menu", (-16, 0, 0))
     return q
 
 
-easel(mn, .42, .58, 1.32, "walnut")
+q = easel(mn, .42, .58, 1.32, "walnut", paper=r.part("menu", mn.at, mn.rot, burn=dict(takes=7, burnt="menu_ash", flame=.7)))
+# Burnt, it is a black edge along the bottom of the frame, and what fell off the ledge.
+stood = place(mn.at, mn.rot)
+fell = stood @ Vector((-.05, 0, .27))
+f.ash(r, tuple(fell), .10, 13, name="menu_ash")
+ma = r.parts[-1]
+top_ = [(-.21 + .42 * k / 12, -.29 + .05 + .05 * abs(math.sin(k * 1.9)) + .035 * (k % 3 == 0)) for k in range(13)]
+for (x0, y0), (x1, y1) in zip(top_, top_[1:]):
+    ma.mesh([tuple(stood @ Vector(c) - fell) for c in (q(x0, -.29, .0040), q(x1, -.29, .0040), q(x1, y1, .0062), q(x0, y0, .0062))], [range(4)], "cinder", closed=False,
+            colour=lambda c: mix("#7d6a4c", "#0f0d0c", max(0, min(1, (c.y - 1.052) * 22))))
 # Chairs, for the staff.
 ch = r.part("chairs", solid=True)
 for i, (x, z, y) in enumerate(((-3.4, 1.4, 60), (-3.55, 2.6, 84), (3.5, 3.2, -80), (3.35, 7.3, -110))):

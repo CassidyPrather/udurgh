@@ -45,6 +45,8 @@ r.mat("hw_bag_shell", "#ffffff", tex="cloth", tile=.12, gloss=.35, wrap=.6)
 r.mat("hw_tarp", "#8fa8b4", tex="hw_tarp", tile=.6, gloss=.4, wrap=1.0, twosided=True)
 r.mat("hw_lantern_glass", "#ffe2b0", glow="#ffb765", power=2.4, gloss=.8)
 r.mat("enamel", "#ffffff", gloss=.75)
+r.mat("lake_ice", "#ffffff", gloss=.72)
+r.mat("wick", "#ff9a40", glow="#ff9434", power=1.25)
 for name, gloss, sway in (("needles", .12, .05), ("fern", .25, .05), ("grass", .2, .07), ("shrub", .25, .05), ("oxalis", .2, .02)):
     r.mat("hw_" + name, "#ffffff", tex=f"hw_{name}_cut", cutout=.4, twosided=True, wrap=.8, sway=sway, gloss=gloss)
 r.mat("hw_far", "#ffffff", tex="hw_fir_far_cut", cutout=.4, twosided=True, wrap=1.0, gloss=.05)
@@ -143,8 +145,21 @@ for n, path in enumerate(PATHS):
 r.sky(48, "sky_dusk", 0.75, (0, -2, 9))
 
 # The lake, and rain on it.
-r.part("lake", (LAKE[0], -0.42, LAKE[1]), water=dict(rain=9, deep=0.6, volume=0.5), loose=True).sheet(
+r.part("lake", (LAKE[0], -0.42, LAKE[1]), water=dict(rain=9, deep=0.6, volume=0.5), freeze=dict(ice="lake_ice", thaws=180), loose=True).sheet(
     lambda u, v: ((u - .5) * 17, 0, (v - .5) * 14), 2, 2, "lake", uv_scale=(1, 1))
+# A root beer out of the cold box is quite cold enough. It bears.
+ice = r.part("lake_ice", (LAKE[0], -0.42, LAKE[1]), solid=True, loose=True)
+
+
+def rime(c):
+    """Dark where it is clear, pale where it froze with snow in it, and paler along the old cracks."""
+    q = Vector((c.x * .42, 0, c.z * .42))
+    white = .5 + .75 * noise.noise(q) + .35 * noise.noise(q * 3.1)
+    crack = max(0, 1 - abs(noise.noise(q * .55 + Vector((9, 0, 4)))) * 16)
+    return mix("#5f8088", "#d3e0e2", max(0, min(1, .75 * white + .45 * crack)))
+
+
+ice.sheet(lambda u, v: ((u - .5) * 17, .012, (v - .5) * 14), 27, 22, "lake_ice", uv_scale=(1, 1), colour=rime)
 
 # The door is in the end of the old woodshed.
 S = 1.34
@@ -185,8 +200,18 @@ top = b.faces.new([b.verts.new((q.x * k, RIM[-1][1], q.z * k)) for q, k in sawn]
 for l, (q, k) in zip(top.loops, sawn):
     l[layer].uv = (.5 + q.x * .398, .5 + q.z * .398)
 block._take(b, "hw_wood_end", place(), uv="keep")
-axe = r.part("axe", (x - .02, level(x, z) + .40, z + .02), (0, 30, 0), grab=dict(name="Axe", mass=1.2, sounds=["wood_0", "wood_1"]))
+axe = r.part("axe", (x - .02, level(x, z) + .40, z + .02), (0, 30, 0), grab=dict(name="Axe", mass=1.2, tags_out=["Projectile", "Weapon", "Damage", "DamageSharp"], tip=[0, 0, 0], radius=.05, sounds=["wood_0", "wood_1"]))
 put(axe, "camp/axe", (0, .41, -.387), (125, 0, 0))
+# The next one to be split. It stands clear of the axe, which would otherwise see to it by itself.
+x, z = 3.70, .56
+log = (x, level(x, z) - .006, z)
+put(r.part("log", log, (0, 20, 0), shatter=dict(of="wood", broken="log_split", mends=300, count=34)), "wood/round")
+split = r.part("log_split", log, loose=True)
+for dx, dz, yaw, roll in ((-.15, .06, 24, 12), (.17, .13, -38, -30)):
+    # Fallen open, the clean side up.
+    put(split, "wood/half", (dx + sin(yaw) * .2, .112, dz + cos(yaw) * .2), (-90, yaw, 0), turn=roll)
+for dx, dz, yaw in ((.02, .34, 50), (-.33, .20, 110), (.40, -.02, 15)):
+    put(split, "wood/quarter_a", (dx, .012, dz), (-90, yaw, 0), (.13, .16, .13), turn=135)
 
 # Trees: close ones to stand under, then a wall of them going grey.
 near = [(-6.4, 4.2, "v4_1", .74), (6.9, 4.0, "v5_1", .74), (-1.0, 16.2, "v5_2", .76), (-10.2, 11.4, "v5_2", .72),
@@ -292,6 +317,18 @@ for i, (kind, a) in enumerate((("stick_a", 40), ("stick_a", 170), ("stick_a", 28
 r.spot("flame", (fx, 0.12, fz), name="campfire", size=[0.62, 1.05, 0.62], relights=25,
        light=dict(colour="#ff8a3c", power=9, reach=11, bulb=0.35))
 r.spot("bits", (fx, 1.6, fz), of="embers", size=[.5, 1, .5])
+# A stick with its end in it, to carry some of it somewhere else. The grab is by the cold end.
+BRAND = 205
+way = Vector((-sin(BRAND), 0, -cos(BRAND)))  # inward
+foot = Vector((fx, 0, fz)) - way * 1.25
+brand = r.part("brand", (foot.x, level(foot.x, foot.z) + .006, foot.z), (0, BRAND + 180, 0), smooth_angle=50,
+               grab=dict(name="Burning stick", mass=.3, tags_out=["Fire", "Hot"], tip=[0, .50, .84], radius=.05, sounds=["wood_0", "wood_1"], home_after=60))
+wood = [(.002, .012, 0), (-.006, .125, .20), (.008, .235, .42), (.002, .352, .62), (0, .462, .80)]
+brand.curve(wood, [.013, .0155, .0145, .0135, .011], "hw_bark", seg=8, steps=4, colour=lambda c: mix("#ffffff", "#1b1512", max(0, min(1, (c.z - .50) * 5))))
+brand.curve([(.006, .20, .355), (.050, .262, .395), (.072, .312, .392)], [.0075, .006, .004], "hw_bark", seg=6, steps=3)
+brand.lathe([(0, -.022), (.0145, -.014), (.0165, .004), (.0125, .020), (0, .027)], wood[-1], "hw_coals", 9, (60, 0, 0), caps=False, wobble=.2)
+for dx, dz, k in ((0, 0, 1), (.012, -.030, .62), (-.010, -.052, .42)):
+    brand.lathe([(0, -.012), (.013, .004), (.019, .030), (.0165, .058), (.0085, .092), (.003, .122), (0, .134)], (dx, .462 + dz * .58, .80 + dz), "wick", 10, scale=k, caps=False, lean=(.004, .003))
 r.spot("sound", (fx, .4, fz), clip="loop_fire", volume=.6, reach=11)
 r.light((fx, 0.9, fz), "#ff8f45", 5.0, 13, bulb=0.3)
 
@@ -310,7 +347,7 @@ for i, (a, dist) in enumerate([(-70, 2.1), (25, 2.3), (150, 2.2)]):
 
 # The tent, lit from inside.
 ty = level(*TENT) + .005
-tent = r.part("tent", (TENT[0], ty, TENT[1]), (0, -74, 0))
+tent = r.part("tent", (TENT[0], ty, TENT[1]), (0, -74, 0), burn=dict(takes=24, burnt="tent_ash", also=["sleeping_bags"], flame=1.3))
 put(tent, "tent/body")
 def seam(c):
     """The long seams over the outside, and not the frames of the door and the windows, which show from inside too."""
@@ -370,6 +407,15 @@ put(bags, "bag/bag", (.55, .0, .12), (0, 183, 0), (.98, 1.1, 1), only=["hw_bag"]
 put(bags, "bag/bag", (.55, .0, .12), (0, 183, 0), (.98, 1.1, 1), only=["hw_bag_shell"], colour="#a03a2c")
 put(bags, "bag/bag", (-.52, .0, .15), (0, 176, 0), (.98, 1.1, 1), colour="#5f8aa8")
 put(bags, "camp/sack", (.55, .10, .98), (0, 4, 0), (1, .95, 1), colour="#b0503a")
+# What is left if somebody brings the fire over: the poles, down and bent, and the pegs.
+f.ash(r, (TENT[0], ty, TENT[1]), .60, 31, name="tent_ash")
+r.mat("ash_heap", "#5d5651", gloss=.05)  # darker than elsewhere: the lantern in there is still baked on the ground
+gone = r.parts[-1]
+for k, (a, d, w) in enumerate(((35, .70, .34), (100, .78, .24), (165, .66, .38), (232, .80, .28), (300, .72, .36))):
+    gone.lathe([(w * 1.12, -.05), (w, .004), (w * .7, w * .10), (w * .3, w * .17), (0, w * .18)], (sin(a) * d, 0, cos(a) * d), "ash_heap", 11, caps=False, wobble=.45)
+for a, lift in ((20, .30), (104, .24), (236, .34), (300, .20)):
+    foot, tip = Vector((sin(a) * 1.27, .012, cos(a) * 1.27)), Vector((sin(a + 28) * -.25, .13, cos(a + 28) * -.25))
+    gone.curve([tuple(foot), tuple(foot.lerp(tip, .35) + Vector((0, lift, 0))), tuple(foot.lerp(tip, .7) + Vector((.1, lift * .8, .06))), tuple(tip)], .008, "ash_char", seg=5, steps=3)
 r.light((TENT[0], ty + .85, TENT[1]), "#ffb060", 1.3, 4)
 r.spot("seat", (TENT[0], ty + .10, TENT[1]), (0, 106, 0), name="tent", text="Get in out of the rain")
 
@@ -491,7 +537,7 @@ pail = r.part("bucket", (bx, level(bx, bz), bz), (0, 40, 0), grab=dict(name="Pai
 put(pail, "camp/bucket")
 pail.lathe([(.148, 0), (.07, .001), (0, 0)], (0, .245, 0), "water_clear", 24, caps=False)
 sx, sz = -2.75, 5.35
-spade = r.part("spade", (sx, level(sx, sz) - .15, sz), (0, 200, 0), grab=dict(name="Spade", mass=1.0, sounds=["metal_0", "metal_1"]))
+spade = r.part("spade", (sx, level(sx, sz) - .15, sz), (0, 200, 0), grab=dict(name="Spade", mass=1.0, tags_out=["Weapon", "Damage", "DamageBlunt"], tip=[0, .10, 0], radius=.09, sounds=["metal_0", "metal_1"]))
 put(spade, "camp/spade", (0, .665, -.10), (82, 0, 0))
 
 # The caretaker's shack over the way. Nobody is in; there is no harm in knocking.

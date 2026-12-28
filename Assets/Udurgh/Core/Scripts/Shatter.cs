@@ -1,10 +1,12 @@
 using UdonSharp;
 using UnityEngine;
+using VRC.SDK3.Components;
 using VRC.SDKBase;
 
 /// <summary>
-/// Glass. A hard enough knock, or anything that carries Damage, Weapon or Projectile, cracks it;
-/// a second breaks it. Everyone sees it broken, and it is swept up and whole again after a while.
+/// Glass, china, a crate. Something sharp cracks it and the next blow breaks it; something blunt, or a fist that means
+/// it, breaks it at once. Everyone sees it broken, until it mends by itself or somebody asks the Restorer. One that is
+/// carried about breaks where it lands.
 /// </summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
 public class Shatter : UdonSharpBehaviour
@@ -21,7 +23,15 @@ public class Shatter : UdonSharpBehaviour
     public Collider blocker;
     [Tooltip("Metres a second a bare hand must be moving to count as a blow.")]
     public float blow = 3.2f;
-    public float mends = 45f;
+    [Tooltip("Seconds. 0 waits for the Restorer.")]
+    public float mends = 600f;
+
+    [Header("Only for something that is picked up")]
+    public VRCPickup carried;
+    public Relay relay;
+
+    // Default and Environment: what pieces lie on.
+    private const int Floors = 1 | 1 << 11 | 1 << 17;
 
     [UdonSynced] private byte _state;
     private byte _shown;
@@ -40,12 +50,25 @@ public class Shatter : UdonSharpBehaviour
 
     public void _Struck()
     {
-        bool hard = reactor.Had("Damage") || reactor.Had("DamageBlunt") || reactor.Had("DamageSharp")
-            || reactor.Had("Weapon") || reactor.Had("Projectile") || reactor.speed > blow;
-        if (!hard || _state >= 2) return;
+        // What it hangs on may have burnt.
+        if (_state == 0 && whole != null && !whole.activeInHierarchy) return;
+        int how = reactor.Blow(blow);
+        if (how > 0) Break(how == 2);
+    }
+
+    /// <summary>From the Relay, on the machine that has it: it has come down hard.</summary>
+    public void _Fell()
+    {
+        _at = carried.transform.position;
+        Break(true);
+    }
+
+    private void Break(bool all)
+    {
+        if (_state >= 2) return;
         Networking.SetOwner(Networking.LocalPlayer, gameObject);
         // Glass that has no cracked look goes all at once.
-        _state = (byte)(_state == 0 && cracked != null ? 1 : 2);
+        _state = (byte)(!all && _state == 0 && cracked != null ? 1 : 2);
         RequestSerialization();
         Change();
         MendLater();
@@ -54,7 +77,13 @@ public class Shatter : UdonSharpBehaviour
     public void _Mend()
     {
         // A crack and then a break ask for this twice; only the later one counts.
-        if (!Networking.IsOwner(gameObject) || _state == 0 || Time.time < _due) return;
+        if (_state != 0 && Time.time >= _due) _Restore();
+    }
+
+    /// <summary>From the Restorer, to everybody; whoever has it does it.</summary>
+    public void _Restore()
+    {
+        if (!Networking.IsOwner(gameObject) || _state == 0) return;
         _state = 0;
         RequestSerialization();
         Change();
@@ -73,6 +102,7 @@ public class Shatter : UdonSharpBehaviour
 
     private void MendLater()
     {
+        if (mends <= 0f) return;
         _due = Time.time + mends - 0.1f;
         SendCustomEventDelayedSeconds(nameof(_Mend), mends);
     }
@@ -88,7 +118,8 @@ public class Shatter : UdonSharpBehaviour
         if (voice != null && clip != null) voice.PlayOneShot(clip);
         if (_state == 2 && shards != null)
         {
-            if (_at != Vector3.zero) shards.transform.position = _at;
+            if (carried != null) shards.transform.position = carried.transform.position;
+            else if (_at != Vector3.zero) shards.transform.position = _at;
             shards.Emit(shardCount);
         }
     }
@@ -99,5 +130,24 @@ public class Shatter : UdonSharpBehaviour
         if (cracked != null) cracked.SetActive(_state == 1);
         if (broken != null) broken.SetActive(_state == 2);
         if (blocker != null) blocker.enabled = _state != 2;
+        if (carried == null) return;
+        if (_state == 2)
+        {
+            carried.Drop();
+            _Settle();
+            // Where it stopped is not known everywhere at once.
+            SendCustomEventDelayedSeconds(nameof(_Settle), 1f);
+        }
+        else if (!carried.pickupable && Networking.IsOwner(carried.gameObject)) relay._Return();
+        carried.pickupable = _state != 2;
+    }
+
+    public void _Settle()
+    {
+        if (_state != 2 || broken == null) return;
+        Vector3 at = carried.transform.position;
+        RaycastHit under;
+        if (Physics.Raycast(at + Vector3.up * 0.15f, Vector3.down, out under, 4f, Floors, QueryTriggerInteraction.Ignore)) at = under.point + Vector3.up * 0.003f;
+        broken.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, carried.transform.eulerAngles.y, 0f));
     }
 }

@@ -43,11 +43,11 @@ Material:
     m_Ints: []
     m_Floats:
     - _BumpScale: 0.8
-    - _Cull: 2
+    - _Cull: 0
     - _Cutoff: 0.5
     - _Dims: 0
     - _GlossFromTexture: 0
-    - _Glossiness: 0.1
+    - _Glossiness: 0.08
     - _Metallic: 0
     - _Relief: 1
     - _Sway: 0.05

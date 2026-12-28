@@ -478,6 +478,28 @@ def bottle(p, at, h, mat, label=None, cap="brass", r=0.035):
         p.lathe([(r * .99, h * .2), (r + .0014, h * 0.2015), (r + .0014, h * 0.4485), (r * .99, h * .45)], at, label, 22, caps=False)
 
 
+def ash(room, at, r=.35, seed=1, name=None):
+    """What a fire leaves of a piece of furniture: the part to name as burnt in burn=dict(..). at: on the floor, under the middle
+    of what was there. r: about as far across as that was."""
+    rng = random.Random(seed)
+    for mat, colour, gloss in (("ash_heap", "#625c57", .05), ("ash_char", "#17120f", .3)):
+        room.mat(mat, colour, gloss=gloss)
+    p = room.part(name or f"ash_{seed}", at, loose=True)
+    h = min(.16, r * .30)
+    # What it scorched, and the heap on that.
+    p.lathe([(r * 1.32, .001), (r * 1.24, .004), (0, .005)], (0, 0, 0), "ash_char", 13, caps=False, wobble=.22)
+    p.lathe([(r * 1.05, .008), (r * .80, h * .22), (r * .50, h * .62), (r * .22, h * .95), (0, h)], (0, 0, 0), "ash_heap", 14, caps=False, wobble=.10)
+    for k in range(3):
+        a, d = k * 2.1 + rng.uniform(-.4, .4), r * rng.uniform(.62, .82)
+        p.lathe([(r * .34, .004), (r * .20, h * .34), (0, h * .48)], (math.cos(a) * d, 0, math.sin(a) * d), "ash_heap", 9, caps=False, wobble=.14)
+    for k in range(6):  # ends of legs and rails, lying as they fell
+        a, d, long = k * 1.05 + rng.uniform(-.3, .3), r * rng.uniform(.15, .75), r * rng.uniform(.40, .75)
+        w = min(.05, r * .10) * rng.uniform(.7, 1.1)
+        lift = h * max(.15, 1 - d / r) + w * .3
+        p.box((long, w, w * .8), (math.cos(a) * d, lift, math.sin(a) * d), "ash_char", (rng.uniform(-20, 20), math.degrees(-a) + rng.uniform(-50, 50), rng.uniform(-16, 16)), bevel=0, taper=.6)
+    return p.name
+
+
 def paper_fan(room, at, rot=(0, 0, 0), paper="paint", stick="cedar_wood", colour="#f3ead6", mark="#c23343", **grab):
     """An uchiwa. Waved at things, it is wind: lanterns swing and candles go out."""
     p = room.part("paper_fan", at, rot, grab=dict(name="Fan", mass=.08, tags_out=["Wind"], tip=[0, .24, .06], radius=.16, sounds=["cloth_1"], volume=.3, **grab), loose=True, turned=True)

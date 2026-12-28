@@ -7,6 +7,17 @@
    "gloss": 0.2,
    "colour": "#ffffff"
   },
+  "burnt_ground": {
+   "tex": "burnt",
+   "tile": 0.9,
+   "gloss": 0.05,
+   "colour": "#ffffff"
+  },
+  "crack_line": {
+   "gloss": 0.35,
+   "twosided": true,
+   "colour": "#eef5f6"
+  },
   "cut_wood": {
    "tex": "cedar",
    "tile": 0.5,
@@ -41,6 +52,12 @@
    "relief": false,
    "colour": "#ffffff"
   },
+  "frost": {
+   "tex": "snow",
+   "tile": 0.7,
+   "gloss": 0.35,
+   "colour": "#eef5fa"
+  },
   "glaze": {
    "gloss": 0.68,
    "colour": "#cfc2a6"
@@ -48,6 +65,19 @@
   "gum": {
    "gloss": 0.35,
    "colour": "#5b3d25"
+  },
+  "ice_clear": {
+   "shader": "Glass",
+   "alpha": 0.42,
+   "gloss": 0.97,
+   "colour": "#cfe6ee"
+  },
+  "ice_sheet": {
+   "tex": "ice",
+   "tile": 1.9,
+   "gloss": 0.93,
+   "relief": 0.35,
+   "colour": "#ffffff"
   },
   "lampshade": {
    "tex": "cloth",
@@ -268,9 +298,42 @@
    "name": "window_frames",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["timber", "turned", "brass_dull", "wet_glass"],
-   "tris": 4206,
+   "mats": ["timber", "turned", "brass_dull"],
+   "tris": 4202,
    "solid": true
+  },
+  {
+   "name": "window_glass",
+   "at": [0.2189, 1.72, 7.5986],
+   "rot": [-0.0, -174.5597, 0.0],
+   "mats": ["wet_glass"],
+   "tris": 32,
+   "shatter": {
+    "of": "glass",
+    "cracked": "window_glass_cracked",
+    "broken": "window_glass_broken",
+    "count": 60
+   },
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "window_glass_cracked",
+   "at": [0.2189, 1.72, 7.5986],
+   "rot": [-0.0, -174.5597, 0.0],
+   "mats": ["wet_glass", "crack_line"],
+   "tris": 206,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "window_glass_broken",
+   "at": [0.2189, 1.72, 7.5986],
+   "rot": [-0.0, -174.5597, 0.0],
+   "mats": ["wet_glass", "crack_line"],
+   "tris": 526,
+   "turned": true,
+   "loose": true
   },
   {
    "name": "fog",
@@ -283,7 +346,41 @@
     "pixels": 1024
    },
    "loose": true,
-   "turned": true
+   "turned": true,
+   "parent": "window_glass"
+  },
+  {
+   "name": "side_glass",
+   "at": [-2.9222, 1.65, 6.125],
+   "rot": [-0.0, 119.9315, 0.0],
+   "mats": ["wet_glass"],
+   "tris": 24,
+   "shatter": {
+    "of": "glass",
+    "cracked": "side_glass_cracked",
+    "broken": "side_glass_broken",
+    "count": 60
+   },
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "side_glass_cracked",
+   "at": [-2.9222, 1.65, 6.125],
+   "rot": [-0.0, 119.9315, 0.0],
+   "mats": ["wet_glass", "crack_line"],
+   "tris": 186,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "side_glass_broken",
+   "at": [-2.9222, 1.65, 6.125],
+   "rot": [-0.0, 119.9315, 0.0],
+   "mats": ["wet_glass", "crack_line"],
+   "tris": 382,
+   "turned": true,
+   "loose": true
   },
   {
    "name": "fog_2",
@@ -296,20 +393,87 @@
     "pixels": 1024
    },
    "loose": true,
-   "turned": true
+   "turned": true,
+   "parent": "side_glass"
   },
   {
    "name": "porch_doors",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["brass_dull", "timber", "glass_clear", "ink"],
-   "tris": 3120,
+   "mats": ["brass_dull", "timber", "ink"],
+   "tris": 3112,
    "solid": true,
    "touch": {
     "sounds": ["creak_0", "creak_1"],
     "volume": 0.3,
     "cooldown": 0.6
    }
+  },
+  {
+   "name": "door_glass",
+   "at": [3.2429, 1.635, 0.8317],
+   "rot": [-0.0, 86.3049, 0.0],
+   "mats": ["glass_clear"],
+   "tris": 24,
+   "shatter": {
+    "of": "glass",
+    "cracked": "door_glass_cracked",
+    "broken": "door_glass_broken",
+    "count": 34
+   },
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "door_glass_cracked",
+   "at": [3.2429, 1.635, 0.8317],
+   "rot": [-0.0, 86.3049, 0.0],
+   "mats": ["glass_clear", "crack_line"],
+   "tris": 200,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "door_glass_broken",
+   "at": [3.2429, 1.635, 0.8317],
+   "rot": [-0.0, 86.3049, 0.0],
+   "mats": ["glass_clear", "crack_line"],
+   "tris": 272,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "door_glass_2",
+   "at": [3.7383, 1.635, 3.5563],
+   "rot": [-0.0, -65.6951, 0.0],
+   "mats": ["glass_clear"],
+   "tris": 24,
+   "shatter": {
+    "of": "glass",
+    "cracked": "door_glass_2_cracked",
+    "broken": "door_glass_2_broken",
+    "count": 34
+   },
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "door_glass_2_cracked",
+   "at": [3.7383, 1.635, 3.5563],
+   "rot": [-0.0, -65.6951, 0.0],
+   "mats": ["glass_clear", "crack_line"],
+   "tris": 203,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "door_glass_2_broken",
+   "at": [3.7383, 1.635, 3.5563],
+   "rot": [-0.0, -65.6951, 0.0],
+   "mats": ["glass_clear", "crack_line"],
+   "tris": 206,
+   "turned": true,
+   "loose": true
   },
   {
    "name": "weatherboards",
@@ -332,7 +496,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["quilt"],
-   "tris": 4708,
+   "tris": 4698,
    "lm": 0.6
   },
   {
@@ -348,7 +512,7 @@
    "at": [-2.75, 0.0, 2.35],
    "rot": [0.0, 82.0, 0.0],
    "mats": ["ink", "slate", "stove", "iron", "ember_glass", "brass_dull", "zinc"],
-   "tris": 6116,
+   "tris": 6122,
    "solid": true
   },
   {
@@ -504,7 +668,12 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["quilt"],
-   "tris": 2396
+   "tris": 2396,
+   "burn": {
+    "takes": 20,
+    "burnt": "rug_ash",
+    "flame": 1.2
+   }
   },
   {
    "name": "pail",
@@ -633,7 +802,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["timber", "wet_stone", "turned"],
-   "tris": 2224,
+   "tris": 2500,
    "solid": true
   },
   {
@@ -641,7 +810,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["timber"],
-   "tris": 1264
+   "tris": 1120
   },
   {
    "name": "gutter",
@@ -750,7 +919,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["wet_leaf_ground"],
-   "tris": 540,
+   "tris": 542,
    "lm": 0.05
   },
   {
@@ -762,6 +931,10 @@
    "water": {
     "rain": 8,
     "deep": 0.4
+   },
+   "freeze": {
+    "ice": "pond_ice",
+    "thaws": 300
    },
    "loose": true
   },
@@ -778,7 +951,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["foliage", "quilt", "rubber", "leaf_dark", "gum", "bark"],
-   "tris": 12544,
+   "tris": 12531,
    "lm": 0
   },
   {
@@ -871,6 +1044,117 @@
    "mats": ["rubber", "gum"],
    "tris": 1568,
    "porch": true
+  },
+  {
+   "name": "porch_gate",
+   "at": [7.5, 0.05, 1.0055],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["timber", "iron"],
+   "tris": 348,
+   "hinge": {
+    "open": -96,
+    "axis": "y",
+    "seconds": 0.9,
+    "text": "Open the gate",
+    "sound": "creak_0"
+   },
+   "turned": true,
+   "loose": true,
+   "solid": true
+  },
+  {
+   "name": "steps",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["timber", "wet_deck"],
+   "tris": 200,
+   "solid": true
+  },
+  {
+   "name": "pond_ice",
+   "at": [10.3, -0.62, 2.6],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ice_sheet", "frost", "crack_line", "quilt"],
+   "tris": 570,
+   "solid": true,
+   "loose": true
+  },
+  {
+   "name": "icicle",
+   "at": [7.5, 2.2117, 0.6],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ice_clear", "frost"],
+   "tris": 118,
+   "grab": {
+    "name": "Icicle",
+    "mass": 0.12,
+    "tags_out": ["Cold", "Freezer"],
+    "tip": [0, -0.23249999999999998, 0],
+    "radius": 0.09,
+    "sounds": ["tink_0", "tink_2"],
+    "home_after": 60
+   },
+   "touch": {
+    "sounds": ["tink_0", "tink_1"],
+    "volume": 0.3
+   },
+   "loose": true
+  },
+  {
+   "name": "icicle_2",
+   "at": [7.5, 2.2441, 3.3],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ice_clear", "frost"],
+   "tris": 118,
+   "grab": {
+    "name": "Icicle",
+    "mass": 0.12,
+    "tags_out": ["Cold", "Freezer"],
+    "tip": [0, -0.26249999999999996, 0],
+    "radius": 0.09,
+    "sounds": ["tink_0", "tink_2"],
+    "home_after": 60
+   },
+   "touch": {
+    "sounds": ["tink_0", "tink_1"],
+    "volume": 0.3
+   },
+   "loose": true
+  },
+  {
+   "name": "icicles",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ice_clear"],
+   "tris": 180,
+   "loose": true,
+   "lm": 0
+  },
+  {
+   "name": "poker",
+   "at": [-2.2873, 0.069, 2.7584],
+   "rot": [0.0, 174.8156, 0.0],
+   "mats": ["turned", "brass_dull", "iron", "ember_glass"],
+   "tris": 222,
+   "turned": true,
+   "loose": true,
+   "grab": {
+    "name": "Poker",
+    "mass": 0.8,
+    "tags_out": ["Fire", "Hot", "Weapon", "Damage", "DamageBlunt"],
+    "tip": [0, 0, 0.6],
+    "radius": 0.06,
+    "sounds": ["metal_1", "metal_2"],
+    "home_after": 90
+   }
+  },
+  {
+   "name": "rug_ash",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["burnt_ground", "quilt"],
+   "tris": 302,
+   "loose": true
   }
  ],
  "lights": [
@@ -941,8 +1225,13 @@
  ],
  "colliders": [
   {
-   "size": [0.15, 3, 5.4],
-   "at": [7.6, 1.2, 2.6],
+   "size": [0.15, 3, 1.1],
+   "at": [7.6, 1.2, 0.45],
+   "rot": [0, 0, 0]
+  },
+  {
+   "size": [0.15, 3, 3.44],
+   "at": [7.6, 1.2, 3.58],
    "rot": [0, 0, 0]
   },
   {
@@ -953,6 +1242,106 @@
   {
    "size": [4.8, 3, 0.15],
    "at": [5.3, 1.2, 5.2],
+   "rot": [0, 0, 0]
+  },
+  {
+   "size": [1.5, 0.4, 2.3],
+   "at": [14.0204, -0.7296556664167666, 2.6],
+   "rot": [0, 180.0, 0]
+  },
+  {
+   "size": [1.5, 0.4, 2.3],
+   "at": [13.737201412754992, -0.7387536766236342, 3.7737666237502037],
+   "rot": [0, 161.1455261411274, 0]
+  },
+  {
+   "size": [1.5, 0.4, 2.3],
+   "at": [12.930720068726432, -0.7289992006920343, 4.768837919255379],
+   "rot": [0, 140.49689250573556, 0]
+  },
+  {
+   "size": [1.5, 0.4, 2.3],
+   "at": [11.723735441771082, -0.7220540383210354, 5.433723302118619],
+   "rot": [0, 116.67612961254073, 0]
+  },
+  {
+   "size": [1.5, 0.4, 2.3],
+   "at": [10.3, -0.7350340483869826, 5.6672],
+   "rot": [0, 90.0, 0]
+  },
+  {
+   "size": [1.5, 0.4, 2.3],
+   "at": [8.876264558228922, -0.7261432198779578, 5.433723302118619],
+   "rot": [0, 63.32387038745925, 0]
+  },
+  {
+   "size": [1.5, 0.4, 2.3],
+   "at": [7.66927993127357, -0.7120530454609899, 4.768837919255379],
+   "rot": [0, 39.50310749426444, 0]
+  },
+  {
+   "size": [1.5, 0.4, 2.3],
+   "at": [6.86279858724501, -0.7011147598593506, 3.7737666237502037],
+   "rot": [0, 18.854473858872637, 0]
+  },
+  {
+   "size": [1.5, 0.4, 2.3],
+   "at": [6.579600000000001, -0.7180098918863371, 2.6000000000000005],
+   "rot": [0, 0.0, 0]
+  },
+  {
+   "size": [1.5, 0.4, 2.3],
+   "at": [6.86279858724501, -0.7313247305357273, 1.426233376249797],
+   "rot": [0, 341.1455261411274, 0]
+  },
+  {
+   "size": [1.5, 0.4, 2.3],
+   "at": [7.669279931273569, -0.7538943196953414, 0.4311620807446217],
+   "rot": [0, 320.49689250573556, 0]
+  },
+  {
+   "size": [1.5, 0.4, 2.3],
+   "at": [8.876264558228918, -0.725119453651681, -0.23372330211861803],
+   "rot": [0, 296.67612961254076, 0]
+  },
+  {
+   "size": [1.5, 0.4, 2.3],
+   "at": [10.3, -0.7249488277605602, -0.46720000000000006],
+   "rot": [0, 270.0, 0]
+  },
+  {
+   "size": [1.5, 0.4, 2.3],
+   "at": [11.723735441771082, -0.7301235029065432, -0.23372330211861847],
+   "rot": [0, 243.32387038745927, 0]
+  },
+  {
+   "size": [1.5, 0.4, 2.3],
+   "at": [12.930720068726432, -0.726128233644971, 0.43116208074462126],
+   "rot": [0, 219.50310749426444, 0]
+  },
+  {
+   "size": [1.5, 0.4, 2.3],
+   "at": [13.737201412754992, -0.7316067222401077, 1.426233376249795],
+   "rot": [0, 198.85447385887267, 0]
+  },
+  {
+   "size": [5.3, 0.3, 4.4],
+   "at": [10.3, -0.95, 2.6],
+   "rot": [0, 0, 0]
+  },
+  {
+   "size": [0.15, 4, 6.3],
+   "at": [13.35, 1, 2.6],
+   "rot": [0, 0, 0]
+  },
+  {
+   "size": [5.9, 4, 0.15],
+   "at": [10.5, 1, -0.45],
+   "rot": [0, 0, 0]
+  },
+  {
+   "size": [5.9, 4, 0.15],
+   "at": [10.5, 1, 5.65],
    "rot": [0, 0, 0]
   }
  ],
@@ -1209,6 +1598,13 @@
    "name": "bunny",
    "at": [1.9, 0.01, 2.0],
    "rot": [0, -150, 0]
+  },
+  {
+   "kind": "pictures",
+   "name": "photo",
+   "at": [-3.627659320831299, 1.5199999809265137, 3.5574452877044678],
+   "rot": [0, 78.43986920578224, 0],
+   "size": [0.5, 0.89]
   }
  ],
  "air": {
@@ -1216,9 +1612,9 @@
   "fog": [0.16591503347280578, 0.23765037049345575, 0.2609434464573654],
   "density": 0.027,
   "bounds": [
-   [3, 2, 3.8],
-   [15, 8, 11]
+   [4.45, 2, 3.8],
+   [17.9, 8, 11]
   ]
  },
- "triangles": 140422
+ "triangles": 144870
 }

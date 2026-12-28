@@ -1,6 +1,14 @@
 {
  "id": "HallowingWood",
  "materials": {
+  "ash_char": {
+   "gloss": 0.3,
+   "colour": "#17120f"
+  },
+  "ash_heap": {
+   "gloss": 0.05,
+   "colour": "#5d5651"
+  },
   "enamel": {
    "gloss": 0.75,
    "colour": "#ffffff"
@@ -276,6 +284,10 @@
    },
    "colour": "#3d6a66"
   },
+  "lake_ice": {
+   "gloss": 0.72,
+   "colour": "#ffffff"
+  },
   "mud": {
    "tex": "hw_mud_cut",
    "cutout": 0.5,
@@ -301,6 +313,11 @@
     "_CloudSpeed": 0.03
    },
    "colour": "#ffffff"
+  },
+  "wick": {
+   "glow": "#ff9434",
+   "power": 1.25,
+   "colour": "#ff9a40"
   }
  },
  "nodes": [
@@ -338,6 +355,19 @@
     "deep": 0.6,
     "volume": 0.5
    },
+   "freeze": {
+    "ice": "lake_ice",
+    "thaws": 180
+   },
+   "loose": true
+  },
+  {
+   "name": "lake_ice",
+   "at": [8.0, -0.42, 14.5],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["lake_ice"],
+   "tris": 1188,
+   "solid": true,
    "loose": true
   },
   {
@@ -387,8 +417,32 @@
    "grab": {
     "name": "Axe",
     "mass": 1.2,
+    "tags_out": ["Projectile", "Weapon", "Damage", "DamageSharp"],
+    "tip": [0, 0, 0],
+    "radius": 0.05,
     "sounds": ["wood_0", "wood_1"]
    }
+  },
+  {
+   "name": "log",
+   "at": [3.7, -0.023, 0.56],
+   "rot": [0.0, 20.0, 0.0],
+   "mats": ["hw_bark", "hw_wood_end", "hw_wood_split"],
+   "tris": 199,
+   "shatter": {
+    "of": "wood",
+    "broken": "log_split",
+    "mends": 300,
+    "count": 34
+   }
+  },
+  {
+   "name": "log_split",
+   "at": [3.7, -0.023, 0.56],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["hw_bark", "hw_wood_end", "hw_wood_split"],
+   "tris": 624,
+   "loose": true
   },
   {
    "name": "fir",
@@ -531,7 +585,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["hw_rocks"],
-   "tris": 2125,
+   "tris": 2124,
    "solid": true
   },
   {
@@ -652,6 +706,22 @@
    "solid": true
   },
   {
+   "name": "brand",
+   "at": [-1.7283, 0.006, 6.0671],
+   "rot": [0.0, 385.0, 0.0],
+   "mats": ["hw_bark", "hw_coals", "wick"],
+   "tris": 702,
+   "grab": {
+    "name": "Burning stick",
+    "mass": 0.3,
+    "tags_out": ["Fire", "Hot"],
+    "tip": [0, 0.5, 0.84],
+    "radius": 0.05,
+    "sounds": ["wood_0", "wood_1"],
+    "home_after": 60
+   }
+  },
+  {
    "name": "log_seat",
    "at": [-3.1734, 0.0001, 7.9182],
    "rot": [0.0, -70.0, 0.0],
@@ -680,7 +750,13 @@
    "at": [-6.3, 0.065, 8.6],
    "rot": [0.0, -74.0, 0.0],
    "mats": ["hw_tent", "ink", "steel"],
-   "tris": 6238
+   "tris": 6238,
+   "burn": {
+    "takes": 24,
+    "burnt": "tent_ash",
+    "also": ["sleeping_bags"],
+    "flame": 1.3
+   }
   },
   {
    "name": "sleeping_bags",
@@ -688,6 +764,14 @@
    "rot": [0.0, -74.0, 0.0],
    "mats": ["hw_bag", "hw_bag_shell", "hw_kit"],
    "tris": 2156
+  },
+  {
+   "name": "tent_ash",
+   "at": [-6.3, 0.065, 8.6],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ash_heap", "ash_char"],
+   "tris": 1079,
+   "loose": true
   },
   {
    "name": "camp_kitchen",
@@ -960,6 +1044,9 @@
    "grab": {
     "name": "Spade",
     "mass": 1.0,
+    "tags_out": ["Weapon", "Damage", "DamageBlunt"],
+    "tip": [0, 0.1, 0],
+    "radius": 0.09,
     "sounds": ["metal_0", "metal_1"]
    }
   },
@@ -1665,5 +1752,5 @@
    [32, 14, 32]
   ]
  },
- "triangles": 121532
+ "triangles": 125323
 }

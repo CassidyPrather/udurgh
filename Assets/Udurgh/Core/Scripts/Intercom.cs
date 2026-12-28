@@ -11,6 +11,8 @@ using VRC.SDKBase;
 public class Intercom : UdonSharpBehaviour
 {
     public Earshot ears;
+    [Tooltip("In a bolted room it says nothing.")]
+    public Locks locks;
     [Tooltip("Heard the same everywhere.")]
     public AudioSource voice;
     public AudioClip bells;
@@ -95,10 +97,15 @@ public class Intercom : UdonSharpBehaviour
         }
         _heard = _who;
         foreach (GameObject lamp in lit) lamp.SetActive(_heard >= 0);
-        voice.PlayOneShot(_heard >= 0 ? bells : over);
+        if (!Private()) voice.PlayOneShot(_heard >= 0 ? bells : over);
         if (_heard < 0) return;
         _opens = Time.time + rings - 0.05f;
         SendCustomEventDelayedSeconds(nameof(_Open), rings);
+    }
+
+    private bool Private()
+    {
+        return locks != null && locks.Private();
     }
 
     /// <summary>The bells have done. One that belongs to a call that is over already does nothing.</summary>
@@ -106,7 +113,7 @@ public class Intercom : UdonSharpBehaviour
     {
         if (_heard < 0 || Time.time < _opens || line.isPlaying) return;
         VRCPlayerApi who = VRCPlayerApi.GetPlayerById(_heard);
-        if (!Utilities.IsValid(who)) return;
+        if (!Utilities.IsValid(who) || Private()) return;
         line.Play();
         if (!who.isLocal) ears.Lift(who);
     }

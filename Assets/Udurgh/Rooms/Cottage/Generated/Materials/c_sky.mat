@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: c_sky
+  m_Shader: {fileID: 4800000, guid: 624902ae08a859d4186db504853d37d7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 2
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 1
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _BakeBoost: 2.6
+    - _CloudScale: 1.3
+    - _CloudSpeed: 0.004
+    - _Curve: 1.5
+    - _StarSize: 165
+    m_Colors:
+    - _Clouds: {r: 0.011576682, g: 0.021155706, b: 0.045420866, a: 0.25}
+    - _Curtain: {r: 0.015493566, g: 0.42, b: 0.13962966, a: 1}
+    - _Low: {r: 0.019326104, g: 0.06254994, b: 0.09981748, a: 1}
+    - _Middle: {r: 0.005181517, g: 0.017641952, b: 0.049706563, a: 1}
+    - _Moon: {r: 1.1308267, g: 1.0789466, b: 0.8946171, a: 1}
+    - _MoonAt: {r: 0.9, g: 0.4, b: 0.22, a: 0.05}
+    - _Stars: {r: 1.1869471, g: 1.3194335, b: 1.5, a: 1}
+    - _Top: {r: 0.001821162, g: 0.0033465356, b: 0.011612245, a: 1}
+  m_BuildTextureStacks: []

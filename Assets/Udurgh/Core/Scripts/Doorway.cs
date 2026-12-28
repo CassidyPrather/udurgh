@@ -17,10 +17,13 @@ public class Doorway : UdonSharpBehaviour
     public Transform far;
     public Doorway partner;
     public AudioSource voice;
+    public Locks locks;
+    [Tooltip("The room it is the door of, whichever side this is.")]
+    public int room;
 
     private void OnTriggerStay(Collider thing)
     {
-        if (thing == null || far == null) return;
+        if (thing == null || far == null || (locks != null && locks.Shut(room))) return;
         Rigidbody body = thing.attachedRigidbody;
         if (body == null || body.isKinematic) return;
         Vector3 at = transform.InverseTransformPoint(body.worldCenterOfMass);

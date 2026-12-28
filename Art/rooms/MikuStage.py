@@ -2,6 +2,7 @@
 two ribbons, one leek, and the number thirty-nine."""
 import math
 import pathlib
+import random
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
@@ -187,8 +188,14 @@ for i, n_ in ((0, 3), (1, 5), (2, 2), (4, 2), (5, 5), (6, 3)):
 tb = r.part("wall_tubes", thin=True)
 
 
-def tube_(i, s, high, k):
+def tube_(i, s, high, k, own=False):
     a, b_ = plan[i], plan[(i + 1) % len(plan)]
+    if own:  # The pink ones by the door can be got at, so each of those is a lamp by itself.
+        x, z, yaw = along(a, b_, s, .030)
+        for y in (.93, 1.07 + high):
+            tb.box((.090, .070, .062), (x, y, z), "housing", (0, yaw, 0), bevel=0)
+        r.part("short_tube", (x, 1.0 + high / 2, z), lamp=dict(bulb="neon_pink", light=dict(colour="#ff6fb0", power=1.3, reach=3.6, at=[0, .1, .52], bulb=.2)), loose=True).box((.046, high + .10, .034), (0, 0, 0), "neon_pink", (0, yaw, 0), bevel=0)
+        return
     x, z, yaw = along(a, b_, s, .030)
     colour = ("neon_teal", "neon_teal", "neon_pink")[k % 3]
     for y in (.93, 1.07 + high):
@@ -209,7 +216,7 @@ for i, n_ in ((0, 3), (1, 5), (2, 2), (4, 2), (5, 5), (6, 3)):
 total = math.dist(plan[7], plan[0])
 for off, high, c in ((1.45, 2.5, 0), (2.05, 1.7, 2), (2.65, 1.0, 1)):
     for s in (-1, 1):
-        tube_(7, 4.0 + s * off, high, c)
+        tube_(7, 4.0 + s * off, high, c, c == 2)
 
 # The stage: a deck with a lip, a cloth-covered front set back under it, and light tucked beneath the lip.
 def front(d=0.0, n=42):
@@ -1086,11 +1093,12 @@ def guitar(p, m, strings, scale, big, mat, guard, mounts):
         p.lathe([(.0045, -.003), (.0045, .008), (.0070, .010), (.0060, .013), (0, .014)], at(x, y, 0), "chrome", 12, _facing(m, d), caps=False)
 
 
-def on_stand(name, at, yaw, big, scale, **kw):
-    p = r.part(name, at, (0, yaw, 0), solid=True)
+def on_stand(name, at, yaw, big, scale, burnt=False, rig=None, **kw):
+    p = r.part(name, at, (0, yaw, 0), **(rig or dict(solid=True)))
     lean = -11
     m = place((0, .150, .070), (lean, 0, 0))
-    guitar(p, m, big=big, scale=scale, **kw)
+    if not burnt:
+        guitar(p, m, big=big, scale=scale, **kw)
     # A post behind it, three feet, two padded arms under the body and a fork at the neck.
     back = lambda x, y, z=-.052: tuple(m @ V((x, y, z)))
     fork = .128 * big + scale * .80
@@ -1115,8 +1123,21 @@ def on_stand(name, at, yaw, big, scale, **kw):
     return p
 
 
-on_stand("guitar", (1.42, TOP, 11.42), 158, 1.0, .648, strings=6, mat="shell_teal", guard="key_white", mounts=((.22, 9), (.55, 0), (.88, 0)))
+on_stand("guitar", (1.42, TOP, 11.42), 158, 1.0, .648, rig=dict(solid=True, burn=dict(takes=18, burnt="guitar_burnt", flame=1.3)), strings=6, mat="shell_teal", guard="key_white", mounts=((.22, 9), (.55, 0), (.88, 0)))
 on_stand("bass", (-3.42, TOP, 11.72), 204, 1.10, .864, strings=4, mat="shell_pink", guard=None, mounts=((.30, 0), (.72, 0)))
+
+# It has been done before, at Monterey, and that one was put out as well.
+own = random.Random(67)
+r.mat("charred", "#1b1715", tex="wood", tile=.3, gloss=.25)
+gb = on_stand("guitar_burnt", (1.42, TOP, 11.42), 158, 1.0, .648, burnt=True, rig=dict(loose=True))
+gm_ = place((0, .150, .070), (-11, 0, 0))
+o = [(-.12, .015), (-.07, -.012), (.03, -.016), (.11, .004), (.145, .07), (.12, .125), (.075, .10), (.045, .165), (.022, .15), (.024, .60), (.040, .63), (.034, .74), (-.030, .76), (-.036, .63), (-.024, .60), (-.022, .17), (-.05, .19), (-.075, .11), (-.105, .14), (-.15, .08)]
+gb.plate(o, .030, tuple(gm_ @ V((0, 0, .004))), "charred", (-11, 0, 0), bevel=0)
+for k in range(5):  # The strings let go at one end, and curl.
+    x_ = -.013 + k * .0065
+    gb.curve([tuple(gm_ @ V(q)) for q in ((x_, .61, .038), (x_, .42, .046), (x_ + .02 * (k - 2), .27, .09 + .02 * (k % 2)), (x_ + .05 * (k - 2), .33, .15 + .02 * k), (x_ + .06 * (k - 2), .41, .12))], .0012, "chrome", seg=3, steps=2)
+f.ash(r, (1.42, TOP + .001, 11.42), .24, 67, "guitar_ash")
+r.parts[-1].parent = gb
 
 # Little boxes for feet, by the microphone, joined up with short leads.
 pb = r.part("pedals")
@@ -1411,6 +1432,172 @@ for i in range(13):
             w_ = .038 * (1 - t) ** .8 + .003
             rows.append([tuple(c + V((0, w_ * math.cos(a), .0095 * (1 - .6 * t) * math.sin(a)))) for a in [2 * math.pi * j / 8 for j in range(8)]])
         strip(N_, rows, mt, caps=True)
+
+# A catwalk, for whoever sees to the lamps: up the side wall by a stair, along to the stage, and out over the end of it.
+# Everything is measured along the wall, up, and out from it.
+own = random.Random(108)
+CX_, CZ_ = plan[1]
+CYAW = along(plan[1], plan[2], 0)[2]
+cm_, cq = frame((CX_, 0, CZ_), (0, CYAW, 0))
+DK, S0, S1, S2, S3 = 3.30, .35, 3.85, 6.72, 7.66  # how high; the stair's foot and head; where the end piece turns off, and the end
+O0, O1, O2 = .14, 1.06, 2.55  # the wall's side, the hall's side, and how far out the end piece goes
+r.mat("tread", "#4a5660", tex="rust", tile=.9, metal=.6, gloss=.4, relief=.8)
+r.mat("lens_teal", "#0d3a38", glow="#7df5ea", power=1.0)
+r.mat("lens_pink", "#3a0d22", glow="#ff86bd", power=1.0)
+
+
+def bar(p, a, b_, w, t, mat, **kw):
+    """A length of box section from a to b_, w across it on the level and t deep, both to its middle."""
+    a, b_ = V(a), V(b_)
+    d = (b_ - a).normalized()
+    x = V((0, 1, 0)).cross(d)
+    x = x.normalized() if x.length > 1e-3 else V((1, 0, 0))
+    y = d.cross(x)
+    p.mesh([cq(*(c + x * (sx * w / 2) + y * (sy * t / 2))) for c in (a, b_) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))],
+           [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], mat, **kw)
+
+
+dk = r.part("balcony", lm=.7)
+rot_ = (0, CYAW, 0)
+for s0, s1, o0, o1, n_ in ((S1, S3, O0, O1, 4), (S2, S3, O1, O2, 0)):
+    if n_:
+        for k in range(n_):
+            a, b_ = s0 + (s1 - s0) * k / n_, s0 + (s1 - s0) * (k + 1) / n_
+            dk.box((b_ - a - .006, .026, o1 - o0 - .050), cq((a + b_) / 2, DK - .013, (o0 + o1) / 2 - .012), "tread", rot_, bevel=.003)
+            for j in range(6):
+                dk.box((.022, .003, o1 - o0 - .16), cq(a + (b_ - a) * (j + .5) / 6, DK + .0015, (o0 + o1) / 2 - .012), "rubber", rot_, bevel=0)
+    else:
+        for k in range(2):
+            a, b_ = o0 + (o1 - o0) * k / 2, o0 + (o1 - o0) * (k + 1) / 2
+            dk.box((s1 - s0 - .050, .026, b_ - a - .006), cq((s0 + s1) / 2, DK - .013, (a + b_) / 2 - (.012 if k == 0 else .010)), "tread", rot_, bevel=.003)
+            for j in range(5):
+                dk.box((s1 - s0 - .16, .003, .022), cq((s0 + s1) / 2, DK + .0015, a + (b_ - a) * (j + .5) / 5), "rubber", rot_, bevel=0)
+# Its frame: a channel down each edge with a toe board on it, and joists.
+EDGE = [((S1, O1), (S2, O1)), ((S2, O1), (S2, O2)), ((S2, O2), (S3, O2)), ((S3, O2), (S3, O0))]
+for k, ((a, oa), (b_, ob)) in enumerate(EDGE + [((S1, O0), (S3, O0))]):
+    thin = .0032 * (k % 2)  # so that no two of them have a top in the same place where they meet
+    bar(dk, (a, DK - .095, oa), (b_, DK - .095, ob), .040, .15 - thin, "stage_black")
+    if oa != O0 or ob != O0:
+        bar(dk, (a, DK + .045, oa), (b_, DK + .045, ob), .012, .13 - thin, "stage_black")
+        # Lit along underneath, like the lip of the stage.
+        bar(dk, (a, DK - .182, oa), (b_, DK - .182, ob), .018, .018, "neon_teal")
+for s in [S1 + .02 + (S3 - S1 - .04) * k / 5 for k in range(6)]:
+    bar(dk, (s, DK - .08, O0), (s, DK - .08, O1), .045, .09, "truss")
+bar(dk, ((S2 + S3) / 2, DK - .08, O1), ((S2 + S3) / 2, DK - .08, O2), .045, .09, "truss")
+# Knees to the wall, and steels to the roof.
+for s in (S1 + .10, (S1 + S2) / 2 + .1, S2 + .02, S3 - .10):
+    dk.box((.14, .95, .014), cq(s, DK - .52, .010), "truss", rot_, bevel=.003)
+    bar(dk, (s, DK - .90, .02), (s, DK - .16, O1 - .12), .045, .045, "truss")
+    bar(dk, (s, DK - .17, .016), (s, DK - .17, O0), .045, .06, "truss")
+    for y in (DK - .95, DK - .10):
+        for e in (-.045, .045):
+            bolt(dk, cq(s + e, y, .017), (90, CYAW, 0), 1.2)
+for s, o in ((S1 + .30, O1 + .034), (S2 - .30, O1 + .034), (S2 + .12, O2 + .034), (S3 - .12, O2 + .034)):
+    foot = V(cq(s, DK - .09, o))
+    up_ = h(foot.x, foot.z)
+    dk.box((.07, .11, .026), tuple(foot + V((0, .0, 0))), "truss", rot_, bevel=.003)
+    dk.tube([foot + V((0, .05, 0)), V((foot.x, up_ - .05, foot.z))], .0075, "chrome", seg=6)
+    dk.lathe([(.0075, -.070), (.0180, -.060), (.0180, -.030), (.0650, -.020), (.0680, .006)], (foot.x, up_, foot.z), "truss", 12, caps=False)
+    dk.lathe([(.0075, 0), (.016, .006), (.016, .15), (.0075, .156)], tuple(foot + V((0, 1.32, 0))), "chrome", 8, caps=False)
+
+rs = r.part("catwalk_rails")
+for (a, oa), (b_, ob) in EDGE:
+    ln = math.hypot(b_ - a, ob - oa)
+    n_ = max(1, round(ln / .98))
+    for k in range(n_ + 1):
+        t_ = min(max(k / n_, .024 / ln), 1 - .024 / ln)
+        s, o = a + (b_ - a) * t_, oa + (ob - oa) * t_
+        if o < O0 + .05:
+            o = O0 + .02
+        rs.tube([cq(s, DK - .02, o), cq(s, DK + 1.06, o)], .019, "truss", seg=8, caps=False)
+line = [(S1, O1), (S2, O1), (S2, O2), (S3, O2), (S3, O0 + .0)]
+for y, rad, seg in ((1.07, .024, 10), (.60, .015, 6)):
+    rs.tube([cq(s, DK + y, o) for s, o in line], rad, "truss", seg=seg)
+rs.tube([cq(s, DK + 1.07, o) for s, o in ((S2, O1 + .30), (S2, O2 - .12))], .0275, "rubber", seg=10)
+
+# The stair: fifteen rises of 22 cm, on two flat strings.
+sr = r.part("steps", lm=.7)
+RISES = 15
+go_, up1 = (S1 - S0) / RISES, DK / RISES
+W0, W1 = O0 + .02, O0 + .80
+for o in (W0, W1):
+    bar(sr, (S0 - .02, -.105 + .02, o), (S1 + .015, DK - .105, o), .022, .23, "stage_black")
+for k in range(1, RISES):
+    s = S0 + go_ * (k + .5) - .02
+    sr.box((go_ + .035, .028, W1 - W0 - .022), cq(s, up1 * k - .014, (W0 + W1) / 2), "tread", rot_, bevel=.003)
+    sr.box((.024, .003, W1 - W0 - .06), cq(s - go_ / 2 + .012, up1 * k + .0015, (W0 + W1) / 2), "rubber", rot_, bevel=0)
+    sr.box((.010, .012, W1 - W0 - .05), cq(s - go_ / 2 - .008, up1 * k - .036, (W0 + W1) / 2), "neon_pink" if k % 2 else "neon_teal", rot_, bevel=0)
+slope = lambda t_, y, o: cq(S0 + (S1 - S0) * t_, DK * t_ + y, o)
+for t_ in (.02, .34, .67, .985):
+    sr.tube([slope(t_, -.02, W1), slope(t_, .97, W1)], .017, "truss", seg=8, caps=False)
+sr.tube([cq(S0 - .12, .74, W1), slope(-.012, .93, W1), slope(.02, .985, W1), slope(.985, .985, W1), cq(S1, DK + 1.07, O1)], .021, "truss", seg=8)
+sr.tube([slope(.02, .50, W1), slope(.985, .50, W1), cq(S1, DK + .60, O1)], .013, "truss", seg=6, caps=False)
+sr.tube([slope(.0, .92, .085), slope(.97, .92, .085)], .017, "truss", seg=8)
+for t_ in (.08, .5, .9):
+    sr.tube([slope(t_, .90, .085), slope(t_, .84, .06), slope(t_, .84, .0)], .008, "truss", seg=5, caps=False)
+bar(sr, (S1, DK - .096, O0 + .021), (S1, DK - .096, O1 - .021), .040, .145, "stage_black")
+
+# What feet and hands find.
+r.collider((S3 - S1 + .05, .16, O1 - O0 + .12), cq((S1 + S3) / 2 - .02, DK - .08, (O0 + O1) / 2 - .06), rot_)
+r.collider((S3 - S2, .16, O2 - O1), cq((S2 + S3) / 2, DK - .08, (O1 + O2) / 2), rot_)
+tilt_ = math.degrees(math.atan2(DK, S1 - S0))
+long_ = math.hypot(DK, S1 - S0)
+nx_, ny_ = -math.sin(math.radians(tilt_)), math.cos(math.radians(tilt_))
+r.collider((long_ + .06, .14, W1 + .02), cq((S0 + S1) / 2 - nx_ * .07, DK / 2 - ny_ * .07, W1 / 2 + .01), (0, CYAW, tilt_))
+r.collider((long_, 1.0, .05), cq((S0 + S1) / 2 + nx_ * .42, DK / 2 + ny_ * .42, W1 + .02), (0, CYAW, tilt_))
+for (a, oa), (b_, ob) in EDGE:
+    r.collider((abs(b_ - a) + .05, 1.15, abs(ob - oa) + .05), cq((a + b_) / 2, DK + .575, (oa + ob) / 2), rot_)
+r.collider((.05, 1.15, O1 - W1), cq(S1, DK + .575, (O1 + W1) / 2), rot_)
+
+
+def can(p, m, lens, k=1.0):
+    """A parcan, hung by its yoke from the middle of m, whose z is where it looks, if it looks level."""
+    at = lambda x, y, z: tuple(m @ V((x * k, y * k, z * k)))
+    p.lathe([(0, -.17), (.060, -.158), (.098, -.075), (.102, .115), (.110, .117), (.110, .128), (.098, .128), (.095, .035)], at(0, 0, 0), "housing", 16, turn(p, m, (90, 0, 0)), caps=False, scale=k)
+    p.lathe([(.0955, .040), (.060, .054), (0, .060)], at(0, 0, 0), lens, 16, turn(p, m, (90, 0, 0)), caps=False, scale=k)
+    for s in (-1, 1):
+        p.lathe([(.020, 0), (.020, .022), (.012, .026)], at(s * .100, 0, 0), "chrome", 8, turn(p, m, (0, 0, -90 * s)), caps=False, scale=k)
+
+
+def hung(name, s, o, aim_, lens, colour):
+    """One of them, on a clamp under the edge at s, o."""
+    at = V(cq(s, DK - .52, o))
+    d = V(aim_) - at
+    yaw, pit = math.degrees(math.atan2(d.x, d.z)), math.degrees(math.atan2(-d.y, math.hypot(d.x, d.z)))
+    way = d.normalized()
+    p = r.part(name, tuple(at), lamp=dict(bulb=lens, light=dict(colour=colour, power=5, reach=7, at=list(way * .45), bulb=.1)), loose=True)
+    can(p, place((0, 0, 0), (pit, yaw, 0)), lens)
+    ym = place((0, 0, 0), (0, yaw, 0))
+    p.tube([tuple(ym @ V(q)) for q in ((-.122, 0, 0), (-.122, .15, 0), (-.10, .19, 0), (.10, .19, 0), (.122, .15, 0), (.122, 0, 0))], .008, "housing", seg=5)
+    p.lathe([(.008, .18), (.008, .315)], (0, 0, 0), "chrome", 6, caps=False)
+    p.box((.05, .035, .07), (0, .328, 0), "housing", (0, CYAW, 0), bevel=0)
+
+
+hung("catwalk_lamp", S2 - .75, O1, (3.2, .9, 9.4), "lens_pink", "#ff86bd")
+hung("catwalk_lamp", S2 + .47, O2, (0, 1.0, 10.6), "lens_teal", "#7df5ea")
+# The big one, which follows whoever is singing. Somebody has left it on the microphone.
+at = V(cq(S2 + .30, DK + 1.42, O2 - .34))
+d = V((0, SH + 1.2, 10.0)) - at
+yaw, pit = math.degrees(math.atan2(d.x, d.z)), math.degrees(math.atan2(-d.y, math.hypot(d.x, d.z)))
+fs = r.part("follow_spot", tuple(at), lamp=dict(bulb="lens_teal", light=dict(colour="#d8fffb", power=6, reach=8, at=list(d.normalized() * .7), bulb=.1)), loose=True)
+fm_ = place((0, 0, 0), (pit, yaw, 0))
+can(fs, fm_, "lens_teal", 1.35)
+fs.lathe([(.125, .10), (.132, .102), (.132, .36), (.124, .362), (.122, .11)], (0, 0, 0), "housing", 16, turn(fs, fm_, (90, 0, 0)), caps=False)
+ym = place((0, 0, 0), (0, yaw, 0))
+fs.tube([tuple(ym @ V(q)) for q in ((-.165, 0, 0), (-.165, -.17, 0), (-.13, -.21, 0), (.13, -.21, 0), (.165, -.17, 0), (.165, 0, 0))], .011, "housing", seg=6)
+fs.tube([(0, -.21, 0), (0, -1.10, 0)], .021, "housing", seg=10)
+fs.lathe([(.020, -.55), (.034, -.54), (.034, -.46), (.020, -.45)], (0, 0, 0), "chrome", 10, caps=False)
+for k in range(3):
+    a = math.radians(yaw + 60 + 120 * k)
+    fs.tube([(0, -.98, 0), (math.sin(a) * .27, -1.402, math.cos(a) * .27)], .012, "housing", seg=6)
+    fs.ball(.018, (math.sin(a) * .27, -1.402, math.cos(a) * .27), "rubber", seg=6)
+for s in (-1, 1):  # Handles, to steer it by.
+    fs.curve([tuple(fm_ @ V(q)) for q in ((s * .045, .035, -.17), (s * .10, .07, -.30), (s * .10, .07, -.40))], .010, "rubber", seg=6, steps=2)
+rope(rs, [cq(S2 + .30, DK + .010, O2 - .34), cq(S2 + .42, DK + .010, O2 - .70), cq(S2 + .30, DK + .010, O1 + .35), cq(S2 + .72, DK + .010, O1 - .1), cq(S2 - .6, DK + .010, O0 + .12), cq(S1 + .4, DK + .010, O0 + .08), cq(S1 + .1, DK + .010, O0 + .05)], .006, steps=3, seg=4)
+for k in range(4):  # Spare lead, on the rail.
+    rad = .135 + .008 * k
+    c = V((S2 - 1.35, DK + 1.07 + .024 - rad + .005, O1 + .030 + .012 * k - .018))
+    rs.tube([cq(c.x + math.cos(a) * rad * (.86 if math.sin(a) < 0 else 1), c.y + math.sin(a) * rad * (1.25 if math.sin(a) < 0 else 1), c.z) for a in [2 * math.pi * j / 14 for j in range(15)]], .006, "cable", seg=4, caps=False)
 
 # Light for the floor: a hoop over the crowd, and a pink tube over the way in.
 hr_ = r.part("house_ring")

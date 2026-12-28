@@ -6,6 +6,12 @@
     board.py done NUMBER...      mark as done; a done world is no longer offered
     board.py undo NUMBER...      open again
     board.py delete NUMBER...    gone for good
+    board.py approve NUMBER...   show what was held back
+    board.py hold on|off         whether everything waits to be approved, or only what looks like rubbish
+    board.py block WORDS         hold back whatever has these words in it, from now on
+    board.py unblock WORDS       and no longer
+    board.py blocked             which those are
+    board.py names               ask VRChat what the worlds are called that have no name yet
 
 A world in VRChat can only fetch a page, so asking is a GET as well:
 
@@ -17,11 +23,18 @@ The answer is text. Its first line is a word for how it went (see ADDED and the 
 
     r<TAB>1 if done, else 0<TAB>what was asked       the latest ones, newest first
     w<TAB>wrld_...                                   worlds, newest first
+    n<TAB>wrld_...<TAB>what it is called             after the world, if that is known
 
-Everything that arrives is somebody else's. Nothing in it is ever run, followed or fetched.
+Everything that arrives is somebody else's. Nothing in it is ever run or followed, and what answers here cannot reach
+the internet at all. "names", which a timer runs, asks VRChat's own address, with nothing but the id, which is
+hexadecimal digits by then.
+
+What looks like rubbish is held back: it is kept, and whoever sent it is thanked, but it is not on the board until
+somebody approves it. See suspect().
 """
 import http.server
 import ipaddress
+import json
 import os
 import re
 import sqlite3
@@ -29,6 +42,7 @@ import sys
 import time
 import unicodedata
 import urllib.parse
+import urllib.request
 
 PORT = int(os.environ.get("BOARD_PORT", "8737"))
 FILE = os.path.join(os.environ.get("STATE_DIRECTORY", "."), "board.sqlite")
@@ -43,6 +57,8 @@ MINE = 6               # things one address may add in that time
 EVERYONE = 40          # and all of them together
 READS = 200            # answers for one address in that time
 ADDRESSES = 5000       # remembered at once
+NAME = 60              # letters in a world's name
+API = "https://api.vrchat.cloud/api/1/worlds/"
 
 BOARD, ADDED, EMPTY, WAIT, FULL, LINK = "board", "added", "empty", "wait", "full", "link"
 
@@ -50,6 +66,10 @@ WORLD = re.compile(r"wrld_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-
 PAGE = re.compile(r"(?:https?://)?(?:www\.)?vrchat\.com/home/(?:world/|launch\?worldId=)(" + WORLD.pattern + r")(?:[/?&#]\S*)?", re.I)
 LINKISH = re.compile(r"://|\bwww\.|\bwrld_|vrchat\.com", re.I)
 UNREADABLE = chr(0xFFFD)
+# An address without the front of one, a number to ring, money.
+ADVERT = re.compile(r"\b[\w-]{2,}\s?(?:\.|\(dot\)|\bdot\b)\s?(?:com|net|org|gg|io|ru|cn|xyz|top|site|shop|info|biz|link|live|club|online|me|ly)\b"
+                    r"|(?:\+|\b)\d[\d ().-]{8,}\d\b|[$€£]\s?\d{2,}|\b(?:free|cheap|buy|earn|win)\b.{0,30}\b(?:nitro|robux|crypto|bitcoin|btc|usdt|followers|viagra|casino|vrc ?\+)\b"
+                    r"|\b(?:telegram|whatsapp|onlyfans|t\.me|discord(?:\.gg|\s?server))\b", re.I)
 
 
 def clean(raw):
@@ -75,6 +95,49 @@ def world(text):
         return text.lower()
     link = PAGE.fullmatch(text)
     return link.group(1).lower() if link else None
+
+
+def bare(text):
+    """What a word is however it was dressed up: no case, accents, stand-in digits, or things put between the letters."""
+    text = unicodedata.normalize("NFKD", text).casefold()
+    text = text.translate(str.maketrans("013457@$!", "oleastasi"))
+    return "".join(c for c in text if c.isalnum())
+
+
+def suspect(text, blocked=()):
+    """Why somebody should look at it before it goes up, or None."""
+    if ADVERT.search(text):
+        return "advert"
+    if not any(c.isalnum() for c in text) and len(text) > 4:
+        return "no words"
+    if re.search(r"(.)\1{7,}", text) or re.search(r"(.{2,12}?)\1{4,}", text):
+        return "over and over"
+    letters = [c for c in text if c.isalpha()]
+    if len(letters) > 24 and sum(c.isupper() for c in letters) > .8 * len(letters):
+        return "shouting"
+    if len(text) > 30 and " " not in text and all(ord(c) < 0x2E80 for c in text):
+        return "not words"
+    whole, words = bare(text), {bare(w) for w in text.split()}
+    for one in blocked:
+        # Short ones have to be a word by themselves, or half the dictionary goes.
+        if one in words or (len(one) > 4 and one in whole):
+            return "blocked"
+    return None
+
+
+def called(place, fetch=None):
+    """What VRChat calls a world, or None. place is an id that has been through world()."""
+    if not WORLD.fullmatch(place):
+        return None
+    if fetch is None:
+        def fetch(url):
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "world-board/1.0"}), timeout=8) as answer:
+                return answer.read(200_000)
+    try:
+        name = clean(urllib.parse.quote(str(json.loads(fetch(API + place))["name"])))
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return name if len(name) <= NAME else name[:NAME - 1].rstrip() + "…"
 
 
 class Limiter:
@@ -123,6 +186,45 @@ class Store:
         self.db = sqlite3.connect(path, timeout=5, isolation_level=None)
         self.db.execute("CREATE TABLE IF NOT EXISTS asked (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL,"
                         " text TEXT NOT NULL, day TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0)")
+        # The first boards had neither.
+        have = {row[1] for row in self.db.execute("PRAGMA table_info(asked)")}
+        for column in ("held TEXT", "name TEXT"):
+            if column.split()[0] not in have:
+                self.db.execute(f"ALTER TABLE asked ADD COLUMN {column}")
+        self.db.execute("CREATE TABLE IF NOT EXISTS blocked (word TEXT PRIMARY KEY, said TEXT NOT NULL)")
+        self.db.execute("CREATE TABLE IF NOT EXISTS setting (name TEXT PRIMARY KEY, value TEXT NOT NULL)")
+
+    def why(self, kind, text):
+        """Why this is to be held back, or None."""
+        found = suspect(text, [w for w, in self.db.execute("SELECT word FROM blocked")]) if kind == "r" else None
+        return found or ("asked to" if self.holding() else None)
+
+    def holding(self):
+        return bool(self.db.execute("SELECT 1 FROM setting WHERE name = 'hold' AND value = 'on'").fetchone())
+
+    def hold(self, on):
+        self.db.execute("INSERT OR REPLACE INTO setting VALUES ('hold', ?)", ("on" if on else "off",))
+
+    def block(self, said):
+        word = bare(said)
+        if word:
+            self.db.execute("INSERT OR REPLACE INTO blocked VALUES (?, ?)", (word, said))
+        return bool(word)
+
+    def unblock(self, said):
+        return self.db.execute("DELETE FROM blocked WHERE word = ?", (bare(said),)).rowcount
+
+    def blocked(self):
+        return [said for said, in self.db.execute("SELECT said FROM blocked ORDER BY said")]
+
+    def approve(self, ids):
+        return sum(self.db.execute("UPDATE asked SET held = NULL WHERE id = ?", (i,)).rowcount for i in ids)
+
+    def nameless(self):
+        return [text for text, in self.db.execute("SELECT DISTINCT text FROM asked WHERE kind = 'w' AND done = 0 AND name IS NULL ORDER BY id DESC LIMIT ?", (WORLDS,))]
+
+    def call(self, place, name):
+        self.db.execute("UPDATE asked SET name = ? WHERE kind = 'w' AND text = ?", (name, place))
 
     def add(self, kind, text):
         """False when there is no room. What is already on the board is not added twice."""
@@ -132,16 +234,20 @@ class Store:
             # Done things make room; open ones do not, or a flood would wash them away.
             if not self.db.execute("DELETE FROM asked WHERE id = (SELECT min(id) FROM asked WHERE kind = ? AND done = 1)", (kind,)).rowcount:
                 return False
-        self.db.execute("INSERT INTO asked (kind, text, day) VALUES (?, ?, date('now'))", (kind, text))
+        self.db.execute("INSERT INTO asked (kind, text, day, held) VALUES (?, ?, date('now'), ?)", (kind, text, self.why(kind, text)))
         return True
 
     def board(self):
-        said = self.db.execute("SELECT done, text FROM asked WHERE kind = 'r' ORDER BY id DESC LIMIT ?", (SHOWN,))
-        worlds = self.db.execute("SELECT text FROM asked WHERE kind = 'w' AND done = 0 ORDER BY id DESC LIMIT ?", (WORLDS,))
-        return [f"r\t{done}\t{text}" for done, text in said] + [f"w\t{text}" for text, in worlds]
+        said = self.db.execute("SELECT done, text FROM asked WHERE kind = 'r' AND held IS NULL ORDER BY id DESC LIMIT ?", (SHOWN,))
+        lines = [f"r\t{done}\t{text}" for done, text in said]
+        for text, name in self.db.execute("SELECT text, name FROM asked WHERE kind = 'w' AND done = 0 AND held IS NULL ORDER BY id DESC LIMIT ?", (WORLDS,)):
+            lines.append(f"w\t{text}")
+            if name:
+                lines.append(f"n\t{text}\t{name}")
+        return lines
 
     def rows(self, everything):
-        return self.db.execute("SELECT id, kind, day, done, text FROM asked WHERE done = 0 OR ? ORDER BY id", (everything,)).fetchall()
+        return self.db.execute("SELECT id, kind, day, done, text, held, name FROM asked WHERE done = 0 OR ? ORDER BY id", (everything,)).fetchall()
 
     def mark(self, ids, done):
         return sum(self.db.execute("UPDATE asked SET done = ? WHERE id = ?", (done, i)).rowcount for i in ids)
@@ -217,20 +323,48 @@ class Server(http.server.HTTPServer):
         print("dropped a request:", type(sys.exc_info()[1]).__name__, file=sys.stderr)
 
 
+def name_them(store, most=8):
+    """Fills in the names that are missing. How many it found."""
+    found = 0
+    for place in store.nameless()[:most]:
+        name = called(place)
+        if name:
+            store.call(place, name)
+            found += 1
+    return found
+
+
 def main(argv):
     what, rest = (argv + ["help"])[0], argv[1:]
     if what == "serve":
         return Server().serve_forever()
     if what == "list" and rest in ([], ["all"]):
         rows = Store().rows(bool(rest))
-        for i, kind, day, done, text in rows:
-            print(f"{i:5}  {day}  {'done' if done else 'open'}  {'world  ' if kind == 'w' else ''}{text}")
+        for i, kind, day, done, text, held, name in rows:
+            print(f"{i:5}  {day}  {'done' if done else 'HELD' if held else 'open'}  {'world  ' if kind == 'w' else ''}{text}"
+                  + (f"  {name}" if name else "") + (f"  ({held})" if held and not done else ""))
         if not rows:
             print("nothing")
+        if Store().holding():
+            print("everything is held back until it is approved")
         return 0
-    if what in ("done", "undo", "delete") and rest and all(re.fullmatch(r"[0-9]{1,15}", i) for i in rest):
+    if what == "hold" and rest in (["on"], ["off"]):
+        Store().hold(rest == ["on"])
+        return 0
+    if what in ("block", "unblock") and rest:
+        done = getattr(Store(), what)(" ".join(rest))
+        print("ok" if done else "nothing to " + what)
+        return 0 if done else 1
+    if what == "blocked" and not rest:
+        print("\n".join(Store().blocked()) or "nothing")
+        return 0
+    if what == "names" and not rest:
+        print(name_them(Store(), WORLDS), "named")
+        return 0
+    if what in ("done", "undo", "delete", "approve") and rest and all(re.fullmatch(r"[0-9]{1,15}", i) for i in rest):
         ids = {int(i) for i in rest}
-        n = Store().delete(ids) if what == "delete" else Store().mark(ids, what == "done")
+        store = Store()
+        n = store.delete(ids) if what == "delete" else store.approve(ids) if what == "approve" else store.mark(ids, what == "done")
         print(f"{n} of {len(ids)}")
         return 0 if n == len(ids) else 1
     print(__doc__.split("\n\n")[1])

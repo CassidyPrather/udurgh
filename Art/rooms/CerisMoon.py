@@ -1,6 +1,7 @@
 """Ceri's room: cosy, cloudy, yumekawa, tenkawa. The skylight has the Earth in it, because heaven is the moon."""
 import math
 import pathlib
+import random
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
@@ -219,11 +220,12 @@ def mesh(p, pts, faces, mat, uvs=None, cols=None, sways=None, slots=None, smooth
     b = bmesh.new()
     lay = b.loops.layers.uv.new("UVMap")
     vs = [b.verts.new(q) for q in pts]
-    kept = []
+    kept, had = [], set()
     for k, face in enumerate(faces):
         ring = [i for j, i in enumerate(face) if i != face[j - 1]]
-        if len(set(ring)) < 3:
+        if len(set(ring)) < 3 or frozenset(ring) in had:  # taking points away leaves the odd face twice
             continue
+        had.add(frozenset(ring))
         g = b.faces.new([vs[i] for i in ring])
         if uvs:
             for l, i in zip(g.loops, ring):
@@ -579,6 +581,14 @@ def crescent(p, m, wide, fat, start, stop, mat="moon_glow", along_=44, round_=18
     faces = [(i * w + k + 1, i * w + k, (i + 1) * w + k, (i + 1) * w + k + 1) for i in range(along_) for k in range(round_)]
     mesh(p, pts, faces, mat, uvs)
     return line
+
+
+def slivers(p, at, spread, count, mat, own, size=.05, thick=.004, **kw):
+    """Bits of it, lying where they fell. spread is how far, x and z."""
+    for _ in range(count):
+        s, a = size * own.uniform(.45, 1.2), own.uniform(0, 6)
+        o = [(math.cos(a + t) * s * own.uniform(.5, 1), math.sin(a + t) * s * own.uniform(.35, .8)) for t in (0, 1.9, 3.9)]
+        p.prism(o, thick, (at[0] + own.uniform(-1, 1) * spread[0], at[1] + .0005, at[2] + own.uniform(-1, 1) * spread[1]), mat, (own.uniform(0, 1.5), 0, own.uniform(0, 1.5)), **kw)
 
 
 # -- the room --------------------------------------------------------------------------------------------------------
@@ -945,10 +955,26 @@ for x in (-1, 1):
 star(va, (0, GLASS + .50, -.165), (0, 0, 0), .095, "star_glow")
 # What is on it: scent, pearls in a dish, a brush, a box with a rabbit on the lid.
 Y = .770
+own = random.Random(108)
+r.mat("spilt", shader="Glass", colour="#ff9ac0", alpha=.30, gloss=.98)
 for x, z, h_, w, m_ in ((-.44, .03, .125, .030, "scent"), (-.35, -.06, .095, .036, "crystal"), (-.375, .095, .070, .026, "scent")):
-    va.lathe([(w * .80, 0), (w, .006), (w * 1.05, h_ * .35), (w * .85, h_ * .62), (w * .34, h_ * .74), (w * .34, h_ * .84)], (x, Y, z), m_, 18)
-    va.lathe([(w * .42, h_ * .80), (w * .46, h_ * .84), (w * .42, h_ * .90), (w * .2, h_ * .93)], (x, Y, z), "gold", 14)
-    va.ball(w * .48, (x, Y + h_ * .93 + w * .42, z), "crystal" if m_ == "scent" else "gold", seg=12)
+    # Each comes to bits by itself, and all of them have been breathed in at length by whoever did it.
+    at = tuple(place((vx, 0, vz), (0, vy, 0)) @ Vector((x, Y, z)))
+    gone = f"scent_bottle_broken_{int(h_ * 1000)}"
+    sb = r.part("scent_bottle", at, (0, vy, 0), shatter=dict(of="glass", broken=gone, open=True, shardcolour="#ff9ac0" if m_ == "scent" else "#d9f4ff"), loose=True)
+    sb.lathe([(w * .80, 0), (w, .006), (w * 1.05, h_ * .35), (w * .85, h_ * .62), (w * .34, h_ * .74), (w * .34, h_ * .84)], (0, 0, 0), m_, 18)
+    sb.lathe([(w * .42, h_ * .80), (w * .46, h_ * .84), (w * .42, h_ * .90), (w * .2, h_ * .93)], (0, 0, 0), "gold", 14)
+    sb.ball(w * .48, (0, h_ * .93 + w * .42, 0), "crystal" if m_ == "scent" else "gold", seg=12)
+    bb = r.part(gone, at, (0, vy, 0), loose=True)
+    n = 12
+    rows = [[(0, .0028)] * n, [(w * .72, .003)] * n, [(w * .97, .007)] * n, [(w * (1.0 + .04 * q), h_ * (.10 + .22 * q)) for q in (own.random() * (1 if k % 2 else .35) for k in range(n))]]
+    pts = [(math.cos(-math.tau * k / n) * q, y + .002, math.sin(-math.tau * k / n) * q) for row in rows for k, (q, y) in enumerate(row)]
+    faces = [(j * n + k, (j + 1) * n + k, (j + 1) * n + (k + 1) % n, j * n + (k + 1) % n) for j in range(3) for k in range(n)]
+    mesh(bb, pts + [(a * 1.03, b - .0014, c * 1.03) for a, b, c in pts], faces + [tuple(i + len(pts) for i in q[::-1]) for q in faces], m_)
+    bb.lathe([(w * 1.7, 0), (w * 1.55, .0012), (0, .0013)], (w * .25, .0004, w * .2), "spilt", 18, caps=False, wobble=.22)
+    slivers(bb, (w * .3, .002, w * .4), (w * 1.6, w * 1.2), 6, m_, own, w * .55, .0016)
+    bb.lathe([(w * .42, 0), (w * .46, h_ * .04), (w * .42, h_ * .10), (w * .2, h_ * .13)], (w * 1.7, w * .46, -w * .3), "gold", 14, (0, 40, 84))
+    bb.ball(w * .48, (w * 1.7 - h_ * .13 - w * .40, w * .48, -w * .3), "crystal" if m_ == "scent" else "gold", seg=10)
 va.lathe([(.030, 0), (.034, .006), (.062, .020), (.068, .026), (.064, .027), (.040, .014), (0, .011)], (.20, Y, .10), "icing", 28, colour="#ffd6e6")
 for k in range(12):
     a = k * 2.4
@@ -1215,7 +1241,10 @@ ms.curve([(0, -.008, -.033), (.010, -.017, -.058), (-.006, -.022, -.084), (.012,
 # The paper trail, in order, with string.
 WALL = 6
 n = math.dist(plan[WALL], plan[WALL + 1])
-trail = r.part("paper_trail", lm=0, touch=dict(sounds=["book_0"], volume=.4, burst="stars", count=2))
+trail = r.part("paper_trail", lm=0, touch=dict(sounds=["book_0"], volume=.4, burst="stars", count=2), burn=dict(takes=9, burnt="paper_trail_burnt", flame=1.2, damp=45))
+# What fire leaves of a case: whatever was under a pin.
+gone = r.part("paper_trail_burnt", lm=0, loose=True)
+own = random.Random(6)
 pins = []
 for k, (u, y, lean) in enumerate(((.20, 1.98, 2.5), (.50, 2.03, -2), (.80, 1.96, 3), (.79, 1.50, -3), (.49, 1.52, 1.5), (.20, 1.50, -1))):
     x, z, yaw = along(plan[WALL], plan[WALL + 1], n * (1 - u), .012)
@@ -1223,10 +1252,63 @@ for k, (u, y, lean) in enumerate(((.20, 1.98, 2.5), (.50, 2.03, -2), (.80, 1.96,
     wide, high = .275, .4125
     trail.sheet(lambda u, v: m @ Vector(((.5 - u) * wide, (v - .5) * high, .003 + .020 * (1 - v) ** 3 * (.5 + abs(u - .5)) + .003 * math.sin(u * 5 + k))), 4, 5, "papers", uv_at=((k % 3 * 341 + 1) / 1024, 1 - (k // 3 * 512 + 509) / 1024), uv_scale=(338 / 1024, 508 / 1024))
     pins.append(m @ Vector((0, high / 2 - .014, .012)))
-    trail.lathe([(.0015, -.010), (.0015, .002), (.0055, .003), (.0040, .010), (.0065, .013), (0, .015)], tuple(m @ Vector((0, high / 2 - .014, .012))), "lacquer_pin", 10, (90, yaw, 0), caps=False)
+    back, low_, uv0 = m.inverted(), own.uniform(.26, .50), (k % 3 * 341 + 1, 1 - (k // 3 * 512 + 509) / 1024)
+    left = lambda u: max(.06, low_ * (1 - .75 * abs(u - .5 - .16 * (-1) ** k)) + .16 * noise.noise(Vector((u * 7, k * 3 + .4, 0))))
+    gone.sheet(lambda u, v: m @ Vector(((.5 - u) * wide, high / 2 - (1 - v) * high * left(u), .003 + .026 * (1 - v) ** 2)), 10, 3, "papers",
+               uv_all=lambda co: (lambda q: ((uv0[0] + (.5 - q.x / wide) * 338) / 1024, uv0[1] + (q.y / high + .5) * 508 / 1024))(back @ Vector(co)),
+               colour=lambda co: (lambda q: mix("#0c0908", mix("#7a4a24", "#fff4e2", ease((q - .20) / .4)), ease((q - .02) / .24)))((lambda q: 1 - (high / 2 - q.y) / (high * left(.5 - q.x / wide)))(back @ Vector(co))))
+    gone.lathe([(.0015, -.026), (.0015, .002), (.0055, .003), (.0040, .010), (.0065, .013), (0, .015)], tuple(pins[-1]), "lacquer_pin", 10, (90, yaw, 0), caps=False)
+    droop_ = own.uniform(.07, .16)
+    gone.tube([pins[-1] + m.to_3x3() @ Vector((s_, -y_, .004 + .012 * y_ / droop_)) for s_, y_ in ((0, 0), (.004, droop_ * .5), (-.006 + .02 * (k % 2), droop_))], [.0016, .0016, .0008], "string_red", seg=4, colour="#6a3030")
+    trail.lathe([(.0015, -.026), (.0015, .002), (.0055, .003), (.0040, .010), (.0065, .013), (0, .015)], tuple(m @ Vector((0, high / 2 - .014, .012))), "lacquer_pin", 10, (90, yaw, 0), caps=False)
 for a, b in zip(pins, pins[1:]):
     d = (b - a).length
     trail.tube([a.lerp(b, t / 8) - Vector((0, .10 * d * (1 - (t / 4 - 1) ** 2), 0)) + (Vector((C[0], 0, C[1])) - Vector((a.x, 0, a.z))).normalized() * .012 for t in range(9)], .0016, "string_red", seg=5)
+
+x, z, _ = along(plan[WALL], plan[WALL + 1], n / 2 - .42, .66)
+f.ash(r, (x, .002, z), .13, 6, "paper_ash")
+r.parts[-1].parent = gone
+
+# -- a way through to the burrow, which its owner has not been told about --------------------------------------------------------------
+wx, wz, wyaw = along(plan[1], plan[2], .90)
+MOUTH = .60
+wm = place((wx, 0, wz), (0, wyaw, 0))
+own = random.Random(17)
+warren = r.part("burrow_cloud", solid=True, lm=0, smooth_angle=80)
+balls = []
+for k, (out, grow) in enumerate(((.13, 1.0), (.33, 1.04), (.50, .98))):
+    for i in range(9):
+        # An arch of it, three deep, with a hollow in the middle.
+        t = i / 8
+        a = math.pi * (1 - (t - .16) / .68)
+        x, y = (-.445, .30 * t / .16) if t < .16 else (.445, .30 * (1 - t) / .16) if t > .84 else (.445 * math.cos(a), .30 + .445 * math.sin(a))
+        q = (.165 + own.uniform(-.012, .035)) * grow
+        balls.append((*(wm @ Vector((x * (1 + (q - .165) * 1.8), y * (1 + (q - .165) * 1.6), out + own.uniform(-.02, .02)))), q))
+for x, y, out, q in ((-.60, .10, .30, .17), (.62, .12, .22, .19), (-.66, .05, .12, .15), (.55, .06, .48, .11), (-.52, .05, .52, .10), (.18, .80, .22, .15), (-.20, .78, .30, .13), (0, .62, .06, .13)):
+    balls.append((*(wm @ Vector((x, y, out))), q))
+cloud(warren, balls, 1700, .032, "#ffc4dc", floor=0)
+way_ = r.part("bunny_tunnel", tuple(wm @ Vector((0, 0, MOUTH))), (0, wyaw, 0), hole=dict(way="burrow", yaw=wyaw, out=1, handle=.35, text="Break in"), smooth_angle=60)
+arch = [(-.255, 0), (-.262, .14), (-.255, .28)] + [(.255 * math.cos(a), .28 + .255 * math.sin(a)) for a in (math.pi * (1 - k / 10) for k in range(1, 10))] + [(.255, .28), (.262, .14), (.255, 0), (.09, .004), (-.09, .004)]
+pts, cols, n = [], [], len(arch)
+for out, k_, up, dark in ((-.005, 1.42, 0, 0), (-.045, 1.10, .006, .06), (-.14, .98, .010, .30), (-.27, .93, .012, .62), (-.40, .86, .016, .88), (-.53, .74, .03, 1)):
+    for x, y in arch:
+        q = Vector((x * k_, up + y * k_, out))
+        if out < 0 and y > .01:
+            q += Vector((noise.noise(q * 9), noise.noise(q * 9 + Vector((5, 0, 0))), 0)) * .022
+        pts.append(q)
+        cols.append(mix(mix("#ffc4dc", "#b79be6", dark * 1.6 if dark < .6 else 1), "#140c1e", ease(dark)))
+faces = [(j * n + k, (j + 1) * n + k, (j + 1) * n + (k + 1) % n, j * n + (k + 1) % n) for j in range(5) for k in range(n)] + [tuple(5 * n + k for k in range(n))[::-1]]
+mesh(way_, pts, faces, "cotton", cols=cols, soft_to=180)
+# Two of the shelf's have been posted by it, one on watch. The evidence is a carrot, with a bite out of it.
+rabbit(warren, tuple(wm @ Vector((.50, 0, .78))), wyaw - 14, .215, "#ffffff", "one", 700)
+cq_ = wm @ place((-.40, .022, .78), (90, 62, 0))
+warren.lathe([(.006, -.004), (.013, 0), (.0215, .012), (.0225, .035), (.019, .08), (.014, .12), (.0125, .135), (.004, .128), (0, .130)], tuple(cq_.translation), "icing", 12, (90, wyaw + 62, 0), caps=False, colour="#ff9a4a")
+for k in range(5):
+    a = k * 1.257
+    d = cq_.to_3x3() @ Vector((math.cos(a) * .018, -.075 - .012 * (k % 2), math.sin(a) * .018))
+    q = Vector(cq_.translation)
+    d.y = max(d.y, -.012)
+    warren.tube([q, q + d * .55 + Vector((0, .004, 0)), q + d], [.0028, .0045, .0012], "icing", seg=4, colour="#7fc78c")
 
 # A bow over the door.
 bow = r.part("bow")

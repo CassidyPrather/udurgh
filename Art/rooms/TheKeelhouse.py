@@ -5,6 +5,7 @@ the drum lanterns with their red hats, the ring with its four bands, the pearly 
 lip, and the yard itself, which is the long ribbed shell on the horizon with its eleven pipes."""
 import math
 import pathlib
+import random
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
@@ -285,6 +286,127 @@ BOLLARDS = [(side(1, z, .26), z) for z in (8.62, 10.12)]
 for x, z in BOLLARDS:
     iron.lathe([(.15, 0), (.15, .022), (.105, .032), (.088, .06), (.078, .16), (.082, .22), (.120, .245), (.128, .27), (.115, .30), (.06, .325), (0, .33)], (x, 0, z), "oxide", 20, caps=False)
 
+# -- what gives way: glass with a web in it, what the frame keeps of it, and splinters -----------------------------------
+
+r.mat("crack_line", "#5b3b24", gloss=.35, twosided=True)
+r.mat("charred", "#ffffff", tex="cobble", tile=.14, gloss=.3, relief=1.1)
+
+
+def euler(m):
+    if abs(m[1][2]) > .99999:
+        return -90 * math.copysign(1, m[1][2]), math.degrees(math.atan2(-m[2][0], m[0][0])), 0
+    return (math.degrees(math.asin(max(-1, min(1, -m[1][2])))), math.degrees(math.atan2(m[0][2], m[2][2])), math.degrees(math.atan2(m[1][0], m[1][1])))
+
+
+def clipped(poly, outline):
+    """What of a flat shape lies within an outline that has no dents. Both go anticlockwise."""
+    for a, b in zip(outline, outline[1:] + outline[:1]):
+        side = lambda q: (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0])
+        kept = []
+        for q, w_ in zip(poly, poly[1:] + poly[:1]):
+            u, v = side(q), side(w_)
+            if u >= 0:
+                kept.append(q)
+            if u * v < 0:
+                kept.append((q[0] + (w_[0] - q[0]) * u / (u - v), q[1] + (w_[1] - q[1]) * u / (u - v)))
+        poly = kept
+    return poly if len(poly) > 2 else []
+
+
+def flat_shapes(p, shapes, mat, z=0, both=True, **kw):
+    """Flat shapes of (x, y), seen from +z, and from behind too unless nobody can get there."""
+    points, faces = [], []
+    for s in shapes:
+        for way in (1, -1) if both else (1,):
+            n = len(points)
+            points += [(x, y, z - (way < 0) * .0006) for x, y in s]
+            faces.append([n + i for i in range(len(s))][::way])
+    if faces:
+        p.mesh(points, faces, mat, closed=False, **kw)
+
+
+def streak(a, b, wa, wb):
+    d = math.dist(a, b) or 1
+    x, y = -(b[1] - a[1]) / d, (b[0] - a[0]) / d
+    return [(a[0] - x * wa, a[1] - y * wa), (b[0] - x * wb, b[1] - y * wb), (b[0] + x * wb, b[1] + y * wb), (a[0] + x * wa, a[1] + y * wa)]
+
+
+def edges_(p, lines, lift):
+    """Broken edges catch the light: thin and white, a little in front of the glass."""
+    flat_shapes(p, [s for s in lines if s], "crack_line", lift, False)
+
+
+def web(p, outline, mat, hit, own, hole=.03, spokes=8, wide=.0017, lift=.003, both=True, **kw):
+    """A pane that has been hit once: a hole, cracks running out from it, and others from each of those to the next."""
+    rows = [hole, hole * 2.9, hole * 7, 3 * max(math.dist(hit, q) for q in outline)]
+    at = []
+    for i in range(spokes):
+        a = math.tau * (i + own.uniform(-.32, .32)) / spokes
+        at.append([(hit[0] + math.cos(a) * q * k, hit[1] + math.sin(a) * q * k) for q, k in zip(rows, (own.uniform(.7, 1.3), own.uniform(.75, 1.25), own.uniform(.75, 1.25), 1))])
+    cells, lines = [], []
+    for A, B in zip(at, at[1:] + at[:1]):
+        cells += [clipped([A[j], A[j + 1], B[j + 1], B[j]], outline) for j in range(3)]
+        lines += [clipped(streak(A[j], A[j + 1], wide * (1, .8, .55)[j], wide * (.8, .55, .3)[j]), outline) for j in range(3)]
+        lines += [clipped(streak(A[j], B[j], wide * (1.2, .7, .5)[j], wide * (1.2, .7, .5)[j]), outline) for j in range(2) if own.random() < (1, .8)[j]]
+    flat_shapes(p, [c for c in cells if c], mat, 0, both, **kw)
+    edges_(p, lines, lift)
+
+
+def jagged(p, outline, mat, own, hit=None, spokes=8, lift=.003, both=True, **kw):
+    """What the putty still has hold of when the rest is on the floor: daggers, all pointing to where it was hit."""
+    if hit is None:
+        k = own.uniform(.35, .65), own.uniform(.35, .65)
+        hit = tuple(min(q[c] for q in outline) + k[c] * (max(q[c] for q in outline) - min(q[c] for q in outline)) for c in (0, 1))
+    far = 3 * max(math.dist(hit, q) for q in outline)
+    ways = [math.tau * (i + own.uniform(-.34, .34)) / spokes for i in range(spokes)]
+
+    def to_edge(a):
+        x, y = hit[0] + math.cos(a) * far, hit[1] + math.sin(a) * far
+        return max(math.dist(hit, q) for q in clipped(streak(hit, (x, y), .0005, .0005), outline))
+    teeth, lines = [], []
+    for i, a in enumerate(ways):
+        b = ways[(i + 1) % spokes] + (math.tau if i == spokes - 1 else 0)
+        if own.random() < .14:
+            continue
+        c = a + (b - a) * own.uniform(.25, .75)
+        q = [(hit[0] + math.cos(w_) * d, hit[1] + math.sin(w_) * d) for w_, d in (
+            (a, to_edge(a) * own.uniform(.66, 1)), (a, far), (b, far), (b, to_edge(b) * own.uniform(.66, 1)), (c, to_edge(c) * own.choice((own.uniform(.28, .5), own.uniform(.5, .8), own.uniform(.7, .95)))))]
+        teeth.append(clipped(q, outline))
+        lines += [clipped(streak(q[u], q[v], .0014, .0008), outline) for u, v in ((3, 4), (4, 0))]
+    flat_shapes(p, [s for s in teeth if s], mat, 0, both, **kw)
+    edges_(p, lines, lift)
+
+
+def slivers(p, at, spread, count, mat, own, size=.05, thick=.004):
+    """Bits of it, lying where they fell. spread is how far, x and z."""
+    for _ in range(count):
+        s, a = size * own.uniform(.45, 1.2), own.uniform(0, 6)
+        o = [(math.cos(a + t) * s * own.uniform(.5, 1), math.sin(a + t) * s * own.uniform(.35, .8)) for t in (0, 1.9, 3.9)]
+        p.prism(o, thick, (at[0] + own.uniform(-1, 1) * spread[0], at[1] + .0005, at[2] + own.uniform(-1, 1) * spread[1]), mat, (own.uniform(0, 1.5), 0, own.uniform(0, 1.5)))
+
+
+def glazing(name, m, lights, mat, hit, seed, both=True, spokes=8, hole=.03, keep=(), wide=.0017, **more):
+    """A window as it is, as it is once something sharp has been through it, and as it is after that. m is where, +z the way
+    it is looked at from; lights are its panes, as outlines; hit is where. It hands back the broken one, for bits on the sill."""
+    own, at, rot = random.Random(seed), tuple(m.translation), euler(m)
+    whole = r.part(name, at, rot, shatter=dict(of="glass", cracked=name + "_cracked", broken=name + "_broken", **more), turned=True, loose=True)
+    cracked, broken = (r.part(name + tail, at, rot, turned=True, loose=True) for tail in ("_cracked", "_broken"))
+    flat_shapes(whole, lights, mat, 0, both)
+    for k, light in enumerate(lights):
+        here = len(clipped([(hit[0] - .001, hit[1] - .001), (hit[0] + .001, hit[1] - .001), (hit[0], hit[1] + .001)], light)) > 2
+        if here:
+            web(cracked, light, mat, hit, own, hole, wide=wide, both=both)
+        else:
+            flat_shapes(cracked, [light], mat, 0, both)
+        if k in keep:
+            flat_shapes(broken, [light], mat, 0, both)
+        else:
+            jagged(broken, light, mat, own, hit if here else None, spokes, both=both)
+    return whole, broken
+
+
+r.mat("cabin_inside", "#4a2c1c", glow="#ff9a4a", power=.09)
+
 # -- the pier house: the door is in its end wall ------------------------------------------------------------
 house = r.part("pier_house", solid=True)
 HW, HH, BACK = 3.62, 3.62, -3.35
@@ -321,7 +443,9 @@ for s in (-1, 1):
     # A porthole you could put your head through: rim, bolts, glass set back, a bar each way.
     cx, cy = s * 2.35, 1.78
     house.lathe([(.44, 0), (.44, .022), (.425, .034), (.385, .040), (.372, .062), (.350, .066), (.332, .052), (.330, .008)], (cx, cy, -.040), "bell_brass", 32, (90, 0, 0), caps=False)
-    house.lathe([(.331, 0), (.2, .006), (0, .008)], (cx, cy, -.034), "lantern_glow", 32, (90, 0, 0), caps=False)
+    house.lathe([(.338, 0), (0, .0001)], (cx, cy, -.0325), "cabin_inside", 20, (90, 0, 0), caps=False)
+    _, gone = glazing("porthole" if s < 0 else "porthole_2", place((cx, cy, -.0275), (0, 0, 0)), [[(math.cos(TAU * i / 20) * .331, math.sin(TAU * i / 20) * .331) for i in range(20)]], "lantern_glow", (.09 * s, .11), 60 + s, both=False, spokes=10, hole=.03, wide=.0032, count=46, open=True)
+    gone.lathe([(.05, 0), (0, .0005)], (-.10 * s, -.05, -.0025), "yard_light", 12, (90, 0, 0), caps=False)
     for turn in (0, 90):
         house.box((.66, .022, .018), (cx, cy, -.012 if turn else -.014), "bell_brass", (0, 0, turn + 8 * s), bevel=.005)
     for i in range(10):
@@ -471,6 +595,31 @@ def awning(name, cx, cz, yaw, w, d, h, n=9):
 awning("awning", -1.9, 5.2, 88, 3.6, 2.4, 2.95)
 awning("awning", 1.62, 13.6, -96, 3.4, 2.4, 2.85)
 bunting((-XR - .02, HH + .20, .34), tuple(place((-1.9, 0, 5.2), (0, 88, 0)) @ V(3.6 / 2 + .05, 2.97, -1.2)), .16, 7)
+
+# Under the back of the same awning, where it is dry, a board for a photograph of everybody.
+AW = place((-1.9, 0, 5.2), (0, 88, 0))
+pb = r.part("photo_board", tuple(AW @ V(0, 1.58, -1.185)), (0, 88, 0), turned=True, lm=.6)
+for i in range(4):
+    pb.box((1.58, .249, .024), (0, (i - 1.5) * .250, 0), "hull", bevel=.004, colour=("#ffffff", "#dfe6e6", "#f2f4f0", "#d2dcdc")[i])
+for x in (-.66, .66):
+    pb.box((.06, .97, .020), (x, 0, -.0215), "hull", bevel=.004)
+    # Two turns over the pipe, and down through the top board; and a lashing to the rail, so that it does not flap.
+    hoop(pb, (x, 2.95 - 1.58, -.015), .034, .006, "rope", V(0, 0, 1), UP, n=12, seg=4)
+    hoop(pb, (x + .013, 2.95 - 1.58, -.015), .034, .006, "rope", V(0, 0, 1), UP, n=12, seg=4)
+    pb.tube([(x, 2.915 - 1.58, -.015), (x, .52, -.002), (x, .43, .016)], .006, "rope", seg=5)
+    pb.lathe([(.013, 0), (.011, .010), (0, .013)], (x, .425, .0125), "rope", 8, (90, 0, 0), caps=False)
+    for k in (-.375, -.125, .125, .375):
+        pb.lathe([(.009, 0), (0, .004)], (x, k, .0122), "bell_brass", 6, (90, 0, 0), caps=False)
+    q = AW.inverted() @ V(side(-1, (AW @ V(x, 0, 0)).z, .10), 1.02, (AW @ V(x, 0, 0)).z)
+    pb.tube([(x, -.44, -.030), (q.x, q.y - 1.58 + .030, q.z + 1.185 + .02)], .006, "rope", seg=5)
+# And a light over it, on an arm from the same pipe.
+pl = r.part("photo_lamp", tuple(AW @ V(0, 1.58, -1.185)), (0, 88, 0), turned=True)
+hoop(pl, (0, 2.95 - 1.58, -.015), .036, .008, "bell_brass", V(0, 0, 1), UP, n=12, seg=5)
+pl.curve([(0, 1.335, -.01), (0, 1.12, .02), (0, .80, .10), (0, .72, .22), (0, .66, .245)], .009, "bell_brass", seg=7, steps=3)
+pl.lathe([(0, .012), (.020, .008), (.030, -.010), (.058, -.052), (.052, -.050), (.026, -.014), (0, -.010)][::-1], (0, .66, .245), "bell_brass", 16, (24, 0, 0), caps=False)
+pl.ball(.021, (0, .641, .2365), "lantern_glow", seg=8)
+r.light(tuple(AW @ V(0, 2.16, -.86)), "#ffcf9a", 1.1, 3.2, bulb=.06)
+r.spot("pictures", tuple(AW @ V(0, 1.58, -1.185 + .0125)), (0, 88, 0), name="photo", size=[1.28, .72])
 
 # -- under the first, a table for the crew --------------------------------------------------------------------
 TABLE = place((-1.95, 0, 5.2), (0, 6, 0))
@@ -896,7 +1045,18 @@ def crate(p, at, s, yaw, lid=True):
 
 h0 = crate(things, (2.62, 0, 3.55), .60, 11)
 crate(things, (2.12, 0, 4.12), .45, -14)
-crate(things, (2.58, h0, 3.52), .40, 30)
+# This one has nothing on it, nor in it.
+crate(r.part("top_crate", (2.58, h0 + .002, 3.52), (0, 30, 0), turned=True, loose=True, shatter=dict(of="wood", broken="top_crate_broken", count=30, blow=2.6)), (0, 0, 0), .40, 0)
+own = random.Random(5)
+gone = r.part("top_crate_broken", (2.58, h0 + .002, 3.52), loose=True)
+for i, (x, y, z, yaw, tilt) in enumerate(((-.05, .011, -.10, 20, 0), (.06, .013, .09, -35, 0), (-.02, .036, .00, 70, 5), (.08, .058, -.03, 10, -9), (-.12, .050, .07, 118, 7),
+                                          (-.60, .012 - h0, -.30, 40, 0), (-.52, .013 - h0, -.10, -65, 0), (-.72, .034 - h0, -.16, 12, 6))):
+    long = own.uniform(.24, .38)
+    gone.box((long, .018, .085), (x, y, z), "deck", (0, yaw, tilt), bevel=0, taper=own.uniform(.8, 1), colour=("#ffffff", "#dcc4b6", "#efdccd", "#cdb5a8")[i % 4])
+    e = place((x, y, z), (0, yaw, tilt))
+    for q in (-.024, .008):  # a torn end
+        gone.mesh([tuple(e @ V(long / 2 - .004, k, q)) for k in (.0085, -.0085)] + [tuple(e @ V(long / 2 + own.uniform(.03, .07), 0, q + .012))] + [tuple(e @ V(long / 2 - .004, k, q + .026)) for k in (.0085, -.0085)],
+                  [(0, 2, 3), (4, 2, 1), (1, 2, 0), (3, 2, 4)], "deck", closed=False, colour="#f0dcc8")
 
 # The ring, on its board, clamped to the rail.
 hz = 8.75
@@ -929,7 +1089,7 @@ for s in (-1, 1):
 
 # A creel, for whatever will walk into it.
 cx, cz = side(-1, 10.75, .62), 10.75
-creel = r.part("creel", (cx, 0, cz), (0, 14, 0), solid=True, touch=dict(sounds=["wood_0", "creak_1"], volume=.4))
+creel = r.part("creel", (cx, 0, cz), (0, 14, 0), solid=True, touch=dict(sounds=["wood_0", "creak_1"], volume=.4), burn=dict(takes=16, burnt="creel_ash", flame=1.2))
 for i in range(5):
     creel.box((.62, .018, .055), (0, .012, (i - 2) * .092), "deck", bevel=.003)
 for x in (-.29, 0, .29):
@@ -946,16 +1106,44 @@ for s in (-1, 1):
         creel.tube([(s * .29, .035 + math.sin(a) * .325, -math.cos(a) * .20), (s * .16, .16 + math.sin(a) * .05, -math.cos(a) * .06)], .004, "rope", seg=4)
     hoop(creel, (s * .16, .175, 0), .062, .007, "rope", V(0, 0, 1), UP, n=14, seg=5)
 
+f.ash(r, (cx, .001, cz), .34, 3, "creel_ash")
+rib_ = r.part("creel_ribs", (cx, 0, cz), (0, 14, 0), parent=r.parts[-1], loose=True)
+for x, a0, a1 in ((-.27, 0, 5), (-.02, 7, 12), (.26, 0, 8)):  # hoops go last
+    rib_.tube([(x, .012 + math.sin(math.pi * k / 12) * .33, -math.cos(math.pi * k / 12) * .205) for k in range(a0, a1 + 1)], [.012 if a0 else .012 - .0014 * k for k in range(a1 - a0 + 1)][:: -1 if a0 else 1], "charred", seg=5)
+
+# Belaying pins, in a board on the rail. A ship has forty of them, all within reach of anybody who has had enough.
+pz = 11.62
+px = side(-1, pz, .10)
+lean = math.degrees(math.atan2(side(-1, pz + .3, .10) - side(-1, pz - .3, .10), .6))
+rack = r.part("pin_rail", (px, 0, pz), (0, lean, 0))
+rack.box((.085, .042, .46), (.078, .93, 0), "hull", bevel=.006)
+for z in (-.19, .19):
+    rack.curve([(.045, .905, z), (.0, .925, z), (-.036, .985, z), (-.036, 1.03, z), (0, 1.056, z), (.036, 1.03, z), (.042, .952, z)], .007, "bell_brass", seg=5, steps=2)
+for z in (-.10, .02, .12):
+    rack.lathe([(.014, .0002), (.026, .0004), (.024, .0035), (.0145, .0035)], (.080, .951, z), "bell_brass", 12, caps=False)
+for z in (-.10, .12):
+    pin = r.part("belaying_pin", tuple(place((px, 0, pz), (0, lean, 0)) @ V(.080, .9555, z)), loose=True, touch=dict(sounds=["wood_0"], volume=.25),
+                 grab=dict(name="Belaying pin", mass=.6, tags_out=["Weapon", "Damage", "DamageBlunt"], tip=[0, -.17, 0], radius=.06, sounds=["wood_0", "wood_1"], home_after=90))
+    pin.lathe([(0, -.252), (.009, -.249), (.0125, -.235), (.0128, 0), (.0185, .003), (.0190, .010), (.0150, .022), (.0165, .060), (.0205, .105), (.0195, .138), (.0120, .156), (0, .161)], (0, 0, 0), "deck", 12, caps=False, colour="#e8c8a8")
+
 # Glass floats in their nets, hung off the rail to dry.
 r.mat("float_glass", "#5fb8a4", shader="Glass", alpha=.42, gloss=.95)
 for i, zz in enumerate((13.35, 13.66)):
     x = side(-1, zz, .10)
     rad = (.105, .080, .095)[i]
-    q = r.part("glass_float", (x + .034, 1.045, zz), swing=dict(sounds=["tink_0", "glass_0"], volume=.35, stiffness=20), loose=True)
+    left = r.part("glass_float_broken", (x + .034, 1.045, zz), loose=True)
+    q = r.part("glass_float", (x + .034, 1.045, zz), swing=dict(sounds=["tink_0", "glass_0"], volume=.35, stiffness=20), loose=True, shatter=dict(open=True, count=26, blow=1.6, broken=left.name, shardcolour="#8fd8c8"))
     hoop(q, (-.034, -.025, 0), .036, .006, "rope", V(1, 0, 0), UP, n=14, seg=5)
     low_ = -.22 - rad
     q.tube([(0, -.030, 0), (.004, -.12, 0), (.004, low_ + rad * 1.10, 0)], .005, "rope", seg=5)
     c = V(.004 + .02, low_, 0)
+    # The net, with nothing to be round about any more, and the bits that it kept.
+    hoop(left, (-.034, -.025, 0), .036, .006, "rope", V(1, 0, 0), UP, n=10, seg=4)
+    left.tube([(0, -.030, 0), (.004, -.12, 0), (.004, low_ + rad * 1.10, 0)], .005, "rope", seg=4)
+    for k in range(7):
+        a, w_ = TAU * k / 7 + i, rad * (.16 + .10 * (k % 3))
+        left.tube([V(.004, low_ + rad * 1.10, 0), V(.004 + math.cos(a) * w_ * .6, low_ + rad * .3, math.sin(a) * w_ * .6), V(.004 + math.cos(a + .4) * w_, low_ - rad * .5, math.sin(a + .4) * w_), V(.004, low_ - rad * 1.25, 0)], .0028, "rope", seg=3, caps=False)
+    slivers(left, (.004, low_ - rad * 1.12, 0), (.016, .016), 5, "float_glass", random.Random(i), .045, .005)
     q.ball(rad, tuple(c), "float_glass", seg=18)
     for k in range(5):
         for turn in (-1, 1):

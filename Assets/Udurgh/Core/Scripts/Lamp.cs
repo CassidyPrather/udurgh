@@ -4,8 +4,8 @@ using VRC.SDKBase;
 using VRCLightVolumes;
 
 /// <summary>
-/// An electric light. A tap or a use switches it for everyone; a blow makes it flicker; water
-/// shorts it for a few seconds. It drives an emissive material and, if given, a VRC Light Volumes
+/// An electric light. A tap or a use switches it for everyone; a knock makes it flicker, and a real blow or anything
+/// sharp puts it out for good, or until somebody asks the Restorer; water shorts it for a few seconds. It drives an emissive material and, if given, a VRC Light Volumes
 /// point light, never a realtime one.
 /// </summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
@@ -21,11 +21,17 @@ public class Lamp : UdonSharpBehaviour
     public AudioClip click;
     public AudioClip fizz;
     public ParticleSystem sparks;
+    [Tooltip("Cannot be broken.")]
+    public bool tough;
+    public AudioClip pop;
+    public ParticleSystem glass;
     public bool on = true;
     [Tooltip("Leave off where a hand brushing past should not switch it.")]
     public bool tap = true;
 
     [UdonSynced] private bool _on;
+    [UdonSynced] private bool _broken;
+    private bool _out;
     private float _level = -1f;
     private float[] _full;
     private MaterialPropertyBlock _block;
@@ -38,7 +44,13 @@ public class Lamp : UdonSharpBehaviour
     private void Start()
     {
         Wake();
-        Level(_on ? 1f : 0f);
+        _out = _broken;
+        Level(Lit());
+    }
+
+    private float Lit()
+    {
+        return _on && !_broken ? 1f : 0f;
     }
 
     private void Wake()
@@ -74,7 +86,24 @@ public class Lamp : UdonSharpBehaviour
     /// <summary>On the client of whoever did it.</summary>
     public void _Mine()
     {
-        if (tap && reactor.Had("Finger") && reactor.speed < 2.5f) Set(!_on);
+        if (!tough && !_broken && reactor.Blow(4.5f) > 0)
+        {
+            Networking.SetOwner(Networking.LocalPlayer, gameObject);
+            _broken = true;
+            _touched = true;
+            RequestSerialization();
+            OnDeserialization();
+        }
+        else if (tap && reactor.Had("Finger") && reactor.speed < 2.5f) Set(!_on);
+    }
+
+    /// <summary>From the Restorer, to everybody; whoever has it does it.</summary>
+    public void _Restore()
+    {
+        if (!_broken || !Networking.IsOwner(gameObject)) return;
+        _broken = false;
+        RequestSerialization();
+        OnDeserialization();
     }
 
     public void Set(bool on_)
@@ -101,12 +130,21 @@ public class Lamp : UdonSharpBehaviour
     public override void OnDeserialization()
     {
         Wake();
-        if (voice != null && click != null && Time.timeSinceLevelLoad > 3f) voice.PlayOneShot(click);
-        Level(_on ? 1f : 0f);
+        bool popped = _broken && !_out;
+        _out = _broken;
+        if (Time.timeSinceLevelLoad > 3f)
+        {
+            AudioClip heard = popped ? pop : click;
+            if (voice != null && heard != null) voice.PlayOneShot(heard);
+            if (popped && glass != null) glass.Emit(16);
+            if (popped && sparks != null) sparks.Emit(20);
+        }
+        Level(Lit());
     }
 
     public void Flicker(int times)
     {
+        if (_broken) return;
         bool idle = _flickers <= 0;
         _flickers = times;
         if (idle) _Flick();
@@ -117,10 +155,11 @@ public class Lamp : UdonSharpBehaviour
         _flickers--;
         if (_flickers <= 0)
         {
-            Level(_on ? 1f : 0f);
+            Level(Lit());
             return;
         }
-        Level(_on ? Random.Range(0f, 1f) : Random.Range(0f, 0.25f));
+        if (_broken) Level(0f);
+        else Level(_on ? Random.Range(0f, 1f) : Random.Range(0f, 0.25f));
         SendCustomEventDelayedSeconds(nameof(_Flick), Random.Range(0.04f, 0.16f));
     }
 
