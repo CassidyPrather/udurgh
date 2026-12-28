@@ -692,7 +692,6 @@ namespace Udurgh.Editor
                 eye.backgroundColor = Color.black;
                 eye.allowHDR = true;
                 eye.allowMSAA = true;
-                // The eye stands outside the room it looks into, where nothing was worked out about what hides what.
                 eye.useOcclusionCulling = false;
                 // Not menus, nor the local player's headless body.
                 eye.cullingMask = ~LayerMask.GetMask("UI", "UiMenu", "PlayerLocal", "InternalUI", "Walkthrough");
@@ -896,10 +895,7 @@ namespace Udurgh.Editor
         {
             Mend();
             Photograph();
-            StaticOcclusionCulling.smallestOccluder = 2;
-            StaticOcclusionCulling.smallestHole = 0.3f;
-            StaticOcclusionCulling.backfaceThreshold = 100;
-            StaticOcclusionCulling.Compute();
+            StaticOcclusionCulling.Clear(); // RoomTools.Still says why
             EditorSceneManager.MarkAllScenesDirty();
             EditorSceneManager.SaveOpenScenes();
             Debug.Log("[Udurgh] the world is baked");

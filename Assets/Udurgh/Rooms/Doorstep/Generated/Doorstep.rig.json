@@ -3,29 +3,74 @@
  "materials": {
   "step_cloth": {
    "tex": "cloth",
-   "tile": 0.45,
-   "gloss": 0.08,
-   "wrap": 0.6,
+   "tile": 0.24,
+   "gloss": 0.12,
+   "wrap": 0.4,
    "glow": "#ffffff",
-   "power": 0.62,
+   "power": 1.45,
    "twosided": true,
-   "colour": "#ffffff"
+   "colour": [2.4, 2.4, 2.4]
+  },
+  "step_cord": {
+   "tex": "cord",
+   "tile": 0.05,
+   "gloss": 0.25,
+   "wrap": 0.4,
+   "glow": "#ffffff",
+   "power": 0.85,
+   "twosided": true,
+   "colour": [1.2, 1.2, 1.2]
+  },
+  "step_felt": {
+   "tex": "felt",
+   "tile": 0.16,
+   "gloss": 0.05,
+   "wrap": 0.7,
+   "glow": "#ffffff",
+   "power": 0.8,
+   "twosided": true,
+   "colour": [1.2, 1.2, 1.2]
   },
   "step_gilt": {
-   "metal": 0.35,
-   "gloss": 0.62,
+   "tex": "brass",
+   "tile": 0.42,
+   "metal": 0.45,
+   "gloss": 0.7,
+   "relief": 0.5,
    "glow": "#ffffff",
    "power": 0.62,
    "twosided": true,
    "colour": "#ffffff"
   },
+  "step_hammered": {
+   "tex": "hammered",
+   "tile": 0.21,
+   "gloss": 0.7,
+   "relief": 0.6,
+   "glow": "#ffffff",
+   "power": 0.92,
+   "twosided": true,
+   "colour": "#6a6a6a"
+  },
+  "step_knit": {
+   "tex": "knit",
+   "tile": 0.036,
+   "gloss": 0.04,
+   "wrap": 0.7,
+   "glow": "#ffffff",
+   "power": 0.92,
+   "twosided": true,
+   "colour": [1.3, 1.3, 1.3]
+  },
   "step_leaf": {
+   "tex": "leaf",
    "gloss": 0.35,
    "wrap": 0.6,
+   "relief": 0.6,
    "glow": "#ffffff",
-   "power": 0.62,
+   "power": 0.85,
    "twosided": true,
-   "colour": "#ffffff"
+   "colour": [1.2, 1.2, 1.2]
   },
   "step_lit": {
    "gloss": 0.3,
@@ -35,30 +80,61 @@
    "colour": "#6a6a6a"
   },
   "step_mat": {
-   "tex": "carpet",
-   "tile": 0.8,
-   "gloss": 0.04,
+   "tex": "coir",
+   "tile": 0.4,
+   "gloss": 0.03,
+   "wrap": 0.3,
    "glow": "#ffffff",
-   "power": 0.62,
+   "power": 1.25,
+   "twosided": true,
+   "colour": [1.7, 1.7, 1.7]
+  },
+  "step_navy": {
+   "tex": "terrazzo_navy",
+   "tile": 0.5,
+   "gloss": 0.62,
+   "glow": "#ffffff",
+   "power": 0.8,
    "twosided": true,
    "colour": "#ffffff"
   },
   "step_paint": {
+   "tex": "coat",
+   "tile": 0.62,
    "gloss": 0.55,
+   "relief": 0.6,
+   "glow": "#ffffff",
+   "power": 0.68,
+   "twosided": true,
+   "colour": "#ffffff"
+  },
+  "step_paper": {
+   "tex": "letters_x",
+   "gloss": 0.08,
    "glow": "#ffffff",
    "power": 0.62,
    "twosided": true,
    "colour": "#ffffff"
   },
   "step_plaster": {
-   "tex": "plaster",
-   "tile": 2.5,
-   "gloss": 0.15,
-   "relief": 0.5,
+   "tex": "render",
+   "tile": 1.15,
+   "gloss": 0.12,
+   "relief": 0.6,
    "glow": "#ffffff",
    "power": 0.62,
    "twosided": true,
    "colour": "#ffffff"
+  },
+  "step_reeded": {
+   "tex": "reeded",
+   "tile": 0.1,
+   "gloss": 0.7,
+   "relief": 0.7,
+   "glow": "#ffffff",
+   "power": 0.92,
+   "twosided": true,
+   "colour": "#6a6a6a"
   },
   "step_silver": {
    "gloss": 0.92,
@@ -69,7 +145,7 @@
   },
   "step_stone": {
    "tex": "terrazzo",
-   "tile": 0.9,
+   "tile": 0.56,
    "gloss": 0.62,
    "glow": "#ffffff",
    "power": 0.62,
@@ -77,19 +153,29 @@
    "colour": "#ffffff"
   },
   "step_velvet": {
-   "tex": "cloth",
-   "tile": 0.45,
-   "gloss": 0.08,
-   "wrap": 0.6,
+   "tex": "nap",
+   "tile": 0.3,
+   "gloss": 0.06,
+   "wrap": 1,
+   "relief": 0.7,
    "glow": "#ffffff",
-   "power": 0.62,
+   "power": 0.8,
    "twosided": true,
-   "colour": "#ffffff"
+   "colour": [1.2, 1.2, 1.2]
+  },
+  "step_view": {
+   "tex": "views_x",
+   "gloss": 0.8,
+   "glow": "#ffffff",
+   "power": 0.92,
+   "twosided": true,
+   "colour": "#4a4a4a"
   },
   "step_wood": {
-   "tex": "boards",
-   "tile": 1.4,
+   "tex": "walnut",
+   "tile": 0.5,
    "gloss": 0.45,
+   "relief": 0.7,
    "glow": "#ffffff",
    "power": 0.62,
    "twosided": true,
@@ -102,7 +188,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["step_paint", "step_plaster"],
-   "tris": 1638,
+   "tris": 3174,
    "loose": true,
    "solid": true
   },
@@ -110,8 +196,8 @@
    "name": "floor",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["step_stone", "step_gilt"],
-   "tris": 876,
+   "mats": ["step_stone", "step_gilt", "step_navy"],
+   "tris": 1780,
    "loose": true,
    "solid": true
   },
@@ -120,7 +206,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["step_plaster"],
-   "tris": 396,
+   "tris": 1068,
    "loose": true
   },
   {
@@ -128,15 +214,15 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["step_paint", "step_gilt"],
-   "tris": 2400,
+   "tris": 6520,
    "loose": true
   },
   {
    "name": "front_door",
    "at": [0.0361, 1.08, 3.1052],
    "rot": [0.0, -175.2364, 0.0],
-   "mats": ["step_wood", "step_paint", "step_gilt", "step_lit"],
-   "tris": 1288,
+   "mats": ["step_wood", "step_gilt", "step_paint", "step_reeded", "step_hammered"],
+   "tris": 4802,
    "loose": true,
    "solid": true,
    "press": {
@@ -150,8 +236,8 @@
    "name": "door_frame",
    "at": [0.0402, 0.0, 3.155],
    "rot": [0.0, -175.2364, 0.0],
-   "mats": ["step_paint", "step_gilt", "step_lit"],
-   "tris": 1122,
+   "mats": ["step_paint", "step_gilt", "step_hammered", "step_reeded", "step_view"],
+   "tris": 2354,
    "loose": true,
    "solid": true
   },
@@ -159,8 +245,8 @@
    "name": "letterbox",
    "at": [1.0019, 0.74, 3.0748],
    "rot": [0.0, -175.2364, 0.0],
-   "mats": ["step_gilt", "step_paint", "step_plaster"],
-   "tris": 290,
+   "mats": ["step_gilt", "step_paint", "step_paper"],
+   "tris": 1011,
    "loose": true,
    "solid": true,
    "touch": {
@@ -174,7 +260,7 @@
    "at": [0.9937, 0.867, 2.9772],
    "rot": [0.0, -175.2364, 0.0],
    "mats": ["step_gilt"],
-   "tris": 48,
+   "tris": 452,
    "loose": true,
    "turned": true,
    "swing": {
@@ -194,7 +280,7 @@
    "at": [1.0019, 1.27, 3.0748],
    "rot": [0.0, -175.2364, 0.0],
    "mats": ["step_gilt", "step_paint"],
-   "tris": 436,
+   "tris": 1672,
    "loose": true
   },
   {
@@ -202,7 +288,7 @@
    "at": [0.9991, 1.208, 3.041],
    "rot": [0.0, -175.2364, 40.0],
    "mats": ["step_gilt", "step_paint"],
-   "tris": 230,
+   "tris": 782,
    "loose": true,
    "turned": true,
    "comfort": {
@@ -217,7 +303,7 @@
    "at": [1.59, 0.0, 2.15],
    "rot": [0.0, -107.8601, 0.0],
    "mats": ["step_paint", "step_silver", "step_gilt"],
-   "tris": 724,
+   "tris": 1595,
    "loose": true,
    "solid": true
   },
@@ -226,7 +312,7 @@
    "at": [1.7314, 0.0, 1.4339],
    "rot": [0.0, -107.8601, 0.0],
    "mats": ["step_gilt", "step_paint", "step_lit"],
-   "tris": 372,
+   "tris": 1608,
    "loose": true,
    "touch": {
     "sounds": ["tink_0"],
@@ -240,7 +326,7 @@
    "at": [1.2867, 0.0, 2.814],
    "rot": [0.0, -107.8601, 0.0],
    "mats": ["step_gilt", "step_paint", "step_lit"],
-   "tris": 372,
+   "tris": 1608,
    "loose": true,
    "touch": {
     "sounds": ["tink_0"],
@@ -254,7 +340,7 @@
    "at": [0.06, 2.9821, 1.6],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["step_gilt", "step_lit"],
-   "tris": 1054,
+   "tris": 3230,
    "loose": true,
    "swing": {
     "sounds": ["chime_4", "tink_0"],
@@ -271,8 +357,8 @@
    "name": "evening_window",
    "at": [0.05, 0.0, -0.025],
    "rot": [0.0, 3.5763, 0.0],
-   "mats": ["step_lit", "step_paint", "step_gilt", "step_plaster"],
-   "tris": 1466,
+   "mats": ["step_view", "step_paint", "step_gilt"],
+   "tris": 2348,
    "loose": true,
    "solid": true
   },
@@ -280,8 +366,8 @@
    "name": "curtain",
    "at": [0.05, 0.0, -0.025],
    "rot": [0.0, 3.5763, 0.0],
-   "mats": ["step_velvet", "step_gilt"],
-   "tris": 496,
+   "mats": ["step_velvet", "step_gilt", "step_cord", "step_felt"],
+   "tris": 2780,
    "loose": true,
    "touch": {
     "sounds": ["cloth_0", "cloth_1"],
@@ -294,8 +380,8 @@
    "name": "curtain_2",
    "at": [0.05, 0.0, -0.025],
    "rot": [0.0, 3.5763, 0.0],
-   "mats": ["step_velvet", "step_gilt"],
-   "tris": 496,
+   "mats": ["step_velvet", "step_gilt", "step_cord", "step_felt"],
+   "tris": 2780,
    "loose": true,
    "touch": {
     "sounds": ["cloth_0", "cloth_1"],
@@ -308,8 +394,8 @@
    "name": "window_plant",
    "at": [0.3555, 1.028, 0.0541],
    "rot": [0.0, 3.5763, 0.0],
-   "mats": ["step_paint", "step_gilt", "step_leaf"],
-   "tris": 448,
+   "mats": ["step_paint", "step_gilt", "step_mat", "step_leaf"],
+   "tris": 1920,
    "loose": true,
    "swing": {
     "stands": true,
@@ -327,8 +413,8 @@
    "name": "coat_hooks",
    "at": [-1.47, 0.0, 2.485],
    "rot": [0.0, 115.8112, 0.0],
-   "mats": ["step_wood", "step_gilt"],
-   "tris": 760,
+   "mats": ["step_wood", "step_gilt", "step_paint"],
+   "tris": 2876,
    "loose": true,
    "solid": true
   },
@@ -336,8 +422,8 @@
    "name": "scarf",
    "at": [-1.4618, 1.795, 2.3366],
    "rot": [0.0, 115.8112, 0.0],
-   "mats": ["step_cloth"],
-   "tris": 1052,
+   "mats": ["step_knit", "step_felt"],
+   "tris": 2196,
    "loose": true,
    "turned": true,
    "swing": {
@@ -355,8 +441,8 @@
    "name": "hat",
    "at": [-1.2156, 1.822, 2.7952],
    "rot": [0.0, 115.8112, 0.0],
-   "mats": ["step_cloth", "step_paint"],
-   "tris": 600,
+   "mats": ["step_felt", "step_cloth"],
+   "tris": 1706,
    "loose": true,
    "turned": true,
    "swing": {
@@ -375,7 +461,7 @@
    "at": [-1.0596, 0.0, 2.9086],
    "rot": [0.0, 115.8112, 0.0],
    "mats": ["step_paint", "step_gilt"],
-   "tris": 790,
+   "tris": 1622,
    "loose": true,
    "solid": true,
    "touch": {
@@ -390,7 +476,7 @@
    "at": [-1.0596, 0.052, 2.9086],
    "rot": [0.0, 20.0, 0.0],
    "mats": ["step_cloth", "step_gilt", "step_wood"],
-   "tris": 448,
+   "tris": 1244,
    "loose": true,
    "swing": {
     "stands": true,
@@ -409,7 +495,7 @@
    "at": [-1.0596, 0.052, 2.9086],
    "rot": [0.0, 150.0, 0.0],
    "mats": ["step_cloth", "step_gilt", "step_wood"],
-   "tris": 310,
+   "tris": 1290,
    "loose": true,
    "swing": {
     "stands": true,
@@ -428,7 +514,7 @@
    "at": [-1.0596, 0.052, 2.9086],
    "rot": [0.0, 262.0, 0.0],
    "mats": ["step_cloth", "step_gilt", "step_wood"],
-   "tris": 448,
+   "tris": 1244,
    "loose": true,
    "swing": {
     "stands": true,
@@ -446,8 +532,8 @@
    "name": "bench",
    "at": [-1.495, 0.0, 0.885],
    "rot": [0.0, 67.5509, 0.0],
-   "mats": ["step_paint", "step_wood", "step_cloth", "step_gilt"],
-   "tris": 886,
+   "mats": ["step_paint", "step_gilt", "step_wood", "step_velvet", "step_cord"],
+   "tris": 3120,
    "loose": true,
    "solid": true,
    "touch": {
@@ -462,7 +548,7 @@
    "at": [-1.4913, 1.7, 0.8865],
    "rot": [0.0, 67.5509, 0.0],
    "mats": ["step_gilt", "step_paint"],
-   "tris": 1798,
+   "tris": 4426,
    "loose": true,
    "solid": true,
    "touch": {
@@ -476,7 +562,7 @@
    "at": [1.565, 0.0, 0.575],
    "rot": [0.0, -64.9831, 0.0],
    "mats": ["step_wood", "step_paint", "step_gilt"],
-   "tris": 736,
+   "tris": 2522,
    "loose": true,
    "solid": true,
    "touch": {
@@ -491,7 +577,7 @@
    "at": [1.314, 0.8155, 0.4273],
    "rot": [0.0, -64.9831, 0.0],
    "mats": ["step_gilt", "step_lit"],
-   "tris": 616,
+   "tris": 1954,
    "loose": true,
    "swing": {
     "stands": true,
@@ -510,7 +596,7 @@
    "at": [1.4152, 0.8155, 0.7387],
    "rot": [0.0, -64.9831, 0.0],
    "mats": ["step_paint", "step_gilt"],
-   "tris": 474,
+   "tris": 1862,
    "loose": true,
    "touch": {
     "sounds": ["tink_0", "tink_1"],
@@ -522,8 +608,8 @@
    "name": "vase",
    "at": [1.5632, 0.8155, 0.8904],
    "rot": [0.0, -64.9831, 0.0],
-   "mats": ["step_paint", "step_wood", "step_mat"],
-   "tris": 940,
+   "mats": ["step_paint", "step_wood", "step_felt"],
+   "tris": 3416,
    "loose": true,
    "swing": {
     "stands": true,
@@ -542,7 +628,7 @@
    "at": [1.5596, 1.62, 0.5775],
    "rot": [0.0, -64.9831, 0.0],
    "mats": ["step_gilt", "step_paint"],
-   "tris": 398,
+   "tris": 1576,
    "loose": true,
    "solid": true,
    "touch": {
@@ -557,7 +643,7 @@
    "at": [0.002, 0.0, 2.6966],
    "rot": [0.0, -175.2364, 0.0],
    "mats": ["step_mat"],
-   "tris": 542,
+   "tris": 2306,
    "loose": true,
    "touch": {
     "sounds": ["cloth_0"],
@@ -598,5 +684,5 @@
   ]
  },
  "doorless": true,
- "triangles": 24950
+ "triangles": 74844
 }

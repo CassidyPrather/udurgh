@@ -89,7 +89,6 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark"],
    "tris": 12051,
-   "thin": true,
    "lm": 0,
    "loose": true
   },
@@ -99,7 +98,6 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["fir"],
    "tris": 31572,
-   "thin": true,
    "lm": 0,
    "loose": true,
    "burn": {
@@ -528,7 +526,6 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["charred", "burnt_ground", "bauble", "brass"],
    "tris": 3489,
-   "thin": true,
    "lm": 0,
    "loose": true
   },

@@ -818,9 +818,6 @@ namespace Udurgh.Editor
             box.size = Vector3.Max(b.size * 0.95f, Vector3.one * 0.03f);
             go.layer = LayerMask.NameToLayer("Pickup");
             foreach (Transform t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = go.layer;
-            // What is worked out for the walls it was made behind is wrong as soon as it is carried off, and in a tight corner
-            // already before: a hat was not there until it was touched.
-            foreach (Renderer seen in go.GetComponentsInChildren<Renderer>(true)) seen.allowOcclusionWhenDynamic = false;
             var pickup = go.AddComponent<VRCPickup>();
             pickup.orientation = VRC.SDKBase.VRC_Pickup.PickupOrientation.Any;
             pickup.AutoHold = string.IsNullOrEmpty(use) ? VRC.SDKBase.VRC_Pickup.AutoHoldMode.No : VRC.SDKBase.VRC_Pickup.AutoHoldMode.Yes;

@@ -489,8 +489,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cord_green"],
    "tris": 5135,
-   "loose": true,
-   "thin": true
+   "loose": true
   },
   {
    "name": "nails",
@@ -1673,8 +1672,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["fluff", "cord"],
    "tris": 9072,
-   "lm": 0,
-   "thin": true
+   "lm": 0
   },
   {
    "name": "shafts",
@@ -1683,7 +1681,6 @@
    "mats": ["leaking", "shaft", "hole_haze"],
    "tris": 1432,
    "loose": true,
-   "thin": true,
    "lm": 0
   },
   {

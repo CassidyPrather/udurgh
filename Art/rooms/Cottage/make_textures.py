@@ -650,6 +650,19 @@ def far():
     a = np.asarray(Image.open(CACHE / "far_firs.png").convert("RGBA"), np.float32) / 255
     near = ndimage.distance_transform_edt(a[..., 3] < .7, return_distances=False, return_indices=True)
     a[..., :3] = a[..., :3][tuple(near)]
+    # Night air lies between: the darks are a cold blue-green, and the snow is a dim blue. Nothing lights these where they stand.
+    light = np.where(a[..., :3] < .04045, a[..., :3] / 12.92, ((a[..., :3] + .055) / 1.055) ** 2.4)
+    light = light * np.array([.37, .42, .47], np.float32) + np.array([.0029, .0072, .0118], np.float32)
+    a[..., :3] = np.where(light < .0031308, light * 12.92, 1.055 * light ** (1 / 2.4) - .055)
+    # The lowest boughs hang to different heights, or every tree would stand on a ruled line.
+    h, w = a.shape[0] // 2, a.shape[1] // 4
+    x = np.arange(w) / w - .5
+    for k in range(8):
+        r = np.random.default_rng(40 + k)
+        lobes = sum(np.abs(np.sin(x * f + r.uniform(0, 6))) * s for f, s in ((9, .032), (17, .018), (41, .009)))
+        cut = (.004 + lobes + r.random(w) * .010) * h * np.clip((np.abs(x) - .015) * 14, 0, 1)
+        rows = slice(h * (k // 4), h * (k // 4 + 1))
+        a[rows, w * (k % 4):w * (k % 4 + 1), 3] *= (h - 1 - np.arange(h)[:, None]) > cut[None, :]      # up from the foot of its cell
     Image.fromarray((a * 255 + .5).astype(np.uint8), "RGBA").save(OUT / "far_firs_cut.png", optimize=True)
     print("far_firs_cut", f"{(a[..., 3] > .5).mean():.2f} of it is fir")
 

@@ -84,7 +84,6 @@ These change how a part is built and do nothing by themselves:
 | `turned=True` | Keeps its rotation as a rotation |
 | `lm=0.3` | Size in the lightmap. Less for what nobody looks at closely. 0 for leaves and grass, which go black in it, for lumpy soft things, which show seams, for long strips under 3 cm wide, which it fills with nonsense, and for rows of books and other small things, which are thinner than a point of it (7 cm) and come out black: they take the light of the air around them, and still cast shadows |
 | `porch=True` | Stands outside the door, in the commons |
-| `thin=True` | Never hides what is behind it from the renderer |
 
 ## At a spot
 

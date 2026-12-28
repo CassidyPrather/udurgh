@@ -16,8 +16,9 @@ namespace Udurgh.Editor
     public static class RoomTools
     {
         public const string Rooms = "Assets/Udurgh/Rooms/";
-        private const StaticEditorFlags Still = StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic
-            | StaticEditorFlags.OccluderStatic | StaticEditorFlags.ReflectionProbeStatic;
+        // No occlusion culling. A room sleeps when nobody is near it, so there was next to nothing left to save (2% at best),
+        // and it made things vanish from single spots.
+        private const StaticEditorFlags Still = StaticEditorFlags.BatchingStatic | StaticEditorFlags.ReflectionProbeStatic;
 
         [MenuItem("Udurgh/Build all rooms", priority = 1)]
         public static void BuildAll()
@@ -229,13 +230,11 @@ namespace Udurgh.Editor
             if (moves || transparent || n["loose"] != null)
             {
                 r.receiveGI = ReceiveGI.LightProbes;
-                if (!moves) GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccludeeStatic);
             }
             else
             {
                 var flags = Still | StaticEditorFlags.ContributeGI;
                 if (sky) flags = StaticEditorFlags.ContributeGI | StaticEditorFlags.ReflectionProbeStatic;
-                if (n["thin"] != null) flags &= ~StaticEditorFlags.OccluderStatic;
                 GameObjectUtility.SetStaticEditorFlags(go, flags);
                 float scale = RoomRig.F(n, "lm", sky ? 0.03f : 1);
                 r.receiveGI = scale > 0 ? ReceiveGI.Lightmaps : ReceiveGI.LightProbes;

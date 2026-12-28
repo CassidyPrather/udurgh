@@ -1580,7 +1580,7 @@ roll_ = lambda a, d: math.sin(math.radians(a * 9) + d * .55) * math.sin(math.rad
 off.strip([[polar_(a, d, under_(d) + (1.1 * roll_(a, d) + .5 if d > 23 else -3)) for a in range(0, 360, 12)] for d in (22, 25.5, 30, 35, 41, 50)],
           [[horizon.blend(horizon.blend(SHADE, GREEN[2], .16 + .16 * roll_(a, d)) if d > 26 else "#37391f", AIR, m) for a in range(0, 360, 12)] for d, m in ((22, 0), (25.5, 0), (30, 0), (35, 0), (41, .04), (50, .12))], closed=True)
 # The trees on it: each two or three pictures of a heap of leaves, one before another, turned to whoever is looking out.
-woods = r.part("far_trees", loose=True, thin=True)
+woods = r.part("far_trees", loose=True)
 for count, d0, d1, small, large in ((40, 40, 48, 3.2, 5.0), (40, 31, 38, 2.9, 4.3), (36, 23.5, 29, 2.4, 3.6)):
     for i in range(count):
         a, d, rad = 360 * (i + wild.uniform(-.35, .35)) / count, wild.uniform(d0, d1), wild.uniform(small, large)

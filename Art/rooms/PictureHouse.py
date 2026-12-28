@@ -1095,7 +1095,7 @@ for e, s, tall in ((6, .42, .85), (6, .72, 1.12), (0, 4.20, 1.05), (5, 5.25, 1.1
     m = spot_on(e, s)
     trees.lathe([(.02, 0), (.115, .12), (.140, .34), (.115, .62), (.060, .86), (.018, .98), (0, 1)], tuple(m @ Vector((0, TOP - .02, .035))), "leaf_dark", 9, (0, yaw_of(e), dice.uniform(-2, 2)), scale=(.9 * tall ** .5, tall, .22), wobble=.55, caps=False, colour=lambda v: tuple(.7 * c for c in shade(v)))
 flora.foliage(r, "creeper", sway=.012)
-climb = r.part("creepers", loose=True, lm=0, thin=True)
+climb = r.part("creepers", loose=True, lm=0)
 for e, pts in ((5, [(2.9, TOP + .40, .22), (3.3, TOP + .30, .25), (3.62, TOP + .02, .27), (3.70, 3.62, .23), (3.56, 3.30, .10), (3.62, 2.95, .07), (3.55, 2.62, .06)]),
                (5, [(3.3, TOP + .30, .24), (2.75, TOP + .10, .26), (2.42, 3.80, .26), (2.40, 3.52, .13), (2.46, 3.2, .06)]),
                (0, [(3.0, TOP + .36, .20), (3.5, TOP + .16, .22), (3.95, TOP + .02, .27), (4.02, 3.58, .20), (3.96, 3.25, .06), (4.02, 2.8, .06)]),
@@ -1147,7 +1147,7 @@ for z_, some in ((.1085, [(-.96 + math.cos(a) * .062, 4.585 + math.sin(a) * .052
     skin(hut, [([(x, y, z_) for x, y in some], None)], "black", smooth=False)
 
 # The way out: a glass box on the cornice. It is told in one picture, and it is as dim as they are allowed to be.
-ex = r.part("way_out", thin=True)
+ex = r.part("way_out")
 bar(ex, (.44, .245, .085), (0, 3.600, .262), "brass_dull", bevel=.008, segments=2)
 ex.card(.39, .195, (0, 3.600, .3085), "exit_glass", uv_box=(.004, .804, .246, .925))
 for x in (-.15, .15):
@@ -1156,7 +1156,7 @@ r.light((0, 3.55, .62), "#5fbf8c", .10, 1.6, bulb=.1)
 
 # What has been on, or will be, either side of the door, each with its own small lamp.
 r.mat("prints", "#ffffff", tex="prints_x", relief=False, gloss=.4)
-bills = r.part("bills", thin=True)
+bills = r.part("bills")
 for x, k in ((-1.86, 3), (1.95, 15)):
     f.picture(bills, (x, 2.16, .002), (1.0, 1.0), "black", "brass", border=.075, deep=.04)
     bills.card(1.0, 1.0, (x, 2.16, .0185), "prints", uv_box=(k % 4 / 4 + .002, 1 - (k // 4 + 1) / 4 + .002, k % 4 / 4 + .248, 1 - k // 4 / 4 - .002))

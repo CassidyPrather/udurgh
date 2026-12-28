@@ -152,18 +152,96 @@ namespace Udurgh.Editor
                             after += bytes.Length;
                             isPacked += Phones.Packed(bytes);
                         }
+                    // Or it would be in memory twice, once for scripts to read.
+                    var own = new SerializedObject(cube);
+                    own.FindProperty("m_IsReadable").boolValue = false;
+                    own.ApplyModifiedPropertiesWithoutUndo();
                     now = new Material(was) { name = was.name };
                     now.SetTexture("_Window", cube);
                     done[was] = now;
                 }
                 pane.sharedMaterial = now;
             }
+            Swap(scene, new Renderer[0], done);
+            if (done.Count > 0) Phones.Tell("views through doorways", done.Count, after, after, after, isPacked, $"{blank / done.Count:P0} is behind the threshold");
+            Debug.Log($"[Udurgh] {done.Count} views through doorways packed for this platform");
+        }
+
+        // How steep the bumps are, as a share, below which they go: on the whole, and all but the steepest hundredth.
+        private const float Slight = 0.04f, Steepest = 0.15f;
+
+        // Bumps that nobody sees still cost a texture, and a tangent at every corner of whatever wears them.
+        private static void Reliefs(Scene scene)
+        {
+            string Kind(Material m, bool flat) => m.shader.name + " " + string.Join(" ", m.shaderKeywords.Where(k => !flat || k != "_RELIEF").OrderBy(k => k));
+            var held = Needs.Held(scene);
+            var wearing = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Renderer>(true)).ToArray();
+            var all = wearing.SelectMany(r => r.sharedMaterials).Where(m => m != null && m.shader != null).Distinct().ToArray();
+            // Only what the shader is built for anyway.
+            var kinds = new HashSet<string>(all.Where(m => !m.IsKeywordEnabled("_RELIEF")).Select(m => Kind(m, false)));
+            var slopes = new Dictionary<string, (float whole, float most)>();
+            var flat = new Dictionary<Material, Material>();
+            foreach (Material was in all)
+            {
+                if (!was.IsKeywordEnabled("_RELIEF") || held.Contains(was) || was.shader.name != "Udurgh/Surface" || !kinds.Contains(Kind(was, true))) continue;
+                Texture bumps = was.GetTexture("_BumpMap");
+                string path = AssetDatabase.GetAssetPath(bumps);
+                if (bumps == null || !RoomImport.Sized(path)) continue;
+                if (!slopes.TryGetValue(path, out var slope)) slopes[path] = slope = Slope(path);
+                float scale = was.GetFloat("_BumpScale");
+                if (slope.whole * scale > Slight || slope.most * scale > Steepest) continue;
+                var now = new Material(was) { name = was.name };
+                now.DisableKeyword("_RELIEF");
+                now.SetFloat("_Relief", 0);
+                now.SetTexture("_BumpMap", null);
+                flat[was] = now;
+            }
+            if (flat.Count == 0) return;
+            long Size(IEnumerable<Material> of) => of.Where(m => m.IsKeywordEnabled("_RELIEF")).Select(m => m.GetTexture("_BumpMap")).OfType<Texture2D>().Distinct().Sum(t => UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(t));
+            long before = Size(all), after = Size(all.Where(m => !flat.ContainsKey(m)));
+            Swap(scene, wearing, flat);
+            Phones.Tell("slight relief", flat.Count, before, after, before, after, $"of {all.Count(m => m.IsKeywordEnabled("_RELIEF"))} materials with bumps, and their tangents");
+        }
+
+        private static void Swap(Scene scene, IEnumerable<Renderer> wearing, Dictionary<Material, Material> now)
+        {
+            foreach (var r in wearing)
+            {
+                Material[] wears = r.sharedMaterials;
+                bool any = false;
+                for (int i = 0; i < wears.Length; i++) if (wears[i] != null && now.TryGetValue(wears[i], out Material m)) { wears[i] = m; any = true; }
+                if (any) r.sharedMaterials = wears;
+            }
             // The SDK keeps a list of every material, and would take the old ones along.
             foreach (var world in scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<VRC.SDKBase.VRC_SceneDescriptor>(true)))
                 for (int i = 0; i < world.DynamicMaterials.Count; i++)
-                    if (world.DynamicMaterials[i] != null && done.TryGetValue(world.DynamicMaterials[i], out Material now)) world.DynamicMaterials[i] = now;
-            if (done.Count > 0) Phones.Tell("views through doorways", done.Count, after, after, after, isPacked, $"{blank / done.Count:P0} is behind the threshold");
-            Debug.Log($"[Udurgh] {done.Count} views through doorways packed for this platform");
+                    if (world.DynamicMaterials[i] != null && now.TryGetValue(world.DynamicMaterials[i], out Material m)) world.DynamicMaterials[i] = m;
+        }
+
+        // From the file itself, at about the size a headset has it.
+        private static (float, float) Slope(string path)
+        {
+            var steep = (1f, 1f);
+            if (!path.EndsWith(".png") && !path.EndsWith(".jpg")) return steep;
+            var picture = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
+            if (picture.LoadImage(File.ReadAllBytes(path)))
+            {
+                Color32[] all = picture.GetPixels32();
+                int w = picture.width, h = picture.height, step = Mathf.Max(1, Mathf.Max(w, h) / 256);
+                var slopes = new List<float>();
+                for (int y = 0; y + step <= h; y += step)
+                    for (int x = 0; x + step <= w; x += step)
+                    {
+                        float r = 0, g = 0;
+                        for (int j = 0; j < step; j++)
+                            for (int i = 0; i < step; i++) { Color32 c = all[(y + j) * w + x + i]; r += c.r; g += c.g; }
+                        slopes.Add(new Vector2(r / (step * step) / 127.5f - 1, g / (step * step) / 127.5f - 1).magnitude);
+                    }
+                slopes.Sort();
+                if (slopes.Count > 0) steep = (Mathf.Sqrt(slopes.Sum(s => s * s) / slopes.Count), slopes[(int)(slopes.Count * 0.99f)]);
+            }
+            Object.DestroyImmediate(picture);
+            return steep;
         }
 
         // Those were made smaller when they were imported. Here it is only said what that gave, and whether it was done.
@@ -178,16 +256,16 @@ namespace Udurgh.Editor
                 {
                     int now = t.format == TextureFormat.ASTC_8x8 ? 8 : t.format == TextureFormat.ASTC_6x6 ? 6 : t.format == TextureFormat.ASTC_10x10 ? 10 : 0;
                     if (now == 0) continue;
-                    if (now != 8) old++;
+                    if (now == 6 || halvings == 0 && now != 8) old++;
                     after += Size(t.width, t.height, now);
                     int w = t.width, h = t.height;
-                    if (now == 8 && halvings > 0 && AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(t)) is TextureImporter own)
+                    if (now >= 8 && halvings > 0 && AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(t)) is TextureImporter own)
                     {
                         // A small one was not halved.
                         own.GetSourceTextureWidthAndHeight(out int fullW, out int fullH);
                         if (Mathf.Max(fullW, fullH) > Mathf.Max(w, h)) { w <<= halvings; h <<= halvings; }
                     }
-                    before += Size(w, h, now == 8 ? block : now);
+                    before += Size(w, h, block);
                 }
                 Phones.Tell(what, all.Length, before, after, before, after, old > 0 ? $"{old} are as they were: Udurgh > Advanced > Import again what phones read" : "");
             }
@@ -204,6 +282,7 @@ namespace Udurgh.Editor
             Round(scene);
             if (Phones.RoundProbes) Probes();
             Repack(scene);
+            if (Phones.FlatRelief) Reliefs(scene);
             Pictures(scene);
             var missing = Rooms();
             var all = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Room>(true)).ToArray();

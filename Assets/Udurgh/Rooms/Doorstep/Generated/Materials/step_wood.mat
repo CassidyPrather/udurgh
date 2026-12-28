@@ -25,7 +25,7 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BumpMap:
-        m_Texture: {fileID: 2800000, guid: 73b9dcb0feea23844914c24253d0142f, type: 3}
+        m_Texture: {fileID: 2800000, guid: f9ba73c8624657543b21a761a91b3619, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _EmissionMap:
@@ -33,7 +33,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: 98e47f7029ffd7343b49aacf6ace572c, type: 3}
+        m_Texture: {fileID: 2800000, guid: 78f8ff13dc078a64eaa749b9222fbc91, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Trace:
@@ -42,7 +42,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BumpScale: 1
+    - _BumpScale: 0.7
     - _Cull: 0
     - _Cutoff: 0.5
     - _Dims: 0

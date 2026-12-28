@@ -393,7 +393,6 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["gilt", "ink", "brass", "bulb_warm", "family_a", "family_b"],
    "tris": 4240,
-   "thin": true,
    "lm": 2
   },
   {

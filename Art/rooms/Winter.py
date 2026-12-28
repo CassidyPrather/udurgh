@@ -62,10 +62,10 @@ trunk_at = lambda y: Vector((.030 * math.sin(y * .9 + 1), y, .026 * math.sin(y *
 trunk_r = lambda y: .026 + .150 * max(0, 1 - y / 9.6) ** .9
 reach = lambda h: .16 + WIDE * max(0, 1 - (h - LOW) / (TOP + .32 - LOW)) ** .90
 
-wood = r.part("trunk", thin=True, lm=0, loose=True)
+wood = r.part("trunk", lm=0, loose=True)
 wood.tube([trunk_at(y) for y in (BASE, .7, 1, 1.4, 2, 2.8, 3.7, 4.7, 5.7, 6.7, 7.6, 8.4, 9.0, 9.52)],
           [trunk_r(BASE) * 1.12] + [trunk_r(y) for y in (.7, 1, 1.4, 2, 2.8, 3.7, 4.7, 5.7, 6.7, 7.6, 8.4, 9.0, 9.52)], "bark", seg=14)
-t = r.part("tree", thin=True, lm=0, loose=True, burn=dict(takes=34, burnt="tree_burnt", also=(goes := ["trunk", "tree_lights", "garlands", "baubles"]), flame=2.4, damp=90, size=[4.2, 4.4, 4.2], at_local=[0, 2.8, 0]))
+t = r.part("tree", lm=0, loose=True, burn=dict(takes=34, burnt="tree_burnt", also=(goes := ["trunk", "tree_lights", "garlands", "baubles"]), flame=2.4, damp=90, size=[4.2, 4.4, 4.2], at_local=[0, 2.8, 0]))
 BRANCH, HAND, ROD, BENT = (0, 0, .5, 1), (.5, .5, .5, .5), (.5, 0, .25, .5), (.75, 0, .25, .5)
 
 
@@ -582,7 +582,7 @@ print(f"[kit] Winter: {len(hung)} ornaments hang clear of everything, {moved} of
 
 # -- the tree again, after somebody has been careless with a match --------------------------------------------------------
 own = random.Random(7)
-bt = r.part("tree_burnt", thin=True, lm=0, loose=True)
+bt = r.part("tree_burnt", lm=0, loose=True)
 heights = (BASE, 1.2, 2.2, 3.4, 4.7, 6.2, 7.6, 8.6, 9.52)
 bt.tube([trunk_at(y) for y in heights], [trunk_r(y) * .93 for y in heights[:-1]] + [trunk_r(9.52)], "charred", seg=9)
 for k, tier in enumerate(tiers[:-1]):

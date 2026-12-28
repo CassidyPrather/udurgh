@@ -48,7 +48,7 @@ Material:
     - _Dims: 0
     - _GlossFromTexture: 0
     - _Glossiness: 0
-    - _Metallic: 0
+    - _Metallic: 1
     - _Relief: 0
     - _Sway: 0.05
     - _SwaySpeed: 1.2

@@ -295,8 +295,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["seabed"],
    "tris": 1578,
-   "lm": 0.12,
-   "thin": true
+   "lm": 0.12
   },
   {
    "name": "swash",
@@ -369,8 +368,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["far_scrub", "far_isle"],
    "tris": 6902,
-   "lm": 0.35,
-   "thin": true
+   "lm": 0.35
   },
   {
    "name": "boulders",
@@ -387,8 +385,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["crust"],
    "tris": 230,
-   "lm": 0,
-   "thin": true
+   "lm": 0
   },
   {
    "name": "balanced_rock",
@@ -415,8 +412,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bush"],
    "tris": 22702,
-   "lm": 0,
-   "thin": true
+   "lm": 0
   },
   {
    "name": "scrub",
@@ -424,8 +420,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["coast"],
    "tris": 7628,
-   "lm": 0,
-   "thin": true
+   "lm": 0
   },
   {
    "name": "canopy",
@@ -433,8 +428,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["boughs"],
    "tris": 5124,
-   "lm": 0,
-   "thin": true
+   "lm": 0
   },
   {
    "name": "fallen",
@@ -442,8 +436,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["fallen", "prints"],
    "tris": 4700,
-   "lm": 0,
-   "thin": true
+   "lm": 0
   },
   {
    "name": "trunks",
@@ -460,8 +453,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["boughs"],
    "tris": 2384,
-   "loose": true,
-   "thin": true
+   "loose": true
   },
   {
    "name": "grass_trees",
@@ -469,8 +461,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["old_bark", "feather", "towelling"],
    "tris": 2154,
-   "lm": 0,
-   "thin": true
+   "lm": 0
   },
   {
    "name": "gums",

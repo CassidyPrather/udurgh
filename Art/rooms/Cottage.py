@@ -33,8 +33,9 @@ r.mat("c_sky", shader="Sky", props={
     "_Moon": "#f4efdc*1.25", "_MoonAt": [.90, .40, .22, .05], "_Curtain": "#36ff9c*0.42"})
 r.mat("c_aurora", shader="Beam", props={"_Color": "#2fff93*0.62", "_Length": 13, "_Soft": 1.5})
 r.mat("c_aurora_high", shader="Beam", props={"_Color": "#8a4dff*0.42", "_Length": 25, "_Soft": 1.2})
-r.mat("c_far", "#000000", tex="fieldstone", tile=15, glow="#ffffff", power=2.1, gloss=0, relief=False)
-r.mat("c_wood", "#000000", tex="far_firs_cut", cutout=.45, glow="#ffffff", power=1.0, gloss=0, twosided=True, relief=False)
+# Black metal gives nothing back. Anything else has a sheen of whatever the nearest probe saw, which was the hearth: brown firs.
+r.mat("c_far", "#000000", metal=1, tex="fieldstone", tile=15, glow="#ffffff", power=2.1, gloss=0, relief=False)
+r.mat("c_wood", "#000000", tex="far_firs_cut", cutout=.45, glow="#ffffff", power=1.0, gloss=0, metal=1, twosided=True, relief=False)
 r.mat("c_firs", "#ffffff", tex="firs_cut", cutout=.45, gloss=.08, wrap=.7, sway=.015, twosided=True, relief=False)
 r.mat("c_wall", (1.42, 1.38, 1.34), tex="logs_big", gloss=.24, relief=.9)
 r.mat("c_stop", (1.45, 1.34, 1.18), tex="chink_big", gloss=.04)
@@ -44,8 +45,8 @@ r.mat("c_chink", "#cdbf9f", tex="plaster", tile=1.6, gloss=.08)
 r.mat("c_floor", "#ffffff", tex="floor_worn", tile=2.2, gloss=.42, relief=.7)
 r.mat("c_boards", "#ffffff", tex="roof_boards", tile=2.1, gloss=.22, relief=.8)
 r.mat("c_grey", "#ffffff", tex="weathered", tile=1.4, gloss=.18, relief=.8)
-r.mat("c_stone", "#ffffff", tex="fieldstone", tile=1.6, gloss=.16, relief=.9)
-r.mat("c_mortar", "#6a6358", tex="plaster", tile=.42, gloss=.04, relief=1.5)
+r.mat("c_stone", (1.38, 1.36, 1.32), tex="fieldstone", tile=1.6, gloss=.16, relief=.9)
+r.mat("c_mortar", "#bdb098", tex="plaster", tile=.42, gloss=.04, relief=1.5)
 r.mat("c_soot", "#ffffff", tex="skim", tile=.8, gloss=.05)
 r.mat("c_snow", (1.16, 1.18, 1.20), tex="crust", tile=2.6, gloss=.30, wrap=.5)
 r.mat("c_pillow", (1.18, 1.20, 1.22), tex="crust", tile=1.5, gloss=.2, wrap=.8, twosided=True, relief=.5)
@@ -108,9 +109,9 @@ for k in (2, 5):                        # where two walls meet at a wide angle t
 slab = r.part("chinking", solid=True)
 house.slab(slab, "c_chink")
 own = random.Random(77)
-gaps = r.part("stopping", lm=0, thin=True, smooth_angle=85)
+gaps = r.part("stopping", lm=0, smooth_angle=85)
 house.stopped(gaps, "c_stop", own, range(6), skip=((BACK, FIRE - .70, FIRE + .70, 9),))
-lodged = r.part("snow_in_the_wall", loose=True, lm=0, thin=True, smooth_angle=85)
+lodged = r.part("snow_in_the_wall", loose=True, lm=0, smooth_angle=85)
 house.stopped(gaps, "c_stop", own, (BACK,), out=True, colour="#8f8a86", white=(lodged, "c_pillow"))
 floor = r.part("floor", solid=True)
 floor.prism(PLAN, .16, (0, -.16, 0), "c_floor", uv_all=lambda c: (c.z, c.x))
@@ -225,7 +226,7 @@ nearer = lambda q: FROM + (q - FROM) * PULL
 r.sky(62, "c_sky", .85, (0, -6, 10), segments=36).rig["lm"] = .02
 
 # Mountains, and the forest between: dark at the foot, and white where the moon gets at them.
-far = r.part("mountains", loose=True, lm=0, thin=True)
+far = r.part("mountains", loose=True, lm=0)
 RING = 96
 
 
@@ -250,15 +251,26 @@ far.sheet(lambda u, v: ridge(round(u * RING), round(v * 4)), RING, 4, "c_far", c
 def distant(x, z, tall, lit):
     """One of a great many: a picture of a fir, that faces the yard. picture_firs.py took it, and its foot is .15 up in 8.2."""
     k, cell = tall / 7.1, rng.randrange(8)
-    foot = level(x, z) - .25 - .15 * k
-    haze = mix(mix("#36506a", "#8ea6bd", lit), "#ffffff", .10)
+    foot = level(x, z) - .10 - .08 * k
+    air = lerp(.70, 1, lit)                                      # the picture has the night air in it: more of that, further off
     u, v = (cell % 4) / 4, (cell // 4) / 2
     turn = math.degrees(math.atan2(YARD.x - x, 11 - z)) + rng.uniform(-9, 9)
     box = (u + .004, v + .002, u + .246, v + .498) if rng.random() < .5 else (u + .246, v + .002, u + .004, v + .498)
-    woods.card(4.1 * k * rng.uniform(.92, 1.12), 8.2 * k, (x, foot, z), "c_wood", (0, turn, 0), base=True, uv_box=box, colour=lambda c: mix("#000000", haze, .62 + .38 * min(1, (c.y - foot) / tall * 1.5)))
+    woods.card(4.1 * k * rng.uniform(.92, 1.12), 8.2 * k, (x, foot, z), "c_wood", (0, turn, 0), base=True, uv_box=box, colour=(air * .96, air, air))
+    if out_of(x, z) < 2.7 and z > 9:                             # the snow has drifted up against the nearest
+        d = V((x - YARD.x, 0, z - 11)).normalized()
+        by = random.Random(round(x * 100))                       # not the room's own, or all that comes after would move
+        s, long, h_, own = V((d.z, 0, -d.x)), 1.75 * k * by.uniform(.8, 1.1), .42 * k * by.uniform(.7, 1.2), by.uniform(0, 50)
+
+        def drift(u, v):
+            q = V((x, 0, z)) + s * ((2 * u - 1) * long) + d * lerp(-1.15 * k, .35, v)
+            lump = math.sin(math.pi * u) ** .8 * (.8 + .8 * noise.noise(V((u * 3, v, own))))
+            return on(q.x, q.z, lerp(-.06, h_, smooth(v * 1.15)) * lump - .02)
+        banked.append(drift)
 
 
-woods = r.part("woods", loose=True, lm=0, thin=True, smooth_angle=70)
+banked = []
+woods = r.part("woods", loose=True, lm=0, smooth_angle=70)
 n = 0
 while n < 130:
     a, d = rng.uniform(0, 360), rng.uniform(1.95, 3.8)
@@ -274,7 +286,7 @@ LENGTH = {"c_aurora": 13, "c_aurora_high": 25}
 
 
 def curtain(name, mat, turns, rad, foot, tall, folds, seed, period, n=150, fringe=1.5):
-    p = r.part(name, (0, 0, 8), loose=True, lm=0, thin=True, floats=True, smooth_angle=89, idle=dict(rock=[0, 1.2, 0], period=period, offset=seed))
+    p = r.part(name, (0, 0, 8), loose=True, lm=0, floats=True, smooth_angle=89, idle=dict(rock=[0, 1.2, 0], period=period, offset=seed))
 
     def at(u):
         t = 2 * u - 1
@@ -336,7 +348,7 @@ rocks = r.part("rocks", solid=True, smooth_angle=50, lm=.5)
 for dx, dz, y, s, sx, sy in ((-.6, -.2, .3, 1.35, 1, 1.05), (-1.1, 1.3, .5, 1.3, 1.1, 1.0), (-.1, 1.1, .1, .85, 1, .9), (.05, -1.25, .0, .8, 1, .9), (-1.2, -1.6, .4, 1.25, 1, 1.0), (.7, 1.9, -.2, .55, 1.1, .7), (.62, -1.75, -.2, .5, 1, .7)):
     q = CLIFF + V((dx, 0, dz))
     rocks.rock(s, (q.x, level(q.x, q.z) * .4 + y - .25, q.z), "c_stone", (sx, sy, 1), .42, 3,
-               colour=lambda c: mix(mix("#4d5358", "#7d827f", max(0, min(1, .5 + .5 * noise.noise(c * 2)))), "#f2f7ff", smooth(noise.noise(c * 1.4) * .5 + (c.y - .75) * 1.1)))
+               colour=lambda c: mix("#000000", mix(mix("#4d5358", "#7d827f", max(0, min(1, .5 + .5 * noise.noise(c * 2)))), "#f2f7ff", smooth(noise.noise(c * 1.4) * .5 + (c.y - .75) * 1.1)), .73))
 fall = r.part("frozen_fall", solid=True, smooth_angle=60, lm=.5, touch=dict(sounds=["tink_0", "tink_1", "tink_2"], volume=.4, burst="shards", count=4, burstcolour="#e4f5ff"))
 # It came over in many ropes, each of which froze as a bundle of its own.
 fw, fs = V((1, 0, -.42)).normalized(), V((.42, 0, 1)).normalized()
@@ -368,12 +380,15 @@ rod.tube([(-.05, .0, .02), (0, .066, .015), (.05, .0, .02)], .007, "c_grey", seg
 rod.ball(.016, (0, .045, .37), "c_enamel", seg=10, colour="#c23a34")
 
 # -- firs, close to ---------------------------------------------------------------------------------------------------
-near = r.part("firs", lm=0, thin=True, smooth_angle=75)
+near = r.part("firs", lm=0, smooth_angle=75)
 for a, d, tall, wide in ((-78, 1.36, 5.6, 1.75), (-62, 1.62, 7.6, 2.1), (-22, 1.34, 5.2, 1.6), (-3, 1.42, 6.6, 1.9), (30, 1.33, 4.7, 1.5), (52, 1.40, 6.9, 2.0), (76, 1.34, 5.4, 1.7), (103, 1.36, 6.2, 1.8), (-38, 1.55, 6.4, 1.8)):
     x, z = YARD.x + sin(a) * RAD[0] * d, YARD.z + cos(a) * RAD[1] * d
     laden(near, "c_firs", tuple(on(x, z, -.1)), tall, wide, rng, tiers=13 if tall > 6 else 11, boughs=7)
 for x, z, tall, wide in ((-7.9, 5.4, 4.6, 1.5), (-8.8, 7.6, 5.8, 1.7), (1.55, 19.6, 1.9, .8)):
     laden(near, "c_firs", tuple(on(x, z, -.1)), tall, wide, rng, tiers=9 if tall > 3 else 7, boughs=7)
+
+for drift in banked:
+    near.sheet(drift, 6, 2, "c_snow")
 
 # -- a fence, up to its knees ---------------------------------------------------------------------------------------------
 fence = r.part("fence", solid=True, lm=0, smooth_angle=75)
@@ -498,7 +513,7 @@ frames = r.part("window_frames", solid=True, smooth_angle=40)
 for m, hole in ((BM, OUTDOOR), (BM, BIG), (BM, CASEMENT), (LM, BEDSIDE)):
     lining(frames, m, hole)
 T = .042
-panes = r.part("panes", loose=True, thin=True)
+panes = r.part("panes", loose=True)
 
 
 def glaze(m, hole, bars, z=-.06):
@@ -562,8 +577,16 @@ OPEN, SPRING, RAD_, CY = .52, .60, .725, .095
 SLAB = .11                                                      # the top of the hearthstone
 arch = [(RAD_ * sin(a), CY + RAD_ * cos(a)) for a in (45.8, 36, 27, 18, 9, 0, -9, -18, -27, -36, -45.8)]
 hearth = r.part("fireplace", solid=True, smooth_angle=50, lm=1.4)
-into(hearth, H, lambda p: p.plate([(-WIDE, 0), (-OPEN, 0), (-OPEN, SPRING), *arch[1:-1][::-1], (OPEN, SPRING), (OPEN, 0), (WIDE, 0), (WIDE, MANTEL - .125), (-WIDE, MANTEL - .125)], DEEP + .1, (0, 0, 0), "c_mortar", offset=-.1,
-                                  colour=lambda c: mix("#2a2420", "#ffffff", smooth((max(abs(c.x) - .53, c.y - .84)) / .10))))
+# The mortar comes to within a finger of the faces of the stones. It is a part of its own and not in the bake, where strips as narrow
+# as these are black.
+BED = .030
+FACES = dict(proud=(.040, .049), bed=BED)
+mortar = r.part("mortar", lm=0, smooth_angle=50)
+W_ = WIDE + .009 + BED
+into(mortar, H, lambda p: p.plate([(-W_, 0), (-OPEN, 0), (-OPEN, SPRING), *arch[1:-1][::-1], (OPEN, SPRING), (OPEN, 0), (W_, 0), (W_, MANTEL - .125), (-W_, MANTEL - .125)], DEEP + .1 + BED, (0, 0, 0), "c_mortar", offset=-.1,
+                                  colour=lambda c: mix("#3a322b", "#ffffff", smooth((max(abs(c.x) - .515, c.y - .80)) / .04))))
+ring_ = lambda rad, way: [(rad * sin(a), CY + rad * cos(a)) for a in range(-45 * way, 46 * way, 9 * way)]
+into(mortar, H, lambda p: p.plate(ring_(RAD_ + .014, 1) + ring_(RAD_ + .160, -1), .076 - BED + .01, (0, 0, 0), "c_mortar", offset=DEEP + BED - .01))
 
 
 back = [(.514, DEEP - .02), (.41, .12), (0, .10), (-.41, .12), (-.514, DEEP - .02)]
@@ -582,18 +605,18 @@ def lower(lo, hi):
     return [(-WIDE - .05, -k), (k, WIDE + .05)] if k > .06 else [(-WIDE - .05, WIDE + .05)]
 
 
-masonry(hearth, face, SLAB, MANTEL - .09, lower, "c_stone", rng, rows=(.12, .20), wide=(.15, .34), proud=(.035, .07), n=8)
+masonry(hearth, face, SLAB, MANTEL - .09, lower, "c_stone", rng, rows=(.12, .20), wide=(.15, .34), n=8, **FACES)
 for k in range(9):                      # the arch, and its keystone
     a = (k - 4) * 10.6
     m = face @ Matrix.Translation((0, CY, 0)) @ Matrix.Rotation(math.radians(-a), 4, "Z")
     big = k == 4
-    stone(hearth, m, 0, RAD_ + (.115 if big else .092), .148 if big else .126, .25 if big else .185, .128 if big else rng.uniform(.096, .110), "c_stone", mix("#cbbfa9", "#a89c8c", rng.random()), rng)
+    stone(hearth, m, 0, RAD_ + (.115 if big else .092), .148 if big else .126, .25 if big else .185, .128 if big else rng.uniform(.096, .110), "c_stone", mix("#cbbfa9", "#a89c8c", rng.random()), rng, bed=BED)
 for side in (-1, 1):
     m = H @ Matrix.Translation((side * (WIDE + .009), 0, 0)) @ Matrix.Rotation(math.radians(90 * side), 4, "Y")
-    masonry(hearth, m, 0, MANTEL - .09, lambda lo, hi: [(-side * .56 if side > 0 else .04, -.04 if side > 0 else .56)], "c_stone", rng, rows=(.13, .22), wide=(.17, .32), n=7)
+    masonry(hearth, m, 0, MANTEL - .09, lambda lo, hi: [(-side * .56 if side > 0 else .04, -.04 if side > 0 else .56)], "c_stone", rng, rows=(.13, .22), wide=(.17, .32), n=7, **FACES)
     m = H @ Matrix.Translation((side * NARROW, 0, 0)) @ Matrix.Rotation(math.radians(90 * side), 4, "Y")
     lim = roof(*(lambda q: (q.x, q.z))(H @ V((side * NARROW, 0, .2)))) + .05
-    masonry(hearth, m, MANTEL + .01, lim, lambda lo, hi: [(-.42, -.04) if side > 0 else (.04, .42)], "c_stone", rng, rows=(.15, .25), wide=(.17, .32), n=7)
+    masonry(hearth, m, MANTEL + .01, lim, lambda lo, hi: [(-.42, -.04) if side > 0 else (.04, .42)], "c_stone", rng, rows=(.15, .25), wide=(.17, .32), n=7, **FACES)
 sky_at = lambda x: (lambda q: roof(q.x, q.z))(H @ V((x, 0, UPPER_DEEP)))
 
 
@@ -602,21 +625,22 @@ def upper(lo, hi):
     return [(min(xs), max(xs))] if xs and max(xs) - min(xs) > .1 else []
 
 
-into(hearth, H, lambda p: p.plate([(-NARROW, MANTEL - .12), (NARROW, MANTEL - .12), (NARROW, sky_at(NARROW) + .035), (-NARROW, sky_at(-NARROW) + .035)], UPPER_DEEP + .1, (0, 0, 0), "c_mortar", offset=-.1))
-masonry(hearth, H @ Matrix.Translation((0, 0, UPPER_DEEP)), MANTEL + .01, 4.85, upper, "c_stone", rng, rows=(.15, .27), wide=(.18, .42), n=8)
+N_ = NARROW + BED
+into(mortar, H, lambda p: p.plate([(-N_, MANTEL - .12), (N_, MANTEL - .12), (N_, sky_at(N_) + .035), (-N_, sky_at(-N_) + .035)], UPPER_DEEP + .06 + BED, (0, 0, 0), "c_mortar", offset=-.06))      # its back is not in the plane of the stack's
+masonry(hearth, H @ Matrix.Translation((0, 0, UPPER_DEEP)), MANTEL + .01, 4.85, upper, "c_stone", rng, rows=(.15, .27), wide=(.18, .42), n=8, **FACES)
 # Hearthstone: four flags, thick ones, and none of them quite square.
 for x0, x1, k in ((-1.30, -.52, .02), (-.505, .14, -.02), (.155, .74, .015), (.755, 1.30, -.01)):
     into(hearth, H, lambda p: p.prism([(x0, .10), (x1, .10), (x1 + k, 1.24 + k), (lerp(x0, x1, .5), 1.27 - k), (x0 + k, 1.22)], SLAB + .1, (0, -.1, 0), "c_stone", bevel=.014, colour=mix("#c3b7a3", "#9d9488", rng.random())))
 # Where the smoke has come out instead of going up.
 back_to = H.inverted()
-for fc in hearth.bm.faces:
+for fc, col in [(fc, p.col) for p in (hearth, mortar) for fc in p.bm.faces]:
     for l in fc.loops:
         q = back_to @ l.vert.co
         if q.y > SLAB + .02 and q.z > UPPER_DEEP - .02 and abs(q.x) < WIDE:
-            above = max(0, 1 - (q.x / .74) ** 2 - ((q.y - .80) / (.74 if q.y > .80 else 1.1)) ** 2) * (.85 + .5 * noise.noise(q * 5))
-            t = 1 - .88 * smooth(above * 1.45)
-            c = l[hearth.col]
-            l[hearth.col] = (c[0] * t, c[1] * t * (.97 + .03 * t), c[2] * t * (.94 + .06 * t), c[3])
+            above = max(0, 1 - (q.x / .74) ** 2 - ((q.y - .82) / (.70 if q.y > .82 else .22)) ** 2) * (.85 + .5 * noise.noise(q * 5))
+            t = 1 - .74 * smooth(above * 1.45)
+            c = l[col]
+            l[col] = (c[0] * t, c[1] * t * (.97 + .03 * t), c[2] * t * (.94 + .06 * t), c[3])
 beam = r.part("mantel", solid=True, smooth_angle=40)
 into(beam, H, lambda p: hewn(p, (-1.27, MANTEL - .085, .42), (1.27, MANTEL - .080, .43), .56, .165, "c_grey", "#9b7a58", n=12, rough=.018, seed=5, chamfer=.14))
 for x in (-.84, .84):
@@ -635,7 +659,7 @@ for k in range(34):
     x, z = rng.gauss(0, .17), .29 + rng.gauss(0, .075)
     if abs(x) < .42 and .14 < z < .50:
         coals.rock(rng.uniform(.022, .045), hp(x, SLAB + .035 + rng.uniform(0, .035) * (1 - abs(x) * 2), z), "c_embers", (1, .7, 1), .5, 1, colour=lambda c, k=rng.uniform(.45, 1): (k, k * .9, k * .8))
-fire.lathe([(.44, 0), (.38, .025), (.2, .045), (0, .05)], hp(0, SLAB + .017, .30), "c_mortar", 20, caps=False, scale=(1, 1, .46), rot=(0, HY, 0), wobble=.15, colour="#a39c94")
+fire.lathe([(.44, 0), (.38, .025), (.2, .045), (0, .05)], hp(0, SLAB + .017, .30), "c_mortar", 20, caps=False, scale=(1, 1, .46), rot=(0, HY, 0), wobble=.15, colour="#7d7772")
 r.spot("flame", hp(0, SLAB + .30, .30), (0, HY, 0), name="hearth_fire", size=[.40, .56, .28], relights=60, light=dict(colour="#ff9440", power=3.6, reach=6.5, bulb=.3))
 r.spot("flame", hp(-.23, SLAB + .25, .33), (0, HY, 0), name="hearth_fire", size=[.24, .36, .2], relights=60, nouse=True)
 r.spot("flame", hp(.24, SLAB + .25, .28), (0, HY, 0), name="hearth_fire", size=[.26, .40, .2], relights=60, nouse=True)
@@ -813,7 +837,7 @@ def purl(u, v):
     return V((math.cos(-a) * rr, c.y - .010 * (1 - abs(math.sin(a * 12))) * (c.y > .3), math.sin(-a) * rr))
 
 
-pouf.sheet(purl, 48, 14, "c_wool", colour=lambda c: mix("#a8433c", "#c4574c", min(1, c.y * 2.4)))
+pouf.sheet(purl, 48, 11, "c_wool", colour=lambda c: mix("#a8433c", "#c4574c", min(1, c.y * 2.4)))
 pouf.ball(.026, (0, .374, 0), "c_wool", scale=(1, .45, 1), seg=12, colour="#e6d3ae")
 r.spot("seat", tuple(PF + UP * .36), (0, HY + 158, 0), name="pouf_seat", size=[.5, .2, .5])
 
@@ -1037,7 +1061,7 @@ def boot(p, m, s, tone_, cuff, seed):
 boots = r.part("boots", solid=True, lm=0, smooth_angle=75)
 for k, (s, z, a, big, tone_, cuff) in enumerate(((.74, .47, 4, 1.10, None, "#efe2c8"), (.89, .455, -5, 1.10, None, "#efe2c8"), (1.16, .60, 12, .95, "#8c2b2b", "#fff6e6"), (1.30, .57, -2, .95, "#8c2b2b", "#fff6e6"), (1.62, .50, -8, .68, "#3f6b5c", "#fff6e6"), (1.73, .53, 9, .68, "#3f6b5c", "#fff6e6"))):
     boot(boots, R2M @ place((s, .001, z), (0, a, 0)), big, tone_, cuff, k)
-melt = r.part("puddle", loose=True, lm=0, thin=True)
+melt = r.part("puddle", loose=True, lm=0)
 melt.lathe([(.24, .0032), (0, .0036)], tuple(R2M @ V((1.24, 0, .68))), "c_icicle", 20, (0, spin(R2M), 0), caps=False, wobble=.35, scale=(1, 1, .56))
 
 coats = r.part("coats", loose=True, lm=0, smooth_angle=80)
@@ -1416,7 +1440,7 @@ def mark(name, T, x, z, w, d, yaw, lx, lz):
     """And of one where somebody is: the same lantern lit, and its light on the floor."""
     at = T @ V((lx, .019, lz))
     n_ = "mark_" + name.replace("-", "_")
-    p = r.part(n_, tuple(at), loose=True, lm=0, thin=True, smooth_angle=80)
+    p = r.part(n_, tuple(at), loose=True, lm=0, smooth_angle=80)
     into(p, Matrix.Translation(-at) @ T, lambda q: (
         q.lathe([(.0096, .0096), (.0112, .019), (.0096, .0284)], (lx, 0, lz), "c_mark", 9, caps=False),
         into(q, place((x, 0, z), (0, yaw, 0)), lambda s: s.mesh([(sx * (w / 2 - .0052), .0078, sz * (d / 2 - .0052)) for sx, sz in ((-1, -1), (-1, 1), (1, 1), (1, -1))], [(0, 1, 2, 3)], "c_mark", closed=False, colour="#e0c08c"))))
@@ -1484,7 +1508,7 @@ for level_, (ty, tz, lean) in TRAYS.items():
     hx, hz = ON(0, 13.2)
     into(kiosk, T_, lambda p: (lamp_at(p, hx, hz), p.lathe([(.034, .0045), (.034, .0065), (.030, .0072), (0, .0072)][:3], (hx, 0, hz), "brass_dull", 20, caps=False)))
     at = TW @ V((hx, .019, hz))
-    p = r.part("mark_" + level_, tuple(at), loose=True, lm=0, thin=True, smooth_angle=80)
+    p = r.part("mark_" + level_, tuple(at), loose=True, lm=0, smooth_angle=80)
     into(p, Matrix.Translation(-at) @ TW, lambda q: (q.lathe([(.0096, .0096), (.0112, .019), (.0096, .0284)], (hx, 0, hz), "c_mark", 9, caps=False), q.lathe([(.0295, .0085), (0, .0085)], (hx, 0, hz), "c_mark", 18, caps=False, colour="#e0c08c")))
     kiosk_words["marks"][level_] = "mark_" + level_
     if level_ == "G":
@@ -1538,18 +1562,18 @@ into(kiosk, KB @ place((0, 2.225, -.40), (9, 0, 0)), lambda p: (
     [p.box((.030, .30, .045), (s * .36, 0, -.034), "c_grey", bevel=.006, colour="#8f7354") for s in (-1, 1)], hewn(p, (-.38, -.02, -.075), (.38, -.02, -.075), .05, .06, "c_grey", "#8f7354", n=2, rough=.003)))
 
 # -- out in it ----------------------------------------------------------------------------------------------------------------------------------
-CZ = .21                                # clear of the outside of the gable
+CZ, BACK = .155, .222                   # clear of the outside of the gable, and behind the face of the chimney indoors
 smoke_at = H @ V((0, 0, CZ))
 stack = r.part("chimney", solid=True, lm=.4, smooth_angle=50)
 CB, CT = roof(smoke_at.x, smoke_at.z) - .36, 5.72
-into(stack, H @ Matrix.Translation((0, 0, CZ)), lambda p: p.box((1.0, CT - CB, .56), (0, (CT + CB) / 2, 0), "c_mortar", bevel=0))
-for a, w, d in ((0, 1.0, .28), (90, .56, .50), (180, 1.0, .28), (270, .56, .50)):
-    masonry(stack, H @ Matrix.Translation((0, 0, CZ)) @ Matrix.Rotation(math.radians(a), 4, "Y") @ Matrix.Translation((0, 0, d)), CB + (.0 if a != 180 else .1), CT, lambda lo, hi: [(-w / 2 - .03, w / 2 + .03)], "c_stone", rng, rows=(.22, .33), wide=(.28, .50), n=7)
-into(stack, H @ Matrix.Translation((0, CT, CZ)), lambda p: (p.box((1.22, .075, .84), (0, .036, 0), "c_stone", bevel=.02, colour="#a39a8d"), p.lathe([(.15, .07), (.165, .09), (.135, .12), (.125, .36), (.150, .38), (.150, .41), (.115, .41), (.105, .30), (0, .28)], (-.12, 0, 0), "c_enamel", 20, caps=False, colour=lambda c: "#3a2a22" if c.y > CT + .40 else "#a4603f")))
-stack.sheet(lambda u, v: H @ V((lerp(-.58, .58, u), CT + .058 + .10 * (1 - (2 * u - 1) ** 6) * (1 - (2 * v - 1) ** 6) * (1 + .3 * noise.noise(V((u * 3, v * 3, 1)))), CZ + lerp(-.39, .39, v))), 10, 6, "c_snow")
+into(stack, H @ Matrix.Translation((0, 0, CZ)), lambda p: p.box((1.0 + 2 * BED, CT - CB, 2 * (BACK + BED)), (0, (CT + CB) / 2, 0), "c_mortar", bevel=0, colour="#cfc8bc"))
+for a, w, d in ((0, 1.0, BACK), (90, 2 * BACK, .50), (180, 1.0, BACK), (270, 2 * BACK, .50)):
+    masonry(stack, H @ Matrix.Translation((0, 0, CZ)) @ Matrix.Rotation(math.radians(a), 4, "Y") @ Matrix.Translation((0, 0, d)), CB + (.0 if a != 180 else .1), CT, lambda lo, hi: [(-w / 2 - .03, w / 2 + .03)], "c_stone", rng, rows=(.22, .33), wide=(.28, .50), n=7, **FACES)
+into(stack, H @ Matrix.Translation((0, CT, CZ)), lambda p: (p.box((1.22, .075, .72), (0, .036, 0), "c_stone", bevel=.02, colour="#a39a8d"), p.lathe([(.15, .07), (.165, .09), (.135, .12), (.125, .36), (.150, .38), (.150, .41), (.115, .41), (.105, .30), (0, .28)], (-.12, 0, 0), "c_enamel", 20, caps=False, colour=lambda c: "#3a2a22" if c.y > CT + .40 else "#a4603f")))
+stack.sheet(lambda u, v: H @ V((lerp(-.58, .58, u), CT + .058 + .10 * (1 - (2 * u - 1) ** 6) * (1 - (2 * v - 1) ** 6) * (1 + .3 * noise.noise(V((u * 3, v * 3, 1)))), CZ + lerp(-.33, .33, v))), 10, 6, "c_snow")
 r.spot("bits", tuple(H @ V((-.12, CT + .75, CZ))), of="smoke", size=[.15, .3, .15], rate=3, colour="#8fa3b8")
 
-ice = r.part("icicles", loose=True, lm=0, thin=True, smooth_angle=80)
+ice = r.part("icicles", loose=True, lm=0, smooth_angle=80)
 for k in range(60):
     if k < 40:                          # along the eave you see from the yard, and up the gable
         z = lerp(9.72, 5.4, (k % 20) / 20 + rng.uniform(-.015, .015))
@@ -1593,7 +1617,7 @@ BL_ = on(5.75, 12.3)
 heap_ = r.part("snowball_heap", tuple(BL_), solid=True, lm=0, smooth_angle=80)
 for y, n_, rad in ((.055, 7, .15), (.055, 1, 0), (.150, 4, .085), (.232, 1, 0)):
     for k in range(n_):
-        heap_.ball(.066 * rng.uniform(.93, 1.05), (sin(360 * k / n_ + y * 300) * rad, y, cos(360 * k / n_ + y * 300) * rad), "c_snow", seg=11, rough=.05)
+        heap_.ball(.066 * rng.uniform(.93, 1.05), (sin(360 * k / n_ + y * 300) * rad, y, cos(360 * k / n_ + y * 300) * rad), "c_snow", seg=9, rough=.05)
 for k in range(5):
     a, d = 40 + 62 * k, .30 + .04 * (k % 2)
     q = on(BL_.x + sin(a) * d, BL_.z + cos(a) * d, .052)
@@ -1640,7 +1664,7 @@ used = r.part("sledge", solid=True, lm=0, smooth_angle=60)
 sledge(used, place(tuple(on(5.45, 10.75, .012)), (3, -62, 0)), "#b98a58", "#2f5f6b")
 
 # Something has been across, on its way to the wood.
-tracks = r.part("tracks", floats=True, loose=True, lm=0, thin=True, smooth_angle=80)
+tracks = r.part("tracks", floats=True, loose=True, lm=0, smooth_angle=80)
 way_ = [V((5.6, 0, 11.6)), V((4.9, 0, 14.6)), V((3.9, 0, 16.6)), V((4.6, 0, 18.4)), V((6.2, 0, 19.9))]
 dots, _ = through(way_, [0] * 5, 5)
 

@@ -314,8 +314,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["b_earth"],
    "tris": 960,
-   "solid": true,
-   "thin": true
+   "solid": true
   },
   {
    "name": "ways_through",
@@ -425,8 +424,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["far_hills"],
    "tris": 2217,
-   "loose": true,
-   "thin": true
+   "loose": true
   },
   {
    "name": "hearth",
@@ -714,7 +712,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["b_book"],
-   "tris": 3713,
+   "tris": 3776,
    "touch": {
     "sounds": ["book_0", "book_1"],
     "volume": 0.4
@@ -726,7 +724,7 @@
    "at": [2.3764, 1.4545, 6.7255],
    "rot": [0.0, -102.7784, 0.0],
    "mats": ["b_china", "soil", "bark", "b_leaf", "b_book"],
-   "tris": 1922,
+   "tris": 1959,
    "touch": {
     "sounds": ["rustle_0", "rustle_1"],
     "volume": 0.3
@@ -823,14 +821,14 @@
    "at": [-4.338, 1.26, 6.3517],
    "rot": [0.0, 81.0933, 0.0],
    "mats": ["b_beam", "b_book"],
-   "tris": 390
+   "tris": 452
   },
   {
    "name": "night_light",
    "at": [-4.2286, 1.272, 6.1056],
    "rot": [0.0, 81.0933, 0.0],
    "mats": ["b_china", "b_night"],
-   "tris": 1160,
+   "tris": 1162,
    "lamp": {
     "bulb": "b_night",
     "light": {
@@ -988,8 +986,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["b_cotta", "limestone"],
    "tris": 1941,
-   "solid": false,
-   "thin": true
+   "solid": false
   },
   {
    "name": "roots",
@@ -998,8 +995,7 @@
    "mats": ["b_root"],
    "tris": 2092,
    "loose": false,
-   "lm": 0,
-   "thin": true
+   "lm": 0
   },
   {
    "name": "rootlets",
@@ -1020,8 +1016,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["b_oak", "b_beam"],
    "tris": 851,
-   "solid": false,
-   "thin": true
+   "solid": false
   },
   {
    "name": "coat",
@@ -4489,5 +4484,5 @@
    [13.2, 4.4, 8.9]
   ]
  },
- "triangles": 194654
+ "triangles": 194818
 }

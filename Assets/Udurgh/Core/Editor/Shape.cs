@@ -139,7 +139,7 @@ namespace Udurgh.Editor
                 if (a != b && b != c && c != a) { t.Add(a); t.Add(b); t.Add(c); }
             }
             int count = t.Count / 3, seed = 0;
-            var beside = new Dictionary<long, int>(t.Count);
+            var beside = new Dictionary<long, int>(t.Count, Mix.It);
             long Edge(int a, int b) => (long)a << 32 | (uint)b;
             for (int i = 0; i < t.Count; i++) beside[Edge(t[i], t[i % 3 == 2 ? i - 2 : i + 1])] = i;
             var done = new bool[count];

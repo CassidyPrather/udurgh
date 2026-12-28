@@ -323,14 +323,16 @@ class Walls:
 
 
 # -- stones -----------------------------------------------------------------------------------------------
-def stone(p, m, x, y, w, h, proud, mat, colour, rng, n=9, tile=.9):
-    """One stone in a wall, seen from +z of m: a rough outline that comes forward and is fullest off its middle."""
+def stone(p, m, x, y, w, h, proud, mat, colour, rng, n=9, tile=.9, bed=0):
+    """One stone in a wall, seen from +z of m: a rough outline that comes forward and is fullest off its middle. bed: how far forward
+    the mortar comes that it lies in. It begins just behind that, for what is buried bakes black and the black creeps out."""
     b = bmesh.new()
     uv = b.loops.layers.uv.new("UVMap")
     u0, v0, turn = rng.uniform(0, 9), rng.uniform(0, 9), rng.uniform(0, 6.28)
     k = [rng.uniform(.90, 1.04) for _ in range(n)]
     cx, cy = rng.uniform(-.12, .12) * w, rng.uniform(-.12, .12) * h
-    tilt = rng.uniform(-.22, .22), rng.uniform(-.22, .22)
+    lie = .22 if not bed else .05
+    tilt = rng.uniform(-lie, lie), rng.uniform(-lie, lie)
 
     def ring(f, z):
         out = []
@@ -339,13 +341,13 @@ def stone(p, m, x, y, w, h, proud, mat, colour, rng, n=9, tile=.9):
             c, s = math.cos(a), math.sin(a)
             q = Vector((math.copysign(abs(c) ** .42, c) * w / 2 * k[i], math.copysign(abs(s) ** .42, s) * h / 2 * k[(i * 3 + 1) % n], 0))
             q = q.lerp(Vector((cx, cy, 0)), 1 - f)
-            q.z = z + (tilt[0] * q.x + tilt[1] * q.y if z > 0 else 0)
+            q.z = z + (tilt[0] * q.x + tilt[1] * q.y if z > bed else 0)
             q += Vector((x, y, 0))
-            lump = noise.noise(q * 9 + Vector((u0, v0, 0))) * (1 if 0 < z else 0)
+            lump = noise.noise(q * 9 + Vector((u0, v0, 0))) * (1 if bed < z else 0)
             q.x, q.y, q.z = q.x + lump * .010, q.y + lump * .008, q.z + lump * .012
             out.append(b.verts.new(q))
         return out
-    rings = [ring(1, -.02), ring(1, proud * .42), ring(.93, proud * .80), ring(.70, proud)]
+    rings = [ring(1, bed - .006 if bed else -.02), ring(1, lerp(bed, proud, .42)), ring(.93, lerp(bed, proud, .80)), ring(.70, proud)]
     top = b.verts.new((x + cx, y + cy, proud * 1.06 + tilt[0] * cx + tilt[1] * cy))
     for lo, hi in zip(rings, rings[1:]):
         for i in range(n):
@@ -368,7 +370,7 @@ def stone(p, m, x, y, w, h, proud, mat, colour, rng, n=9, tile=.9):
 STONES = ("#b9b2a6", "#a39c92", "#c9bfae", "#8f8c88", "#b0a08c", "#9aa0a2", "#c2b49c", "#7f7a76")
 
 
-def masonry(p, m, y0, y1, spans, mat, rng, rows=(.15, .27), wide=(.17, .42), proud=(.03, .07), gap=.016, tint=1.0, n=9):
+def masonry(p, m, y0, y1, spans, mat, rng, rows=(.15, .27), wide=(.17, .42), proud=(.03, .07), gap=.016, tint=1.0, n=9, bed=0):
     """Lays stones from y0 to y1. spans(lo, hi) are the stretches of wall that a course between those heights may use."""
     y = y0
     while y < y1 - .05:
@@ -387,7 +389,7 @@ def masonry(p, m, y0, y1, spans, mat, rng, rows=(.15, .27), wide=(.17, .42), pro
                 else:
                     parts = [(y, h)]
                 for yy, hh in parts:
-                    stone(p, m, x + w / 2, yy + hh / 2, w - gap, hh - gap, rng.uniform(*proud), mat, mix("#000000", mix(rng.choice(STONES), "#ffffff", rng.uniform(0, .15)), tint), rng, n)
+                    stone(p, m, x + w / 2, yy + hh / 2, w - gap, hh - gap, rng.uniform(*proud), mat, mix("#000000", mix(rng.choice(STONES), "#ffffff", rng.uniform(0, .15)), tint), rng, n, bed=bed)
                 x += w
         y += h
 

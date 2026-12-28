@@ -28,11 +28,9 @@ namespace Udurgh.Editor
         // The rest is for headsets and phones. The mesh with fewer triangles, and the model's.
         private static readonly Dictionary<Mesh, Mesh> Fewer = new Dictionary<Mesh, Mesh>();
         // What scripts and particles hold stays as it is.
-        private static HashSet<Mesh> Alone = new HashSet<Mesh>();
+        private static HashSet<Object> Alone = new HashSet<Object>();
         // How far what is solid may move, in metres: where feet go, and elsewhere.
         private const float Walked = 0.005f, Bumped = 0.01f;
-        // Fog is worked out at the corners.
-        private const float Longest = 3;
         // A quarter of a millimetre, and never more than a two-thousandth of the thing itself.
         private const float Coarse = 1 << 12, Finest = 1 << 11;
 
@@ -116,9 +114,9 @@ namespace Udurgh.Editor
                     }
                     return up > 0.25f;
                 });
-                return new Simplify.Job { at = System.Array.ConvertAll(p, v => v * scale), parts = new[] { t }, error = walked ? Walked : Bumped, care = new Simplify.Care() };
+                return new Simplify.Job { at = System.Array.ConvertAll(p, v => v * scale), parts = new[] { t }, errors = new[] { walked ? Walked : Bumped }, care = new Simplify.Care() };
             }).ToArray();
-            int[][][] less = Simplify.All(jobs);
+            int[][][][] less = Simplify.All(jobs);
             long before = 0, after = 0, wasPacked = 0, isPacked = 0;
             int was = 0, now = 0;
             for (int i = 0; i < users.Length; i++)
@@ -128,7 +126,7 @@ namespace Udurgh.Editor
                 was += shape.Triangles;
                 var w = shape.Weigh(Shape.As.Plain);
                 before += w.memory; wasPacked += w.packed;
-                shape.parts = less[i];
+                shape.parts = less[i][0];
                 shape.Tidy(Grains(users[i].Max(c => Scale(c.transform)), from.bounds));
                 now += shape.Triangles;
                 w = shape.Weigh(Shape.As.Plain);
@@ -152,7 +150,8 @@ namespace Udurgh.Editor
             All<MeshRenderer>(scene).Where(r => !r.isPartOfStaticBatch && r.GetComponent<MeshFilter>() != null && r.GetComponent<MeshFilter>().sharedMesh != null
                     && r.GetComponent<MeshFilter>().sharedMesh.subMeshCount > 0)
                 .GroupBy(r => r.GetComponent<MeshFilter>().sharedMesh)
-                .Where(g => g.Key.hideFlags == HideFlags.None && !Alone.Contains(g.Key) && !AssetDatabase.GetAssetPath(g.Key).StartsWith("Library/"));
+                // A model's own cannot be edited, which is a flag too.
+                .Where(g => (g.Key.hideFlags & (HideFlags.DontSaveInBuild | HideFlags.DontSaveInEditor)) == 0 && !Alone.Contains(g.Key) && !AssetDatabase.GetAssetPath(g.Key).StartsWith("Library/"));
 
         // For each material of the mesh, what all who draw it need between them.
         private static Reads[] Read(IGrouping<Mesh, MeshRenderer> users)
@@ -168,27 +167,25 @@ namespace Udurgh.Editor
             return reads;
         }
 
-        /// <summary>Fewer triangles for everything that is drawn, before the still parts are joined.</summary>
+        /// <summary>Fewer triangles for everything that is drawn, before the still parts are joined. Lighter.cs says how many.</summary>
         private static void Triangles(Scene scene)
         {
-            var eyes = new Eyes(scene);
+            Room[] rooms = All<Room>(scene).ToArray();
             var from = new List<IGrouping<Mesh, MeshRenderer>>();
-            var jobs = new List<Simplify.Job>();
+            var parts = new List<Lighter.Part>();
             foreach (var users in Drawn(scene))
             {
                 Reads[] reads = Read(users);
                 Reads any = reads.Aggregate(Reads.Nothing, (a, b) => a | b);
-                if (users.Key.vertexCount < 24 || (any & (Reads.Whole | Reads.Corners)) != 0) continue;
                 var shape = Shape.Read(users.Key);
                 if (shape == null) continue;
                 shape.Keep(reads);
-                float scale = users.Max(r => Scale(r.transform));
-                var care = new Simplify.Care { normals = shape.normals, uv = shape.uv, light = shape.light, colours = shape.colours, longest = Longest };
                 // What is laid by world position takes the side a corner faces, and a triangle between two sides is smeared.
+                Vector2[] by = null;
                 var laid = users.FirstOrDefault(r => r.sharedMaterials.Any(Needs.WorldUv));
                 if (laid != null && shape.normals != null)
                 {
-                    care.uv = shape.uv ?? new Vector2[shape.at.Length];
+                    by = shape.uv != null ? (Vector2[])shape.uv.Clone() : new Vector2[shape.at.Length];
                     Material[] wears = laid.sharedMaterials;
                     Matrix4x4 to = laid.transform.localToWorldMatrix, turned = to.inverse.transpose;
                     for (int part = 0; part < shape.parts.Length && part < wears.Length; part++)
@@ -198,31 +195,73 @@ namespace Udurgh.Editor
                         {
                             Vector3 w = to.MultiplyVector(shape.at[i]), n = turned.MultiplyVector(shape.normals[i]);
                             float x = Mathf.Abs(n.x), y = Mathf.Abs(n.y), z = Mathf.Abs(n.z);
-                            care.uv[i] = y > Mathf.Max(x, z) ? new Vector2(w.x, w.z) : x > z ? new Vector2(w.z, w.y) : new Vector2(w.x, w.y);
+                            by[i] = y > Mathf.Max(x, z) ? new Vector2(w.x, w.z) : x > z ? new Vector2(w.z, w.y) : new Vector2(w.x, w.y);
                         }
                     }
                 }
+                bool[] Is(System.Func<Material, bool> what) => Enumerable.Range(0, shape.parts.Length)
+                    .Select(i => users.Any(r => { Material[] m = r.sharedMaterials; return m.Length > 0 && m[Mathf.Min(i, m.Length - 1)] != null && what(m[Mathf.Min(i, m.Length - 1)]); })).ToArray();
                 from.Add(users);
-                jobs.Add(new Simplify.Job { at = System.Array.ConvertAll(shape.at, v => v * scale), parts = shape.parts, error = users.Min(eyes.May), care = care });
+                parts.Add(new Lighter.Part
+                {
+                    name = users.Key.name, shape = shape, laid = by,
+                    places = users.Select(r => r.transform.localToWorldMatrix).ToArray(),
+                    rooms = users.Select(r => System.Array.IndexOf(rooms, r.GetComponentInParent<Room>(true))).ToArray(),
+                    held = users.Any(r => r.GetComponentInParent<VRC.SDKBase.VRC_Pickup>(true) != null),
+                    still = users.All(r => GameObjectUtility.AreStaticEditorFlagsSet(r.gameObject, StaticEditorFlags.BatchingStatic)),
+                    whole = (any & (Reads.Whole | Reads.Corners)) != 0,
+                    // Washing on a line blows about as well, but nobody cut it out of a texture.
+                    leaves = Is(m => m.IsKeywordEnabled("_CUTOUT") && m.IsKeywordEnabled("_SWAY")),
+                    glows = Is(m => m.HasProperty("_EmissionColor") && m.GetColor("_EmissionColor").maxColorComponent > 0.1f),
+                });
             }
-            int[][][] less = Simplify.All(jobs.ToArray());
+            List<string> lines = Lighter.Run(parts.ToArray(), Look(scene, rooms), rooms.Select(r => r.id).ToArray(), Simplify.All);
             int was = 0, now = 0, many = 0;
             long before = 0, after = 0;
-            for (int i = 0; i < less.Length; i++)
+            for (int i = 0; i < parts.Count; i++)
             {
                 Mesh own = from[i].Key;
-                int had = jobs[i].parts.Sum(p => p.Length), has = less[i].Sum(p => p.Length);
-                was += had / 3;
-                if (has > had * 0.95f) { now += had / 3; continue; }
-                now += has / 3;
+                int had = parts[i].before, has = parts[i].result.Triangles;
+                was += had;
+                if (has > had * 0.95f) { now += had; continue; }
+                now += has;
                 many++;
-                before += (long)own.vertexCount * own.GetVertexBufferStride(0) + had * 2;
-                Mesh to = Simplify.Take(own, less[i]);
-                after += (long)to.vertexCount * own.GetVertexBufferStride(0) + has * 2;
+                before += (long)own.vertexCount * own.GetVertexBufferStride(0) + had * 6;
+                Mesh to = Simplify.Take(own, parts[i].result.parts, parts[i].result.at);
+                after += (long)to.vertexCount * own.GetVertexBufferStride(0) + has * 6;
                 Fewer[to] = own;
                 foreach (var r in from[i]) r.GetComponent<MeshFilter>().sharedMesh = to;
             }
             Phones.Tell("triangles", many, before, after, 0, 0, $"{was} -> {now}; what they save in a download is in the next two");
+            Phones.Say(lines);
+        }
+
+        /// <summary>From where people can see: what is solid, and where they arrive or sit.</summary>
+        private static Sight Look(Scene scene, Room[] rooms)
+        {
+            var at = new List<Vector3>();
+            var triangles = new List<int>();
+            foreach (var collider in All<Collider>(scene))
+            {
+                if (collider.isTrigger || collider.GetComponentInParent<Rigidbody>(true) != null) continue;
+                Matrix4x4 to = collider.transform.localToWorldMatrix;
+                Vector3[] p;
+                int[] t;
+                if (collider is MeshCollider solid && solid.sharedMesh != null) { p = solid.sharedMesh.vertices; t = solid.sharedMesh.triangles; }
+                else if (collider is BoxCollider box)
+                {
+                    p = Enumerable.Range(0, 8).Select(i => box.center + Vector3.Scale(box.size, new Vector3((i >> 2) - 0.5f, (i >> 1 & 1) - 0.5f, (i & 1) - 0.5f))).ToArray();
+                    t = new[] { 0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3 };
+                }
+                else continue;
+                bool mirrored = to.determinant < 0;
+                for (int i = 0; i < t.Length; i += 3) { triangles.Add(at.Count + t[i]); triangles.Add(at.Count + t[i + (mirrored ? 2 : 1)]); triangles.Add(at.Count + t[i + (mirrored ? 1 : 2)]); }
+                foreach (Vector3 v in p) at.Add(to.MultiplyPoint3x4(v));
+            }
+            var starts = rooms.Select(r => r.transform).Concat(rooms.Select(r => r.spawn))
+                .Concat(All<VRC.SDKBase.VRCStation>(scene).Select(s => s.transform)).Concat(All<Lift>(scene).Select(l => l.landing))
+                .Concat(All<VRC.SDKBase.VRC_SceneDescriptor>(scene).SelectMany(w => w.spawns ?? new Transform[0]));
+            return new Sight(at.ToArray(), triangles.ToArray(), starts.Where(s => s != null).Select(s => s.position).ToArray());
         }
 
         /// <summary>What Unity joined, each material's part with only what that reads.</summary>
@@ -292,7 +331,7 @@ namespace Udurgh.Editor
                 many++;
                 var to = new Mesh { name = own.name };
                 shape.Write(to);
-                to.bounds = own.bounds;
+                to.bounds = now.bounds;
                 if (!own.isReadable) Unreadable(to);
                 foreach (var r in users) r.GetComponent<MeshFilter>().sharedMesh = to;
             }

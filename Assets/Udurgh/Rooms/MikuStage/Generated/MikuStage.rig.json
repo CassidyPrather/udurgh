@@ -415,8 +415,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["housing", "neon_teal", "chrome", "edging", "neon_pink"],
-   "tris": 4450,
-   "thin": true
+   "tris": 4450
   },
   {
    "name": "short_tube",

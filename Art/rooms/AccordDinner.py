@@ -1188,7 +1188,7 @@ for s in (-1, 1):
             r.light(q(0, 2.22, .30), "#ffd2a0", 2.3, 7)
 
 # The family, oldest by the door. They hang in the arches, a wall each by turns, and all look towards the guest.
-family = r.part("family", thin=True, lm=2)
+family = r.part("family", lm=2)
 ART = (1.50, .95)
 
 

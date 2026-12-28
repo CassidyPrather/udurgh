@@ -797,8 +797,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["far_canopy"],
    "tris": 1396,
-   "loose": true,
-   "thin": true
+   "loose": true
   },
   {
    "name": "far_trees",
@@ -806,8 +805,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["far_spray"],
    "tris": 888,
-   "loose": true,
-   "thin": true
+   "loose": true
   },
   {
    "name": "sky",

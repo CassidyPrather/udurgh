@@ -64,6 +64,8 @@ namespace Udurgh.Editor
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     r.receiveShadows = false;
                     r.receiveGI = ReceiveGI.LightProbes;
+                    // The shader asks the light volumes. With a probe each, a hundred equal panes are a hundred draws instead of ten.
+                    r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
                     go.SetActive(shown);
                     return go;
                 }

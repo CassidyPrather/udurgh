@@ -292,8 +292,7 @@
    "mats": ["gold_leaf"],
    "tris": 3674,
    "lm": 0,
-   "loose": true,
-   "thin": true
+   "loose": true
   },
   {
    "name": "wall_binding",
@@ -332,8 +331,7 @@
    "mats": ["dome_glass"],
    "tris": 576,
    "loose": true,
-   "lm": 0,
-   "thin": true
+   "lm": 0
   },
   {
    "name": "earth",
@@ -444,8 +442,7 @@
     "count": 5,
     "margin": 0.05
    },
-   "lm": 0,
-   "thin": true
+   "lm": 0
   },
   {
    "name": "star_2",
@@ -464,8 +461,7 @@
     "count": 5,
     "margin": 0.05
    },
-   "lm": 0,
-   "thin": true
+   "lm": 0
   },
   {
    "name": "star_3",
@@ -484,8 +480,7 @@
     "count": 5,
     "margin": 0.05
    },
-   "lm": 0,
-   "thin": true
+   "lm": 0
   },
   {
    "name": "star_4",
@@ -504,8 +499,7 @@
     "count": 5,
     "margin": 0.05
    },
-   "lm": 0,
-   "thin": true
+   "lm": 0
   },
   {
    "name": "star_5",
@@ -524,8 +518,7 @@
     "count": 5,
     "margin": 0.05
    },
-   "lm": 0,
-   "thin": true
+   "lm": 0
   },
   {
    "name": "star_6",
@@ -544,8 +537,7 @@
     "count": 5,
     "margin": 0.05
    },
-   "lm": 0,
-   "thin": true
+   "lm": 0
   },
   {
    "name": "star_7",
@@ -564,8 +556,7 @@
     "count": 5,
     "margin": 0.05
    },
-   "lm": 0,
-   "thin": true
+   "lm": 0
   },
   {
    "name": "star_8",
@@ -584,8 +575,7 @@
     "count": 5,
     "margin": 0.05
    },
-   "lm": 0,
-   "thin": true
+   "lm": 0
   },
   {
    "name": "star_9",
@@ -604,8 +594,7 @@
     "count": 5,
     "margin": 0.05
    },
-   "lm": 0,
-   "thin": true
+   "lm": 0
   },
   {
    "name": "star_10",
@@ -624,8 +613,7 @@
     "count": 5,
     "margin": 0.05
    },
-   "lm": 0,
-   "thin": true
+   "lm": 0
   },
   {
    "name": "star_11",
@@ -644,8 +632,7 @@
     "count": 5,
     "margin": 0.05
    },
-   "lm": 0,
-   "thin": true
+   "lm": 0
   },
   {
    "name": "star_12",
@@ -664,8 +651,7 @@
     "count": 5,
     "margin": 0.05
    },
-   "lm": 0,
-   "thin": true
+   "lm": 0
   },
   {
    "name": "star_13",
@@ -684,8 +670,7 @@
     "count": 5,
     "margin": 0.05
    },
-   "lm": 0,
-   "thin": true
+   "lm": 0
   },
   {
    "name": "fairy_lights",

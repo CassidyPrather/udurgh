@@ -422,7 +422,7 @@ skin(kitchen, GALLEY, "lime_white", holes=[arch_hole_b], cell=.21)
 flat(kitchen, GALLEY, 0, "lime_white", 1)
 flat(kitchen, GALLEY, 1, "lime_white", -1, [circle(P_IN, P_UP, 36)])
 # The mouth is as it was dug, up as far as anybody could reach with a brush.
-mouth = r.part("mouth", solid=True, thin=True)  # thin: what hangs on it was taken for being behind it, and not drawn
+mouth = r.part("mouth", solid=True)  # thin: what hangs on it was taken for being behind it, and not drawn
 dug = lambda co: mix("#f4e8d0", "#a98a68", smooth((co.y - 1.5 - .35 * noise.noise(co * 1.7)) * 1.3))
 skin(mouth, MOUTH, "b_earth", cell=.2, colour=dug)
 flat(mouth, MOUTH, 1, "b_earth", -1, [mouth_key], colour=dug)
@@ -1454,7 +1454,7 @@ for i in range(16):
 # -- the way in -----------------------------------------------------------------------------------------------------------------------------------------------------
 r.doorframe("b_beam", "brass_dull")
 f.home_mat(r, (0, 0, .62), 0, "velvet_green", "brass_dull", "brass_line")
-arch_ = r.part("brick_arch", solid=False, thin=True)
+arch_ = r.part("brick_arch", solid=False)
 run = [0]
 for a, b in zip(mouth_key, mouth_key[1:]):
     run.append(run[-1] + math.dist(a, b))
@@ -1478,7 +1478,7 @@ for i in range(count):
     ring = lambda k, z: [(x * (.03375 - k), y * (long_b / 2 - k), z) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))][::1 if front_z > 0 else -1]
     brick.loft([ring(0, -front_z), ring(0, front_z * .84), ring(.007, front_z)], "b_cotta", soft=False, colour=mix("#c06a42", "#8f5b40", luck.random() ** 1.3))
 lath(arch_, m_out, [-mt] * len(m_out), .011, .185, .030, "limestone", away=mc + UP * 1.2, bevel=.004)
-roots = r.part("roots", loose=False, lm=0, thin=True)
+roots = r.part("roots", loose=False, lm=0)
 for s0, v0, steps, rad in ((.95, .30, 6, .040), (.98, .72, 7, .034), (.62, .43, 6, .030), (.40, .62, 7, .036), (.12, .50, 5, .026), (.75, .55, 6, .022), (.25, .36, 6, .024)):
     s, v, line = s0, v0, []
     for k in range(steps):
@@ -1497,7 +1497,7 @@ for i in range(11):  # hanging in the air, well over anybody's head
     root(threads, [q, q - UP * n_ * .5 + Vector((luck.uniform(-.03, .03), 0, luck.uniform(-.03, .03))), q - UP * n_ + Vector((luck.uniform(-.06, .06), 0, luck.uniform(-.06, .06)))], .0045, seg=4)
 
 # Pegs: each is a pair of ears, and somebody's coat has holes in the hood to suit.
-pegs = r.part("peg_rail", solid=False, thin=True)
+pegs = r.part("peg_rail", solid=False)
 PV = MOUTH.up_to(1.58, right=False)
 lath(pegs, [MOUTH.at(s, PV) for s in span(.17, .90, 8)], [MOUTH.normal(s, PV) for s in span(.17, .90, 8)], -.042, .042, .024, "b_oak", bevel=.006)
 peg_at = {}
@@ -3244,7 +3244,7 @@ def nobody_sees():
     """kit leaves out the faces that a thing hides from itself. Here the things that never move do as much for each other: the back
     of a rib on its wall, the foot of a book on its shelf. A face stays if there are 6 cm of air anywhere before it.
     And a tree 40 m off that is looked at from two windows has no other side."""
-    still = {"solid", "thin", "loose", "touch", "lm", "seat", "idle", "smooth_angle", "clock"}
+    still = {"solid", "loose", "touch", "lm", "seat", "idle", "smooth_angle", "clock"}
     told = json.dumps([p.rig for p in r.parts if p.rig], default=str)
     later = {p.name for p in r.parts if f'"{p.name}"' in told}  # what something else turns into: it is not there yet
     kept = [p for p in r.parts if not set(p.rig) - still and not p.parent and p.name not in later and p.name != "window_cushions"]

@@ -897,7 +897,7 @@ for i in range(many + 1):
 
 # A warp nobody has started on, under the bough at the back, pegged to the hill.
 whole = boughs[2][1]
-warp = r.part("warp", (tx, ty, tz), lm=0, thin=True, **ROUND)
+warp = r.part("warp", (tx, ty, tz), lm=0, **ROUND)
 under = [q for q in whole if 2.3 < math.hypot(q[0], q[2]) < 5.6]
 a, b = Vector(under[0][:3]), Vector(under[-1][:3])
 flat = Vector((b.x - a.x, 0, b.z - a.z)).normalized()
@@ -931,7 +931,7 @@ for i, (n, at) in enumerate(((3, .62), (5, .60), (6, .74), (1, .90))):
     x, z = tx + q[0], tz + q[2]
     top = ty + q[1]
     drop = top - level(x, z) - (1.55, 1.85, 1.4, 1.7)[i]
-    b = r.part("bobbin", (x, top, z), swing=dict(sounds=["wood_0", "wood_1"], volume=.4, stiffness=9, damping=.7, limit=22, push=18, size=[.3, .5, .3], at_local=[0, -drop, 0]), thin=True, loose=True, **ROUND)
+    b = r.part("bobbin", (x, top, z), swing=dict(sounds=["wood_0", "wood_1"], volume=.4, stiffness=9, damping=.7, limit=22, push=18, size=[.3, .5, .3], at_local=[0, -drop, 0]), loose=True, **ROUND)
     b.tube([(0, 0, 0), (0, -drop + .16, 0)], .009, "cord_fine", seg=6, caps=False, colour=(GOLD, RED, SAGE, BLUSH)[i])
     b.lathe([(0, -.17), (.030, -.165), (.062, -.15), (.066, -.135), (.060, -.12), (.020, -.105), (.020, .105), (.060, .12), (.066, .135), (.062, .15), (.022, .165), (.012, .19), (0, .192)],
             (0, -drop, 0), "bark_gold", 16)

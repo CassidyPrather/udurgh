@@ -296,7 +296,7 @@ for i, n_ in ((0, 3), (1, 5), (2, 2), (4, 2), (5, 5), (6, 3)):
                     strip(fm_part, [[tuple(tm @ V((sx * (x0 - o), sy * (y0 - o), z_))) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for o, z_ in ((0, -.004), (0, deep - .016), (.007, deep))], "foam", caps=True, smooth=False, uv_all=lay)
 
 # Between the panels the level meter from behind the stage goes on round the hall, tallest by the stage, and up to the door.
-tb = r.part("wall_tubes", thin=True)
+tb = r.part("wall_tubes")
 
 
 def glass(p, at, high, mat):

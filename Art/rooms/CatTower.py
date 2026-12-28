@@ -569,7 +569,7 @@ wc((.2, HEAD - SILL + .4, DEEP), (-.10, (SILL + HEAD) / 2, DEEP / 2))
 wc((.2, HEAD - SILL + .4, DEEP), (WIDE + .10, (SILL + HEAD) / 2, DEEP / 2))
 
 # Forty years of knocks. Under the cream there is a green that somebody else chose, and under that there is wood.
-wear = r.part("paint_wear", lm=0, loose=True, thin=True)
+wear = r.part("paint_wear", lm=0, loose=True)
 WOOD, UNDERCOAT = "#b5854f", "#b4bfa6"
 
 
@@ -624,7 +624,7 @@ for x, y, z, w, t in ((.55, .176, DEEP + OUT, .16, .05), (1.9, .176, DEEP + OUT,
 for k in range(3):
     clawed(wm @ place((2.0 + .62 * k, SILL + .0075 + .001 * k, DEEP + OUT - .10), (-90, 180 + 12 * k - 9, 0)), .30, 11 + k)
 # Cut nails, two to the end of every board, and what has settled in between.
-tiny = r.part("floor_bits", lm=0, loose=True, thin=True)
+tiny = r.part("floor_bits", lm=0, loose=True)
 for q in nailed:
     if clipped([(q.x - .02, q.z - .02), (q.x + .02, q.z - .02), (q.x, q.z + .03)]):
         turn = mess.uniform(-.3, .3)
@@ -641,7 +641,7 @@ BH = 1.28
 into(bl, wm, lambda: bl.box((WIDE - .36, BH, .016), (WIDE / 2, HEAD - .20 - BH / 2, .462), "blind_lit", (0, 0, .35), bevel=0))
 into(bl, wm, lambda: bl.box((WIDE - .34, .12, .045), (WIDE / 2, HEAD - .20 - BH - .02, .462), "trim_cream", (0, 0, .35), bevel=.016))
 AC = wm @ V((WIDE / 2, HEAD - .20 - BH - .078, .462))
-ac = r.part("acorn", tuple(AC), swing=dict(sounds=["wood_0", "wood_1"], volume=.35, stiffness=9, damping=.6, push=14, limit=26, radius=.28, at_local=[0, -2.62, 0]), loose=True, thin=True)
+ac = r.part("acorn", tuple(AC), swing=dict(sounds=["wood_0", "wood_1"], volume=.35, stiffness=9, damping=.6, push=14, limit=26, radius=.28, at_local=[0, -2.62, 0]), loose=True)
 ac.tube([(0, .02, 0), (0, -2.42, 0)], .011, "yarn", 6, colour="#e9e0cc")
 ac.lathe([(0, .004), (.022, 0), (.070, -.02), (.098, -.075), (.104, -.115), (.090, -.120), (.086, -.115)][::-1], (0, -2.40, 0), "walnut", 18, caps=False)
 ac.lathe([(0, -.365), (.014, -.350), (.026, -.335), (.062, -.285), (.086, -.215), (.092, -.150), (.088, -.108)], (0, -2.40, 0), "plank", 18, caps=False, colour="#c98f4e")
@@ -661,7 +661,7 @@ for s in (.80, long_(WINDOW) - .32):
 CS0, CS1 = 6.32, 6.99
 cq, cyaw = on(WINDOW, (CS0 + CS1) / 2, RY, .52)
 curtain_ash = f.ash(r, (cq[0], .001, cq[2]), .62, 5)
-cu = r.part("curtain", cq, (0, cyaw, 0), turned=True, loose=True, thin=True, lm=0, smooth_angle=70, swing=dict(sounds=["cloth_0", "cloth_1"], volume=.35, stiffness=26, damping=2.2, push=2.2, limit=2.4, size=[1.0, 2.6, .8], at_local=[0, -6.6, 0]),
+cu = r.part("curtain", cq, (0, cyaw, 0), turned=True, loose=True, lm=0, smooth_angle=70, swing=dict(sounds=["cloth_0", "cloth_1"], volume=.35, stiffness=26, damping=2.2, push=2.2, limit=2.4, size=[1.0, 2.6, .8], at_local=[0, -6.6, 0]),
             burn=dict(takes=16, burnt=curtain_ash, flame=1.6, damp=60))
 CW, CH = CS1 - CS0, RY - .06
 
@@ -892,7 +892,7 @@ def round_(tree, cx, cz, deg, y0, per, off=.006):
 
 
 # The two corners that are at the right height for it have been through, down to the cloth that the pile grows on.
-ruin = tpart("tower_wear", lm=0, loose=True, thin=True)
+ruin = tpart("tower_wear", lm=0, loose=True)
 walls_ = tree_of(con)
 loose_ = []
 for x, deg, y0, wide, tall, n, seed in ((BX0 + .30, 244, 1.02, .38, .98, 62, 5), (BX1 - .30, 120, .80, .28, .62, 30, 8)):
@@ -1028,14 +1028,14 @@ for i in range(8):
 r.spot("seat", tuple(tm @ V((DX, T5 + .12, DZ))), (0, TYAW + 168, 0), name="perch_seat", lie=True, text="Lie at the very top")
 
 # The finer parts of the tower: staples, the ends of the pile, and what its cats have left behind.
-fine = tpart("tower_trim", lm=0, loose=True, thin=True)
+fine = tpart("tower_trim", lm=0, loose=True)
 for q, d in stapled:
     fine.tube([q - d * .027, q + d * .027], .0042, "plastic", 3, caps=False, colour="#8d9092")
-fuzz = tpart("tower_fuzz", lm=0, loose=True, thin=True)
+fuzz = tpart("tower_fuzz", lm=0, loose=True)
 for c, spots in edges.items():
     nap(fuzz, spots, "pile", stroked(c, 5, 0))
-wisps(tpart("tower_frays", lm=0, loose=True, thin=True), worn, "thread", 2)
-hairs = tpart("cat_hair", lm=0, loose=True, thin=True)
+wisps(tpart("tower_frays", lm=0, loose=True), worn, "thread", 2)
+hairs = tpart("cat_hair", lm=0, loose=True)
 for at_, out_, wide in (((-.95, T2 + .10, -.42), (0, 1, 0), .20), ((-.15, T2 + .09, .22), (.1, 1, .1), .17), ((.60, T2 + .004, -1.28), (0, 1, 0), .16), ((-1.35, T5 + .11, 1.72), (.1, 1, 0), .22), ((-1.90, T5 + .09, 1.15), (0, 1, 0), .18),
                         ((1.80, T3 + .004, -1.32), (0, 1, 0), .15), ((1.95, T4 + .004, 1.75), (0, 1, 0), .18), ((-.95, BASE + .16, -.55), (0, 1, 0), .20), ((-.10, BASE + .15, -.15), (0, 1, 0), .15), ((1.9, T1 + .004, 1.35), (0, 1, 0), .15),
                         ((BX0 + HX - .45, BASE + HY + .77, BZ0 - .055), (-.4, .5, -.8), .13), ((BX0 + HX + .30, BASE + HY - .70, BZ0 - .07), (.1, .3, -1), .15), ((-1.2, BASE + .006, -1.62), (0, 1, 0), .18), ((1.15, BASE + .006, .2), (0, 1, 0), .16)):
@@ -1043,11 +1043,11 @@ for at_, out_, wide in (((-.95, T2 + .10, -.42), (0, 1, 0), .20), ((-.15, T2 + .
 
 # What hangs from it.
 q = tm @ V((1.12, T3 - THICK + .01, -1.50))
-pom = r.part("pompom", tuple(q), swing=dict(sounds=["cloth_0", "CatTower/jingle"], volume=.45, stiffness=11, damping=.55, push=26, limit=48, radius=.32, at_local=[0, -1.42, 0]), loose=True, thin=True)
+pom = r.part("pompom", tuple(q), swing=dict(sounds=["cloth_0", "CatTower/jingle"], volume=.45, stiffness=11, damping=.55, push=26, limit=48, radius=.32, at_local=[0, -1.42, 0]), loose=True)
 pom.tube([(0, .02, 0), (0, -1.24, 0)], .012, "yarn", 6, colour="#e9dfc8")
 ball_of_hair(pom, (0, -1.42, 0), .225, OCHRE, 750)
 q = tm @ V((-.40, T5 - .02, 1.98)).lerp(V((.90, T4 - THICK + .01, 1.10)), 1)
-bird_ = r.part("feather_toy", tuple(q), swing=dict(sounds=["rustle_0", "CatTower/jingle"], volume=.4, stiffness=12, damping=.6, push=26, limit=46, radius=.30, at_local=[0, -1.30, 0]), loose=True, thin=True)
+bird_ = r.part("feather_toy", tuple(q), swing=dict(sounds=["rustle_0", "CatTower/jingle"], volume=.4, stiffness=12, damping=.6, push=26, limit=46, radius=.30, at_local=[0, -1.30, 0]), loose=True)
 
 
 def feather(p, at, way, long, colour, tip, bend=.25, wide=.16, face=V((0, 0, 1))):
@@ -1135,7 +1135,7 @@ for s in (-1, 1):
         a = V((s * (half + .006), .016, z))
         c = a + V((s * .035, -.001, 0))
         rug.tube([a, c, c + V((s * long * .5, -.006, off * .4)), c + V((s * long, -.008, off))], [.010, .016, .013, .017], "yarn", 5, colour="#e6dac0")
-pulled = r.part("rug_threads", (RX, 0, RZ), (0, RYAW, 0), lm=0, loose=True, thin=True)
+pulled = r.part("rug_threads", (RX, 0, RZ), (0, RYAW, 0), lm=0, loose=True)
 some = []
 for k in range(38):                     # a claw catches, and a loop of it comes along
     x_, z_ = mess.uniform(-half + .1, half - .1), mess.uniform(-D2 + .1, D2 - .1)
@@ -1217,7 +1217,7 @@ for k in range(17):
     th.lathe([(.010, 0), (.040, -.02), (.030, -.055), (.042, -.10), (.050, -long)][::-1], a + V((0, .016, 0)), "yarn", 8, (rng.uniform(-6, 6), 0, rng.uniform(0, 7)), colour=CREAM)
 
 # The other end of each arm is where the cat sharpens itself. It was a good sofa.
-arm = r.part("scratches", (sx, 0, sz), (0, syaw, 0), lm=0, loose=True, thin=True)
+arm = r.part("scratches", (sx, 0, sz), (0, syaw, 0), lm=0, loose=True)
 RUST = (.40, .128, .062)                 # as the cloth is, for what lies against it
 AX, AZ = SOFA / 2 * K, 1.02
 spots = []
@@ -1787,17 +1787,17 @@ lp.lathe([(.016, 0), (.028, .010), (.034, .03), (.034, .42), (.031, .43), (.031,
 lp.lathe([(.020, 0), (.020, .010), (.014, .013), (0, .013)], (0, .033, -.12), "plastic", 14, colour="#c8473c")
 lp.lathe([(.0352, 0), (.0365, .005), (.0365, .035), (.0352, .04)], (0, 0, .165), "brass_dull", 18, (90, 0, 0), caps=False)
 lp.ball(.012, (0, 0, -.300), "laser", seg=10)
-r.part("laser_dot", at_rug(-.80, .10, .008), idle=dict(bob=[1.25, 0, 1.05], period=9), loose=True, thin=True, lm=0).lathe([(.034, 0), (.026, .0015), (0, .002)], (0, 0, 0), "laser", 18, caps=False)
+r.part("laser_dot", at_rug(-.80, .10, .008), idle=dict(bob=[1.25, 0, 1.05], period=9), loose=True, lm=0).lathe([(.034, 0), (.026, .0015), (0, .002)], (0, 0, 0), "laser", 18, caps=False)
 
 # -- light to switch ---------------------------------------------------------------------------------------------------------------
 LX, LZ = -5.02, .98
-ls = r.part("lamp_shade", (LX, 0, LZ), lm=.3, loose=True, thin=True)
+ls = r.part("lamp_shade", (LX, 0, LZ), lm=.3, loose=True)
 ls.ball(.02, (0, 6.52, 0), "bulb_warm", seg=6)        # first, so that the two parts agree which of their materials glows
 big(ls, (0, 0, 0), 20, lambda: f.standing_lamp(ls, (0, 0, 0), 1.52, .205, "blind", "brass_dull", "bulb_warm"), uv=1.5)
 r.collider((.34, 6, .34), (LX, 3, LZ), (0, 20, 0))
 r.collider((1.1, .16, 1.1), (LX, .08, LZ), (0, 20, 0))
 px, pz = LX + .46, LZ + .42
-pu = r.part("lamp_pull", (px, 6.02, pz), loose=True, thin=True, turned=True, swing=dict(sounds=["tink_0"], volume=.3, stiffness=10, damping=.7, push=9, limit=16, size=[.5, .7, .5], at_local=[0, -4.55, 0]),
+pu = r.part("lamp_pull", (px, 6.02, pz), loose=True, turned=True, swing=dict(sounds=["tink_0"], volume=.3, stiffness=10, damping=.7, push=9, limit=16, size=[.5, .7, .5], at_local=[0, -4.55, 0]),
             lamp=dict(blow=4.5, bulb="bulb_warm", also=["lamp_shade"], size=[.34, .5, .34], at_local=[0, -4.55, 0], light=dict(colour="#ffcf94", power=3.2, reach=9, at=[-.46, .25, -.42], bulb=.4)))
 pu.ball(.018, (0, -4.80, 0), "bulb_warm", seg=8)
 for k in range(76):
@@ -1898,7 +1898,7 @@ into(sh_, hm, lambda: sh_.lathe([(.264, .37), (0, .385)], (-.10, .096, .44), "so
 for x, z, tall, wide, c, t in ((.52, .44, .60, .13, "#8e3b36", -3), (.70, .45, .54, .11, "#2f5d73", 9)):     # two books that lean on nothing much
     into(sh_, hm @ place((x, .097, z), (0, 0, t)), lambda: sh_.box((wide, tall, .42), (0, tall / 2, 0), "buckram", bevel=.010, colour=c))
     into(sh_, hm @ place((x, .097, z), (0, 0, t)), lambda: sh_.box((wide - .034, .004, .38), (0, tall + .001, .010), "page_edge", bevel=0))
-iv = r.part("trailing_plant", tuple(hm @ V((-.10, .50, .44))), (0, sy, 0), lm=0, loose=True, thin=True, touch=dict(sounds=["rustle_0", "rustle_1"], volume=.35, burst="leaves", count=3, size=[1.6, 1.6, .9], at_local=[0, -2.2, .4], cooldown=.6))
+iv = r.part("trailing_plant", tuple(hm @ V((-.10, .50, .44))), (0, sy, 0), lm=0, loose=True, touch=dict(sounds=["rustle_0", "rustle_1"], volume=.35, burst="leaves", count=3, size=[1.6, 1.6, .9], at_local=[0, -2.2, .4], cooldown=.6))
 own = random.Random(77)
 heart = lambda v: (sin(math.pi * min(1, v * .86 + .14)) ** .62) * (1.12 - .35 * v)
 for k, (dx, dz, low) in enumerate(((-.34, .20, 2.9), (-.18, .36, 1.9), (.02, .42, 3.4), (.20, .34, 2.3), (.36, .16, 1.3), (-.44, .02, 1.6))):
@@ -2184,7 +2184,7 @@ fa.done()
 
 # Nearer: a branch with this year's leaves, and on it a cage of peanuts.
 FX, FY, FZ = 3.95, 3.85, -1.75
-br = r.part("branch", loose=True, thin=True, lm=0)
+br = r.part("branch", loose=True, lm=0)
 limb = through([(7.4, 6.9, -2.9), (6.0, 6.55, -2.3), (4.9, 6.30, -1.95), (FX, 6.05, FZ), (2.9, 6.20, -1.6), (1.9, 6.02, -1.8)], 0, 4)[0]
 br.tube([tuple(wm @ q) for q in limb], [.115 - .095 * i / (len(limb) - 1) for i in range(len(limb))], "bark", 9, _smooth=True)
 twigs = [limb]
@@ -2258,7 +2258,7 @@ for i, (at_, rot, idle) in enumerate((
 r.light(tuple(wm @ V((1.0, 6.4, .02))), "#ffe9c4", .8, 6, bulb=.3)
 
 # The sun, where it can be seen to come in.
-bm_ = r.part("sunbeam", loose=True, thin=True, lm=0)
+bm_ = r.part("sunbeam", loose=True, lm=0)
 for x in (WIDE * .27, WIDE * .73):
     a = wm @ V((x, 4.45, .10))
     into(bm_, basis(a, a + sun_way()) @ place((0, 0, 0), (90, 0, 0)), lambda: bm_.lathe([(1.02 + .10 * t, 6.4 * t) for t in (0, .1, .3, .6, 1)], (0, 0, 0), "shaft", 40, caps=False, scale=(1, 1, 1.45)))
@@ -2283,7 +2283,7 @@ small = lambda y: place((0, y, 0), (0, 0, 0), 1 / K)
 into(pp, small(.003), lambda: slab(pp, rect(-1.0, 1.0, -.92, .92), .19, .18, "pile", .20, colour=TEAL), uv=K)
 into(pp, Matrix(), lambda: pp.lathe([(.047 * (1 + .012 * noise.noise(V((i, 2, 3)))), .545 * i / 10) for i in range(11)], (0, .035, 0), "sisal", 20, caps=False), uv=4)
 into(pp, small(.565), lambda: slab(pp, [(cos(tau * i / 8) * .74, sin(tau * i / 8) * .74) for i in range(8)], .17, .17, "pile", .44, colour=CREAM), uv=K)
-po_ = r.part("porch_pompom", tuple(place((-1.38, 0, -.50), (0, 14, 0)) @ V((.105, .572, -.085))), porch=True, loose=True, thin=True, swing=dict(sounds=["cloth_0", "CatTower/jingle"], volume=.35, stiffness=14, damping=.7, push=30, limit=50))
+po_ = r.part("porch_pompom", tuple(place((-1.38, 0, -.50), (0, 14, 0)) @ V((.105, .572, -.085))), porch=True, loose=True, swing=dict(sounds=["cloth_0", "CatTower/jingle"], volume=.35, stiffness=14, damping=.7, push=30, limit=50))
 po_.tube([(0, 0, 0), (0, -.20, 0)], .0025, "yarn", 5, colour="#e9dfc8")
 ball_of_hair(po_, (0, -.235, 0), .045, OCHRE, 300)
 

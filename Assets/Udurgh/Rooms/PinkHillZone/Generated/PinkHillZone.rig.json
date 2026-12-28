@@ -182,8 +182,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["far_hills"],
    "tris": 4557,
-   "loose": true,
-   "thin": true
+   "loose": true
   },
   {
    "name": "hut",
@@ -278,8 +277,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark_rose", "bark_plum", "thread", "cord_fine"],
    "tris": 1515,
-   "lm": 0,
-   "thin": true
+   "lm": 0
   },
   {
    "name": "bobbin",
@@ -297,7 +295,6 @@
     "size": [0.3, 0.5, 0.3],
     "at_local": [0, -6.798156038947401, 0]
    },
-   "thin": true,
    "loose": true
   },
   {
@@ -316,7 +313,6 @@
     "size": [0.3, 0.5, 0.3],
     "at_local": [0, -6.739439993133548, 0]
    },
-   "thin": true,
    "loose": true
   },
   {
@@ -335,7 +331,6 @@
     "size": [0.3, 0.5, 0.3],
     "at_local": [0, -7.806847528145973, 0]
    },
-   "thin": true,
    "loose": true
   },
   {
@@ -354,7 +349,6 @@
     "size": [0.3, 0.5, 0.3],
     "at_local": [0, -7.31099430155538, 0]
    },
-   "thin": true,
    "loose": true
   },
   {

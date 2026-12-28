@@ -31,7 +31,7 @@ class Far:
         """air: what everything fades to. power: a little more than the brightest colour in it, in linear light. The
         colours are kept as parts of that, so that dark ones are not rounded off."""
         room.mat(name, "#000000", gloss=0, glow="#ffffff", power=power, twosided=True)
-        self.part, self.name = room.part(name, loose=True, thin=True), name
+        self.part, self.name = room.part(name, loose=True), name
         self.air, self.power = rgb(air), power
         self.rng = random.Random(seed)
         self.points, self.colours, self.faces = [], [], []

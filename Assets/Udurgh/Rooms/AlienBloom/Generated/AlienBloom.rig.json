@@ -1831,8 +1831,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["far_isles"],
    "tris": 4123,
-   "loose": true,
-   "thin": true
+   "loose": true
   },
   {
    "name": "low_stone",

@@ -12,11 +12,11 @@ namespace Udurgh.Editor
     /// <summary>
     /// What a build for headsets and phones does that one for a PC does not. Each has a switch: write false, and that build
     /// has it as a PC does. Lesser.cs and Slim.cs do the work, on the copy of the scene that is being built.
-    /// Lightmaps and normal maps are smaller there too, which is up to RoomImport.cs.
+    /// Textures and sounds are smaller there too, which is up to RoomImport.cs.
     /// </summary>
     public static class Phones
     {
-        /// <summary>Fewer triangles, where nobody could tell. Reads.cs says how many millimetres that is.</summary>
+        /// <summary>Fewer triangles, where nobody could tell. Lighter.cs says how far that goes.</summary>
         public static bool FewerTriangles = true;
         /// <summary>Meshes that stand alone, in plain rounded numbers and without what no shader reads.</summary>
         public static bool PlainMeshes = true;
@@ -29,12 +29,19 @@ namespace Udurgh.Editor
         public static bool RoundProbes = true;
         /// <summary>The part of a doorway's picture that is behind whoever looks.</summary>
         public static bool BlankDoorways = true;
+        /// <summary>No normal map where the bumps are too slight to be seen.</summary>
+        public static bool FlatRelief = true;
 
         public static bool Here => EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android || EditorUserBuildSettings.activeBuildTarget == BuildTarget.iOS;
 
         private static readonly List<string> Rows = new List<string>();
 
-        public static void Begin() => Rows.Clear();
+        private static readonly List<string> Lines = new List<string>();
+
+        public static void Begin() { Rows.Clear(); Lines.Clear(); }
+
+        /// <summary>Lines for under the table.</summary>
+        public static void Say(IEnumerable<string> more) => Lines.AddRange(more);
 
         /// <summary>A row of the table: megabytes in memory, and about what is left of them in a download.</summary>
         public static void Tell(string what, int count, double memoryBefore, double memoryAfter, double packedBefore, double packedAfter, string more = "") =>
@@ -43,8 +50,9 @@ namespace Udurgh.Editor
         public static void End()
         {
             if (Rows.Count == 0) return;
-            Debug.Log($"[Udurgh] smaller for headsets and phones, in MB\n{"",-30}{"many",6}  {"in memory",-17}  {"to download, about",-17}\n" + string.Join("\n", Rows));
+            Debug.Log($"[Udurgh] smaller for headsets and phones, in MB\n{"",-30}{"many",6}  {"in memory",-17}  {"to download, about",-17}\n" + string.Join("\n", Rows.Concat(Lines)));
             Rows.Clear();
+            Lines.Clear();
         }
 
         /// <summary>About what is left of this in a download. That uses something better, so it is less in the end.</summary>

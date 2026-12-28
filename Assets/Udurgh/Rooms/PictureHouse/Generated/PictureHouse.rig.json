@@ -372,8 +372,7 @@
    "mats": ["bark", "creeper"],
    "tris": 1932,
    "loose": true,
-   "lm": 0,
-   "thin": true
+   "lm": 0
   },
   {
    "name": "projection_box",
@@ -387,16 +386,14 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass_dull", "exit_glass"],
-   "tris": 198,
-   "thin": true
+   "tris": 198
   },
   {
    "name": "bills",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "ink", "black", "prints"],
-   "tris": 344,
-   "thin": true
+   "tris": 344
   },
   {
    "name": "picture",

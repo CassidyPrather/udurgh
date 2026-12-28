@@ -668,7 +668,7 @@ def nail(p, a, b, rad=.016, head=True):
 # One string, hooked over whatever nails there are, from the hole that somebody pulled it in by to the far corner.
 side = lambda z, s, y, d=STUD_D + SEE + .05: (((xl(z) + d) if s < 0 else (xr(z) - d)), y, z)
 HOOKS = [(-1.12, 3.55, .30), side(2.3, -1, 3.05), side(4.3, 1, 3.22), side(6.35, -1, 3.02), side(8.35, 1, 3.26), side(10.4, -1, 3.04), side(12.4, 1, 3.20), side(14.45, -1, 3.06), (1.17, 3.40, 15.72)]
-string = r.part("string", loose=True, thin=True)
+string = r.part("string", loose=True)
 nails = r.part("nails")
 bulbs = []
 line = [Vector((-1.24, 3.75, .10)), Vector(HOOKS[0])]
@@ -1205,7 +1205,7 @@ for k in range(64):
     crumbs.rock(e, (q[0], e * .30, q[2]), "key_plaster", (1.2, .62, 1), .75, 2 if e > .044 else 1, colour=mix("#ffffff", "#c9bda8", rng.random()))
 
 # Lint, which drifts along the foot of the walls and stays; and in it whatever is long and thin: hairs, and ends of thread.
-lint = r.part("lint", lm=0, thin=True)
+lint = r.part("lint", lm=0)
 for k in range(20):
     i = (RIGHT, LEFT)[k % 2]
     s = rng.uniform(.4, 15.8)
@@ -1248,7 +1248,7 @@ for z, i, sgn, high in ((6.35, LEFT, 1, 3.65), (12.4, RIGHT, -1, 3.75), (2.3, LE
         lint.tube([p_ if j % 2 == 0 else p_ - Vector((0, .012, 0)) for j, p_ in enumerate(across)], .0017, "fluff", 3, caps=False, _smooth=True, colour=grey())
 
 # Light that gets in where it can, and the dust in it.
-beams = r.part("shafts", loose=True, thin=True, lm=0)
+beams = r.part("shafts", loose=True, lm=0)
 for i, s, high, wide, to in LEAKS:
     # The gap it comes through is the one nearest to that height.
     row = round((high - (SKIRT + .21 + LATH + GAP / 2)) / (LATH + GAP))

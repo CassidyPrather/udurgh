@@ -242,7 +242,7 @@ def bed(u, v):
     return x, SEA - .47 - .30 * ease((z - near_) / 3.4), z
 
 
-r.part("seabed", lm=.12, thin=True).sheet(bed, 54, 16, "seabed", colour=bed_colour)
+r.part("seabed", lm=.12).sheet(bed, 54, 16, "seabed", colour=bed_colour)
 
 
 def ribbon(p, d0, d1, x0, x1, n, lift, mat="foam", rep=5.6, wander=0.0, seed=0):
@@ -309,7 +309,7 @@ def around(u, v):
     return x, far(x, z), z
 
 
-away = r.part("hills", lm=.35, thin=True)
+away = r.part("hills", lm=.35)
 away.sheet(around, 114, 21, "far_scrub", colour=scrub_colour)
 
 
@@ -589,7 +589,7 @@ def top_of(x, z):
 
 
 # The joints that the rock has cracked along: pictures, on a skin that lies a finger's breadth off the stone.
-crust = r.part("lichen", lm=0, thin=True)
+crust = r.part("lichen", lm=0)
 CRACK = (0, 0, 1, 1)
 
 
@@ -668,10 +668,10 @@ def spray(p, at, way, face, long, wide, cell, colour, tip, bend=.2, sway=1.0, nv
             colour=lambda q: mix(colour, tip, (q - at).dot(way) / long), sway=lambda q: max(0, min(1, (q - at).dot(way) / long)) * sway, normal=look)
 
 
-HEATH = r.part("heath", lm=0, thin=True)                      # everything out of heath_cut
-SCRUB = r.part("scrub", lm=0, thin=True)                      # out of under_cut
-CANOPY = r.part("canopy", lm=0, thin=True)                    # and out of trees_cut
-FLOOR = r.part("fallen", lm=0, thin=True)                     # what lies about. A lightmap leaves a thing with holes in it black
+HEATH = r.part("heath", lm=0)                      # everything out of heath_cut
+SCRUB = r.part("scrub", lm=0)                      # out of under_cut
+CANOPY = r.part("canopy", lm=0)                    # and out of trees_cut
+FLOOR = r.part("fallen", lm=0)                     # what lies about. A lightmap leaves a thing with holes in it black
 KINDS = {                                                      # part, picture, cell, dark, stalk, tip, how long, how wide
     "tea": (HEATH, "bush", TEA, "#7f8a72", "#c9d0b8", "#ffffff", .62, 1.0),
     "young": (HEATH, "bush", TEA, "#8b9468", "#dcdfae", "#fffbd2", .50, 1.0),
@@ -925,7 +925,7 @@ for k in range(150):
         s = rng.uniform(.55, .92)
         spray(CANOPY, (x, y - .04, z), out * .62 + UP * rng.uniform(.6, 1.2), UP * 1.0 - out * .3 + out.cross(UP) * rng.uniform(-.5, .5), s * 1.2, s * .80, BRACKEN, mix("#000000", "#a3ab8c", tone), mix("#000000", "#ffffff", tone), .42, .6, 2, "boughs")
 # The slopes beyond, that nobody walks on but everybody sees across: scrub that stands up.
-TREELINE = r.part("far_trees", loose=True, thin=True)          # loose: their shade on a slope is only triangles
+TREELINE = r.part("far_trees", loose=True)          # loose: their shade on a slope is only triangles
 
 
 slopes = BVHTree.FromBMesh(away.bm)
@@ -980,7 +980,7 @@ for k in range(200):
     big = rng.uniform(.050, .095) * q
     crown(x, z, n, big, mix(mix("#b4bd98", "#e6e6c2", rng.random()), "#cfdfec", min(.32, q * .0045)), k)
 
-grasstrees = r.part("grass_trees", lm=0, thin=True)
+grasstrees = r.part("grass_trees", lm=0)
 for x, z, h in GRASSTREES:
     y = on(x, z)
     foot = Vector((x, min(on(x + a, z + b) for a in (-.2, .2) for b in (-.2, .2)) - .22, z))

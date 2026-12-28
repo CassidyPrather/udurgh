@@ -640,7 +640,7 @@ def scallops(own, top, small, big, by_door):
 
 own = random.Random(60)
 cut = r.part("paper_clouds")
-gilt = r.part("gold_leaf", lm=0, loose=True, thin=True)
+gilt = r.part("gold_leaf", lm=0, loose=True)
 edges_ = []
 for layer, (top, small, big, out, tones) in enumerate(((1.20, .34, .62, .014, ("#f093ba", "#ffc6da", "#ffe9ec")), (.90, .30, .54, .036, ("#b394ec", "#d8c4fb", "#f3ebff")))):
     line = scallops(own, top, small, big, .42 + .10 * layer)
@@ -767,7 +767,7 @@ for ring, (many, r0, r1, half, hang) in enumerate(((16, .11, wide - .19, .062, .
 ribs.lathe([(0, -.150), (.030, -.144), (.052, -.120), (.060, -.092), (.050, -.066), (.070, -.050), (.070, -.02)], (C[0], top, C[1]), "gold", 24, caps=False)
 ribs.tube([(C[0], top - .145, C[1]), (C[0], top - .42, C[1])], .006, "gold", seg=6, caps=False)
 star(ribs, (C[0], top - .55, C[1]), (0, 20, 0), .16, "star_glow", fine=True)
-gd = r.part("dome_glass", loose=True, lm=0, thin=True)
+gd = r.part("dome_glass", loose=True, lm=0)
 def pane(u, v):
     """Outside the hoops all the way, flat as its panes are, until it comes in to the crown."""
     a, t = -2 * math.pi * u, v * CROWN
@@ -960,7 +960,7 @@ r.spot("glow", (sx - .15, 1.8, sz - .5), colour="#ffe2b0", power=1.6, reach=3.6,
 # Stars on strings, tied to the hoops. Each has a note.
 for i, (ring, deg, end) in enumerate(((2, 20, 2.62), (2, 110, 2.36), (2, 205, 2.52), (2, 290, 2.74), (1, -62, 2.50), (1, -8, 2.38), (1, 72, 2.44), (1, 100, 2.85), (1, 140, 2.60), (1, 188, 2.40), (1, 236, 2.70), (0, 128, 2.62), (0, 222, 2.72))):
     top = dome(math.radians(deg), HOOPS[ring])
-    s = r.part("star", tuple(top), swing=dict(sounds=[f"chime_{i % 6}"], volume=.45, stiffness=14, damping=.9, push=18, limit=18, burst="stars", count=5, margin=.05), lm=0, thin=True)
+    s = r.part("star", tuple(top), swing=dict(sounds=[f"chime_{i % 6}"], volume=.45, stiffness=14, damping=.9, push=18, limit=18, burst="stars", count=5, margin=.05), lm=0)
     size = rng.uniform(.09, .15)
     drop = top.y - end
     hoop(s, (0, 0, 0), .020, .0035, "gold", 10, (0, -deg, 90), 4)

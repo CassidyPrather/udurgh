@@ -1543,7 +1543,7 @@ for i, (x, z, rad, hh) in enumerate(((.95, 2.05, .15, .24), (1.55, 5.35, .12, .1
     r.spot("sound", (x, hh, z), clip="drip_" + str(i), volume=.0001, reach=2)
 
 # What missed them, and what came in on the boots and the umbrella.
-wf = r.part("wet_floor", loose=True, thin=True)
+wf = r.part("wet_floor", loose=True)
 for k, (x, z, a_, b_) in enumerate(((.95, 2.05, .27, .25), (1.55, 5.35, .22, .24), (.24, 5.1, .20, .17), (1.52, .55, .42, .26), (-1.86, .30, .34, .20), (.56, 1.86, .06, .05), (1.33, 5.52, .05, .06), (1.05, .92, .09, .06), (-1.35, .62, .08, .06))):
     edge_ = lambda a: 1 + .30 * noise.noise(Vector((math.cos(a) * 1.3 + k * 3, math.sin(a) * 1.3, k)))
     wf.sheet(lambda u, v: (x + math.cos(math.tau * u) * a_ * v * edge_(math.tau * u), .0028 + .0012 * (1 - v ** 6), z - math.sin(math.tau * u) * b_ * v * edge_(math.tau * u)), 22 if a_ > .1 else 10, 2, "soaked")
@@ -2107,7 +2107,7 @@ for i, (kind, high) in enumerate(STANDS):
     x, z = 7 + math.cos(a) * d, 2.6 + math.sin(a) * d
     fir(firs, (x, low(x, z), z), high, kind, (100, 123)[i == 5] + i, EYE)              # the sixth, drawn as 105, had two boughs in one plane
 AIR = horizon.linear("#74898f", .95)
-wood_ = r.part("far_wood", loose=True, thin=True)
+wood_ = r.part("far_wood", loose=True)
 
 
 def stand(p, x, z, wide, tall, mat, cell, colour, sink=0.0, nu=2, bow=.10, **k):
@@ -2150,7 +2150,7 @@ r.sky(62, "sky_wet", .7, (8, -2, 3), segments=32).rig["lm"] = .013
 
 # An umbrella, for whoever would like to be reminded of one.
 r.mat("prints", "#ffffff", tex="prints_x", relief=False, gloss=.4)
-pi_ = r.part("print", W(tb, 1).q(2.42, 1.60, 0), (0, along(plan[1], plan[2], 0)[2], 0), thin=True)
+pi_ = r.part("print", W(tb, 1).q(2.42, 1.60, 0), (0, along(plan[1], plan[2], 0)[2], 0))
 f.picture(pi_, (0, 0, .002), (.52, .52), "ink", "timber", border=.045)
 pi_.card(.52, .52, (0, 0, .0185), "prints", uv_box=(.002, .252, .248, .498))
 ba = r.part("barometer", W(tb, 1).q(1.62, 1.55, 0), (0, along(plan[1], plan[2], 0)[2], 0), touch=dict(sounds=["tink_0", "tink_1"], volume=.35))

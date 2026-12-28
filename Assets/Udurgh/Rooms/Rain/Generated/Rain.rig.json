@@ -1134,8 +1134,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["soaked"],
    "tris": 450,
-   "loose": true,
-   "thin": true
+   "loose": true
   },
   {
    "name": "coats",
@@ -1410,8 +1409,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["wood_near", "wood_mist"],
    "tris": 504,
-   "loose": true,
-   "thin": true
+   "loose": true
   },
   {
    "name": "sky",
@@ -1427,8 +1425,7 @@
    "at": [2.5747, 1.6, 6.6361],
    "rot": [0.0, -112.4794, 0.0],
    "mats": ["timber", "ink", "prints"],
-   "tris": 104,
-   "thin": true
+   "tris": 104
   },
   {
    "name": "barometer",
