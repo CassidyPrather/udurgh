@@ -1222,7 +1222,7 @@ for n in range(8):
 
 # And the next one, who is not to be seen yet. The sheet has slipped a little, and it is a very dry sheet.
 HEIR = (-2.93, 2.12, .032)
-heir = r.part("heir", HEIR, lm=1.5)
+heir = r.part("heir", HEIR, lm=0)
 in_gilt(heir, Matrix(), 0, 1.14, .70, light=False)
 heir.card(1.14, .70, (0, 0, .018), "family_b", uv_box=(.004, .003, .996, 1 / 3 - .003))
 

@@ -132,6 +132,7 @@ namespace Udurgh.Editor
                 thing.ears = thing.GetComponentsInChildren<VRCContactReceiver>(true);
                 thing.mouths = thing.GetComponentsInChildren<VRCContactSender>(true);
                 thing.seen = thing.GetComponentsInChildren<Renderer>(true);
+                thing.home = thing.transform.position;
                 Udon.Apply(thing);
             }
             Udon.Apply(director);

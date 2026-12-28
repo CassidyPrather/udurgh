@@ -90,7 +90,8 @@ public class Cook : UdonSharpBehaviour
             if (smoke != null && Random.value < 0.3f) smoke.Emit(1);
         }
         else if (steam != null && Random.value < 0.35f) steam.Emit(1);
-        if (_state >= Burnt || !Networking.IsOwner(gameObject)) return;
+        // Whoever holds the pan, or had it last. This lies on a part of it, which does not change hands with it.
+        if (_state >= Burnt || !Networking.IsOwner(pickup.gameObject)) return;
         _done += Step;
         if (_done < (_state == 0 ? takes : burns)) return;
         _done = 0f;

@@ -60,7 +60,7 @@ public class RoomDirector : UdonSharpBehaviour
         // Whoever gets into a bolted room is out of it again before there is anything to see.
         if (locks != null && locks.Barred(now)) return;
         Enter(now);
-        Things(at, 32);
+        Things(at, 96);
     }
 
     /// <summary>Wakes what is near the player and lets the rest sleep, some at a time.</summary>

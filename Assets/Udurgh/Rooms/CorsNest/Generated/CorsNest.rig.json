@@ -34,7 +34,7 @@
    "tex": "cloth",
    "tile": 0.4,
    "gloss": 0.2,
-   "colour": "#ffffff"
+   "colour": [2.4, 2.4, 2.4]
   },
   "cherry": {
    "gloss": 0.9,

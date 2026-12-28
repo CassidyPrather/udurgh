@@ -54,7 +54,7 @@ public class Burn : UdonSharpBehaviour
         if (reactor.Had("Water") || reactor.Had("Wet"))
         {
             // Rain goes on and on. Once in a while is enough to say so.
-            if (_state == 2 || (_state == 0 && _dry - now > damp * 0.5f)) return;
+            if (_state == 2 || (_state == 0 && Damp(damp * 0.5f))) return;
             Networking.SetOwner(Networking.LocalPlayer, gameObject);
             _dry = now + damp;
             _state = 0;
@@ -72,7 +72,7 @@ public class Burn : UdonSharpBehaviour
     {
         _held = false;
         if (_state != 0) return;
-        if (_dry > Networking.GetServerTimeInSeconds())
+        if (Damp(0f))
         {
             if (voice != null && hisses != null) voice.PlayOneShot(hisses, 0.5f);
             if (smoke != null) smoke.Emit(4);
@@ -83,6 +83,12 @@ public class Burn : UdonSharpBehaviour
         RequestSerialization();
         Change();
         Wait(takes);
+    }
+
+    /// <summary>Whether it is wet for longer than that. The server's clock may be below 0, and starts again from there.</summary>
+    private bool Damp(float over)
+    {
+        return _dry != 0 && Networking.CalculateServerDeltaTime(_dry, Networking.GetServerTimeInSeconds()) > over;
     }
 
     private void Wait(float seconds)

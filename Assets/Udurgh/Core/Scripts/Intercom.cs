@@ -36,6 +36,7 @@ public class Intercom : UdonSharpBehaviour
     private void Start()
     {
         foreach (GameObject lamp in lit) lamp.SetActive(false);
+        Hear();
     }
 
     /// <summary>From the Press at each station.</summary>

@@ -148,6 +148,8 @@ public class Shatter : UdonSharpBehaviour
         Vector3 at = carried.transform.position;
         RaycastHit under;
         if (Physics.Raycast(at + Vector3.up * 0.15f, Vector3.down, out under, 4f, Floors, QueryTriggerInteraction.Ignore)) at = under.point + Vector3.up * 0.003f;
+        // The pieces hang on it.
+        if (Networking.IsOwner(carried.gameObject)) relay.sync.SetKinematic(true);
         broken.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, carried.transform.eulerAngles.y, 0f));
     }
 }

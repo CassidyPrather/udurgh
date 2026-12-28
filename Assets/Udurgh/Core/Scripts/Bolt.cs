@@ -94,6 +94,7 @@ public class Bolt : UdonSharpBehaviour
     public void _Look()
     {
         SendCustomEventDelayedSeconds(nameof(_Look), 1f);
+        Change();
         if (!_shut || !Networking.IsOwner(gameObject)) return;
         _empty = locks.Empty(room) ? _empty + 1 : 0;
         if (_empty >= 3) Turn(false);

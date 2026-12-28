@@ -20,6 +20,8 @@ public class Relay : UdonSharpBehaviour
     [Tooltip("Seconds after it is put down. 0 leaves it where it lies.")]
     public float goesHome = 120f;
 
+    [HideInInspector] public Vector3 home;
+
     [Tooltip("Held in place at home; falls like anything else once it has been picked up.")]
     public bool still;
 
@@ -59,6 +61,7 @@ public class Relay : UdonSharpBehaviour
     public override void OnPickup()
     {
         gameObject.layer = Held;
+        if (!_awake) Look(transform.position, transform.position);
         if (target != null && taken != "") target.SendCustomEvent(taken);
     }
 
@@ -153,7 +156,9 @@ public class Relay : UdonSharpBehaviour
     /// <summary>Whoever left may have had this with them, or have been the one to send it home. If not, no harm done.</summary>
     public void _Orphan()
     {
-        if (pickup.IsHeld || !Networking.IsOwner(gameObject)) return;
+        if (pickup.IsHeld || !Networking.IsOwner(gameObject) || (transform.position - home).sqrMagnitude < 0.0001f) return;
+        // What was in the hand of somebody who is gone hangs there.
+        if (still && point == Vector3.zero) sync.SetKinematic(false);
         _drops++;
         SendCustomEventDelayedSeconds(nameof(_Home), goesHome);
     }
@@ -162,12 +167,14 @@ public class Relay : UdonSharpBehaviour
     {
         _drops--;
         if (_drops > 0 || pickup.IsHeld || !Networking.IsOwner(gameObject)) return;
+        // What is broken lies where it broke until it is whole again, and is sent home then.
+        if (fragile != null && !pickup.pickupable) return;
         _Return();
     }
 
     public void _Return()
     {
         sync.Respawn();
-        if (still) sync.SetKinematic(true);
+        sync.SetKinematic(still);
     }
 }

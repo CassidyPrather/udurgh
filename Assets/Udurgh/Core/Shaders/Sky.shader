@@ -75,8 +75,11 @@ Shader "Udurgh/Sky"
                 c += _Moon.rgb * front * (smoothstep(1, 0.94, off) * (0.7 + 0.3 * noise(q)) + 0.12 * exp(-off * 0.8));
                 if (dot(_Curtain.rgb, 1) > 0.001)
                 {
-                    float a = atan2(d.x, d.z), w = noise(float3(a * 3, _Time.y * 0.05, 0)) * 2;
-                    float band = pow(saturate(sin(a * 5 + w * 3 + _Time.y * 0.08)), 3) * noise(float3(a * 40, _Time.y * 0.2, 2));
+                    // Noise by the direction, not by its angle, which jumps behind you.
+                    float a = atan2(d.x, d.z);
+                    float2 way = normalize(d.xz + 1e-5);
+                    float w = noise(float3(way.x * 3, _Time.y * 0.05, way.y * 3)) * 2;
+                    float band = pow(saturate(sin(a * 5 + w * 3 + _Time.y * 0.08)), 3) * noise(float3(way.x * 40, _Time.y * 0.2 + 2, way.y * 40));
                     c += _Curtain.rgb * band * smoothstep(0.1, 0.35, d.y) * smoothstep(0.85, 0.3, d.y);
                 }
                 c = lerp(c, _Clouds.rgb * (0.7 + 0.3 * d.y), cover);

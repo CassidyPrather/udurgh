@@ -373,7 +373,7 @@ public class Board : UdonSharpBehaviour
     {
         if (!hops) return;
         string world = World(_chosen);
-        float left = (float)(_until - Networking.GetServerTimeInSeconds());
+        float left = (float)Networking.CalculateServerDeltaTime(_until, Networking.GetServerTimeInSeconds());
         // The clock is everybody's; the number came from somebody.
         if (world.Length == 0 || left <= 0f || left > stays + 30f)
         {

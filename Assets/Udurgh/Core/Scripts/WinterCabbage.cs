@@ -41,8 +41,9 @@ public class WinterCabbage : UdonSharpBehaviour
     private void Update()
     {
         double now = Networking.GetServerTimeInSeconds() + offset;
-        int number = (int)(now / period);
-        float into = (float)(now % period);
+        // The server's clock may be below 0.
+        int number = (int)System.Math.Floor(now / period);
+        float into = (float)(now - number * (double)period);
         bool due = into < crossing && number != _gone;
         if (due != _out) Show(due);
         if (!due) return;

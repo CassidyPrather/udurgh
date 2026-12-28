@@ -131,6 +131,8 @@ public class Earshot : UdonSharpBehaviour
             float astray = Vector3.Angle(at - head, _here.position + Vector3.up * 1.4f - head);
             one.SetVoiceVolumetricRadius(off * Mathf.Clamp01((astray - 15f) / 60f));
             one.SetVoiceGain(Gain * much);
+            // Which would muffle whoever is a long way off, as they are.
+            one.SetVoiceLowpass(false);
         }
     }
 
@@ -149,6 +151,7 @@ public class Earshot : UdonSharpBehaviour
         one.SetVoiceDistanceNear(100000f);
         one.SetVoiceDistanceFar(1000000f);
         one.SetVoiceGain(Gain * 0.8f);
+        one.SetVoiceLowpass(false);
     }
 
     private void Plain(VRCPlayerApi one)
@@ -159,6 +162,7 @@ public class Earshot : UdonSharpBehaviour
         one.SetVoiceDistanceNear(0f);
         one.SetVoiceDistanceFar(Far);
         one.SetVoiceGain(Gain);
+        one.SetVoiceLowpass(true);
     }
 
     private int People()

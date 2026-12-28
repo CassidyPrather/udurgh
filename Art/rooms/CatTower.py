@@ -45,7 +45,7 @@ r.mat("flutes", "#d3a878", tex="flutes", tile=.034, gloss=.08, relief=False)
 r.mat("sofa_cloth", "#c2714e", tex="cloth", tile=1.5, gloss=.1, wrap=.6, relief=1)
 r.mat("knit", "#ffffff", tex="knit", tile=.34, gloss=.04, wrap=.8, relief=.9)
 r.mat("page_edge", "#ffffff", tex="pages", tile=.5, gloss=.08, relief=False)
-r.mat("buckram", "#ffffff", tex="cloth", tile=.7, gloss=.25, relief=.6)
+r.mat("buckram", (2.4, 2.4, 2.4), tex="cloth", tile=.7, gloss=.25, relief=.6)  # The cloth is a mid grey, and the books have colours of their own.
 r.mat("china", "#ffffff", gloss=.82)
 r.mat("terracotta", "#c07650", tex="plaster", tile=.9, gloss=.12, relief=.6)
 r.mat("felt", "#ffffff", tex="pile", tile=.16, gloss=.02, wrap=.8, relief=.5)

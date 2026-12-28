@@ -29,6 +29,11 @@ public class Hinge : UdonSharpBehaviour
     private void Start()
     {
         Wake();
+        // The news of it may have come before this.
+        if (_shown == _open) return;
+        _shown = _open;
+        _at = _open ? 1f : 0f;
+        Turn();
     }
 
     private void Wake()

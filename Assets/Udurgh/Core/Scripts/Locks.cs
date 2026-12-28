@@ -95,7 +95,7 @@ public class Locks : UdonSharpBehaviour
         bool shut = Shut(room);
         VRCPlayerApi me = Networking.LocalPlayer;
         // Somebody who has just come into the world and is already in there was sent home before the news of the bolt came.
-        _in[room] = !Missing(room) && shut && Utilities.IsValid(me) && director.rooms[room].Contains(me.GetPosition()) && bolts[room].Since() > _came;
+        _in[room] = !Missing(room) && shut && Utilities.IsValid(me) && director.rooms[room].Contains(me.GetPosition()) && Networking.CalculateServerDeltaTime(bolts[room].Since(), _came) > 0;
         if (outside[room] != null) outside[room].SetActive(shut);
         if (inside[room] != null) inside[room].SetActive(shut);
         if (shrouds[room] != null) shrouds[room].SetActive(Barred(room));

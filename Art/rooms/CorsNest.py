@@ -43,7 +43,7 @@ r.mat("shell_egg", "#ffffff", tex="skim", tile=.3, gloss=.4, relief=.3)
 r.mat("cloth_", "#ffffff", tex="cloth", tile=.5, gloss=.08, wrap=.7)
 r.mat("green_paint", "#3c6b4c", tex="planks", tile=1.6, gloss=.35)
 r.mat("map", tex="treemap_x", gloss=.12, twosided=True)
-r.mat("book", "#ffffff", tex="cloth", tile=.4, gloss=.2)
+r.mat("book", (2.4, 2.4, 2.4), tex="cloth", tile=.4, gloss=.2)  # The cloth is a mid grey, and the books have colours of their own.
 r.mat("paper", "#efe3c6", gloss=.1)
 r.mat("rope", "#b7a27c", tex="cloth", tile=.2, gloss=.08)
 r.mat("grip", "#7a4a30", tex="cloth", tile=.25, gloss=.35)

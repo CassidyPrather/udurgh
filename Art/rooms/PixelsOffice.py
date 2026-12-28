@@ -25,19 +25,22 @@ def stretch(mat):
     return 2 if r.rig["materials"].get(mat, {}).get("tex") in ("plaster", "skim", "boards") else 1
 
 
-def skin(p, faces, mat, at=(0, 0, 0), rot=(0, 0, 0), **kw):
-    """Faces, as (corners, places on the texture in metres or None). Corners go round to the left, seen from outside."""
+def skin(p, faces, mat, at=(0, 0, 0), rot=(0, 0, 0), apart=False, **kw):
+    """Faces, as (corners, places on the texture in metres or None). Corners go round to the left, seen from outside.
+    A third thing to a face is how light it is at each corner, if some are dirtier than others: see tone.
+    apart: faces that look different ways share no corners, or walls cut up differently shade each other where they meet."""
     b = bmesh.new()
     uv = b.loops.layers.uv.new("UVMap")
-    tile, k, seen, boxed = r.tile(mat), stretch(mat), {}, True
+    tile, k, seen, boxed, washed = r.tile(mat), stretch(mat), {}, True, []
 
-    def corner(q):
-        key = tuple(round(c, 5) for c in q)
+    def corner(q, side=()):
+        key = (*(round(c, 5) for c in q), *side)
         if key not in seen:
             seen[key] = b.verts.new(q)
         return seen[key]
-    for points, places in faces:
-        vs = [corner(q) for q in points]
+    for points, places, *tones in faces:
+        side = sum((Vector(a).cross(Vector(b)) for a, b in zip(points, [*points[1:], points[0]])), Vector()).normalized() if apart else ()
+        vs = [corner(q, [round(c, 1) + 0.0 for c in side]) for q in points]
         keep = [i for i in range(len(vs)) if vs[i] is not vs[i - 1]]
         if len({vs[i] for i in keep}) < 3 or len({vs[i] for i in keep}) < len(keep):
             continue
@@ -49,7 +52,194 @@ def skin(p, faces, mat, at=(0, 0, 0), rot=(0, 0, 0), **kw):
             boxed = False
             for l, i in zip(f.loops, keep):
                 l[uv].uv = (places[i][0] / tile, places[i][1] * k / tile)
-    return p._take(b, mat, place(at, rot), uv="box" if boxed else "keep", **kw)
+        washed.append([tones[0][i] for i in keep] if tones else None)
+    before = len(p.bm.faces)
+    if any(washed) and p.col is None:
+        kw.setdefault("colour", "#ffffff")
+    p._take(b, mat, place(at, rot), uv="box" if boxed else "keep", **kw)
+    if any(washed):
+        p.bm.faces.ensure_lookup_table()
+        for i, some in enumerate(washed):
+            for l, c in zip(p.bm.faces[before + i].loops, some or ()):
+                l[p.col] = (*c, 0)
+    return p
+
+
+def tone(light, warm=0.0):
+    """What dirt does to a colour: how much of it is left, to the eye, and how much browner that is."""
+    return tuple(max(0, min(1, light * (1 - k * warm))) ** 2.2 for k in (0, .10, .32))
+
+
+def cut(points, places, us, vs):
+    """A face cut along lines of its texture, in metres: us upright and vs across."""
+    whole = [[(*s, *q) for q, s in zip(points, places)]]
+    for axis, marks in ((0, us), (1, vs)):
+        for m in marks:
+            out = []
+            for poly in whole:
+                side = [v[axis] - m for v in poly]
+                if min(side) > -2e-4 or max(side) < 2e-4:
+                    out.append(poly)
+                    continue
+                for way in (1, -1):
+                    half = []
+                    for a, b, da, db in zip(poly, poly[1:] + poly[:1], side, side[1:] + side[:1]):
+                        if da * way >= 0:
+                            half.append(a)
+                        if da * db < 0:
+                            t = da / (da - db)
+                            half.append(tuple(x + (y - x) * t for x, y in zip(a, b)))
+                    out.append(half)
+            whole = out
+    return [([v[2:] for v in poly], [v[:2] for v in poly]) for poly in whole]
+
+
+def steps_in(step, some, first=0.0):
+    """Every so far along, between the least and the most of some."""
+    lo, hi = min(some), max(some)
+    return [first + step * i for i in range(math.ceil((lo - first) / step - 1e-6), math.floor((hi - first) / step + 1e-6) + 1)]
+
+
+def lay(p, faces, mat, **kw):
+    """Walls and floors as they are now: hung with paper, tiled or painted, and lived with since."""
+    return {"paper": hung, "pool_tile": tiled, "pool_band": tiled, "ecru_wall": painted}.get(mat, skin)(p, faces, mat, **kw)
+
+
+wear = random.Random(85)
+STRIP = .6      # how wide the paper comes: three of its zigzags
+ROWS = (.105, .28, .62, 1.2, 1.75, 2.85)
+papered, bared = [], []
+
+
+def drift(q, size=1.0):
+    return noise.noise(Vector(q) / size + Vector((3.1, 7.7, 1.3)))
+
+
+def hung(p, faces, mat, **kw):
+    """Paper, in strips from the ceiling down. No two are quite of one colour, some do not meet as they should, hands have
+    been round the corners, and where there were pictures it is as it was when it was new."""
+    out, bare = [], []
+    for points, places, *others in faces:
+        P = [Vector(q) for q in points]
+        i, j = next(((i, i - 1) for i in range(len(P)) if abs(places[i][1] - places[i - 1][1]) < 1e-4 and abs(places[i][0] - places[i - 1][0]) > .02))
+        run = (P[i] - P[j]) / (places[i][0] - places[j][0])
+        up = Vector((0, 1, 0)) if abs(run.normalized().y) < .1 and max(q.y for q in P) - min(q.y for q in P) > .01 else None
+        us = steps_in(STRIP, [u for u, _ in places])
+        lo, hi = min(u for u, _ in places), max(u for u, _ in places)
+        rows, special = [], []
+        if up:
+            rows = [*ROWS, *(others[0] if others else ())]     # and wherever a hole beside it begins and ends
+            papered.append((P[j], run, places[j][0], lo, hi))
+            us += [lo + .16, hi - .16] if hi - lo > .5 else []
+            for line, s0, s1, y0, y1, kind in MARKS:
+                a, b = (Vector((*on(line, s), 0)).xzy for s in (s0, s1))
+                u0, u1 = sorted(places[j][0] + (Vector((q.x, P[j].y, q.z)) - P[j]).dot(run) / run.length_squared for q in (a, b))
+                middle = (a + b) / 2 - P[j]
+                middle.y = 0
+                if (middle - run * middle.dot(run) / run.length_squared).length > .01 or u1 < lo or u0 > hi:
+                    continue
+                if kind == "bare":
+                    n = math.floor((u0 + u1) / 2 / STRIP)
+                    u0, u1 = n * STRIP, (n + 1) * STRIP
+                elif kind == "lift":
+                    u0 = round(u0 / STRIP) * STRIP
+                    u1 = u0 + .12
+                if kind in ("bare", "lift"):
+                    bared.append((kind, P[j] + run * (u0 - places[j][0]), run.copy(), u0, u1, y0, y1))
+                special.append((u0, u1, y0, y1, kind))
+                us += [u0, u1]
+                rows += [y0, y1]
+            if (P[j] - Vector((*LEAK, 0)).xzy).length < 3:
+                near = places[j][0] + (Vector((LEAK[0], P[j].y, LEAK[1])) - P[j]).dot(run) / run.length_squared
+                us += [near + .06 * k for k in range(-15, 16)]
+        for some, spots in cut(points, places, sorted(set(us)), sorted(set(rows))):
+            u, v = (sum(s[k] for s in spots) / len(spots) for k in (0, 1))
+            strip = math.floor(u / STRIP)
+            own = random.Random(strip * 7919 + round((P[j].x * 3 + P[j].z * 5) * 10))
+            own.random()
+            light, warm = .945 + own.gauss(0, .007), .05 + own.uniform(0, .10)
+            if own.random() < .06:
+                light, warm = light - .020, .32     # from another roll
+            slip = own.choice((0, 0, 0, 0, .002, -.003, .004))
+            turn_ = own.randrange(4) * .2
+            on_ = next((k for u0, u1, y0, y1, k in special if u0 < u < u1 and y0 < v < y1), None)
+            tones = []
+            for q, (a, b) in zip(some, spots):
+                t, w = light + .030 * drift(q, 1.3) + .012 * drift(q, .4), warm + .25 * max(0, drift(q, 2.1))
+                if up:
+                    t -= .13 * max(0, 1 - q[1] / .34) ** 1.5 + .045 * max(0, (q[1] - 2.85) / .5)
+                    w += .5 * max(0, 1 - q[1] / .34)
+                    near = min(math.hypot(q[0] - c[0], q[2] - c[1]) for c in CORNERS)
+                    t -= .075 * math.exp(-(near / .13) ** 2) * math.exp(-((q[1] - 1.2) / .42) ** 2)
+                    wet = math.hypot(q[0] - LEAK[0], q[2] - LEAK[1])
+                    if wet < 1.5:
+                        # Down from the ceiling in runs, some a good way further than others.
+                        far = (1.5 + 1.3 * noise.noise(Vector((a * 9, 1.7, 0))) + .5 * noise.noise(Vector((a * 23, 4.1, 0)))) * (1 - wet / 1.5) ** .5
+                        fall = max(0, 1 - (HT - q[1]) / max(.05, far))
+                        t, w = t - .17 * fall ** .6, w + 1.0 * fall ** .5
+                if on_ == "ghost":
+                    t, w = .992 + .008 * drift(q, .4), 0
+                tones.append(tone(t, w))
+            (bare if on_ in ("bare", "lift") else out).append((some, [(a + turn_, b + slip) for a, b in spots],
+                                                               [tone(.74 + .16 * drift(q, .12), .9) for q in some] if on_ in ("bare", "lift") else tones))
+    kw.setdefault("apart", True)
+    if bare:
+        skin(p, bare, "ecru_wall", **kw)
+    return skin(p, out, mat, **kw)
+
+
+def painted(p, faces, mat, **kw):
+    """Posts: plaster, painted often, and kicked at the foot."""
+    out = []
+    for points, places in faces:
+        us = steps_in(.13, [u for u, _ in places])
+        # On the one by the door there was a notice, and there are its four screws.
+        a, b = (Vector((q[0], 0, q[1])) for q in (posts[0][3], posts[0][0]))
+        new = sorted(u for q, (u, v) in zip(points, places) if v < .01) if all((Vector((q[0], 0, q[2])) - a).cross(b - a).length < .003 for q in points) else None
+        if new:
+            new = [(new[0] + new[-1]) / 2 + k * (new[-1] - new[0]) for k in (-.27, .27)]
+        for some, spots in cut(points, places, sorted([*us, *(new or ())]), sorted([*ROWS, *((1.40, 1.80) if new else ())])):
+            u, v = (sum(s[k] for s in spots) / len(spots) for k in (0, 1))
+            if new and new[0] < u < new[1] and 1.40 < v < 1.80:
+                out.append((some, spots, [tone(.985, 0)] * len(some)))
+                continue
+            out.append((some, spots, [tone(.93 + .07 * drift(q, .9) + .035 * drift(q, .25) - .20 * max(0, 1 - q[1] / .40) ** 1.4 * (1 + .6 * drift(q, .11))
+                                           - .05 * math.exp(-((q[1] - 1.25) / .35) ** 2) * (1 + drift(q, .3)), .15 + .4 * max(0, 1 - q[1] / .5)) for q in some]))
+    kw.setdefault("apart", True)
+    return skin(p, out, mat, **kw)
+
+
+TILE = .15
+GAPS = []       # where tiles have come off
+
+
+def tiled(p, faces, mat, step=TILE, smooth=False, **kw):
+    """Tiles, each a little of its own colour, as they come out of a kiln; some are later ones that do not match."""
+    out, backs = [], []
+    for points, places in faces:
+        n = (Vector(points[1]) - Vector(points[0])).cross(Vector(points[2]) - Vector(points[1])).normalized()
+        for some, spots in cut(points, places, steps_in(step, [u for u, _ in places]), steps_in(step, [v for _, v in places])):
+            middle = sum((Vector(q) for q in some), Vector()) / len(some)
+            if any((middle - g).length < .06 for g in GAPS) and len(some) == 4:
+                deep = [tuple(Vector(q) - n * .009) for q in some]
+                backs.append((deep, None))
+                backs += [([some[k], some[(k + 1) % 4], deep[(k + 1) % 4], deep[k]], None) for k in range(4)]
+                continue
+            own = random.Random(hash((*(math.floor(sum(s[k] for s in spots) / len(spots) / step) for k in (0, 1)), *(round(c * 4) for c in n), round(middle.dot(n) * 4))))
+            light, warm = own.uniform(.91, .985), own.uniform(0, .10)
+            if own.random() < .016:
+                light, warm = own.uniform(.82, .89), own.uniform(.15, .4)
+            if step > TILE:
+                light, warm = .95, .05
+            tones = []
+            for q in some:
+                damp = max(0, drift(q, .8) - .12) * max(0, 1 - q[1] / .55 if n.y < .5 else 0) + .5 * max(0, drift(q, 1.1) - .1) * max(0, (q[1] - 2.7) / .5)
+                scale_ = .10 * max(0, 1 - abs(q[1] + .09) / .05) if q[1] < 0 else 0
+                tones.append(tone(light - .38 * damp - .05 * max(0, drift(q, 1.6)) + scale_, warm + 1.1 * damp))
+            out.append((some, spots, tones))
+    if backs:
+        skin(p, backs, "mortar", smooth=False, **kw)
+    return skin(p, out, mat, apart=not smooth, **kw)
 
 
 def cracked(p, loop, hit, at, glass="glass_clear", hole=.03, rays=11, thick=.0015):
@@ -144,7 +334,7 @@ def bar(p, size, at=(0, 0, 0), mat="veneer", rot=(0, 0, 0), bevel=.005, segments
     return p._take(b, mat, place(at, rot), uv="keep", **kw)
 
 
-def pad(p, size, at=(0, 0, 0), mat="olive", rot=(0, 0, 0), r_=.05, puff=(.004, .018, .004), n=4, pipe=0, pipe_mat=None, dent=0, both=True, **kw):
+def pad(p, size, at=(0, 0, 0), mat="olive", rot=(0, 0, 0), r_=.05, puff=(.004, .018, .004), n=4, pipe=0, pipe_mat=None, dent=0, both=True, hide=(), **kw):
     """A stuffed box: round edges, a crown to it, and piping round the seams."""
     half = [s / 2 for s in size]
     r_ = min(r_, min(half) * .98)
@@ -171,6 +361,9 @@ def pad(p, size, at=(0, 0, 0), mat="olive", rot=(0, 0, 0), r_=.05, puff=(.004, .
     for a in range(3):
         j, k = (a + 1) % 3, (a + 2) % 3
         for s in (-1, 1):
+            if (a, s) in hide:      # it lies against something there
+                continue
+
             def at_(u, v):
                 q = [0, 0, 0]
                 q[a], q[j], q[k] = s * half[a], u, v
@@ -290,6 +483,10 @@ def sweep(p, path, profile, mat, closed=False, wall=False, at=(0, 0, 0), rot=(0,
     if caps and not closed:
         for i, way in ((0, -d[0]), (n - 1, d[-1])):
             ring = [P(i, k) for k in range(len(profile))]
+            if profile[0][0] > 0 and profile[-1][0] == 0 and not wall:
+                # Skirting: its end goes back to the foot of the wall.
+                x, z = path[i]
+                ring.append((x, profile[0][1], z))
             nrm = sum((Vector(a).cross(Vector(b)) for a, b in zip(ring, ring[1:] + ring[:1])), Vector())
             out = Vector((way.x, way.y, 0) if wall else (way.x, 0, way.y))
             spots = [(q[1] if wall else q[0] + q[2], q[2] if wall else q[1]) for q in ring]
@@ -323,7 +520,7 @@ def within(q, ring):
 def walls(p, loops, holes, top, skirt=None, skirt_mat=None, step=.5):
     """The faces of walls, all of them at once, so that paper runs on round every corner and skirting is mitred.
     loops: [(corners, a material for each side, None for none)], with the room on the left of the way round.
-    holes: dict(on=[(loop, side), ...one or two], ends=(point, point), y=(low, high), mat, skirt)."""
+    holes: dict(on=[(loop, side), ...one or two], ends=(point, point), y=(low, high), mat, skirt, cased: how wide a casing the skirting stops at)."""
     cuts, holes = {}, [dict(hole, at=[], u=[]) for hole in holes]
     for hole in holes:
         for i, e in hole["on"]:
@@ -361,8 +558,8 @@ def walls(p, loops, holes, top, skirt=None, skirt_mat=None, step=.5):
                             s = s1 + (s0 - s1) * t / m
                             q = a + d * s
                             line.append((s, hi if hi is not None else top(*q) if callable(top) else top))
-                        faces.setdefault(mat, []).append(([(*(a + d * s), y) for s, y in line], [((start + s) * k, y) for s, y in line]))
-                gaps = sorted((c[0], c[1]) for c in mine if c[2] < .1) if skirt else []
+                        faces.setdefault(mat, []).append(([(*(a + d * s), y) for s, y in line], [((start + s) * k, y) for s, y in line], *([[y for c in mine for y in c[2:4]]] if mat == "paper" else [])))
+                gaps = sorted((c[0] - c[4].get("cased", 0), c[1] + c[4].get("cased", 0)) for c in mine if c[2] < .1) if skirt else []
                 s = 0
                 for g0, g1 in gaps + [(L, L)]:
                     if g0 - s > .01:
@@ -370,7 +567,7 @@ def walls(p, loops, holes, top, skirt=None, skirt_mat=None, step=.5):
                     s = g1
             start += L
         for mat, some in faces.items():
-            skin(p, [([(x, y, z) for x, z, y in line], spots) for line, spots in some], mat)
+            lay(p, [([(x, y, z) for x, z, y in line], *others) for line, *others in some], mat)
     for hole in holes:
         if len(hole["at"]) < 2:
             continue
@@ -385,7 +582,7 @@ def walls(p, loops, holes, top, skirt=None, skirt_mat=None, step=.5):
                      ([up(B0, hi), up(B1, hi), up(A1, hi), up(A0, hi)], [(u[0], hi + deep), (u[1], hi + deep), (u[1], hi), (u[0], hi)])]
             if lo > .1:
                 faces.append(([up(A0, lo), up(A1, lo), up(B1, lo), up(B0, lo)], [(u[0], lo), (u[1], lo), (u[1], lo - deep), (u[0], lo - deep)]))
-            skin(p, faces, hole["mat"])
+            lay(p, faces, hole["mat"])
         if hole.get("skirt") and lo < .1:
             segments += [(tuple(A0), tuple(B0)), (tuple(B1), tuple(A1))]
     chains = []
@@ -405,8 +602,17 @@ def walls(p, loops, holes, top, skirt=None, skirt_mat=None, step=.5):
         chains.append((line[:-1] if shut else line, shut))
     if skirt:
         for line, shut in chains:
-            sweep(p, line, skirt, skirt_mat, closed=shut)
+            fine = []
+            for a, b in zip(line, line[1:] + line[:1] if shut else line[1:]):
+                m = max(1, round(math.dist(a, b) / .45))
+                fine += [tuple(Vector(a) + (Vector(b) - Vector(a)) * k / m) for k in range(m)]
+            sweep(p, fine if shut else [*fine, line[-1]], skirt, skirt_mat, closed=shut, colour=scuffed)
     return chains
+
+
+def scuffed(q):
+    """Skirting: what shoes and hoovers leave on it."""
+    return tone(.93 + .05 * drift(q, .5) - .20 * max(0, 1 - q[1] / .03) - .16 * max(0, drift(q, .23) - .15), .2 + .3 * max(0, drift(q, .7)))
 
 
 def box_in(p, ring, lo, hi, mat, out=.18, door=None):
@@ -462,7 +668,7 @@ def veneer(size):
 
 def acoustic(size):
     """Mineral fibre, the kind with worm holes. 1.2 m of it."""
-    t = .93 + .018 * cloud(size, 5, 5, 1) + .012 * cloud(size, 160, 160, 2)
+    t = .93 + .005 * cloud(size, 5, 5, 1) + .012 * cloud(size, 160, 160, 2)
     some = np.random.default_rng(5)
     y, x = np.mgrid[-7:8, -7:8]
     for i in range(5200):
@@ -479,33 +685,128 @@ def acoustic(size):
     return np.maximum(t, .42)[..., None] * np.array((1, .985, .94))
 
 
-def zigzag(size):
-    """The house wallpaper, with its stains made to meet along the top and bottom as the pattern does."""
-    image = bpy.data.images.load(str(REPO / "Assets/Udurgh/Shared/Textures/wallpaper_c.jpg"))
-    a = np.empty(size * size * 4, np.float32)
-    image.pixels.foreach_get(a)
-    a = a.reshape(size, size, 4)[..., :3].copy()
-    ease = lambda n: np.clip(1 - np.arange(size) / n, 0, 1) ** 2 * .5
-    k = np.ones(41) / 41
-    for turned in (False, True):
-        b = a.transpose(1, 0, 2) if turned else a
-        step = b[-1] - b[0]
-        step = np.stack([np.convolve(np.concatenate([step[-20:, c], step[:, c], step[:20, c]]), k, "valid") for c in range(3)], 1)
-        b += ease(300)[:, None, None] * step - ease(300)[::-1, None, None] * step
+def as_normals(h, strong):
+    """A height made into a normal map. Both repeat."""
+    dy, dx = (np.roll(h, -1, a) - np.roll(h, 1, a) for a in (0, 1))
+    n = np.stack([-dx * strong, -dy * strong, np.ones_like(h)], -1)
+    return n / np.linalg.norm(n, axis=-1, keepdims=True) * .5 + .5
+
+
+def linen(size):
+    """What vinyl paper is embossed with, so that it looks like cloth."""
+    return .5 * cloud(size, 220, 26, 11) + .5 * cloud(size, 26, 220, 12)
+
+
+def strip(size):
+    """0.8 m of the house wallpaper, each way: four zigzags across and three down, and a dot in every bend."""
+    y, x = np.mgrid[0:size, 0:size] / size * .8
+    m = size / .8
+    t = (y / (.8 / 3)) % 1
+    bend = .1 + .0984 * (1 - np.abs(2 * t - 1))
+    off = lambda c: np.abs((x - c + .1) % .2 - .1)
+    ink = lambda d, w: np.clip((w - d) * m * .7 + .5, 0, 1)[..., None]
+    knot = lambda h_: np.hypot(off(.1), np.abs((y - h_ + .4 / 3) % (.8 / 3) - .4 / 3))
+    a = np.ones((size, size, 3)) * (.945, .902, .775)
+    print_ = 1 + .05 * cloud(size, 60, 60, 21)[..., None]
+    d = off(bend) * .805
+    paint_ = lambda a, k, c: a * (1 - k) + np.array(c) * k
+    a = paint_(a, .30 * ink(np.abs(d - .0235), .0011) * print_, (.80, .72, .52))
+    a = paint_(a, .92 * ink(d, .0157) * print_, (.862, .795, .605))
+    a = paint_(a, .55 * ink(np.abs(d - .0145), .0012), (.78, .70, .50))
+    a = paint_(a, .75 * ink(knot(0), .0150) * print_, (.80, .725, .53))
+    a = paint_(a, .75 * ink(knot(.4 / 3), .0150) * print_, (.875, .82, .655))
+    return a * (1 + .013 * linen(size) + .006 * cloud(size, 9, 9, 22))[..., None]
+
+
+def loops(size):
+    """Half a metre of loop pile, a hundred rows of it: how high, and which loop."""
+    y, x = np.mgrid[0:size, 0:size] / size
+    some = np.random.default_rng(31)
+    row = (x * 100).astype(int)
+    along_ = y * 128 + some.random(100)[row] + .25 * np.sin(2 * np.pi * (3 * y + some.random(100)[row]))
+    high = np.abs(np.sin(np.pi * x * 100)) ** .7 * (.30 + .70 * np.abs(np.sin(np.pi * along_)) ** .7)
+    return high, (row, np.floor(along_).astype(int) % 128), some
+
+
+def pile(size):
+    """A carpet tile. The yarn is of five colours, which is what hides the coffee."""
+    high, which, some = loops(size)
+    yarn = np.array([(.87, .845, .77), (.835, .81, .735), (.795, .765, .685), (.70, .655, .565), (.92, .90, .84)])
+    pick = some.choice(5, (100, 128), p=(.38, .30, .18, .06, .08))
+    a = yarn[pick][which] * (.70 + .36 * high)[..., None] * (1 + .02 * cloud(size, 14, 14, 32))[..., None]
+    y, x = np.mgrid[0:size, 0:size]
+    edge = np.minimum(np.minimum(x, size - 1 - x), np.minimum(y, size - 1 - y)) + .8 * cloud(size, 90, 90, 33)
+    return a * (1 - .20 * np.exp(-(np.maximum(edge, 0) / 2.4) ** 2))[..., None]
+
+
+def drips(size):
+    """Four ceiling tiles that have been wet: a quarter of a big ring, two rings, some drops, and one wet through more
+    than once. It dries from the edge, so the edge is the brown of it."""
+    a, half = acoustic(size), size // 2
+    y, x = np.mgrid[0:half, 0:half] / half
+    rough = lambda n: .5 * cloud(half, 2, 2, n) + .28 * cloud(half, 6, 6, n + 1) + .12 * cloud(half, 18, 18, n + 2)
+
+    def ring(cx, cy, q, seed, strong=1.0, tides=(.09, .19), calm=False):
+        dx, dy = x - cx, y - cy
+        give = rough(seed) * q * .13 * (np.sin(2 * np.arctan2(dy, dx)) ** 2 if calm else 1)
+        d = q - np.hypot(dx, dy) + give
+        into = np.clip(d / .022, 0, 1)
+        some = into * (.20 + .24 * np.exp(-np.maximum(d, 0) / .10)) + .50 * np.exp(-((d - .012) / .011) ** 2)
+        for i, k in enumerate(tides):
+            some = some + .24 / (1 + i) * np.exp(-((d - k - .02 * rough(seed + 5)) / .012) ** 2)
+        return some * strong
+    sheets = (ring(0, 0, .70, 41, 1, (.12, .27), calm=True), np.maximum(ring(.58, .44, .27, 51), ring(.36, .62, .17, 61, .8, (.05,))),
+              np.maximum.reduce([ring(.3, .3, .10, 71, .9, ()), ring(.47, .38, .05, 81, .8, ()), ring(.72, .71, .13, 91, .7, (.05,)), ring(.62, .2, .035, 95, .8, ())]),
+              np.maximum(ring(.5, .52, .47, 101, 1, (.07, .16, .28)), ring(.44, .56, .22, 111, 1.15, (.06,))))
+    for i, some in enumerate(sheets):
+        r0, c0 = (i // 2) * half, (i % 2) * half
+        a[r0:r0 + half, c0:c0 + half] *= 1 - np.clip(some, 0, 1)[..., None] * np.array((.36, .55, .80))
+    return a
+
+
+def behind_lens(size):
+    """What shows of two tubes through a prismatic pane, in four strips: as it should be, with one of them gone, old, and off."""
+    v, u = np.mgrid[0:size, 0:size] / size
+    k, u = (u * 4).astype(int), (u * 4) % 1
+    lobe = lambda c: np.exp(-((u - c) / .105) ** 2)
+    end = np.clip(np.minimum(v, 1 - v) / .07, 0, 1)
+    warm, white, old = np.array((.965, .925, .765)), np.array((1, .985, .90)), np.array((.95, .86, .66))
+    body = lambda left, right: .84 + .16 * np.maximum(lobe(.27) * left, lobe(.73) * right)
+    good = body(1, 1) * (.90 + .10 * end)
+    half = (.62 + .30 * lobe(.73) + .12 * u) * (.88 + .12 * end)
+    aged = body(1, 1) * (.72 + .22 * np.clip(np.minimum(v, 1 - v) / .16, 0, 1))
+    dark = .20 + .035 * (lobe(.27) + lobe(.73))
+    a = np.select([(k == i)[..., None] for i in range(4)], [good[..., None] * (warm + (white - warm) * np.maximum(lobe(.27), lobe(.73))[..., None]), half[..., None] * warm,
+                  aged[..., None] * old, dark[..., None] * np.array((1, .95, .80))])
+    # Flies get in, and do not get out.
+    some = np.random.default_rng(77)
+    for _ in range(26):
+        cu, cv, c = some.uniform(.1, .9), some.choice((.05, .95)) + some.normal(0, .035), some.integers(4)
+        a *= 1 - .55 * np.exp(-(((u - cu) * 150 / 1.5) ** 2 + ((v - cv) * 300 / 1.7) ** 2))[..., None] * (k == c)[..., None]
     return a
 
 
 picture_of("acoustic_c", 1024, acoustic)
-picture_of("zigzag_c", 1024, zigzag)
+picture_of("strip_c", 1024, strip)
+picture_of("strip_n", 1024, lambda n: as_normals(linen(n), .22))
+picture_of("pile_c", 1024, pile)
+picture_of("pile_n", 1024, lambda n: as_normals(loops(n)[0], 1.4))
+picture_of("drips_c", 1024, drips)
+picture_of("lens_x", 512, behind_lens)
 picture_of("veneer_c", 1024, veneer)
 
-r.mat("paper", "#f2efe3", tex="zigzag", tile=1.6, gloss=.12, relief=False)
-r.mat("ecru_wall", "#e3dbc5", tex="plaster", tile=2.4, gloss=.12, relief=.5)
-r.mat("office_carpet", "#d9c9a0", tex="carpet", tile=1.1, gloss=.04)
+r.mat("paper", "#fbf8ec", tex="strip", tile=.8, gloss=.16, relief=.7)
+r.mat("ecru_wall", "#e3dbc5", tex="skim", tile=1.6, gloss=.16, relief=.6)
+r.mat("office_carpet", "#dccca3", tex="pile", tile=.5, gloss=.03, relief=.8)
 r.mat("office_ceiling", "#f4efdc", tex="acoustic", tile=1.2, gloss=.05)
+r.mat("ceiling_wet", "#f4efdc", tex="drips", tile=1.2, gloss=.05)
+r.mat("vinyl", "#b9ae92", gloss=.42)
+r.mat("mortar", "#8d9088", tex="skim", tile=.5, gloss=.05)
 r.mat("grid", "#ddd5bc", gloss=.4)
 r.mat("tube_light", "#ffffff", glow="#fdf6cf", power=1.9)
-r.mat("lens", "#f6f0d6", glow="#fdf3c6", power=.98, gloss=.5)
+r.mat("lens", "#d8d3bd", glow="#ffffff", power=1.06, glowtex="lens_x", gloss=.5)
+r.mat("coping", "#6aa59e", gloss=.82)
+r.mat("glaze", "#bccbc4", gloss=.75)
 r.mat("trim", "#c8b99e", gloss=.35)
 r.mat("carbon", "#202322", gloss=.45)
 r.mat("void", "#16150f", gloss=.05)
@@ -526,7 +827,7 @@ r.mat("can", "#e9ddb8", metal=.35, gloss=.7)
 r.mat("rubber_pink", "#e58f8f", gloss=.7)
 r.mat("rug", "#ffffff", tex="teddy", tile=.34, gloss=.05, wrap=.6)
 r.mat("shade", "#c9a04e", tex="cloth", tile=.5, gloss=.1, glow="#8a5a1c", power=.35)
-r.mat("book", "#ffffff", tex="cloth", tile=.4, gloss=.2)
+r.mat("book", (2.4, 2.4, 2.4), tex="cloth", tile=.4, gloss=.2)  # The cloth is a mid grey, and the books have colours of their own.
 r.mat("stock", "#ffffff", gloss=.12, wrap=.3)  # card and paper: its colour is in the mesh
 r.mat("crack", "#dcecee", shader="Glass", alpha=.62, gloss=.8)
 r.mat("signal_red", "#a8241c", gloss=.75)
@@ -580,11 +881,18 @@ hatch, bay = (1.0, 2.9, 1.0, 2.15), (3.5, 5.4, .95, 2.2)
 hatch_ends = [on(hatch_run, s) for s in hatch[:2]]
 door_ends = [on(pool_south, s) for s in (1.0, 2.5)]
 bay_ends = [on(pool_west, s) for s in bay[:2]]
-SKIRT = [(.015, 0), (.015, .088), (.011, .098), (.005, .104), (0, .105)]
+# Vinyl, 100 mm high and 3 thick, with a toe that runs out on to the carpet.
+SKIRT = [(.019, 0), (.0185, .003), (.010, .008), (.005, .018), (.0036, .034), (.0034, .097), (.002, .1025), (0, .104)]
+CORNERS = [*one, *five, *(ell[i] for i in (0, 1, 2, 4, 5)), spur[1], spur_back[1], *hatch_ends, *door_ends, hatch_run[0], hatch_back[0],
+           *(on(q, s) for q, some in ((one, (2.0, 3.6)), (five, (1.2, 2.3))) for s in some)]
+LEAK = (3.3, 9.9)   # it comes through the ceiling here, where four tiles meet
+# Where pictures hung, and where the paper is off: along a wall's line from one place to another, and from one height to another.
+MARKS = [((plan[7], plan[8]), 1.55, 2.17, 1.50, 1.96, "ghost"), ((plan[7], plan[8]), 2.42, 2.76, 1.42, 1.88, "ghost"), (ellb, .95, 1.75, 1.38, 1.95, "ghost"),
+         (hatch_back[::-1], .40, 1.0, 2.78, HT + .02, "bare"), (pool_west, 6.55, 6.62, .95, 1.85, "lift")]
 outer = r.part("walls", solid=True)
 walls(outer, [(office, ["paper"] * len(office))], [
     dict(on=[(0, 16)], ends=((-.9, 0), (.9, 0)), y=(0, 3.2)), dict(on=[(0, 3), (0, 5)], ends=hatch_ends, y=hatch[2:], mat="paper"),
-    dict(on=[(0, 2)], ends=door_ends, y=(0, 2.6)), dict(on=[(0, 6)], ends=bay_ends, y=bay[2:])], HT + .02, SKIRT, "trim")
+    dict(on=[(0, 2)], ends=door_ends, y=(0, 2.6), cased=.072), dict(on=[(0, 6)], ends=bay_ends, y=bay[2:])], HT + .02, SKIRT, "trim")
 box_in(outer, [*plan[:3], (7.6, 20.6), (-3.4, 21.0), *plan[5:]], -1.3, HT + .75, "void", door=8)
 r.doorframe("trim", "carbon")
 inner = r.part("partitions", solid=True)
@@ -592,7 +900,63 @@ walls(inner, [(one, ["paper"] * 4), (five, ["paper"] * 4), (ell, ["paper"] * 6)]
     dict(on=[(0, 0), (0, 2)], ends=(on(one, 2.0), on(one, 3.6)), y=(0, 2.55), mat="paper", skirt=True),
     dict(on=[(1, 0), (1, 2)], ends=(on(five, 1.2), on(five, 2.3)), y=(0, 2.5), mat="paper", skirt=True)], HT + .02, SKIRT, "trim")
 floor = r.part("floor", solid=True)
-floor.prism([plan[0], plan[1], (7.89, 10.49), (3.42, 10.78), (3.03, 19.45), plan[4], plan[5], plan[6], plan[7], plan[8]], .2, (0, -.2, 0), "office_carpet")
+floor_plan = [plan[0], plan[1], (7.89, 10.478), (3.42, 10.768), (3.03, 19.45), plan[4], plan[5], plan[6], plan[7], plan[8]]
+floor.prism(floor_plan, .2, (0, -.2, 0), "void")
+floor.bm.normal_update()
+bmesh.ops.delete(floor.bm, geom=[f_ for f_ in floor.bm.faces if f_.normal.y > .9], context="FACES_ONLY")
+
+# Carpet tiles, half a metre square, each turned a quarter from the next. People go the same few ways over them.
+SQUARE, CX0, CZ0 = .5, .12, .05
+WAYS = [([(0, 0), (.35, 3.2), (1.0, 9.4)], 1.0), ([(0, .6), (-1.4, 3.4), (-2.6, 5.3), (-4.6, 6.9), (-6.1, 7.6)], .75), ([(1.0, 9.6), (-1.5, 9.4), (-1.7, 11.2), (.4, 12.6), (1.05, 18.2)], .9),
+        ([(1.9, 9.7), (4.6, 9.6), (5.0, 10.7)], .8), ([(6.4, 5.4), (6.5, 9.4), (5.2, 9.9)], .5), ([(-1.8, 11.4), (-4.4, 11.6), (-5.4, 11.2)], .5), ([(.6, 13.4), (-1.2, 18.4)], .4)]
+STOOD = [((1.0, 9.75), .55, .7), ((1.05, 18.1), .55, 1.0), ((-6.35, 7.5), .5, .8), ((5.0, 10.5), .6, .7), ((.0, 1.1), .8, .5)]
+RAISED = (-5, 29)    # one whose corner has come up
+LATE = {(1, 13): .95, (2, 13): .96, (-4, 24): .80, (-3, 8): .97, (9, 12): .98}  # new ones, from the box in the cupboard, and one that was never right
+
+
+def trodden(x, z):
+    """How much a carpet has been walked on, about 0 to 1."""
+    q, most = Vector((x, z)), 0
+    for line, much in WAYS:
+        for a, b in zip(line, line[1:]):
+            a, b = Vector(a), Vector(b)
+            t = max(0, min(1, (q - a).dot(b - a) / (b - a).length_squared))
+            most = max(most, much * math.exp(-((q - a.lerp(b, t)).length / (.42 + .12 * drift((x, 0, z), 1.2))) ** 2))
+    return most + sum(much * .6 * math.exp(-((q - Vector(c)).length / w) ** 2) for c, w, much in STOOD)
+
+
+b = bmesh.new()
+b.faces.new([b.verts.new((x, 0, z)) for x, z in floor_plan])
+for axis, first, line in ((0, CX0, range(-34, 34)), (2, CZ0, range(-2, 82))):
+    for k in line:
+        at = [0, 0, 0]
+        at[axis] = first + k * SQUARE / 2
+        bmesh.ops.bisect_plane(b, geom=b.verts[:] + b.edges[:] + b.faces[:], plane_co=at, plane_no=[float(i == axis) for i in range(3)], dist=1e-5)
+b.normal_update()
+laid = []
+for f_ in b.faces:
+    points = [tuple(v.co) for v in (f_.verts if f_.normal.y > 0 else reversed(f_.verts))]
+    middle = f_.calc_center_median()
+    i, j = math.floor((middle.x - CX0) / SQUARE), math.floor((middle.z - CZ0) / SQUARE)
+    own = random.Random(i * 7919 + j * 104729)
+    own.random()
+    quarter = (i + j) % 2 + 2 * own.randrange(2) + (own.random() < .03)
+    light, warm = .94 + own.gauss(0, .010) + (.010 if quarter % 2 else -.010), own.uniform(0, .12)
+    spots, tones = [], []
+    for x, _, z in points:
+        s, t = (x - CX0) / SQUARE - i, (z - CZ0) / SQUARE - j
+        for _ in range(quarter % 4):
+            s, t = t, 1 - s
+        spots.append((s * SQUARE, t * SQUARE))
+        much = trodden(x, z)
+        if (i, j) in LATE:
+            tones.append(tone(LATE[i, j] - .03 * much, 0 if LATE[i, j] > .9 else .7))
+            continue
+        damp = math.exp(-(math.hypot(x - 5.0, z - 10.6) / .8) ** 2) + .8 * math.exp(-(math.hypot(x - LEAK[0], z - LEAK[1]) / .55) ** 2)
+        tones.append(tone(light + .025 * drift((x, 0, z), 2.0) - .125 * much - .10 * damp, warm + .25 * much + .5 * damp) if (i, j) != RAISED else tone(.42, 1))
+    laid.append((points, spots, tones))
+b.free()
+skin(floor, laid, "office_carpet")
 
 # -- the ceiling: runners, tees, tiles that lie in them, an angle round the edge ------------------------------
 CELL, G0 = .6, .3
@@ -622,10 +986,14 @@ HOLE = (1.2, 7.2)
 for c in cells(*BAD):
     taken[c] = "bad"
 taken[cells(*HOLE, 1, 1)[0]] = "gone"
+ASKEW = (-1.2, 13.8)
+taken[cells(*ASKEW, 1, 1)[0]] = "askew"
+wet_at = round((LEAK[0] - G0) / CELL), round((LEAK[1] - G0) / CELL)
 vents = [(-4.8, 8.4), (3.0, 2.4), (-1.2, 12.0), (.6, 16.2)]
 for x, z in vents:
     taken[cells(x, z, 1, 1)[0]] = f"vent {x}"
-fixtures = []
+fixtures, state, POWER = [], [], (1.6, 1.05, 1.4, .4)
+old = random.Random(12)
 for i in range(5):
     for j in range(8):
         x, z = -6 + i * 3.0 + (.6 if j % 2 else 0), 1.5 + j * 2.4
@@ -640,21 +1008,55 @@ for i in range(5):
         for c in cells(x, z):
             taken[c] = len(fixtures)
         fixtures.append((x, z))
-        r.light((x, HT - .12, z), "#fdf3cc", 1.6, 6, bulb=.35)
+        # Most have both their tubes. The one by the door does.
+        state.append(0 if z < 4 and abs(x) < 2 else old.choices((0, 1, 2), (66, 13, 21))[0])
+        r.light((x, HT - .12, z), "#fdf3cc" if state[-1] < 2 else "#f8e3b0", POWER[state[-1]], 6, bulb=.35)
+# Over the bed somebody has turned one a little, until it went out.
+if clear(-6.0, 11.1) and not any(c in taken for c in cells(-6.0, 11.1)):
+    for c in cells(-6.0, 11.1):
+        taken[c] = len(fixtures)
+    fixtures.append((-6.0, 11.1))
+    state.append(3)
+    r.light((-6.0, HT - .3, 11.1), "#fdf3cc", POWER[3], 5, bulb=.35)
 down = lambda x0, x1, z0, z1, y: [(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)]
-shades = {"#ffffff": [], "#f3ead2": [], "#e2cfa0": []}
+# Which of the wet tiles goes where. The first is a quarter of a ring, and four of them round a point are all of it.
+WET = {(1, 12): 1, (-6, 22): 2, (-6, 23): 3, (-11, 14): 1, (-3, 4): 2, (7, 7): 2, (2, 21): 3, (3, 21): 2, (-9, 19): 2}
+WET |= {(wet_at[0] - a, wet_at[1] - b): 0 for a in (0, 1) for b in (0, 1)}
+up_there, wet_ones = [], []
 for i in range(-14, 13):
     for j in range(-1, 33):
         x0, z0 = G0 + i * CELL, G0 + j * CELL
         if (i, j) in taken or not any(within((x0 + a * .15, z0 + b * .15), office) for a in range(5) for b in range(5)):
             continue
         u, v, turn = dice.randrange(8) * .15, dice.randrange(8) * .15, dice.random() < .5
-        spots = [(u, v), (u + .6, v), (u + .6, v + .6), (u, v + .6)]
-        # Most are clean. Something has been dripping on a few.
-        stain = "#e2cfa0" if (i, j) in ((1, 12), (-6, 22), (-6, 23), (-11, 14)) else "#f3ead2" if dice.random() < .16 else "#ffffff"
-        shades[stain].append((down(x0, x0 + CELL, z0, z0 + CELL, HT), spots[2:] + spots[:2] if turn else spots))
-for stain, some in shades.items():
-    skin(lid, some, "office_ceiling", colour=stain)
+        odd = (i, j) not in ((1, 12), (-6, 22), (-6, 23), (-11, 14)) and dice.random() < .16
+        light, warm = .945 + old.gauss(0, .010), old.uniform(0, .10)
+        if odd:
+            light, warm = light - .022, warm + .22
+        elif old.random() < .03:
+            light, warm = 1, 0      # a new one
+        # Damp, their own weight and forty years: some hang in the middle.
+        sag = old.uniform(.006, .016) if old.random() < (.5 if (i, j) in WET else .10) and clear(x0 + .3, z0 + .3, .5, .5) else 0
+        n = 4 if sag else 1
+        wet = WET.get((i, j))
+        for a in range(n):
+            for c in range(n):
+                spots, tones, points = [], [], []
+                for s, t in ((a, c), (a + 1, c), (a + 1, c + 1), (a, c + 1)):
+                    s, t = s / n, t / n
+                    x, z = x0 + s * CELL, z0 + t * CELL
+                    points.append((x, HT - sag * (1 - (2 * s - 1) ** 2) * (1 - (2 * t - 1) ** 2), z))
+                    if wet is None:
+                        spots.append((u + (1 - s if turn else s) * .6, v + (1 - t if turn else t) * .6))
+                    else:
+                        s, t = (s if i >= wet_at[0] else 1 - s, t if j >= wet_at[1] else 1 - t) if wet == 0 else (1 - s, t) if turn else (s, t)
+                        s, t = max(.004, min(.996, s)), max(.004, min(.996, t))
+                        spots.append(((wet % 2 + s) * .6, (wet // 2 + t) * .6))
+                    soot = max(math.exp(-(max(0, math.hypot(x - a_, z - b_) - .36) / .28) ** 2) for a_, b_ in vents)
+                    tones.append(tone(light - .10 * soot + .02 * drift((x, 0, z), 2.5), warm + .2 * soot))
+                (up_there if wet is None else wet_ones).append((points, spots, tones))
+skin(lid, up_there, "office_ceiling")
+skin(lid, wet_ones, "ceiling_wet")
 
 
 def inside(line, a, b):
@@ -695,21 +1097,17 @@ for j in range(0, 33):
                 start = b
         if t - start > .02:
             rail += tee(start, t, z, z, HT - .0055)
-skin(runners, rail, "grid", smooth=False)
+rusty = lambda q: mix("#ffffff", "#a8743c", max(0, min(.85, 1.25 - math.hypot(q[0] - LEAK[0], q[2] - LEAK[1]) / .5 + .5 * drift(q, .08))))
+skin(runners, rail, "grid", smooth=False, colour=rusty)
 ANGLE = [(-.002, HT - .0085), (.022, HT - .0085), (.022, HT + .001)]
 for ring in [office] + islands:
     sweep(runners, ring, ANGLE, "grid", closed=True)
 # Lights lie in the grid like tiles do: a frame, and a pane with two tubes behind it.
-trays, panes, hot = [], [], []
 for x, z in fixtures:
     a, b = .299, .599
     sweep(lid, [(x - a, z - b), (x + a, z - b), (x + a, z + b), (x - a, z + b)], [(0, HT + .003), (.033, HT + .003), (.041, HT + .018)], "trim", closed=True)
 tubes = r.part("tubes", lm=.15)
-for x, z in fixtures:
-    for x0, x1, m in ((-.262, -.16, panes), (-.16, -.09, hot), (-.09, .09, panes), (.09, .16, hot), (.16, .262, panes)):
-        m.append((down(x + x0, x + x1, z - .562, z + .562, HT + .016), None))
-skin(tubes, panes, "lens")
-skin(tubes, hot, "tube_light")
+skin(tubes, [(down(x - .262, x + .262, z - .562, z + .562, HT + .016), [(k / 4 + s, t) for s, t in ((.002, .002), (.248, .002), (.248, .998), (.002, .998))]) for (x, z), k in zip(fixtures, state)], "lens")
 for x, z in vents:
     for k in range(5):
         a = .289 - .059 * k
@@ -755,11 +1153,12 @@ r.spot("sound", (0, 2, 10), clip="loop_hum", volume=.12, reach=26, near=8, pitch
 
 # A tile has come down, and there is nothing much above it. It leans where somebody put it.
 shaft(*HOLE, .6, .6)
+odds = r.part("ceiling_odds", lm=0)
 gone = r.part("fallen", touch=dict(sounds=["plate_1", "wood_1"], volume=.3, burst="dust", count=5))
 gone.cyl(.11, .9, (HOLE[0] - .45, HT + .42, HOLE[1] + .12), "steel", seg=20, rot=(0, 0, -90))
 for k in range(4):
     gone.lathe([(.112, 0), (.116, .006), (.112, .012)], (HOLE[0] - .28 + .18 * k, HT + .42, HOLE[1] + .12), "steel", 20, (0, 0, -90), caps=False)
-gone.curve([(HOLE[0] - .1, HT + .62, HOLE[1] - .2), (HOLE[0] - .02, HT + .1, HOLE[1] - .16), (HOLE[0] + .04, HT - .28, HOLE[1] - .12), (HOLE[0] + .10, HT - .33, HOLE[1] - .1),
+odds.curve([(HOLE[0] - .1, HT + .62, HOLE[1] - .2), (HOLE[0] - .02, HT + .1, HOLE[1] - .16), (HOLE[0] + .04, HT - .28, HOLE[1] - .12), (HOLE[0] + .10, HT - .33, HOLE[1] - .1),
             (HOLE[0] + .15, HT - .2, HOLE[1] - .1), (HOLE[0] + .16, HT + .62, HOLE[1] - .14)], .006, "carbon", seg=6, steps=6)
 lean = 14
 face = on(ellb, 2.55)
@@ -767,8 +1166,7 @@ yaw = math.degrees(math.atan2(-(ellb[1][1] - ellb[0][1]), ellb[1][0] - ellb[0][0
 m = place((face[0], 0, face[1]), (0, yaw, 0)) @ place((0, .002, .008 + .594 * math.sin(math.radians(lean))), (-lean, 0, 0))
 bar(gone, (.594, .594, .015), tuple(m @ Vector((0, .297, 0))), "office_ceiling", (-lean, yaw, 0), .003, grain=0)
 for i in range(7):
-    bar(gone, (dice.uniform(.012, .05), .009, dice.uniform(.01, .035)), (HOLE[0] + dice.uniform(-.3, .3), .0045, HOLE[1] + dice.uniform(-.3, .3)), "office_ceiling", (0, dice.uniform(0, 360), 0), .002)
-odds = r.part("ceiling_odds")
+    bar(odds, (dice.uniform(.012, .05), .009, dice.uniform(.01, .035)), (HOLE[0] + dice.uniform(-.3, .3), .0045, HOLE[1] + dice.uniform(-.3, .3)), "office_ceiling", (0, dice.uniform(0, 360), 0), .002)
 for x, z in ((-1.8, 1.8), (-4.2, 6.6), (4.2, 9.0), (-2.4, 9.0), (6.0, 6.0), (-5.4, 15.0), (1.8, 13.2), (.0, 17.4)):
     if clear(x, z, .1, .1) and cells(x, z, 1, 1)[0] not in taken:
         odds.lathe([(.034, .001), (.034, -.003), (.016, -.012), (.007, -.014), (.007, -.034), (.013, -.036), (.013, -.039), (0, -.04)][::-1], (x, HT, z), "steel", 12)
@@ -810,7 +1208,7 @@ def flex(p, points, thick=.0035, mat="carbon"):
     p.tube([*out, pts[-1]], thick, mat, seg=6)
 
 
-wires = r.part("sockets")
+wires = r.part("sockets", lm=0)
 den = r.part("den_rug")
 RX, RZ, RW, RD = -4.95, 4.1, 2.7, 3.3
 hue = ("#8a7a4a", "#e6d9b8", "#3a3d36", "#c2a25a")
@@ -839,10 +1237,10 @@ for x in (-.86, .86):
         so.tube([(x * 1.02, 0, z * 1.12), (x * .97, .165, z)], [.014, .022], "veneer", seg=12)
 bar(so, (1.84, .035, .06), (0, .165, .30), "veneer")
 bar(so, (1.84, .035, .06), (0, .165, -.30), "veneer")
-pad(so, (1.80, .17, .80), (0, .262, .0), r_=.03, puff=(0, 0, .006), n=2, pipe=.005)
+pad(so, (1.80, .17, .80), (0, .262, .0), r_=.03, puff=(0, 0, .006), n=2, pipe=.005, hide=((1, 1),))
 for s in (-1, 1):
     pad(so, (.17, .43, .85), (s * .925, .392, .0), r_=.07, puff=(.008, .012, .01), n=4, rot=(0, 0, -s * 3))
-    pad(so, (.81, .15, .66), (s * .409, .413, .085), r_=.045, puff=(.004, .022, .012), n=5, pipe=.006, dent=.012, rot=(0, s * .4, 0))
+    pad(so, (.81, .15, .66), (s * .409, .413, .085), r_=.045, puff=(.004, .022, .012), n=5, pipe=.006, dent=.012, rot=(0, s * .4, 0), hide=((1, -1),))
     pad(so, (.80, .42, .17), (s * .409, .675, -.215), r_=.06, puff=(.004, .012, .03), n=5, pipe=.006, rot=(-13, 0, s * 1.2))
 pad(so, (1.70, .60, .15), (0, .555, -.345), r_=.05, puff=(0, .008, .01), n=3, rot=(-7, 0, 0))
 pillow(so, .42, (.60, .665, -.02), (-30, -14, 8), "mustard", chop=.10)
@@ -881,7 +1279,8 @@ for s in (-1, 1):
         tv.tube([(s * (W / 2 - .05), 0, z * (D / 2 - .035)), (s * (W / 2 - .09), .15, z * (D / 2 - .08))], [.010, .017], "carbon", seg=12)
 bar(tv, (.024, .246, D - .02), (.16, .295, 0), "veneer", bevel=.003)
 bar(tv, (W - .05, .246, .006), (0, .295, -D / 2 + .008), "veneer", bevel=0)
-# What plays the tapes, and the tapes.
+# What plays the tapes, and the tapes, which are too thin for the lightmap.
+tapes = r.part("tapes", (-5.2, 0, 5.75), (0, 188, 0), solid=True, lm=0)
 bar(tv, (.44, .085, .30), (-.16, .218, .04), "carbon", bevel=.006)
 bar(tv, (.20, .024, .004), (-.23, .232, .1915), "putty", bevel=.001)
 bar(tv, (.09, .016, .002), (-.02, .236, .191), "screen_glow", bevel=0)
@@ -893,8 +1292,8 @@ for x in (-.33, .01):
 x = .20
 for k in range(9):
     w = .026
-    bar(tv, (w, .19, .105), (x + w / 2, .172 + .095, .10), "book", bevel=.002, colour=dice.choice(("#2c2f2d", "#d8cfb6", "#7a4a34", "#4d5b52", "#c2a25a")))
-    bar(tv, (w - .008, .13, .003), (x + w / 2, .272, .153), "key", bevel=0)
+    bar(tapes, (w, .19, .105), (x + w / 2, .172 + .095, .10), "book", bevel=.002, colour=dice.choice(("#2c2f2d", "#d8cfb6", "#7a4a34", "#4d5b52", "#c2a25a")))
+    bar(tapes, (w - .008, .13, .003), (x + w / 2, .272, .153), "key", bevel=0)
     x += w + .001
 # The set: a cabinet, a mask round the glass, a panel of knobs, and a hump behind for the tube.
 CW, CH, CY = .82, .56, .765
@@ -966,7 +1365,7 @@ wires.lathe([(.055, 0), (.053, .004), (.046, .006), (0, .006)], (box_.x, 0, box_
 bar(wires, (.028, .024, .028), (box_.x, .017, box_.z), "carbon", (0, 188, 0), .005)
 flex(wires, [tuple(back + Vector((0, 0, -.006))), tuple(scr @ Vector((-.2, .30, -.40))), tuple(scr @ Vector((-.12, .006, -.46))), tuple(scr @ Vector((.05, .006, -.55))), tuple(scr @ Vector((.18, .010, -.60))), (box_.x, .028, box_.z)])
 
-lamp = r.part("floor_lamp", (-4.1, 0, 2.6), solid=True, lm=0, lamp=dict(bulb="bulb_warm", light=dict(colour="#ffc37a", power=5, reach=5, at=[0, 1.35, 0], bulb=.16)))
+lamp = r.part("floor_lamp", (-4.1, 0, 2.25), solid=True, lm=0, lamp=dict(bulb="bulb_warm", light=dict(colour="#ffc37a", power=5, reach=5, at=[0, 1.35, 0], bulb=.16)))
 lamp.lathe([(.145, 0), (.15, .006), (.148, .014), (.06, .026), (.02, .034), (.014, .05)], (0, 0, 0), "carbon", 32)
 lamp.tube([(0, .03, 0), (0, 1.30, 0)], .009, "carbon", seg=12)
 for y in (.55, 1.0):
@@ -988,7 +1387,7 @@ lamp.tube([(.02, 1.31, 0), (.034, 1.31, 0)], .003, "brass_dull", seg=8)
 x, z, yaw = wall_at((plan[7], plan[8]), (-4.5, .7))
 end = outlet(wires, x, z, yaw, plug=True)
 m = place((x, 0, z), (0, yaw, 0))
-flex(wires, [tuple(end), tuple(m @ Vector((0, .20, .075))), tuple(m @ Vector((.02, .006, .10))), (-4.35, .005, 1.35), (-4.02, .005, 1.95), (-4.1, .007, 2.455)])
+flex(wires, [tuple(end), tuple(m @ Vector((0, .20, .075))), tuple(m @ Vector((.02, .006, .10))), (-4.35, .005, 1.25), (-4.02, .005, 1.72), (-4.1, .007, 2.105)])
 
 
 # A desk, against the wall, with its drawers on the left hand.
@@ -1043,10 +1442,12 @@ for k, w in enumerate((.11, .17, .06, .19, .14, .09)):
         skin(dk, [([(b, y - .005, lift(b, y - .005)), (a, y - .005, lift(a, y - .005)), (a, y + .005, lift(a, y + .005)), (b, y + .005, lift(b, y + .005))], None)], "screen_glow")
 bar(dk, (.008, .008, .002), (CX - .12, MY - .125, .061), "screen_glow", bevel=0)
 bar(dk, (.030, .007, .004), (CX + .12, MY - .125, .061), "key", bevel=.001)
+# What is on it: too small and thin for the lightmap, which would leave it black.
+dt = r.part("desk_things", tuple(desk_at.translation), (0, dy, 0), solid=True, lm=0)
 kb = place((CX, TOP + .016, .245), (5, 0, 0))
-bar(dk, (.44, .020, .155), tuple(kb @ Vector((0, .002, 0))), "putty", (5, 0, 0), bevel=.006, segments=2)
-bar(dk, (.40, .012, .012), (CX, TOP + .006, .175), "carbon", bevel=0)
-bar(dk, (.40, .008, .012), (CX, TOP + .004, .312), "carbon", bevel=0)
+bar(dt, (.44, .020, .155), tuple(kb @ Vector((0, .002, 0))), "putty", (5, 0, 0), bevel=.006, segments=2)
+bar(dt, (.40, .012, .012), (CX, TOP + .006, .175), "carbon", bevel=0)
+bar(dt, (.40, .008, .012), (CX, TOP + .004, .312), "carbon", bevel=0)
 for row, (n, shift) in enumerate(((14, 0), (14, .005), (13, .009), (12, .014), (7, 0))):
     z = -.052 + .026 * row
     left_ = .205
@@ -1058,19 +1459,19 @@ for row, (n, shift) in enumerate(((14, 0), (14, .005), (13, .009), (12, .014), (
         sizes[-1] = .325 - sum(sizes[:-1]) - .0025 * (n - 1)
     x = left_
     for i, w in enumerate(sizes):
-        bar(dk, (w, .010, .0215), tuple(kb @ Vector((x - w / 2, .0165, z))), "key" if 0 < i < len(sizes) - 1 else "ecru_wall", (5, 0, 0), bevel=0, taper=.80 if w < .06 else .96)
+        bar(dt, (w, .010, .0215), tuple(kb @ Vector((x - w / 2, .0165, z))), "key" if 0 < i < len(sizes) - 1 else "ecru_wall", (5, 0, 0), bevel=0, taper=.80 if w < .06 else .96)
         x -= w + .0025
 for row in range(5):
     for i in range(3):
-        bar(dk, (.0205, .010, .0215), tuple(kb @ Vector((-.150 - .0235 * i, .0165, -.052 + .026 * row))), "key", (5, 0, 0), bevel=0, taper=.80)
-flex(dk, [(CX + .05, TOP + .012, .172), (CX + .06, TOP + .006, .15), (CX + .235, TOP + .006, .12), (CX + .24, TOP + .006, -.2), (CX + .15, TOP + .04, -.33)], .003, "key")
-bar(dk, (.21, .003, .18), (-.545, TOP + .0015, .22), "carbon", (0, 4, 0), .001)
-pad(dk, (.058, .030, .096), (-.54, TOP + .018, .22), "putty", (0, 8, 0), r_=.013, puff=(0, .006, 0), n=3)
-bar(dk, (.0015, .002, .036), (-.545, TOP + .037, .195), "void", (8, 8, 0), 0)
-flex(dk, [(-.533, TOP + .016, .174), (-.52, TOP + .006, .13), (-.46, TOP + .005, -.02), (-.46, TOP + .005, -.25), (CX - .13, TOP + .04, -.33)], .0025, "key")
+        bar(dt, (.0205, .010, .0215), tuple(kb @ Vector((-.150 - .0235 * i, .0165, -.052 + .026 * row))), "key", (5, 0, 0), bevel=0, taper=.80)
+flex(dt, [(CX + .05, TOP + .012, .172), (CX + .06, TOP + .006, .15), (CX + .235, TOP + .006, .12), (CX + .24, TOP + .006, -.2), (CX + .15, TOP + .04, -.33)], .003, "key")
+bar(dt, (.21, .003, .18), (-.545, TOP + .0015, .22), "carbon", (0, 4, 0), .001)
+pad(dt, (.058, .030, .096), (-.54, TOP + .018, .22), "putty", (0, 8, 0), r_=.013, puff=(0, .006, 0), n=3)
+bar(dt, (.0015, .002, .036), (-.545, TOP + .037, .195), "void", (8, 8, 0), 0)
+flex(dt, [(-.533, TOP + .016, .174), (-.52, TOP + .006, .13), (-.46, TOP + .005, -.02), (-.46, TOP + .005, -.25), (CX - .13, TOP + .04, -.33)], .0025, "key")
 x, z, yaw = wall_at(west, (-7.8, 8.1))
 end = desk_at.inverted() @ outlet(wires, x, z, yaw, plug=True)
-flex(dk, [(CX - .05, TOP + .06, -.322), (CX - .04, TOP + .02, -.385), (CX - .02, .60, -.40), (-.24, .42, -.40), tuple(end)], .0035)
+flex(dt, [(CX - .05, TOP + .06, -.322), (CX - .04, TOP + .02, -.385), (CX - .02, .60, -.40), (-.24, .42, -.40), tuple(end)], .0035)
 
 
 def book(p, at, size, colour, rot=(0, 0, 0)):
@@ -1093,10 +1494,10 @@ for k in range(7):
     lean_ = 12 if k == 6 else 0
     h_ = dice.uniform(.19, .255)
     x -= w / 2
-    book(dk, (x - (.052 if lean_ else 0), TOP + (w / 2 * math.sin(math.radians(lean_)) if lean_ else 0), -.20), (w, h_, dice.uniform(.13, .17)), dice.choice(("#8e3b36", "#c9a24b", "#2f5d73", "#4f6f4a", "#6b4a6e", "#c4703f", "#1f2f46")), (0, 0, -lean_))
+    book(dt, (x - (.052 if lean_ else 0), TOP + (w / 2 * math.sin(math.radians(lean_)) if lean_ else 0), -.20), (w, h_, dice.uniform(.13, .17)), dice.choice(("#8e3b36", "#c9a24b", "#2f5d73", "#4f6f4a", "#6b4a6e", "#c4703f", "#1f2f46")), (0, 0, -lean_))
     x -= w / 2 + .001
-bar(dk, (.004, .15, .12), (.624, TOP + .075, -.20), "carbon", bevel=.001)
-bar(dk, (.10, .003, .12), (.674, TOP + .0015, -.20), "carbon", bevel=.001)
+bar(dt, (.004, .15, .12), (.624, TOP + .075, -.20), "carbon", bevel=.001)
+bar(dt, (.10, .003, .12), (.674, TOP + .0015, -.20), "carbon", bevel=.001)
 
 
 def cup(p, at, mat, drink="ink", yaw=0, h=.092, q=.041):
@@ -1107,10 +1508,10 @@ def cup(p, at, mat, drink="ink", yaw=0, h=.092, q=.041):
     p.curve([tuple(m @ Vector(v)) for v in ((0, h * .82, q * .96), (0, h * .86, q * 1.35), (0, h * .70, q * 1.78), (0, h * .42, q * 1.68), (0, h * .24, q * 1.2), (0, h * .22, q * .94))], .0052, mat, seg=8, steps=4)
 
 
-cup(dk, (.18, TOP, .16), "mustard", yaw=60)
+cup(dt, (.18, TOP, .16), "mustard", yaw=60)
 for k in range(5):
-    bar(dk, (.21, .0012, .297), (.40, TOP + .0007 + .0013 * k, .08), "key" if k % 2 else "white", (0, 6 + 4 * k, 0), 0)
-bar(dk, (.0075, .0075, .15), (.40, TOP + .0112, .10), "mustard", (0, 38, 0), .002)
+    bar(dt, (.21, .0012, .297), (.40, TOP + .0007 + .0013 * k, .08), "key" if k % 2 else "white", (0, 6 + 4 * k, 0), 0)
+bar(dt, (.0075, .0075, .15), (.40, TOP + .0112, .10), "mustard", (0, 38, 0), .002)
 
 # A candle in a jar, against the smell of the carpet. Nobody has ever seen it lit, and nobody has ever seen it out.
 jar = tuple(desk_at @ Vector((.105, TOP + .0003, -.20)))
@@ -1190,7 +1591,7 @@ for (x, z, c, y) in ((-3.4, 6.7, "mustard", 210),):
 
 
 # -- the parts nobody does ---------------------------------------------------------------------------------------
-def stacker(p, at, yaw, cloth="mustard", n=1):
+def stacker(p, at, yaw, cloth="mustard", n=1, under=False):
     """The chair of every waiting room: two bent tubes a side, a seat and a back. You sit facing yaw."""
     m = place(at, (0, yaw, 0))
     q = lambda x, y, z: tuple(m @ Vector((x, y, z)))
@@ -1201,8 +1602,13 @@ def stacker(p, at, yaw, cloth="mustard", n=1):
             p.lathe([(.013, 0), (.0155, .004), (.0145, .026), (.011, .028)], q(s * .222, 0, z), "void", 10)
     p.tube([q(-.204, .418, -.12), q(.204, .418, -.12)], .009, "carbon", seg=8)
     p.tube([q(-.204, .418, .10), q(.204, .418, .10)], .009, "carbon", seg=8)
-    pad(p, (.45, .045, .42), q(0, .4525, .015), cloth, (0, yaw, 0), r_=.02, puff=(0, .010, .004), n=n)
     m2 = m @ place((0, .745, -.216), (-13, 0, 0))
+    if under:
+        # One with another on it: only the edges of it show.
+        p.box((.45, .050, .42), q(0, .4525, .015), cloth, (0, yaw, 0), bevel=.014)
+        p.box((.395, .24, .038), tuple(m2.translation), cloth, (-13, yaw, 0), bevel=.012)
+        return
+    pad(p, (.45, .045, .42), q(0, .4525, .015), cloth, (0, yaw, 0), r_=.02, puff=(0, .010, .004), n=n)
     pad(p, (.395, .24, .034), tuple(m2.translation), cloth, (-13, yaw, 0), r_=.016, puff=(0, .004, .006), n=n)
 
 
@@ -1220,9 +1626,10 @@ x, z, yaw = wall_at((hatch_back[1], hatch_back[0]), (2.75, 10.2), .34)
 stacker(ch, (x, 0, z), yaw + 5, "olive", 1)
 pile_ = r.part("stack", solid=True)
 for i in range(6):
-    stacker(pile_, (-6.95 + .036 * i, .070 * i, 14.7), 90 + (i % 3 - 1) * .5)
+    stacker(pile_, (-6.95 + .036 * i, .070 * i, 14.7), 90 + (i % 3 - 1) * .5, under=i < 5)
 
 cab = r.part("cabinets", solid=True)
+papers = r.part("papers", solid=True, lm=0)  # Folders, a box of card, a clipboard: thin again.
 for i in range(4):
     x, z, yaw = wall_at(north, (-.55 - (0, .50, 1.05, 1.60)[i], 19.5), .335 + (0, 0, .03, 0)[i])
     yaw += (0, 0, 7, 0)[i]
@@ -1251,20 +1658,20 @@ for i in range(4):
             bar(cab, (.40, .006, .56), q(0, y - .13, out - .008), "putty", (0, yaw, 0), 0)
             for j in range(15):
                 tall = .235 + dice.uniform(-.006, .012)
-                bar(cab, (.36, tall, .004), q(dice.uniform(-.008, .008), y - .127 + tall / 2, .262 + out - .026 * j - .02), "stock", (dice.uniform(-5, 5), yaw, 0), 0,
+                bar(papers, (.36, tall, .004), q(dice.uniform(-.008, .008), y - .127 + tall / 2, .262 + out - .026 * j - .02), "stock", (dice.uniform(-5, 5), yaw, 0), 0,
                     colour=dice.choice(("#c9b27a", "#d9c795", "#b99a62", "#a9b59a")))
     cab.lathe([(.007, 0), (.007, .004), (0, .004)], q(.20, top - .035, .290 + (.33 if i == 1 else 0)), "steel", 12, (90, yaw, 0))
     if i == 0:
         # Somebody's box of things, never collected.
         t = place(q(0, top + .007, .02), (0, yaw + 12, 0))
         for s in (-1, 1):
-            bar(cab, (.36, .24, .004), tuple(t @ Vector((0, .12, s * .15))), "stock", (0, yaw + 12, 0), 0, colour="#b08a58")
+            bar(papers, (.36, .24, .004), tuple(t @ Vector((0, .12, s * .15))), "stock", (0, yaw + 12, 0), 0, colour="#b08a58")
         for s in (-1, 1):
-            bar(cab, (.004, .24, .296), tuple(t @ Vector((s * .178, .12, 0))), "stock", (0, yaw + 12, 0), 0, colour="#b08a58")
-        bar(cab, (.35, .004, .29), tuple(t @ Vector((0, .003, 0))), "stock", (0, yaw + 12, 0), 0, colour="#96744a")
-        book(cab, tuple(t @ Vector((-.10, .006, -.02))), (.03, .22, .15), "#2f5d73", (0, yaw + 12, 4))
-        cab.ball(.055, tuple(t @ Vector((.02, .06, .03))), "rubber_pink", seg=20)
-        cab.tube([t @ Vector((.10, .01, .05)), t @ Vector((.15, .36, .08))], .006, "veneer", seg=8)
+            bar(papers, (.004, .24, .296), tuple(t @ Vector((s * .178, .12, 0))), "stock", (0, yaw + 12, 0), 0, colour="#b08a58")
+        bar(papers, (.35, .004, .29), tuple(t @ Vector((0, .003, 0))), "stock", (0, yaw + 12, 0), 0, colour="#96744a")
+        book(papers, tuple(t @ Vector((-.10, .006, -.02))), (.03, .22, .15), "#2f5d73", (0, yaw + 12, 4))
+        papers.ball(.055, tuple(t @ Vector((.02, .06, .03))), "rubber_pink", seg=20)
+        papers.tube([t @ Vector((.10, .01, .05)), t @ Vector((.15, .36, .08))], .006, "veneer", seg=8)
 
 
 # The hatch: a lining, a counter through it, a shutter half down, and a bell that nobody comes to.
@@ -1311,11 +1718,11 @@ bell.lathe([(.040, .012), (.0400, .018), (.0385, .025), (.0350, .033), (.0295, .
 bell.lathe([(.0385, .013), (.033, .033), (0, .045)][::-1], (0, 0, 0), "carbon", 28, caps=False)
 bell.lathe([(.006, .046), (.006, .054), (.009, .055), (.009, .060), (0, .061)], (0, 0, 0), "steel", 16)
 pap = place(q(-.40, y0 + .012, -.17), (0, hyaw + 9, 0))
-bar(hw, (.22, .004, .31), tuple(pap @ Vector((0, .002, 0))), "veneer", (0, hyaw + 9, 0), .001, grain=2)
+bar(papers, (.22, .004, .31), tuple(pap @ Vector((0, .002, 0))), "veneer", (0, hyaw + 9, 0), .001, grain=2)
 for k in range(2):
-    bar(hw, (.205, .002, .285), tuple(pap @ Vector((.002 * k, .005 + .0019 * k, -.004))), "white" if k else "key", (0, hyaw + 9 + k, 0), 0)
-bar(hw, (.10, .012, .022), tuple(pap @ Vector((0, .012, .143))), "steel", (0, hyaw + 9, 0), .004)
-bar(hw, (.0075, .0075, .145), tuple(pap @ Vector((.02, .0118, -.03))), "carbon", (0, hyaw + 50, 0), .002)
+    bar(papers, (.205, .002, .285), tuple(pap @ Vector((.002 * k, .005 + .0019 * k, -.004))), "white" if k else "key", (0, hyaw + 9 + k, 0), 0)
+bar(papers, (.10, .012, .022), tuple(pap @ Vector((0, .012, .143))), "steel", (0, hyaw + 9, 0), .004)
+bar(papers, (.0075, .0075, .145), tuple(pap @ Vector((.02, .0118, -.03))), "carbon", (0, hyaw + 50, 0), .002)
 
 # -- a club, with strips -------------------------------------------------------------------------------------------
 # On the hatch's counter: three slices of toast 115 mm square, cut once from corner to corner, and too much chicken.
@@ -1432,7 +1839,7 @@ for k in range(4):
     for j in range(COLS):
         cx = X1 - .062 - .1092 * j
         bar(v, (.030, .014, .002), (cx, y + .006, .331), "white", bevel=0)
-        v.tube([(cx + math.cos(t * .5236 - 1.2) * .041, y + .050 + math.sin(t * .5236 - 1.2) * .041, .324 - .0062 * t) for t in range(25)], .0019, "steel", seg=3)
+        v.tube([(cx + math.cos(t * .7854 - 1.2) * .041, y + .050 + math.sin(t * .7854 - 1.2) * .041, .324 - .0093 * t) for t in range(17)], .0019, "steel", seg=3)
         for row in range(2):
             if (k, j) in ((1, 2), (2, 5), (3, 0)) and row > 0 or (k, j) == (1, 2):
                 continue
@@ -1501,6 +1908,9 @@ bb.lathe([(.14, 0), (.151, .20), (.161, .38), (.172, .56), (.180, .565), (.180, 
 
 # -- and then, round a corner, for no reason, a swimming pool -----------------------------------------------------
 wet = r.part("pool_walls", solid=True)
+for z, y in ((12.225, 1.125), (12.225, .975), (12.375, .975), (15.675, 2.325)):
+    x, z, _ = wall_at(pool_east, (7.8, z))
+    GAPS.append(Vector((x, y, z)))
 walls(wet, [(office, [None] * len(office)), (pool, ["pool_tile", "pool_tile", None, "pool_tile"])], [
     dict(on=[(0, 2), (1, 0)], ends=door_ends, y=(0, 2.6), mat="pool_tile"), dict(on=[(0, 6), (1, 3)], ends=bay_ends, y=bay[2:], mat="pool_tile")], PH + .02)
 
@@ -1525,9 +1935,9 @@ def recess(p, a, b, at, wide, spring, deep, mat, top):
         w = run + math.dist((s, y), (t, z))
         inner_.append(([q(s, y), q(t, z), q(t, z, 1), q(s, y, 1)], [(0, run), (0, w), (deep, w), (deep, run)]))
         run = w
-    faces += inner_
+    lay(p, inner_, mat, smooth=True)
     faces.append(([q(s0, 0), q(s1, 0), q(s1, 0, 1), q(s0, 0, 1)], [(s0, 0), (s1, 0), (s1, -deep), (s0, -deep)]))
-    skin(p, faces, mat)
+    lay(p, faces, mat)
     return q
 
 
@@ -1541,7 +1951,7 @@ for k in range(8):
     m = place((x, y, z), (0, yaw, 0)) @ Vector((math.cos(a) * .194, math.sin(a) * .194, .033))
     wet.ball(.006, tuple(m), "steel", seg=8)
 r.light(tuple(place((x, y, z), (0, yaw, 0)) @ Vector((0, .1, .5))), "#cfeee4", .9, 4, bulb=.2)
-skin(wet, [([(q[0], PH, q[1]) for q in pool], [q for q in pool])], "pool_tile")
+tiled(wet, [([(q[0], PH, q[1]) for q in pool], [q for q in pool])], "pool_tile", step=.6)
 moons = [(5.6, 12.1), (5.6, 16.0)]
 for x, z in moons:
     wet.lathe([(.30, .004), (.30, -.012), (.285, -.022), (.262, -.022), (.255, -.008)][::-1], (x, PH, z), "steel", 48, caps=False)
@@ -1577,7 +1987,7 @@ for ring in (front_, behind):
             full += [(v, a[1]) for v in sorted((BX0, BX1), reverse=b[0] < a[0])]
     pieces.append(full)
 pieces += [keep_side(middle, 0, BX0, -1), keep_side(middle, 0, BX1, 1)]
-skin(deck, [([(x, 0, z) for x, z in ring][::-1], ring[::-1]) for ring in pieces], "pool_tile")
+lay(deck, [([(x, 0, z) for x, z in ring][::-1], ring[::-1]) for ring in pieces], "pool_tile")
 # And under the foot of each wall, or there is light along it a hair wide.
 hub_ = sum((Vector(q) for q in pool), Vector((0, 0))) / len(pool)
 for a, b in zip(pool, pool[1:] + pool[:1]):
@@ -1592,7 +2002,7 @@ sill = [on(pool_south, 1.0), on(pool_south, 2.5)]
 sill_b = [on(south_back, (Vector(sill[1]) - Vector(south_back[0])).dot((Vector(south_back[1]) - Vector(south_back[0])).normalized())),
           on(south_back, (Vector(sill[0]) - Vector(south_back[0])).dot((Vector(south_back[1]) - Vector(south_back[0])).normalized()))]
 mid = lambda a, b, t: tuple(Vector(a) + (Vector(b) - Vector(a)) * t)
-skin(deck, [([(q[0], 0, q[1]) for q in (sill[0], mid(sill[0], sill_b[1], .5), mid(sill[1], sill_b[0], .5), sill[1])][::-1],
+lay(deck, [([(q[0], 0, q[1]) for q in (sill[0], mid(sill[0], sill_b[1], .5), mid(sill[1], sill_b[0], .5), sill[1])][::-1],
              [sill[0], mid(sill[0], sill_b[1], .5), mid(sill[1], sill_b[0], .5), sill[1]][::-1])], "pool_tile")
 c, d = mid(sill[0], sill_b[1], .5), mid(sill[1], sill_b[0], .5)
 strip = Vector(((c[0] + d[0]) / 2, 0, (c[1] + d[1]) / 2))
@@ -1605,7 +2015,7 @@ basin = [(BX0, BZ0), (BX1, BZ0), (BX1, BZ1), (BX0, BZ1)]
 
 def panel(a, b, lo, hi, mat):
     u = (lambda q: q[0]) if abs(a[1] - b[1]) < 1e-6 else (lambda q: q[1])
-    skin(deck, [([(a[0], lo, a[1]), (b[0], lo, b[1]), (b[0], hi, b[1]), (a[0], hi, a[1])], [(u(a), lo), (u(b), lo), (u(b), hi), (u(a), hi)])], mat)
+    lay(deck, [([(a[0], lo, a[1]), (b[0], lo, b[1]), (b[0], hi, b[1]), (a[0], hi, a[1])], [(u(a), lo), (u(b), lo), (u(b), hi), (u(a), hi)])], mat)
 
 
 for a, b in ((basin[0], basin[1]), (basin[1], basin[2]), (basin[2], basin[3]), (basin[3], basin[0])):
@@ -1614,7 +2024,7 @@ panel(basin[2], basin[3], -DEEP, band, "pool_tile")
 steps = 5
 for k in range(steps):
     z0, y = BZ0 + W4 * k, band * (k + 1)
-    skin(deck, [([(BX0, y, z0), (BX0, y, z0 + W4), (BX1, y, z0 + W4), (BX1, y, z0)], [(BX0, z0), (BX0, z0 + W4), (BX1, z0 + W4), (BX1, z0)])], "pool_tile")
+    lay(deck, [([(BX0, y, z0), (BX0, y, z0 + W4), (BX1, y, z0 + W4), (BX1, y, z0)], [(BX0, z0), (BX0, z0 + W4), (BX1, z0 + W4), (BX1, z0)])], "pool_tile")
     panel((BX0, z0 + W4), (BX1, z0 + W4), y - .15, y, "pool_tile")
     bar(deck, (BX1 - BX0, .012, .040), ((BX0 + BX1) / 2, y - .002, z0 + W4 - .015), "pool_band", bevel=.004)
     if k:
@@ -1623,8 +2033,22 @@ for k in range(steps):
 zs = BZ0 + W4 * steps
 panel((BX1, zs), (BX1, BZ1), -DEEP, band, "pool_tile")
 panel((BX0, BZ1), (BX0, zs), -DEEP, band, "pool_tile")
-skin(deck, [([(BX0, -DEEP, zs), (BX0, -DEEP, BZ1), (BX1, -DEEP, BZ1), (BX1, -DEEP, zs)], [(BX0, zs), (BX0, BZ1), (BX1, BZ1), (BX1, zs)])], "pool_tile")
-sweep(deck, basin, [(0, -.034), (.012, -.034), (.021, -.022), (.021, -.004), (.012, .010), (-.004, .014), (-.140, .014), (-.150, .0)], "pool_band", closed=True)
+lay(deck, [([(BX0, -DEEP, zs), (BX0, -DEEP, BZ1), (BX1, -DEEP, BZ1), (BX1, -DEEP, zs)], [(BX0, zs), (BX0, BZ1), (BX1, BZ1), (BX1, zs)])], "pool_tile")
+# The edge: glazed pieces 0.3 m long with a round nose, 4 mm of grout between them, and one that turns at each corner.
+NOSE = [(0, -.034), (.010, -.034), (.0165, -.031), (.0205, -.024), (.0215, -.014), (.020, -.003), (.015, .006), (.006, .012), (-.004, .014), (-.142, .014), (-.148, .011), (-.150, .004), (-.150, 0)]
+sweep(deck, basin, [(max(-.147, min(.017, a - math.copysign(.003, a + .06))) if a else 0, max(-.031, min(.0105, b))) for a, b in NOSE], "mortar", closed=True)
+for i in range(4):
+    a, b = Vector(basin[i]), Vector(basin[(i + 1) % 4])
+    way, before_ = (b - a).normalized(), (a - Vector(basin[i - 1])).normalized()
+    glaze = lambda: tone(wear.uniform(.90, 1), wear.uniform(0, .10))
+    sweep(deck, [a - before_ * .148, a, a + way * .148], NOSE, "coping", colour=glaze())
+    many = round(((b - a).length - .30) / .3)
+    long = ((b - a).length - .30) / many
+    for k in range(many):
+        s = .15 + long * k
+        if (i, k) == (1, 9):
+            continue        # and one is gone
+        sweep(deck, [a + way * (s + .002), a + way * (s + long - .002)], NOSE, "coping", colour=glaze())
 # A drain, a skimmer, a lamp under the water, and a ladder at the deep end.
 for x, z in ((5.625, 17.1),):
     deck.lathe([(.11, 0), (.105, .008), (.09, .010), (0, .012)], (x, -DEEP, z), "steel", 32)
@@ -1664,8 +2088,15 @@ for k in range(8):
     hoop(rg, [round_(0, j, .1005) for j in range(20)], .0022, "white", 3)
 hoop(rg, [(math.cos(a) * .256, 0, math.sin(a) * .256) for a in (i / 48 * 2 * math.pi for i in range(48))], .0035, "rubber_pink", 6)
 rg.lathe([(.013, 0), (.011, .010), (.008, .012), (.008, .020), (0, .021)], (.355, .096, 0), "white", 14)
-r.light((5.6, 2.9, 16), "#d4f2ea", 1.3, 7, bulb=.4)
-r.light((5.6, 2.9, 12.1), "#d4f2ea", .8, 5, bulb=.4)
+# A coved tile along the foot of the walls, darker, so that it can be hosed down.
+nook = on((pool[2], pool[3]), 2.05 - .675), on((pool[2], pool[3]), 2.05 + .675)
+for line in ([door_ends[1], pool[1], pool[2], nook[0]], [nook[1], pool[3], pool[0], door_ends[0]]):
+    line = [Vector(q) for q in line]
+    line[0] += (line[1] - line[0]).normalized() * .004
+    line[-1] += (line[-2] - line[-1]).normalized() * .004
+    sweep(wet, line, [(.036, 0), (.022, .003), (.011, .010), (.005, .021), (.0035, .036), (.0035, .148), (0, .151)], "pool_band")
+r.light((5.6, 2.9, 16), "#d4f2ea", 1.7, 8, bulb=.4)
+r.light((5.6, 2.9, 12.1), "#d4f2ea", 1.3, 7, bulb=.4)
 # What drips: a copper pipe across the ceiling, with a valve on it that was never shut quite tight.
 e1, e2 = wall_at((pool[3], pool[0]), (3.4, 14.5)), wall_at((pool[1], pool[2]), (7.8, 14.5))
 wet.tube([(e1[0] - .02, PH - .09, e1[1]), (e2[0] + .02, PH - .09, e2[1])], .014, "copper", seg=14)
@@ -1687,7 +2118,7 @@ for line, turn_ in ((pool_west, 0), ((west_back[1], west_back[0]), 0)):
     w1 = wall_at(line, bay_ends[1])
     cx, cz = (w0[0] + w1[0]) / 2, (w0[1] + w1[1]) / 2
     sweep(bw, [(-(bay[1] - bay[0]) / 2, bay[2]), (-(bay[1] - bay[0]) / 2, bay[3]), ((bay[1] - bay[0]) / 2, bay[3]), ((bay[1] - bay[0]) / 2, bay[2])],
-          [(.055, 0), (.055, .010), (.045, .016), (-.010, .016), (-.014, .010), (-.014, 0)], "trim", closed=True, wall=True, at=(cx, 0, cz), rot=(0, w0[2], 0))
+          [(.055, 0), (.055, .010), (.045, .016), (-.010, .016), (-.014, .010), (-.014, 0), (.003, 0)], "trim", closed=True, wall=True, at=(cx, 0, cz), rot=(0, w0[2], 0))
     bar(bw, (bay[1] - bay[0] + .20, .026, .10), tuple(place((cx, 0, cz), (0, w0[2], 0)) @ Vector((0, bay[2] - .010, .030))), "trim", (0, w0[2], 0), .007, 2)
 pm = (Vector(on(pool_west, (bay[0] + bay[1]) / 2)) + Vector(on(west_back, (bay[0] + bay[1]) / 2))) / 2
 bm_ = place((pm.x, (bay[2] + bay[3]) / 2, pm.y), (0, w0[2], 0))
@@ -1723,7 +2154,7 @@ for y in (.10, .30):
     bar(bw, (.045, .035, .030), tuple(place((ex, .62 + y, ez), (0, eyaw, 0)) @ Vector((0, 0, -.0845))), "carbon", (0, eyaw, 0), 0)
 dw = [wall_at((south_back[1], south_back[0]), q) for q in door_ends]
 cx, cz, yaw = (dw[0][0] + dw[1][0]) / 2, (dw[0][1] + dw[1][1]) / 2, dw[0][2]
-sweep(bw, [(-.75, 0), (-.75, 2.6), (.75, 2.6), (.75, 0)], [(.075, 0), (.075, .012), (.060, .020), (.010, .020), (-.006, .014), (-.006, 0)], "trim", wall=True, at=(cx, 0, cz), rot=(0, yaw, 0))
+sweep(bw, [(-.75, 0), (-.75, 2.6), (.75, 2.6), (.75, 0)], [(.075, 0), (.075, .012), (.060, .020), (.010, .020), (-.006, .014), (-.006, 0), (.003, 0)], "trim", wall=True, at=(cx, 0, cz), rot=(0, yaw, 0))
 
 
 f.home_mat(r, (0, .005, 1.3), 0, "mustard", "carbon")
@@ -1732,7 +2163,8 @@ r.spot("bits", (0, 1.7, 9), of="motes", size=[13, 2.6, 16], rate=9)
 r.spot("probe", (0, 1.6, 5.4), size=[15.4, HT, 10.6], centre=[0, HT / 2 - 1.6, 0])
 r.spot("probe", (5.5, 1.9, 15.5), size=[4.6, PH, 8.8], centre=[0, PH / 2 - 1.9, 0])
 r.spot("probe", (-2, 1.6, 14.8), size=[11, HT, 9], centre=[0, HT / 2 - 1.6, 0])
-r.air(ambient="#8f8768", fog="#d6cba0", density=.022, bounds=((0, 1.35, 9.9), (16.4, 4.7, 20.8)))
+# No darker or lighter than the far wall is, so that it takes the edge off the far end and glows nowhere.
+r.air(ambient="#8f8768", fog="#b3a676", density=.030, bounds=((0, 1.35, 9.9), (16.4, 4.7, 20.8)))
 
 # On the landing: the water cooler, where the rumours are.
 p = r.part("porch_cooler", (-1.42, 0, -.46), (0, 180, 0), porch=True, solid=True, touch=dict(sounds=["drip_0", "drip_1", "drip_2"], volume=.6, burst="bubbles", count=6))
@@ -1820,7 +2252,7 @@ for e in (-1, 1):
     bar(bd, (.036, .005, BL * 2 - .03), (e * (BW - .024), DECK - .031, 0), "putty", bevel=.001)
 for i in range(11):
     bar(bd, (BW * 2 - .03, .004, .038), (0, DECK - .0245, (i - 5) * .172), "steel", bevel=0)
-MX, MZ, MT = .450, .940, DECK - .021 + .150
+MX, MZ, MT = .450, .940, DECK - .009 + .150
 pad(bd, (MX * 2, .150, MZ * 2), (0, MT - .075, 0), "linen", r_=.045, puff=(.002, .010, .002), n=5, pipe=.0035)
 LIE = MT + .012
 
@@ -1884,4 +2316,163 @@ leaf(bd, turned, 26, 8, "linen", .004)
 pillow(bd, (.70, .44), (-.015, LIE + .052, -.690), (-88, 2, 0), "linen", thick=.34, n=8, pipe=.003)
 pillow(bd, (.66, .42), (.030, LIE + .172, -.800), (-52, -4, 2), "linen", thick=.32, n=8, pipe=.003, colour="#f3ecd8")
 r.spot("seat", tuple(bed_at @ Vector((0, LIE + .01, .05))), (0, yaw, 0), name="bed", lie=True, text="Lie down")
+
+
+# -- and what forty years have done to the place ----------------------------------------------------------------------
+fit = r.part("fittings", solid=False, lm=0)
+L_ = lambda line, s, out=0: (lambda q: (q[0], q[2]))(through(line, s, out))
+front = (office[16], office[0])
+# Sockets, every so often, where nobody thought to put a desk. One is on its side and one is where no plug would reach.
+for line, s, y, spin in ((ellb, 2.9, .30, 0), (ella2[::-1], 1.7, .30, 0), (east, 1.5, .30, 0), (hatch_run, 3.55, .30, 0), (pool_west, 1.1, .30, 0), (pool_west, 7.2, .30, 0),
+                         (north, 9.3, .30, 0), ((plan[4], plan[5]), 2.4, .30, 0), ((five[2], five[3]), .6, 2.62, 0), ((one[0], one[1]), .9, .30, 90), ((plan[0], plan[1]), 2.0, .30, 0)):
+    x, _, z = through(line, s, .0002)
+    yaw = wall_at(line, (x, z))[2]
+    m = place((x, y, z), (0, yaw, 0)) @ place((0, 0, 0), (0, 0, spin))
+    bar(fit, (.075, .115, .006), tuple(m @ Vector((0, 0, .003))), "key", (0, yaw, spin), .0025)
+    for e in (-1, 1):
+        bar(fit, (.034, .029, .004), tuple(m @ Vector((0, e * .021, .0075))), "putty", (0, yaw, spin), .002)
+        for k in (-1, 1):
+            bar(fit, (.003, .010, .002), tuple(m @ Vector((k * .0065, e * .021 + .003, .0110))), "carbon", (0, yaw, spin), 0)
+# Switches for lights that have never been off, one of them the other way up from the rest.
+x, _, z = through(front, 1.35 - front[0][0], .0002)
+yaw = wall_at(front, (x, z))[2]
+m = place((x, 1.22, z), (0, yaw, 0))
+bar(fit, (.256, .115, .006), tuple(m @ Vector((0, 0, .003))), "key", (0, yaw, 0), .0025)
+for k in range(5):
+    lean_ = -24 if k == 3 else 24
+    bar(fit, (.012, .026, .003), tuple(m @ Vector((.092 - .046 * k, 0, .0070))), "putty", (0, yaw, 0), .001)
+    bar(fit, (.009, .010, .018), tuple(m @ Vector((.092 - .046 * k, .004 if lean_ < 0 else -.004, .013))), "key", (lean_, yaw, 0), .001)
+    for e in (-1, 1):
+        fit.cyl(.0024, .001, tuple(m @ Vector((.092 - .046 * k, e * .042, .0058))), "steel", seg=8, rot=(90, yaw, 0))
+# A thermostat, which is not connected to anything.
+x, _, z = through(ellb, .42, .0002)
+yaw = wall_at(ellb, (x, z))[2]
+m = place((x, 1.5, z), (0, yaw, 0))
+bar(fit, (.080, .118, .032), tuple(m @ Vector((0, 0, .016))), "key", (0, yaw, 0), .006, 2)
+bar(fit, (.050, .020, .002), tuple(m @ Vector((0, .028, .0325))), "carbon", (0, yaw, 0), 0)
+bar(fit, (.0016, .016, .0015), tuple(m @ Vector((-.009, .028, .0342))), "signal_red", (0, yaw, 0), 0)
+fit.lathe([(.017, 0), (.0165, .006), (.014, .008), (0, .008)], tuple(m @ Vector((0, -.018, .031))), "putty", 20, (90, yaw, 0))
+# A nail for each picture that is not there.
+for line, s0, s1, y0, y1, kind in MARKS:
+    if kind == "ghost":
+        a, b = (Vector(through(line, (s0 + s1) / 2, d, y1 - .035 + e)) for d, e in ((-.004, 0), (.016, .005)))
+        fit.tube([a, b], .0013, "steel", seg=6)
+a, b = (Vector((q[0], 0, q[1])) for q in (posts[0][3], posts[0][0]))
+for s, y in ((.25, 1.42), (.75, 1.42), (.25, 1.78), (.75, 1.78)):
+    c, way = a.lerp(b, s) + Vector((0, y, 0)), Vector((0, 1, 0)).cross(b - a).normalized()
+    fit.tube([c - way * .002, c + way * .003], .0035, "steel", seg=8)
+# Angles on the corners of the posts, as high as a trolley.
+for q in posts:
+    for i in range(4):
+        c, a, b = Vector(q[i]), (Vector(q[i - 1]) - Vector(q[i])).normalized(), (Vector(q[(i + 1) % 4]) - Vector(q[i])).normalized()
+        o, w = -(a + b) * .0028, .030
+        fit.prism([tuple(v) for v in (c + a * w, c + a * w - b * .0028, c + o, c + b * w - a * .0028, c + b * w, c)], 1.22, (0, .104, 0), "vinyl", colour=scuffed)
+
+# Paper that has let go: a strip that has come down from the top, and a seam that has opened. (kind, foot of it, along, u...)
+flap = r.part("loose_paper", lm=0)
+for kind, foot, run, u0, u1, y0, y1 in bared:
+    way = run.normalized()
+    out = Vector((0, 1, 0)).cross(way)
+    foot = Vector((foot.x, 0, foot.z))
+    here = Vector((*(LEAK if kind == "bare" else (1.5, 17.5)), 0)).xzy
+    if (here - foot).dot(out) < 0:
+        out = -out
+    wide, tall = (u1 - u0) * run.length, y1 - y0
+    grid_ = []
+    if kind == "bare":
+        nu, nv = 10, 22
+        for i in range(nu + 1):
+            a, line, y, d, turn_ = i / nu, [], y0, .0042, 0
+            for j in range(nv + 1):
+                line.append((foot + way * (a * wide) + out * d + Vector((0, y, 0)), (u0 + a * (u1 - u0), y0 + tall * j / nv)))
+                t = j / nv
+                # Over it goes, sooner at one side than the other, and then hangs.
+                turn_ = math.radians(172) * min(1, max(0, (t - .10 - .10 * a) / .42)) ** 1.1 + .10 * math.sin(a * 7 + t * 5) * t
+                y += math.cos(turn_) * tall / nv
+                d += math.sin(turn_) * tall / nv
+            grid_.append(line)
+    else:
+        nu, nv = 7, 16
+        for i in range(nu + 1):
+            line = []
+            for j in range(nv + 1):
+                t, back = j / nv, 1 - i / nu
+                bow = 1.45 * math.sin(math.pi * t) ** 1.4 * (1 + .2 * math.sin(t * 9))
+                # Rolled away from the seam: round, more the nearer the seam.
+                s = back * wide
+                q_ = max(1e-3, bow * back)
+                line.append((foot + way * (wide - s * math.sin(q_) / q_) + out * (.0042 + s * (1 - math.cos(q_)) / q_) + Vector((0, y0 + tall * t, 0)), (u0 + (1 - back) * (u1 - u0), y0 + tall * t)))
+            grid_.append(line)
+    fronts, backs = [], []
+    # The back of it is 2 mm behind the front.
+    lean_on = lambda i, j: (grid_[min(i + 1, len(grid_) - 1)][j][0] - grid_[max(i - 1, 0)][j][0]).cross(grid_[i][min(j + 1, len(line) - 1)][0] - grid_[i][max(j - 1, 0)][0]).normalized()
+    flip = way.cross(Vector((0, 1, 0))).dot(out) < 0
+    for i in range(len(grid_) - 1):
+        for j in range(len(grid_[0]) - 1):
+            four = [grid_[i][j], grid_[i + 1][j], grid_[i + 1][j + 1], grid_[i][j + 1]]
+            four = four[::-1] if flip else four
+            n = (four[1][0] - four[0][0]).cross(four[3][0] - four[0][0]).normalized()
+            fronts.append(([tuple(q) for q, _ in four], [s for _, s in four], [tone(.93, .2)] * 4))
+            behind_ = [grid_[a][c][0] - lean_on(a, c) * (-.002 if flip else .002) for a, c in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]
+            backs.append(([tuple(q) for q in (behind_ if flip else behind_[::-1])], None))
+    skin(flap, fronts, "paper", smooth=True)
+    skin(flap, backs, "stock", smooth=True, colour=lambda q: tone(.80 + .08 * drift(q, .07), .8))
+
+# A tile that was put back in a hurry.
+shaft(*ASKEW, .6, .6)
+bar(lid, (.594, .015, .594), (ASKEW[0] + .055, HT + .021, ASKEW[1] - .035), "office_ceiling", (1.2, 8, -1.0), .002)
+# And one of the carpet's, whose corner has come up.
+cx, cz = CX0 + RAISED[0] * SQUARE, CZ0 + RAISED[1] * SQUARE
+
+
+def curling(u, v):
+    k = max(0, u + v - 1.15) / .85
+    return (cx + .003 + u * (SQUARE - .006) - .10 * k ** 2 * .35, .0045 + .058 * k ** 1.8, cz + .003 + v * (SQUARE - .006) - .10 * k ** 2 * .35)
+
+
+up_ = r.part("carpet_corner", lm=0)
+n = 10
+for some, colour in ((lambda i, j: curling(i / n, j / n), None), (lambda i, j: tuple(Vector(curling(i / n, j / n)) - Vector((0, .0035, 0))), "#4a4338")):
+    faces = []
+    for i in range(n):
+        for j in range(n):
+            q = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]
+            if colour:
+                faces.append(([some(*c) for c in q[::-1]], None))
+            else:
+                faces.append(([some(*c) for c in q], [(c[0] / n * SQUARE, c[1] / n * SQUARE) for c in q], [tone(.90, .1)] * 4))
+    skin(up_, faces, "stock" if colour else "office_carpet", smooth=True, **(dict(colour=colour) if colour else {}))
+rim_ = [(i, 0) for i in range(n)] + [(n, j) for j in range(n)] + [(i, n) for i in range(n, 0, -1)] + [(0, j) for j in range(n, 0, -1)]
+skin(up_, [([tuple(Vector(curling(a / n, b / n)) - Vector((0, d, 0))) for (a, b), d in ((q0, 0), (q1, 0), (q1, .0035), (q0, .0035))], None) for q0, q1 in zip(rim_, rim_[1:] + rim_[:1])],
+     "stock", colour="#8a7c5e")
+
+# Coffee, and by the machine something that is not. They have dried in, so they are only a darker carpet.
+spilt = r.part("spills", lm=0)
+for x, z, size, seed, dark in ((.55, 17.55, .21, 1, .79), (.98, 17.35, .07, 2, .82), (.30, 17.25, .045, 3, .83), (-6.0, 6.85, .15, 4, .80), (1.75, 9.35, .11, 5, .82)):
+    M = 44
+    edge_ = [(1 + .55 * noise.noise(Vector((math.cos(a) * 1.3, math.sin(a) * 1.3, seed * 5.3))) + .22 * noise.noise(Vector((math.cos(a) * 4, math.sin(a) * 4, seed * 3.1)))) * size
+             for a in (i / M * 2 * math.pi for i in range(M))]
+    ring_ = lambda k: [(x + math.cos(i / M * 2 * math.pi) * e * k, .0024, z + math.sin(i / M * 2 * math.pi) * e * k) for i, e in enumerate(edge_)]
+    faces = []
+    base = (x - CX0) // SQUARE * SQUARE, (z - CZ0) // SQUARE * SQUARE
+    spot_ = lambda q: (q[0] - CX0 - base[0], q[2] - CZ0 - base[1])
+    for (k0, t0), (k1, t1) in zip(((0, dark + .08), (.80, dark + .05), (.93, dark - .05)), ((.80, dark + .05), (.93, dark - .05), (1, dark + .09))):
+        a_, b_ = ring_(k0), ring_(k1)
+        for i in range(M):
+            quad = [a_[i], a_[(i + 1) % M], b_[(i + 1) % M], b_[i]]
+            faces.append((quad, [spot_(q) for q in quad], [tone(t0, .8)] * 2 + [tone(t1, .8)] * 2))
+    skin(spilt, faces, "office_carpet")
+
+# How deep it is. They do not agree.
+for text_, x, z, yaw in (("3 FT", 5.625, BZ0 - .240, 180), ("3 FT", BX0 - .240, 15.9, -90), ("13 FT", 6.25, BZ1 + .240, 0)):
+    m = place((x, 0, z), (0, yaw, 0))
+    bar(deck, (.148 if len(text_) < 5 else .298, .006, .148), (x, .0015, z), "white", (0, yaw, 0), .0015)
+    deck.text(text_, .064 if len(text_) < 5 else .085, (x, .0068, z), "ink", (-90, yaw, 0), depth=.0008)
+# Where the deck drains to, and three of the tiles that came off the wall.
+for x, z in ((3.72, 12.6), (7.42, 17.1)):
+    deck.lathe([(.075, 0), (.073, .004), (.064, .005), (0, .005)], (x, 0, z), "steel", 28)
+    for k in range(-2, 3):
+        bar(deck, (.009, .002, .10 - .012 * k * k), (x + .021 * k, .0058, z), "void", bevel=0)
+for x, z, yaw, lean_ in ((7.62, 12.10, 14, 0), (7.52, 12.42, 57, 0), (7.735, 12.62, 92, -62)):
+    bar(deck, (.146, .008, .146), (x, .0045 if not lean_ else .069, z), "glaze", (0, yaw, lean_), .0015)
 r.save()

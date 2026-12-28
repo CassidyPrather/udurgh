@@ -390,7 +390,12 @@ namespace Udurgh.Editor
             if (carried)
             {
                 Udon.Add<Relay>(go, l => l.fragile = glass);
-                if (broken != null) GameObjectUtility.SetStaticEditorFlags(broken, 0);
+                if (broken != null)
+                {
+                    GameObjectUtility.SetStaticEditorFlags(broken, 0);
+                    // It lies where the thing came down, and that may be in another room, while this one is hidden.
+                    broken.transform.SetParent(go.transform, true);
+                }
             }
             if (cracked != null) cracked.SetActive(false);
             if (broken != null) broken.SetActive(false);
@@ -834,7 +839,7 @@ namespace Udurgh.Editor
                 r.sync = sync;
                 r.pickup = pickup;
                 r.goesHome = F(s, "home_after", 120);
-                r.still = still;
+                r.still = still || s["floats"] != null;
                 r.lands = Lands(s);
             });
             if (s["free"] != null)
@@ -1065,7 +1070,7 @@ namespace Udurgh.Editor
             r.sharedMaterial = new Material(Shader.Find("FX/MirrorReflection"));
             var m = mirror.AddComponent<VRCMirrorReflection>();
             m.m_DisablePixelLights = true;
-            m.m_ReflectLayers = LayerMask.GetMask("Default", "Player", "MirrorReflection", "Pickup", "Environment", "Walkthrough");
+            m.m_ReflectLayers = LayerMask.GetMask("Default", "Player", "MirrorReflection", "Pickup", "PickupNoEnvironment", "Environment", "Walkthrough");
             var plate = AssetDatabase.LoadAssetAtPath<Material>("Assets/Udurgh/Shared/Materials/mirror.mat");
             if (plate != null) r.sharedMaterial = plate;
             mirror.SetActive(false);

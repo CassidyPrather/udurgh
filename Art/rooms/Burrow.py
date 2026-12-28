@@ -654,7 +654,7 @@ far.done()
 
 # -- what the furniture is made with ------------------------------------------------------------------------------------------------
 r.mat("b_cloth", "#ffffff", tex="cloth", tile=.45, gloss=.08, wrap=.7)
-r.mat("b_book", "#ffffff", tex="cloth", tile=.4, gloss=.2)
+r.mat("b_book", (2.4, 2.4, 2.4), tex="cloth", tile=.4, gloss=.2)  # The cloth is a mid grey, and the books have colours of their own.
 r.mat("b_wool", "#ffffff", tex="carpet", tile=.5, gloss=.04, wrap=.7)
 r.mat("b_carrot", "#d9672b", tex="cloth", tile=.5, gloss=.1, wrap=.7)
 r.mat("b_moss", "#4c6a4e", tex="cloth", tile=.5, gloss=.1, wrap=.7)
@@ -1183,7 +1183,7 @@ case = r.part("bookcase", solid=True, lm=.8)
 SH = (.075, .42, .76, 1.08)
 ca, cb, cway, cout = fitted(case, HALL, True, .588, .800, .47, SH, 1.42, "b_beam")
 long_ = (cb - ca).length
-lib = r.part("books", touch=dict(sounds=["book_0", "book_1"], volume=.4), lm=.5)
+lib = r.part("books", touch=dict(sounds=["book_0", "book_1"], volume=.4), lm=0)  # Thinner than a point of the lightmap.
 for i, y in enumerate(SH):
     w = long_ - .16
     room_up = (SH[i + 1] if i < 3 else 1.42) - y - .024

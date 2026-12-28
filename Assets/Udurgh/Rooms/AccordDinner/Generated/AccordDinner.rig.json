@@ -402,7 +402,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["gilt", "ink", "brass", "family_b"],
    "tris": 394,
-   "lm": 1.5
+   "lm": 0
   },
   {
    "name": "dust_sheet",
