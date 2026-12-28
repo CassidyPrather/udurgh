@@ -1,0 +1,227 @@
+{
+ "id": "NewYear2027",
+ "materials": {
+  "ny_ball": {
+   "gloss": 0.8,
+   "metal": 0.85,
+   "glow": "#5e4c30",
+   "colour": "#e9d3a6"
+  },
+  "ny_brass": {
+   "gloss": 0.38,
+   "metal": 0.28,
+   "colour": "#b98c52"
+  },
+  "ny_enamel": {
+   "gloss": 0.35,
+   "metal": 0.05,
+   "glow": "#0a1820",
+   "power": 0.82,
+   "colour": "#1b303d"
+  },
+  "ny_fairy_jade": {
+   "gloss": 0.2,
+   "glow": "#8fe6cb",
+   "colour": "#9be8d0"
+  },
+  "ny_fairy_warm": {
+   "gloss": 0.2,
+   "glow": "#ffdca0",
+   "colour": "#ffe2ae"
+  },
+  "ny_glass": {
+   "gloss": 0.96,
+   "metal": 0.42,
+   "glow": "#04141c",
+   "colour": "#1d5870"
+  },
+  "ny_gold": {
+   "gloss": 0.7,
+   "metal": 0.68,
+   "glow": "#3b290a",
+   "colour": "#c9ab50"
+  },
+  "ny_inlay": {
+   "gloss": 0.25,
+   "glow": "#b8884e",
+   "power": 0.82,
+   "colour": "#e5bf80"
+  },
+  "ny_jade": {
+   "gloss": 0.67,
+   "glow": "#48a496",
+   "power": 0.82,
+   "colour": "#66c9ae"
+  },
+  "ny_stone": {
+   "tex": "terrazzo",
+   "tile": 1.1,
+   "gloss": 0.28,
+   "relief": false,
+   "colour": "#c4ad8b"
+  },
+  "ny_wire": {
+   "gloss": 0.45,
+   "metal": 0.6,
+   "colour": "#2a2119"
+  }
+ },
+ "nodes": [
+  {
+   "name": "pedestal",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ny_stone", "ny_brass", "ny_glass", "ny_inlay", "ny_enamel", "ny_jade"],
+   "tris": 5732,
+   "loose": true
+  },
+  {
+   "name": "year",
+   "at": [0.0, 3.03, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ny_brass", "ny_enamel", "ny_inlay"],
+   "tris": 4164,
+   "loose": true
+  },
+  {
+   "name": "drop_pole",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ny_gold"],
+   "tris": 6340,
+   "loose": true
+  },
+  {
+   "name": "fairy_lights",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ny_wire", "ny_fairy_warm", "ny_fairy_jade"],
+   "tris": 6061,
+   "loose": true
+  },
+  {
+   "name": "ball",
+   "at": [0.0, 12.3, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ny_ball"],
+   "tris": 360,
+   "loose": true
+  },
+  {
+   "name": "bench",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ink", "verdigris", "brass", "verdigris_gloss", "walnut", "velvet_blue", "brass_dull"],
+   "tris": 1926,
+   "solid": true
+  },
+  {
+   "name": "bench_2",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ink", "verdigris", "brass", "verdigris_gloss", "walnut", "velvet_blue", "brass_dull"],
+   "tris": 1926,
+   "solid": true
+  },
+  {
+   "name": "bench_3",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ink", "verdigris", "brass", "verdigris_gloss", "walnut", "velvet_blue", "brass_dull"],
+   "tris": 1926,
+   "solid": true
+  },
+  {
+   "name": "bench_4",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ink", "verdigris", "brass", "verdigris_gloss", "walnut", "velvet_blue", "brass_dull"],
+   "tris": 1926,
+   "solid": true
+  }
+ ],
+ "lights": [],
+ "colliders": [],
+ "spots": [
+  {
+   "kind": "seat",
+   "name": "bench",
+   "at": [1.3791753220295488, 0.505, 3.0199793759402875],
+   "rot": [0, 24.54540671382961, 0]
+  },
+  {
+   "kind": "seat",
+   "name": "bench",
+   "at": [2.3475945135393377, 0.505, 2.3475945135393377],
+   "rot": [0, 45.0, 0]
+  },
+  {
+   "kind": "seat",
+   "name": "bench",
+   "at": [3.0199793759402875, 0.505, 1.379175322029549],
+   "rot": [0, 65.4545932861704, 0]
+  },
+  {
+   "kind": "seat",
+   "name": "bench",
+   "at": [3.0199793759402875, 0.505, -1.3791753220295486],
+   "rot": [0, 114.5454067138296, 0]
+  },
+  {
+   "kind": "seat",
+   "name": "bench",
+   "at": [2.3475945135393377, 0.505, -2.3475945135393377],
+   "rot": [0, 135.0, 0]
+  },
+  {
+   "kind": "seat",
+   "name": "bench",
+   "at": [1.3791753220295486, 0.505, -3.0199793759402875],
+   "rot": [0, 155.4545932861704, 0]
+  },
+  {
+   "kind": "seat",
+   "name": "bench",
+   "at": [-1.379175322029548, 0.505, -3.019979375940288],
+   "rot": [0, 204.5454067138296, 0]
+  },
+  {
+   "kind": "seat",
+   "name": "bench",
+   "at": [-2.3475945135393377, 0.505, -2.347594513539338],
+   "rot": [0, 225.0, 0]
+  },
+  {
+   "kind": "seat",
+   "name": "bench",
+   "at": [-3.0199793759402875, 0.505, -1.3791753220295488],
+   "rot": [0, 245.4545932861704, 0]
+  },
+  {
+   "kind": "seat",
+   "name": "bench",
+   "at": [-3.019979375940288, 0.505, 1.3791753220295477],
+   "rot": [0, 294.5454067138296, 0]
+  },
+  {
+   "kind": "seat",
+   "name": "bench",
+   "at": [-2.347594513539338, 0.505, 2.3475945135393372],
+   "rot": [0, 315.0, 0]
+  },
+  {
+   "kind": "seat",
+   "name": "bench",
+   "at": [-1.379175322029549, 0.505, 3.0199793759402875],
+   "rot": [0, 335.4545932861704, 0]
+  }
+ ],
+ "air": {
+  "bounds": [
+   [0, 5, 0],
+   [8, 11, 8]
+  ]
+ },
+ "dressing": true,
+ "triangles": 30361
+}

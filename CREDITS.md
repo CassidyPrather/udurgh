@@ -24,6 +24,8 @@ the code and made the rooms.
 | `Shared/Meshes/manifold-*.asset`, `Shared/Audio/dial_tone.ogg`, the quantum bunny and winter cabbage | wirenook-world and wirenook-assets | Cassidy Prather | AGPL-3.0 |
 | `Shared/Textures/wirenook_*` | Pictures of [wirenook.net](https://wirenook.net) | Cassidy Prather | Cassidy's |
 | `Shared/Textures/group_art_c.jpg` | The picture of the group in the hall, a commission the group paid for | [Luxar92](https://x.com/Luxar92) | For this world; not for reuse |
+| `Rooms/NewYear2027/Typography/Fonts/`, `LiberationSans SDF.asset` | [Liberation Sans](https://github.com/liberationfonts/liberation-fonts), as shipped with TextMesh Pro, for the countdown | Google and Red Hat | [SIL OFL 1.1](<Assets/Udurgh/Rooms/NewYear2027/Typography/Fonts/LiberationSans - OFL.txt>) |
+| The rest of `Rooms/NewYear2027/Typography/` | TextMesh Pro 3.0.6 essentials: settings, style sheet and one shader | Unity Technologies | [Unity Companion License](https://unity.com/legal/licenses/unity-companion-license) |
 | `Packages/com.vrchat.core.bootstrap/` | [VRChat's package bootstrapper](https://github.com/vrchat-community/template-package), unmodified | VRChat | [VRChat distribution licence](Packages/com.vrchat.core.bootstrap/License.md) |
 
 ### CC0
