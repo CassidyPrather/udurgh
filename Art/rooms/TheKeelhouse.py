@@ -1480,7 +1480,7 @@ r.spot("sound", (0, -.6, 8), name="harbour", clip="TheKeelhouse/loop_harbour", v
 r.spot("sound", (4.8, 0, 9), clip="loop_wind", volume=.18, reach=30, near=8, pitch=.8)
 r.spot("bits", (0, 1.5, 9), of="fireflies", size=[16, 4, 20], colour="#7fe8ff", rate=5)
 r.spot("probe", (0, 1.8, 8), size=[60, 20, 60], open=True)
-r.air(ambient="#6a5f8e", fog=AIR, density=.016, bounds=((0, 3, 8.5), (16, 12, 24)), edge=2)
+r.air(ambient="#6a5f8e", fog=AIR, density=.016, bounds=((0, 3, 8.5), (16, 12, 24)), edge=3)
 
 # On the landing: rope, coiled by somebody who knows how, and a ring for people who fall off buildings.
 p = r.part("porch_rope", (-1.38, 0, -.50), porch=True, solid=True)

@@ -215,8 +215,8 @@
   },
   "shell_glass": {
    "gloss": 0.6,
-   "glow": "#ffb869",
-   "power": 0.62,
+   "glow": "#ffc68a",
+   "power": 1.15,
    "colour": "#a98d68"
   },
   "signs": {
@@ -346,7 +346,15 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["gold_leaf", "giltwork", "stucco", "cast", "pane_amber", "ebonised", "iron", "pane_night", "trellis"],
-   "tris": 10261
+   "tris": 8761
+  },
+  {
+   "name": "niche_hare",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["stucco"],
+   "tris": 1500,
+   "lm": 0
   },
   {
    "name": "parapet",
@@ -1038,7 +1046,7 @@
    "at": [6.7647, 2.3, 4.4942],
    "rot": [0.0, -82.875, 0.0],
    "mats": ["shell_glass", "brass"],
-   "tris": 1764,
+   "tris": 3112,
    "touch": {
     "sounds": ["tink_0", "tink_2"],
     "volume": 0.3
@@ -1059,7 +1067,7 @@
    "at": [6.9905, 2.3, 6.3001],
    "rot": [0.0, -82.875, 0.0],
    "mats": ["shell_glass", "brass"],
-   "tris": 1764,
+   "tris": 3112,
    "touch": {
     "sounds": ["tink_0", "tink_2"],
     "volume": 0.3
@@ -1080,7 +1088,7 @@
    "at": [-6.8542, 2.3, 6.9477],
    "rot": [0.0, 82.4054, 0.0],
    "mats": ["shell_glass", "brass"],
-   "tris": 1764,
+   "tris": 3112,
    "touch": {
     "sounds": ["tink_0", "tink_2"],
     "volume": 0.3
@@ -1101,7 +1109,7 @@
    "at": [-6.6044, 2.3, 5.0743],
    "rot": [0.0, 82.4054, 0.0],
    "mats": ["shell_glass", "brass"],
-   "tris": 1764,
+   "tris": 3112,
    "touch": {
     "sounds": ["tink_0", "tink_2"],
     "volume": 0.3
@@ -1122,7 +1130,7 @@
    "at": [-4.5566, 2.3, 1.5569],
    "rot": [0.0, 39.8056, 0.0],
    "mats": ["shell_glass", "brass"],
-   "tris": 1764,
+   "tris": 3112,
    "touch": {
     "sounds": ["tink_0", "tink_2"],
     "volume": 0.3
@@ -1143,7 +1151,7 @@
    "at": [4.7416, 2.3, 1.346],
    "rot": [0.0, -35.8377, 0.0],
    "mats": ["shell_glass", "brass"],
-   "tris": 1764,
+   "tris": 3112,
    "touch": {
     "sounds": ["tink_0", "tink_2"],
     "volume": 0.3
@@ -1560,5 +1568,5 @@
    [14.8, 6.2, 14.4]
   ]
  },
- "triangles": 173814
+ "triangles": 181902
 }

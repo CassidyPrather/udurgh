@@ -297,8 +297,8 @@
    "name": "bed_front",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["lime", "b_oak", "b_beam"],
-   "tris": 971
+   "mats": ["lime", "b_beam"],
+   "tris": 750
   },
   {
    "name": "kitchen",
@@ -364,12 +364,21 @@
    "solid": true
   },
   {
+   "name": "bed_panels",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["b_oak"],
+   "tris": 248,
+   "lm": 0
+  },
+  {
    "name": "panelling",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["b_oak"],
    "tris": 2919,
-   "solid": true
+   "solid": true,
+   "lm": 0
   },
   {
    "name": "rings",
@@ -712,7 +721,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["b_book"],
-   "tris": 3776,
+   "tris": 3658,
    "touch": {
     "sounds": ["book_0", "book_1"],
     "volume": 0.4
@@ -724,7 +733,7 @@
    "at": [2.3764, 1.4545, 6.7255],
    "rot": [0.0, -102.7784, 0.0],
    "mats": ["b_china", "soil", "bark", "b_leaf", "b_book"],
-   "tris": 1959,
+   "tris": 1923,
    "touch": {
     "sounds": ["rustle_0", "rustle_1"],
     "volume": 0.3
@@ -821,14 +830,14 @@
    "at": [-4.338, 1.26, 6.3517],
    "rot": [0.0, 81.0933, 0.0],
    "mats": ["b_beam", "b_book"],
-   "tris": 452
+   "tris": 400
   },
   {
    "name": "night_light",
    "at": [-4.2286, 1.272, 6.1056],
    "rot": [0.0, 81.0933, 0.0],
    "mats": ["b_china", "b_night"],
-   "tris": 1162,
+   "tris": 1166,
    "lamp": {
     "bulb": "b_night",
     "light": {
@@ -945,7 +954,7 @@
    "at": [-2.6116, 0.0, 5.4621],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["b_earth", "black", "b_cotta", "b_root"],
-   "tris": 1330,
+   "tris": 2241,
    "hole": {
     "way": "burrow",
     "yaw": 85.84217782489665,
@@ -985,7 +994,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["b_cotta", "limestone"],
-   "tris": 1941,
+   "tris": 1943,
    "solid": false
   },
   {
@@ -993,7 +1002,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["b_root"],
-   "tris": 2092,
+   "tris": 2079,
    "loose": false,
    "lm": 0
   },
@@ -2673,7 +2682,7 @@
    "at": [3.7791, 0.0, 6.8199],
    "rot": [0.0, 89.1477, 0.0],
    "mats": ["b_oak"],
-   "tris": 195,
+   "tris": 196,
    "solid": true,
    "touch": {
     "sounds": ["wood_1"],
@@ -2777,7 +2786,7 @@
   {
    "name": "sage",
    "at": [4.0385, 1.92, 5.6961],
-   "rot": [0.0, 355.7038, 0.0],
+   "rot": [0.0, 110.2038, 0.0],
    "mats": ["b_straw", "b_leaf"],
    "tris": 501,
    "swing": {
@@ -2795,7 +2804,7 @@
   {
    "name": "marigolds",
    "at": [4.0215, 1.92, 5.9794],
-   "rot": [0.0, 96.3935, 0.0],
+   "rot": [0.0, 280.8053, 0.0],
    "mats": ["b_straw", "b_leaf", "b_wax"],
    "tris": 933,
    "swing": {
@@ -2813,7 +2822,7 @@
   {
    "name": "onions",
    "at": [3.9874, 1.92, 6.5926],
-   "rot": [0.0, 337.8059, 0.0],
+   "rot": [0.0, 257.7151, 0.0],
    "mats": ["b_straw", "b_veg"],
    "tris": 1400,
    "swing": {
@@ -2831,7 +2840,7 @@
   {
    "name": "garlic",
    "at": [3.975, 1.92, 6.8875],
-   "rot": [0.0, 106.9097, 0.0],
+   "rot": [0.0, 245.4815, 0.0],
    "mats": ["b_straw", "b_veg"],
    "tris": 1180,
    "swing": {
@@ -2849,7 +2858,7 @@
   {
    "name": "lavender",
    "at": [3.9663, 1.92, 7.1815],
-   "rot": [0.0, 69.6116, 0.0],
+   "rot": [0.0, 22.0608, 0.0],
    "mats": ["b_straw", "b_leaf", "b_wax"],
    "tris": 933,
    "swing": {
@@ -4484,5 +4493,5 @@
    [13.2, 4.4, 8.9]
   ]
  },
- "triangles": 194818
+ "triangles": 195544
 }

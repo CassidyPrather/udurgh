@@ -1210,7 +1210,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["c_enamel", "c_check", "paint", "ink", "c_wool", "brass_dull", "soil", "c_log", "steel", "c_grey", "c_tartan", "c_wicker", "c_iron", "glass_amber", "brass", "linen", "c_firs"],
-   "tris": 18816,
+   "tris": 18760,
    "loose": true,
    "lm": 0
   },
@@ -2751,5 +2751,5 @@
    [28, 10, 31]
   ]
  },
- "triangles": 194453
+ "triangles": 194397
 }

@@ -47,11 +47,13 @@ namespace Udurgh.Editor
             RenderSettings.customReflectionTexture = null;
         }
 
+        private const float Hard = 0.01f; // metres; a room's walls are often no further than this inside its box
+
         public static LightVolumeInstance AddVolume(Room room, float perMetre)
         {
             // Under the sky the box ends in the middle of the sea or a field, and its light would end there in a line.
             string rig = RoomTools.Rooms + room.id + "/Generated/" + room.id + ".rig.json";
-            float edge = File.Exists(rig) ? (float?)JObject.Parse(File.ReadAllText(rig))["air"]?["edge"] ?? 0.1f : 0.1f;
+            float edge = File.Exists(rig) ? (float?)JObject.Parse(File.ReadAllText(rig))["air"]?["edge"] ?? Hard : Hard;
             var go = new GameObject("Light volume " + room.id);
             go.transform.SetPositionAndRotation(room.transform.TransformPoint(room.boundsCenter), room.transform.rotation);
             go.transform.localScale = room.boundsSize;
@@ -100,7 +102,9 @@ namespace Udurgh.Editor
             var setup = typeof(LightVolumeTools).Assembly.GetType("VRCLightVolumes.LightVolumeSceneSetup");
             var args = new object[] { go, null, false };
             setup.GetMethod("OnboardHierarchy", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, args);
-            return (LightVolumeManager)args[1];
+            var manager = (LightVolumeManager)args[1];
+            if (manager != null) manager.SharpBounds = false; // or no edge of AddVolume's is a soft one
+            return manager;
         }
 
         public static LightingSettings Settings(float texels, bool final)

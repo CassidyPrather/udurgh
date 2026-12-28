@@ -119,7 +119,10 @@ namespace Udurgh.Editor
                 Ground(c);
                 Seats(c);
 
-                var prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{folder}/{id}.prefab");
+                string made = $"{folder}/{id}.prefab", before = File.Exists(made) ? File.ReadAllText(made) : null;
+                PrefabUtility.SaveAsPrefabAsset(root, made);
+                Settled.Ids(made, before);
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(made);
                 string own = $"{Rooms}{id}/{id}.prefab";
                 if (!File.Exists(own))
                 {

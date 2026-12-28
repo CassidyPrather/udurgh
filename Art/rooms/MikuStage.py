@@ -736,19 +736,32 @@ rb = r.part("ribbons", smooth_angle=70)
 for s in (-1, 1):
     top = V((s * 2.1, 6.25, 11.4))
     path = lambda v, s=s: V((s * (2.1 + 1.75 * math.sin(v * 1.9) + .55 * math.sin(v * 5.2)), 6.25 + .5 * math.sin(v * 3.1) - 5.2 * v ** 1.25, 11.4 + .7 * math.sin(v * 4) - .5 * v))
-    tone = {}
-    for k in range(4):
-        def tail_(u, v, k=k, s=s, tone=tone):
-            v = v * (1 - .075 * k)
-            c, tw = path(v) + V((0, 0, .007 * (k - 1.5))), k * .79 + 1.1 * v * s
-            w = (.13 + .70 * math.sin(math.pi * min(1, v * .85 + .06))) * (1 - .1 * k)
-            fold = math.sin(u * 7 + k * 1.7 + v * 5)
-            wave = .040 * fold * min(1, v * 5)
-            end = .30 * (1 - abs(2 * u - 1)) * max(0, v / (1 - .075 * k) - .86) / .14  # Cut like a swallow's tail.
-            p = V((c.x + math.cos(tw) * (u - .5) * w - math.sin(tw) * wave, c.y + end, c.z + math.sin(tw) * (u - .5) * w + math.cos(tw) * wave))
-            tone[tuple(round(q_, 3) for q_ in p)] = (.80 + .20 * fold) * (1 - .10 * k)
+    # Each is a bundle of satin locks: gathered in the knot, full below it, and every lock with a point and a curl of its own.
+    locks, own = 17, random.Random(39 + s)
+    for k in range(locks):
+        inner = k >= 12  # these fill the middle, so that nobody sees through it
+        ang = 2 * math.pi * (k / 12 if not inner else (k - 12) / 5 + .1)
+        far, long_ = (.42 if inner else 1), own.uniform(.80, 1) if k % 3 else own.uniform(.93, 1.03)
+        curl, sway, wide = own.uniform(.10, .26) * own.choice((-1, 1)), own.uniform(0, 6.28), own.uniform(.85, 1.2)
+        tone = {}
+
+        def lock(u, v, ang=ang, far=far, long_=long_, curl=curl, sway=sway, wide=wide, tone=tone, s=s):
+            t = v * long_
+            c, along_ = path(t), (path(t + .01) - path(max(0, t - .01))).normalized()
+            right = along_.cross(V((0, 0, 1))).normalized()
+            out = right.cross(along_).normalized()
+            full = .055 + .30 * math.sin(math.pi * min(1, t * .80 + .015)) ** .85
+            a_ = ang + 1.0 * t * s + .22 * math.sin(t * 6 + sway)
+            way = right * math.cos(a_) + out * (math.sin(a_) * .62)
+            side = (right * -math.sin(a_) + out * (math.cos(a_) * .62)).normalized()
+            tip = max(0, (v - .72) / .28)
+            w = (.075 + .175 * math.sin(math.pi * min(1, v * .72 + .04))) * wide * min(1, (1 - v) / .42 + .012) ** .72
+            e = 2 * u - 1
+            p = c + way * full * far + side * (e * w / 2) + way.normalized() * ((1 - e * e) * w * .34) + side * (curl * tip ** 2) + way * (abs(curl) * .5 * tip ** 3)
+            # Satin: a bright line down the round of it, dark where it goes under the next, and a sheen that comes and goes.
+            tone[tuple(round(q_, 3) for q_ in p)] = (.40 + .60 * (1 - e * e) ** .8) * (.86 + .14 * math.sin(t * 9 + sway)) * (.62 if inner else 1) * (.72 + .28 * min(1, v / .10))
             return p
-        rb.sheet(tail_, 6, 21, "ribbon_teal", uv_scale=(1, 1), colour=lambda co, tone=tone: (tone.get(tuple(round(q_, 3) for q_ in co), .85),) * 3)
+        rb.sheet(lock, 4, 24, "ribbon_teal", uv_scale=(1, 1), colour=lambda co, tone=tone: (tone.get(tuple(round(q_, 3) for q_ in co), .8),) * 3)
     # The knot: a band wound twice round, a bow, and a ring to hang it by.
     lean_ = (10 * s, 22, 12 * s)
     m, q = frame(top, lean_)

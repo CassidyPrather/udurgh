@@ -534,10 +534,11 @@ for s in (.02, .20, .40, .60, .80, .98):
 on(galley_ribs, GALLEY, [(s, .5) for s in span(0, 1, 16)], -.065, .065, .048, "b_oak", bevel=.01)
 
 # Panelling to the height of a chair's back: a field, stiles, a rail and a capping to put a cup on.
-panel = r.part("panelling", solid=True)
+under_bed = r.part("bed_panels", lm=0)
+panel = r.part("panelling", solid=True, lm=0)  # Bent to the wall in little pieces, which come out of a lightmap each in a light of its own.
 hl, hr = [HALL.up_to(.92, right=k) for k in (False, True)]
 for v0, v1 in ((0, hl), (hr, 1)):
-    skin(panel, HALL, "b_oak", (0, v0, 1, v1), HOLES[id(HALL)], off=.008, cell=.24, but=(bed_front, by_bed))
+    skin(panel, HALL, "b_oak", (0, v0, 1, v1), HOLES[id(HALL)], off=.008, cell=.24, but=(under_bed, by_bed))
 for right in (False, True):
     up = lambda y: HALL.up_to(y, right=right)
     for y, w, t in ((.075, .075, .030), (.845, .045, .024), (.905, .022, .046)):
@@ -545,7 +546,7 @@ for right in (False, True):
     n = 15
     for i in range(1, n):
         if by_bed(HALL.at(i / n, up(.3))) or min(abs(i / n - q) for q in RIBS) > .02:
-            on(bed_front if by_bed(HALL.at(i / n, up(.3))) else panel, HALL, [(i / n, up(y)) for y in span(.10, .84, 5)], -.035, .035, .020, "b_oak", wide=.03)
+            on(under_bed if by_bed(HALL.at(i / n, up(.3))) else panel, HALL, [(i / n, up(y)) for y in span(.10, .84, 5)], -.035, .035, .020, "b_oak", wide=.03)
 
 # Round every way through, a ring of bent oak.
 rings = r.part("rings", solid=True)
@@ -1417,8 +1418,19 @@ take(hole_way, gone[-1], [tuple(range(len(gone[-1])))], "black", [(0, 0)] * len(
 run = [0]
 for a, b in zip(dig_key, dig_key[1:]):
     run.append(run[-1] + math.dist(a, b))
+# Bedded in a ring of mortar, or the wall shows between them.
+bed_ = [q for q in mouth_ if q.y > .001]
+def mortar(u, v):
+    i = min(int(u * (len(bed_) - 1)), len(bed_) - 2)
+    q = bed_[i].lerp(bed_[i + 1], u * (len(bed_) - 1) - i)
+    away = q - Vector((0, .18, 0))
+    away = (away - dig_way * away.dot(dig_way)).normalized()
+    j = round(v * 3)
+    aside, out = ((-.004, -.012), (.004, .013), (.076, .015), (.088 + .006 * noise.noise(q * 23), -.012))[j]
+    return q + away * aside - dig_way * out
+hole_way.sheet(mortar, 2 * (len(bed_) - 1), 3, "b_cotta", both=True, colour="#a8977c")
 luck = random.Random(17)
-count = 15
+count = 20
 for i in range(count):
     t = run[-1] * (i + .5) / count
     k = max(j for j in range(len(run)) if run[j] <= t)
@@ -1433,7 +1445,7 @@ for i in range(count):
     if o.dot(q - Vector((0, .18, 0))) < 0:
         o = -o
     m = Matrix((o.cross(n_), o, n_)).transposed().to_4x4()
-    hole_way.box((.044, .068 + luck.uniform(-.006, .008), .050 + luck.uniform(-.006, .006)), tuple(q + o * .040 + n_ * (.018 + .004 * (i % 2))), "b_cotta", tuple(e + luck.uniform(-3, 3) for e in euler(m)), bevel=.005, colour=mix("#c4693f", "#8e5a3c", luck.random()))
+    hole_way.box((.044, .068 + luck.uniform(-.006, .008), .050 + luck.uniform(-.006, .006)), tuple(q + o * .040 + n_ * (.018 + .004 * (i % 2))), "b_cotta", tuple(e + luck.uniform(-3, 3) for e in euler(m)), bevel=.005, colour=mix("#e08050", "#b06c4a", luck.random()))
 
 
 def root(p, pts, rad, mat="b_root", seg=5, k=1.0, fine=3, **more):
@@ -3248,7 +3260,7 @@ def nobody_sees():
     told = json.dumps([p.rig for p in r.parts if p.rig], default=str)
     later = {p.name for p in r.parts if f'"{p.name}"' in told}  # what something else turns into: it is not there yet
     kept = [p for p in r.parts if not set(p.rig) - still and not p.parent and p.name not in later and p.name != "window_cushions"]
-    walls = {"parlour", "kitchen", "mouth", "floor", "bed_front", "ways_through", "panelling", "wall_front"}  # what shows between two things on it is never missed
+    walls = {"parlour", "kitchen", "mouth", "floor", "bed_front", "bed_panels", "ways_through", "panelling", "wall_front"}  # what shows between two things on it is never missed
     clear = lambda m, *more: any(r._spec(m).get(k) for k in ("alpha", "cutout", "sway", *more)) or r._spec(m).get("shader") not in (None, "Surface")
     points, faces = [], []
     for p in kept:

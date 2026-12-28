@@ -675,7 +675,7 @@ r.mat("signs", "#ffffff", tex="labels_x", gloss=.35, relief=False)
 r.mat("exit_glass", "#9a9a9a", tex="labels_x", glow="#ffffff", glowtex="labels_x", power=.30, gloss=.6, relief=False)
 r.mat("soda", "#b5551c", gloss=.85, glow="#5a2408", power=.12)
 
-r.mat("shell_glass", "#a98d68", gloss=.6, glow="#ffb869", power=.62)
+r.mat("shell_glass", "#a98d68", gloss=.6, glow="#ffc68a", power=1.15)  # as bright as this only by the bulb: see through_glass
 r.mat("star", "#60594a", glow="#ffe9c0", power=1.0)
 r.mat("corn", "#f4e3b0", gloss=.3, wrap=.5)
 r.mat("corn_dark", "#e0b860", gloss=.3, wrap=.5)
@@ -990,7 +990,8 @@ for e, s, wide, spring, rise, kind in BAYS:
     else:
         # A niche with a shell for a head, and the hare of the house in it.
         nich = lambda u, v: (lambda a: q(math.cos(a) * wide / 2 * .999, SILL + (spring - SILL) * v, -math.sin(a) * (DEEP - .004)))(math.pi * u)
-        face.sheet(lambda u, v: nich(u, v), 14, 1, "stucco", colour=lambda v: tuple(.80 * c for c in shade(v)))
+        # Painted, or a plaster hare is not to be seen before plaster.
+        face.sheet(lambda u, v: nich(u, v), 14, 1, "stucco", colour=lambda v: tuple(k_ * c for k_, c in zip((.06, .27, .42), shade(v))))
 
         def head_(u, v):
             a, ribs = math.pi * u, 1 - .30 * abs(math.sin(math.pi * u * 7)) ** .5
@@ -999,7 +1000,8 @@ for e, s, wide, spring, rise, kind in BAYS:
         face.lathe([(.15, 0), (.17, .02), (.17, .05), (.12, .07), (.10, .20), (.14, .24), (.18, .27), (.18, .31), (0, .31)], q(0, SILL + .004, .015), "stucco", 24, scale=(1, 1, .8), colour=shade)
         turn_ = place(q(0, SILL + .312, .02), (0, yaw_of(e) + 14, 0), .62)
         pts, tris = usagi._skin(1500)
-        face.mesh([turn_ @ v for v in pts], tris, "stucco", _round=True, colour=lambda v: tuple(1.0 * c for c in shade(v)))
+        # Not in the lightmap, where a thing this round and this small is one even brown.
+        r.part("niche_hare", lm=0).mesh([turn_ @ v for v in pts], tris, "stucco", _round=True, colour="#fff6e8")
 
 
 # -- along the top of the walls: balusters, tiles, gables, and what grows there ---------------------------------
@@ -1905,11 +1907,23 @@ bar(padding, (.050, .110, .012), hk(0, .425, -.179), "brass", (0, yaw_of(2), 0),
 padding.curve([hk(0, .440, -.175), hk(0, .425, -.10), hk(0, .396, -.02), hk(0, .397, .012), hk(0, .425, .026)], .0065, "brass", seg=6, steps=3)
 
 # -- light: shells on the pilasters, all of them behind whoever is watching, and the evening ---------------------
+def through_glass(co):
+    """Pressed glass with a bulb behind it: white by the bulb, red and dim out at the rim, and darker where it is thick, on
+    the back of every rib and in the bead along its edge."""
+    far = math.dist((co.x, co.y * .92), (0, .205 * .92))
+    a = math.atan2(co.x, max(co.y, 1e-4))
+    u = .5 - math.degrees(a) / 168
+    rib = math.cos(math.pi * 8 * u) ** 2 * min(1, math.hypot(co.x, co.y) / .16)
+    lit = (.30 + .70 * math.exp(-(far / .21) ** 2)) * (1 - .34 * rib)
+    return (lit, lit * (.76 + .24 * lit), lit * (.50 + .50 * lit))
+
+
 for e, s, y in ((1, 1.90, 2.30), (1, 3.72, 2.30), (5, 2.08, 2.30), (5, 3.97, 2.30), (6, 2.34, 2.30), (0, 2.20, 2.30)):
     m, yaw = spot_on(e, s, y, .0715), yaw_of(e)
     p = r.part("shell", tuple(m.translation), (0, yaw, 0), touch=dict(sounds=["tink_0", "tink_2"], volume=.3),
                lamp=dict(bulb="shell_glass", light=dict(colour="#ffbe82", power=1.8, reach=6, bulb=.2, at=[round(v, 3) for v in place((0, 0, 0), (0, yaw, 0)) @ Vector((0, .48, .56))])))
-    shape = scallop(p, (0, 0, 0), (0, 0, 0), .40, "shell_glass")
+    shape = scallop(p, (0, 0, 0), (0, 0, 0), .40, "shell_glass", 8, 48, 8, colour=through_glass)
+    p.tube([shape(i / 48, 1) + Vector((0, 0, -.003)) for i in range(49)], .0055, "shell_glass", seg=6, colour=(.34, .24, .13))
     p.lathe([(.062, 0), (.062, .008), (.050, .014), (.040, .014)], (0, .150, 0), "brass", 20, (90, 0, 0))
     p.tube([(0, .150, .010), (0, .150, .070), (0, .165, .078)], .010, "brass", seg=6)
     p.lathe([(.016, 0), (.020, .006), (.020, .034), (.015, .038)], (0, .160, .078), "brass", 12)

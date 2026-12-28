@@ -308,8 +308,9 @@ def sounds():
     b = a[:-fade].copy()
     b[:fade] = b[:fade] * k + a[-fade:] * k[::-1]
     write(b, "loop_simmer")
-    cut("1499", "drawer_open", "loudnorm=I=-20", "afade=t=in:d=0.01")
-    cut("1500", "drawer_shut", "loudnorm=I=-20", "afade=t=in:d=0.01")
+    # The first stops half a second after it starts, as the drawers do. Of the second only the end: it is heard once a drawer is in.
+    cut("1499", "drawer_open", "loudnorm=I=-20", "atrim=start=0.24", "asetpts=PTS-STARTPTS", "afade=t=in:d=0.02")
+    cut("1500", "drawer_shut", "loudnorm=I=-20", "atrim=start=0.915", "asetpts=PTS-STARTPTS", "afade=t=in:d=0.01")
     # The first bite's worth of somebody cutting a carrot.
     a = pcm("1598")
     env = np.convolve(np.abs(a), np.ones(882) / 882, "same")
