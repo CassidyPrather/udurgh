@@ -56,7 +56,6 @@ namespace Udurgh.Editor
             if (benches != 12) throw new InvalidOperationException($"Expected 12 bench seats, got {benches}.");
             ReplaceReferences(director, commons, old, replacement.GetComponent<Room>());
             Object.DestroyImmediate(old.gameObject);
-            PutStatueOnDrop();
 
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene)) throw new IOException("Could not save the updated Commons scene.");

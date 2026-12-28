@@ -96,7 +96,7 @@ namespace Udurgh.Editor
             return fountains;
         }
 
-        /// <summary>One shell at a time from around the rim, leaning out past the statue, and what each opens into.</summary>
+        /// <summary>One shell at a time from around the rim, leaning out past the drop, and what each opens into.</summary>
         private static ParticleSystem Rockets(Transform visual, Material sparks)
         {
             var rockets = Sparks(visual, "Midnight rockets", new Vector3(0, RimHeight + .15f, 0), sparks, 3, Shells.Length);
