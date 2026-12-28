@@ -13,7 +13,7 @@ namespace Udurgh.Editor
     {
         // Heights are from the centerpiece's own foot, 0.4475 m up in the world.
         private const float RimRadius = 1.13f, RimHeight = 2.17f;
-        private const float BallRadius = .55f, BallTop = 12.3f, BallBottom = 4.4f, DomeApex = 21.88f;
+        private const float BallRadius = .55f, BallTop = 12.3f, BallBottom = 4.4f;
 
         /// <summary>How far each gallery's posts are from the middle, where the strings leave them and how much they hang.</summary>
         private static readonly (float away, float height, float sag, float[] along)[] Galleries =
@@ -22,12 +22,12 @@ namespace Udurgh.Editor
             (6.75f, 10f, 1.5f, new[] { -4.115f, 0, 4.115f }),
         };
 
-        private static void FairyLights(Transform visual, Material brass, Mesh box)
+        private static void FairyLights(Transform visual, List<(Mesh, Matrix4x4, Material)> stand, Material brass, Mesh box)
         {
             Material wire = Mochie("Fairy wire", "#2A2119", .45f, .6f);
             Material warm = Mochie("Fairy champagne", "#FFE2AE", .2f, 0, "#FFDCA0");
             Material jade = Mochie("Fairy jade", "#9BE8D0", .2f, 0, "#8FE6CB");
-            Mesh bulb = Icosphere(0, false);
+            Mesh bulb = Gem();
             var parts = new List<(Mesh, Matrix4x4, Material)>();
             int count = 0;
             for (int corner = 0; corner < 4; corner++)
@@ -43,8 +43,8 @@ namespace Udurgh.Editor
                             float t = i / 24f;
                             return Vector3.Lerp(top, foot, t) + Vector3.down * (4 * gallery.sag * t * (1 - t));
                         }).ToArray();
-                        parts.Add((Wire(line, .007f), Matrix4x4.identity, wire));
-                        parts.Add((box, Matrix4x4.TRS(top, facing, new Vector3(.06f, .09f, .06f)), brass));
+                        parts.Add((Wire(line.Where((_, i) => i % 2 == 0).ToArray(), .007f), Matrix4x4.identity, wire));
+                        stand.Add((box, Matrix4x4.TRS(top, facing, new Vector3(.06f, .09f, .06f)), brass));
                         float next = .3f, gone = 0;
                         int light = count++;
                         for (int i = 1; i < line.Length; i++)
@@ -63,15 +63,8 @@ namespace Udurgh.Editor
         }
 
         /// <summary>The ball is a stand-in for a proper one: replace what is under "Ball" and the drop stays as it is.</summary>
-        private static Transform BallDrop(Transform visual, Material brass)
+        private static Transform BallDrop(Transform visual)
         {
-            Mesh cylinder = Primitive(PrimitiveType.Cylinder);
-            float foot = BallBottom - BallRadius - .06f;
-            SaveGeometry(visual, "Ball pole", new List<(Mesh, Matrix4x4, Material)>
-            {
-                (cylinder, Matrix4x4.TRS(new Vector3(0, (DomeApex + foot) / 2, 0), Quaternion.identity, new Vector3(.06f, (DomeApex - foot) / 2, .06f)), brass),
-                (cylinder, Matrix4x4.TRS(new Vector3(0, foot, 0), Quaternion.identity, new Vector3(.14f, .025f, .14f)), brass),
-            });
             Transform ball = Child(visual, "Ball", new Vector3(0, BallTop, 0));
             SaveGeometry(ball, "Placeholder ball", new List<(Mesh, Matrix4x4, Material)>
             {
@@ -93,7 +86,7 @@ namespace Udurgh.Editor
 
         private static Mesh Wire(Vector3[] line, float radius)
         {
-            const int sides = 4;
+            const int sides = 3;
             var vertices = new List<Vector3>();
             var normals = new List<Vector3>();
             var indices = new List<int>();
@@ -149,6 +142,13 @@ namespace Udurgh.Editor
                 for (int k = 0; k < 3; k++) normals.Add(faceted ? flat : corners[i + k]);
             }
             return Finished(corners, normals, Enumerable.Range(0, corners.Count).ToList());
+        }
+
+        /// <summary>Eight sides and six corners: there are hundreds of these.</summary>
+        private static Mesh Gem()
+        {
+            var points = new List<Vector3> { Vector3.up, Vector3.forward, Vector3.right, Vector3.back, Vector3.left, Vector3.down };
+            return Finished(points, points.ToList(), new List<int> { 0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1, 5, 2, 1, 5, 3, 2, 5, 4, 3, 5, 1, 4 });
         }
 
         private static Mesh Finished(List<Vector3> vertices, List<Vector3> normals, List<int> indices)

@@ -54,6 +54,7 @@ namespace Udurgh.Editor
             if (benches != 12) throw new InvalidOperationException($"Expected 12 bench seats, got {benches}.");
             ReplaceReferences(director, commons, old, replacement.GetComponent<Room>());
             Object.DestroyImmediate(old.gameObject);
+            PutStatueOnDrop();
 
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene)) throw new IOException("Could not save the updated Commons scene.");
@@ -148,12 +149,10 @@ namespace Udurgh.Editor
                 Tier(.014f, 2.27f, .026f, brass);
                 Tier(.10f, 1.33f, .20f, stone);
                 Tier(.22f, 1.24f, .055f, brass);
-                Tier(.32f, 1.16f, .15f, enamel);
                 Tier(.43f, 1.02f, .10f, brass);
-                Tier(.92f, .78f, .92f, enamel);
-                Tier(1.62f, .76f, 1.19f, enamel);
+                Material glass = PetrolGlass();
+                stand.Add((GlassBody(), Matrix4x4.identity, glass));
                 Tier(2.14f, 1.12f, .055f, brass);
-                Tier(2.22f, .99f, .12f, enamel);
                 Tier(2.29f, .91f, .035f, glow);
                 Tier(2.40f, .50f, .19f, brass);
                 for (int i = 0; i < 12; i++)
@@ -182,8 +181,9 @@ namespace Udurgh.Editor
                 FestivalLights(stand, brass, glow, box);
                 RestoreBenches(root.transform, visual);
                 ParticleSystem[] fireworks = Fireworks(visual);
-                FairyLights(visual, brass, box);
-                Transform ball = BallDrop(visual, brass);
+                FairyLights(visual, stand, brass, box);
+                Pole(visual, stand, glass, glow);
+                Transform ball = BallDrop(visual);
 
                 SaveGeometry(visual, "Medallion and pedestal", stand);
                 SaveGeometry(rotor, "Sculpted numerals", crown);

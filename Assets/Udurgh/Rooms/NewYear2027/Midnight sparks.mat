@@ -25,9 +25,9 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Blend: 1
+    - _Blend: 10
     - _Lit: 0
     - _Shape: 1
     m_Colors:
-    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _Color: {r: 1.5, g: 1.5, b: 1.5, a: 1}
   m_BuildTextureStacks: []

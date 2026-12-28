@@ -183,53 +183,5 @@ namespace Udurgh.Editor
                 Udon.Add<Seat>(seat.gameObject, interact: "Sit", reach: 2);
             }
         }
-
-        private static ParticleSystem[] Fireworks(Transform visual)
-        {
-            Material sparks = Finish("Midnight sparks", "Udurgh/Bits", "#FFFFFF", 0, 0);
-            sparks.SetFloat("_Shape", 1);
-            sparks.SetFloat("_Blend", 1);
-            EditorUtility.SetDirty(sparks);
-            var bursts = new ParticleSystem[3];
-            for (int index = 0; index < bursts.Length; index++)
-            {
-                var at = Quaternion.Euler(0, index * 120, 0) * new Vector3(0, 3.9f + .23f * index, 1.24f);
-                var particle = Child(visual, "Midnight burst " + (index + 1), at).gameObject.AddComponent<ParticleSystem>();
-                particle.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
-                var main = particle.main;
-                main.loop = false;
-                main.playOnAwake = false;
-                main.duration = 1.9f;
-                main.startDelay = index * .35f;
-                main.startLifetime = new ParticleSystem.MinMaxCurve(.8f, 1.5f);
-                main.startSpeed = new ParticleSystem.MinMaxCurve(.51f, 1.0f);
-                main.startSize = new ParticleSystem.MinMaxCurve(.055f, .10f);
-                main.startColor = new ParticleSystem.MinMaxGradient(ColorOf("#F1CB8A"), ColorOf(index == 1 ? "#7ED8C5" : "#FFE7B9"));
-                main.gravityModifier = .08f;
-                main.maxParticles = 30;
-                var emission = particle.emission;
-                emission.rateOverTime = 0;
-                emission.SetBursts(new[] { new ParticleSystem.Burst(0, 26), new ParticleSystem.Burst(.22f, 4) });
-                var shape = particle.shape;
-                shape.enabled = true;
-                shape.shapeType = ParticleSystemShapeType.Sphere;
-                shape.radius = .022f;
-                var fade = particle.colorOverLifetime;
-                fade.enabled = true;
-                var gradient = new Gradient();
-                gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) },
-                    new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, .075f), new GradientAlphaKey(.75f, .56f), new GradientAlphaKey(0, 1) });
-                fade.color = gradient;
-                var renderer = particle.GetComponent<ParticleSystemRenderer>();
-                renderer.sharedMaterial = sparks;
-                renderer.renderMode = ParticleSystemRenderMode.Stretch;
-                renderer.lengthScale = 1.55f;
-                renderer.velocityScale = .55f;
-                renderer.shadowCastingMode = ShadowCastingMode.Off;
-                renderer.receiveShadows = false;
-                bursts[index] = particle;
-            }
-            return bursts;
-        }
     }
 }
