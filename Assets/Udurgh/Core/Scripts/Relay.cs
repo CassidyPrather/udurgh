@@ -157,8 +157,8 @@ public class Relay : UdonSharpBehaviour
     public void _Orphan()
     {
         if (pickup.IsHeld || !Networking.IsOwner(gameObject) || (transform.position - home).sqrMagnitude < 0.0001f) return;
-        // What was in the hand of somebody who is gone hangs there.
-        if (still && point == Vector3.zero) sync.SetKinematic(false);
+        // What was in the hand of somebody who is gone hangs there. What is broken is held where its pieces lie.
+        if (still && point == Vector3.zero && pickup.pickupable) sync.SetKinematic(false);
         _drops++;
         SendCustomEventDelayedSeconds(nameof(_Home), goesHome);
     }

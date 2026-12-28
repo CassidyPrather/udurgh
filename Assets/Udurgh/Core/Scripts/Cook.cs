@@ -7,8 +7,8 @@ using VRC.Dynamics;
 
 /// <summary>
 /// Something to cook. Held over anything that says Fire it sizzles, and after a while it is done; left there it burns. Every
-/// machine feels the heat for itself, because it can see the pan as well as anybody; how far along it is, is the owner's
-/// to say. What can be eaten is eaten in one go, raw or not, and is raw again a while later.
+/// machine near it feels the heat for itself; how far along it is, is for whoever holds it to say, or stands nearest. Its
+/// owner may be in another room, where none of this can be felt. What can be eaten is eaten in one go, raw or not, and is raw again a while later.
 /// </summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
 public class Cook : UdonSharpBehaviour
@@ -16,6 +16,8 @@ public class Cook : UdonSharpBehaviour
     [Tooltip("Raw, done, burnt. One is shown at a time.")]
     public GameObject[] looks;
     public VRC_Pickup pickup;
+    [Tooltip("What feels the heat. The Relay turns it off for whoever is far away.")]
+    public VRCContactReceiver feels;
     [Tooltip("Hears a head near by. Empty for what nobody eats.")]
     public Reactor reactor;
     [Tooltip("Seconds over the heat until it is done, and from then until it is burnt.")]
@@ -77,7 +79,8 @@ public class Cook : UdonSharpBehaviour
     public void _Tick()
     {
         if (!_going) return;
-        if ((transform.position - _over).sqrMagnitude > 0.25f) _heat = 0;
+        // One that is turned off says nothing of what it was touching, and counts it again when it is back.
+        if ((transform.position - _over).sqrMagnitude > 0.25f || feels != null && !feels.enabled) _heat = 0;
         if (_heat <= 0 || _state == Gone)
         {
             _going = false;
@@ -90,12 +93,30 @@ public class Cook : UdonSharpBehaviour
             if (smoke != null && Random.value < 0.3f) smoke.Emit(1);
         }
         else if (steam != null && Random.value < 0.35f) steam.Emit(1);
-        // Whoever holds the pan, or had it last. This lies on a part of it, which does not change hands with it.
-        if (_state >= Burnt || !Networking.IsOwner(pickup.gameObject)) return;
+        if (_state >= Burnt || !Tends()) return;
         _done += Step;
         if (_done < (_state == 0 ? takes : burns)) return;
         _done = 0f;
         Become(_state + 1);
+    }
+
+    /// <summary>Whether it is this machine that says how far along it is.</summary>
+    private bool Tends()
+    {
+        if (pickup.IsHeld) return Networking.IsOwner(pickup.gameObject);
+        VRCPlayerApi[] people = new VRCPlayerApi[VRCPlayerApi.GetPlayerCount()];
+        VRCPlayerApi.GetPlayers(people);
+        VRCPlayerApi best = null;
+        float least = 0f;
+        foreach (VRCPlayerApi one in people)
+        {
+            if (!Utilities.IsValid(one)) continue;
+            float off = (one.GetPosition() - transform.position).sqrMagnitude;
+            if (best != null && off >= least) continue;
+            best = one;
+            least = off;
+        }
+        return best != null && best.isLocal;
     }
 
     private void Become(int state)

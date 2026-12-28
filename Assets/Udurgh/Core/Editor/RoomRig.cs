@@ -675,6 +675,7 @@ namespace Udurgh.Editor
             {
                 c.looks = looks;
                 c.pickup = pickup;
+                c.feels = heat;
                 c.takes = F(s, "takes", 12);
                 c.burns = F(s, "burns", 25);
                 c.returns = F(s, "returns", 45);
