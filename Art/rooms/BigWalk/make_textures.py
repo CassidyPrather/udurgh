@@ -1,0 +1,544 @@
+"""What the big walk wears, beside what Art/lib/make_bush.py draws. All of it is modelled or worked out, none of it photographed.
+
+    trees_cut.png    a gum's foliage, hanging | the same, another      a tree fern's frond, bracken | crowns from far off, two of them
+    heath_cut.png    coast tea-tree | coast wattle                     coast banksia | spinifex
+    under_cut.png    a grass tree's leaves | the inside of a bush      flower and old cone of a banksia, a strip of bark | leaves that fell
+    tide_cut.png     what the tide left, twice, and leaves in a drift  pigface | sticks and bark
+    crust_cut.png    lichen, three colonies of it; a crack in granite, which repeats across
+    swash_cut.png    the edge of the sea / the front of a wave: both repeat across
+    feet_cut, _n     somebody's bare feet, going up
+    rock_big, sand_big, litter_big, hill_big and their _n; gumskin_c, _n: all repeat
+
+    "Blender 5.0/blender.exe" -b --factory-startup -P Art/rooms/BigWalk/make_textures.py -- [any of the names]"""
+import math
+import pathlib
+import random
+import sys
+
+ONLY = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+sys.argv = [sys.argv[0], "--", "nothing"]                        # its tools, and none of its pictures
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "lib"))
+import numpy as np
+import make_bush as mb
+from make_bush import Heap, Vector, along, bent, blend, bumps, cloud, crystals, encode, linear, obovate, save, shoot, sickly, smooth, spread
+
+TAU = math.tau
+wanted = lambda name: not ONLY or name in ONLY
+mb.dice = np.random.default_rng(1770)
+dice = mb.dice
+
+
+def sheet(name, cells, size=1024):
+    out = np.zeros((size, size, 4))
+    for heap, box, (x, y, w, h) in cells:
+        out[y:y + h, x:x + w] = spread(shoot(heap, box, w, h))
+    save(name, out)
+
+
+# -- foliage ---------------------------------------------------------------------------------------------------------------
+def hanging(seed, flat=.0, many=15):
+    """A gum's leaves, a metre and a half of them: the twigs go up and out and everything on them hangs straight down."""
+    h, rng = Heap(seed), random.Random(seed)
+    root = Vector((.5 + .01 * flat, .27 - .04 * flat, -.1))
+    fork = Vector((.5, .34 - .04 * flat, -.05))
+    h.rod([root, root.lerp(fork, .5) + Vector((.012, 0, 0)), fork], [.013, .011, .009], "#a08a78", tip="#96705c")
+    ends = []
+    for k in range(many):
+        a = math.radians(-12 + 204 * (k + .5) / many) + rng.uniform(-.10, .10)
+        long = (.47 + .04 * abs(math.cos(a)) * (1 + flat) - .10 * flat) * rng.uniform(.62, 1.04)
+        t = bent(fork + Vector((0, 0, rng.uniform(-.1, .1))), a, long, (.5 if math.cos(a) < 0 else -.5) * rng.uniform(.2, 1.4), lift=rng.uniform(-.3, .4))
+        h.rod(t, [.0062, .0055, .005, .0044, .0038, .003, .0024], "#96604a", tip="#b08a5e")
+        ends.append(t)
+        for j in range(2):
+            p, d = along(t, rng.uniform(.4, .85))
+            b = math.atan2(d.y, d.x) + rng.choice((-1, 1)) * rng.uniform(.5, 1.0)
+            u = bent(p, b, long * rng.uniform(.3, .55), rng.uniform(-.6, .6), 4, lift=rng.uniform(-.3, .5))
+            h.rod(u, [.0045, .004, .0035, .003, .0022], "#96604a", tip="#b08a5e")
+            ends.append(u)
+    hang = []
+    for t in ends:
+        for k in range(14):
+            p, d = along(t, .10 + .90 * (k + rng.random()) / 14)
+            hang.append((p.z + rng.uniform(-.12, .25), p, d))
+    hang.sort(key=lambda q: q[0])
+    for i, (z, p, d) in enumerate(hang):
+        near = i / len(hang)                                       # the ones behind are in the shade of these
+        s = rng.choice((-1, 1))
+        way = Vector((d.x * .35 + s * rng.uniform(.02, .42), -.9 + .5 * max(0, d.y) * rng.random(), rng.uniform(-.2, .3))).normalized()
+        long = rng.uniform(.105, .160)
+        if p.y + way.y * long < .02 or not .02 < p.x + way.x * long < .98:
+            continue
+        g = blend("#6f8468", "#9aa574", rng.random() ** 1.4)
+        if rng.random() < .07:
+            g = blend(g, "#b5683f", .65)
+        elif rng.random() < .16:
+            g = blend(g, "#b4b98a", .6)
+        g = blend("#46553f", g, .35 + .75 * near)
+        h.leaf(Vector((p.x, p.y, z)), way, long, long * rng.uniform(.15, .20), g, sickly, rng.uniform(-.8, .8), rng.uniform(0, .25), .10, s * rng.uniform(.08, .30), .35, blend(g, "#c0a070", .2), 7)
+    return h
+
+
+def shoots(seed, leaf, size, wide, shape, tones, fresh, upright=.35, many=9, bloom=None, bark="#8a7060"):
+    """The end of a branch of heath: shoots of every length, so that a bush of them has a ragged edge and holes in it."""
+    h, rng = Heap(seed), random.Random(seed)
+    twigs = []
+    for k in range(many):
+        a = math.pi / 2 + (k - (many - 1) / 2) / many * 2.15 + rng.uniform(-.10, .10)
+        long = (.90 - .34 * abs(a - math.pi / 2)) * rng.uniform(.70, 1.04)
+        t = bent((.5 + (k - many / 2) * .004, .0, rng.uniform(-.12, .12)), a, long, (math.pi / 2 - a) * rng.uniform(.2, .9), 8, lift=rng.uniform(-.2, .3))
+        h.rod(t, [.0085 - .0008 * i for i in range(9)], bark)
+        twigs.append((t, .24, long))
+        for j in range(5):
+            f = .30 + .13 * j + rng.uniform(-.03, .03)
+            p, d = along(t, f)
+            b = math.atan2(d.y, d.x) + (1 if (j + k) % 2 else -1) * rng.uniform(.35, .85)
+            u = bent(p, b, long * rng.uniform(.18, .36) * (1.25 - f * .5), (math.pi / 2 - b) * upright, 5, lift=rng.uniform(-.3, .5))
+            h.rod(u, [.0045, .004, .0036, .003, .0025, .002], bark)
+            twigs.append((u, .04, long * .3))
+    twigs.sort(key=lambda t: t[0][-1].z)
+    for n_, (t, start, long) in enumerate(twigs):
+        count = max(8, int(long * (1 - start) / size * 5.2))
+        near = n_ / len(twigs)
+        for k in range(count):
+            f = start + (1 - start) * (k + .5) / count
+            p, d = along(t, f)
+            turn = k * 2.39996 + rng.uniform(-.3, .3)
+            side = Vector((-d.y, d.x, 0)) * math.cos(turn) + Vector((0, 0, 1)) * math.sin(turn) * .8
+            way = (d * (.55 + .7 * f) + side).normalized()
+            s = size * rng.uniform(.75, 1.15) * (1 - .35 * max(0, f - .7) / .3)
+            if not (.01 < p.x + way.x * s < .99 and .0 < p.y + way.y * s < .99):
+                continue
+            g = blend(tones[0], tones[1], rng.random())
+            g = blend(g, fresh, max(0, f - .55) / .45 * rng.uniform(.3, 1))
+            g = blend("#39432f", g, min(1, .40 + .45 * near + .35 * f))
+            h.leaf(p, way, s, s * wide, g, shape, rng.uniform(-.6, .6), .2, .16, rng.uniform(-.1, .1), .25, blend(g, "#c9c290", .25), 5)
+        if bloom:
+            bloom(h, t, start, rng)
+    return h
+
+
+def tea_flowers(h, t, start, rng):
+    if rng.random() < .24:
+        p, _ = along(t, rng.uniform(.45, .95))
+        mb.flower(h, p + Vector((rng.uniform(-.015, .015), rng.uniform(-.015, .015), .06)), rng.uniform(.020, .026))
+
+
+def wattle_rods(h, t, start, rng):
+    if rng.random() < .22:
+        p, d = along(t, rng.uniform(.35, .85))
+        a = math.atan2(d.y, d.x) + rng.uniform(-.9, .9)
+        long = rng.uniform(.07, .11)
+        for i in range(15):
+            q = p + Vector((math.cos(a), math.sin(a), .25)) * long * i / 14
+            h.blob(q + Vector((rng.uniform(-.004, .004), rng.uniform(-.004, .004), .05)), .0085 * rng.uniform(.8, 1.1), blend("#dccb7c", "#eee3a8", rng.random()), n=6, under="#a08c48")
+
+
+def frond(seed, tall, wide, pairs, profile, tone, lobes):
+    """A fern, from its stalk at the bottom, in a box half as wide as it is tall. Its leaflets are lobed and never cut to threads."""
+    h, rng = Heap(seed), random.Random(seed)
+    spine = [Vector((.25 + .012 * math.sin(i * .5), .995 * i / 20, .02)) for i in range(21)]
+    h.rod(spine, [.0065 * (1 - i / 24) for i in range(21)], "#6f5a35", tip="#8f9455")
+    for k in range(pairs):
+        f = .06 + .92 * (k / (pairs - 1)) ** .92
+        reach = profile(f) * wide
+        if reach < .008:
+            continue
+        for s in (-1, 1):
+            p, d = along(spine, f + (0 if s > 0 else .35 / pairs))
+            way = Vector((s, .34 + .5 * f, rng.uniform(-.25, .05))).normalized()
+            g = blend(tone[0], tone[1], min(1, .15 + .7 * f + rng.uniform(-.15, .15)))
+            shape = lambda v, n=max(4, int(lobes * reach / wide)): (1 - v ** 2.2) ** .8 * (.74 + .26 * abs(math.sin(math.pi * v * n))) * min(1, .55 + v * 5)
+            h.leaf(p, way, reach * rng.uniform(.93, 1.04), min(1.12 / pairs, reach * .5), g, shape, rng.uniform(-.25, .25), .22, .20, s * -.10, .30, blend(g, "#c0c07c", .25), max(10, 5 * max(4, int(lobes * reach / wide))))
+    return h
+
+
+def crowns(seed, tones, gaps=0.0):
+    """A clump of trees across a valley: lumps with light on top of them and shade below, and no leaf that could be told apart."""
+    h, rng = Heap(seed), random.Random(seed)
+    lumps = []
+    for k in range(64):
+        x = rng.uniform(.22, 1.78)
+        top = (.80 - .62 * abs(x - 1 + .15 * math.sin(seed)) ** 2.2 + .10 * math.sin(x * 9 + seed)) * rng.uniform(.80, 1.02)
+        lumps.append((x, rng.uniform(.04, max(.08, top - .06)), rng.uniform(-.3, .3), rng.uniform(.10, .17)))
+    lumps.sort(key=lambda q: q[2] - q[1])
+    for x, y, z, r in lumps:
+        tone = blend(tones[0], tones[1], rng.random())
+        for i in range(190):
+            a, q = rng.uniform(0, TAU), math.sqrt(rng.random())
+            up = math.sin(a) * q
+            p = Vector((x + math.cos(a) * q * r * 1.15, y + up * r, z + r * math.sqrt(1 - q * q)))
+            if not (.03 < p.x < 1.97 and -.02 < p.y < .97):
+                continue
+            out = Vector((math.cos(a) * q, up, math.sqrt(1 - q * q)))
+            c = blend(blend("#2f3a2a", tone, .45 + .55 * (up * .5 + .5)), "#cfd29a", max(0, up) * .30 * rng.random())
+            h.leaf(p, Vector((rng.uniform(-1, 1), rng.uniform(-1, .6), .2)), rng.uniform(.036, .058), rng.uniform(.024, .038), c, obovate, 0, .2, .1, rib=0, n=3, toward=(out + Vector((0, .5, .2))).normalized())
+    for k in range(7):                                             # a few bare limbs among them
+        x = rng.uniform(.4, 1.6)
+        h.rod([Vector((x, 0, -.2)), Vector((x + rng.uniform(-.08, .08), .30, -.1)), Vector((x + rng.uniform(-.2, .2), .55, 0))], [.012, .009, .005], "#a79c8a", 5)
+    return h
+
+
+def spears(seed):
+    """A grass tree's leaves: hundreds, each as straight as a wire till its own weight takes the end of it."""
+    h, rng = Heap(seed), random.Random(seed)
+    for k in range(120):
+        a = math.radians(rng.uniform(7, 173))
+        out = abs(a - math.pi / 2) / (math.pi / 2)
+        long = rng.uniform(.70, .97) * (1 - .47 * out ** 3)
+        t = bent((.5 + rng.uniform(-.02, .02), 0, rng.uniform(-.1, .1)), a, long, (-1 if a < math.pi / 2 else 1) * out * rng.uniform(.10, .55), 9)
+        t = [q for q in t if .012 < q.x < .988 and q.y > -.01]
+        if len(t) < 5:
+            continue
+        g = blend("#4f6d4d", "#8ba066", rng.random())
+        if rng.random() < .10:
+            g = blend(g, "#c2a368", .7)
+        rows, cols = [], []
+        for i, p in enumerate(t):
+            f = i / (len(t) - 1)
+            d = (t[min(i + 1, len(t) - 1)] - t[max(i - 1, 0)]).normalized()
+            w = Vector((-d.y, d.x, 0)) * .0036 * (1 - .55 * f)
+            c = blend(blend(g, "#37452f", .6 * (1 - f) ** 2), "#c9c788", f ** 3 * .6)
+            rows.append([p - w, p + Vector((0, 0, .003)), p + w])
+            cols.append([c, blend(c, "#ffffff", .16), blend(c, "#22301f", .2)])
+        h.grid(rows, cols)
+    return h
+
+
+# -- what lies about ----------------------------------------------------------------------------------------------------------
+def dead_leaf(h, rng, p, size=1.0, wet=0.0):
+    a = rng.uniform(0, TAU)
+    long = rng.uniform(.095, .165) * size
+    c = blend(rng.choice(("#a98058", "#8d6747", "#b59a78", "#9c8a74", "#9a6a50", "#bba684", "#7a6350")), "#8a9068", .6 if rng.random() < .07 else 0)
+    h.leaf(p, (math.cos(a), math.sin(a), rng.uniform(-.10, .16)), long, long * rng.uniform(.15, .21), blend(c, "#4a3a2b", wet), sickly, rng.uniform(-.9, .9), rng.uniform(-.2, .35), rng.uniform(.05, .3), rng.choice((-1, 1)) * rng.uniform(.05, .32), .3, blend(c, "#6a5240", .4), 8)
+
+
+def bark_strip(h, rng, p, long, wide, a=None, curl=None):
+    """It dries as it falls and rolls up along its length."""
+    a = rng.uniform(0, TAU) if a is None else a
+    line = bent(p, a, long, rng.uniform(-.7, .7) if curl is None else curl, 12)
+    tone = rng.choice(("#b98f68", "#a3785a", "#c7aa88", "#94755c", "#b7a48e"))
+    rows, cols = [], []
+    w0, roll = wide / 2, rng.uniform(.5, 1.6)
+    for i, q in enumerate(line):
+        f = i / (len(line) - 1)
+        d = (line[min(i + 1, len(line) - 1)] - line[max(i - 1, 0)]).normalized()
+        x = Vector((-d.y, d.x, 0))
+        w = w0 * (.55 + .45 * math.sin(math.pi * min(1, .12 + f * .9))) * (1 + .12 * math.sin(f * 21 + a))
+        row, col = [], []
+        for k in range(7):
+            s = (k - 3) / 3
+            row.append(q + x * s * w + Vector((0, 0, abs(s) ** 2 * w * roll + .004)))
+            col.append(blend(blend(tone, "#5d4636", .5 * (1 - abs(s))), "#e0cfb4", .35 if k in (0, 6) else .08 * ((k * 7 + i * 3) % 5)))
+        rows.append(row)
+        cols.append(col)
+    h.grid(rows, cols)
+
+
+def stick(h, rng, p, long, r):
+    a = rng.uniform(0, TAU)
+    line = bent(p, a, long, rng.uniform(-.6, .6), 7)
+    h.rod(line, [r * (1 - .07 * i) for i in range(8)], rng.choice(("#8e7f70", "#6f5f50", "#a4968a")), 6)
+    if long > .15:
+        q, d = along(line, .5)
+        h.rod(bent(q, a + rng.choice((-1, 1)) * .7, long * .4, .2, 4), [r * .6, r * .5, r * .45, r * .4, r * .3], "#83746a", 5)
+
+
+def drift(seed, wide, tall, many, bark=6):
+    """Leaves that the wind has put together, thick in the middle and one by one at the edge."""
+    h, rng = Heap(seed), random.Random(seed)
+    for k in range(many):
+        x, y = rng.gauss(0, .17), rng.gauss(0, .17)
+        q = math.hypot(x, y) * (1 + .5 * math.sin(math.atan2(y, x) * 3 + seed))
+        p = Vector((wide * (.5 + x), tall * (.5 + y), .10 * math.exp(-(q / .16) ** 2) * rng.random()))
+        if .09 < p.x < wide - .09 and .09 < p.y < tall - .09:
+            dead_leaf(h, rng, p, .78)
+    for k in range(bark):
+        p = Vector((wide * rng.uniform(.3, .6), tall * rng.uniform(.3, .7), .06))
+        bark_strip(h, rng, p, rng.uniform(.14, .26), rng.uniform(.016, .034))
+    for k in range(5):
+        stick(h, rng, Vector((wide * rng.uniform(.3, .6), tall * rng.uniform(.3, .7), .05)), rng.uniform(.12, .25), .0045)
+    return h
+
+
+def wrack(seed):
+    """A handful of what the tide left, one metre by a half: ribbons of weed, bladders, a stick or two."""
+    h, rng = Heap(seed), random.Random(seed)
+    for k in range(190):
+        x = rng.gauss(0, .19)
+        p = Vector((.5 + x, .25 + rng.gauss(0, .052) + .05 * math.sin(x * 9 + seed), rng.uniform(0, .05)))
+        long = rng.uniform(.06, .19)
+        a = rng.gauss(0, .6) + (math.pi if rng.random() < .5 else 0)
+        t = [q for q in bent(p, a, long, rng.uniform(-1.6, 1.6), 7) if .02 < q.x < .98 and .02 < q.y < .48]
+        if len(t) < 3:
+            continue
+        c = blend(rng.choice(("#5a4526", "#77592c", "#3f3522", "#8c7344", "#6d6a3e", "#a08c62")), "#c7b48c", rng.random() * .35)
+        w = rng.uniform(.0045, .010)
+        rows, cols = [], []
+        for i, q in enumerate(t):
+            d = (t[min(i + 1, len(t) - 1)] - t[max(i - 1, 0)]).normalized()
+            v = Vector((-d.y, d.x, .3)) * w * (1 - .5 * abs(2 * i / (len(t) - 1) - 1) ** 3)
+            rows.append([q - v, q + Vector((0, 0, .005)), q + v])
+            cols.append([c, blend(c, "#ffffff", .10), blend(c, "#1a130a", .25)])
+        h.grid(rows, cols)
+    for k in range(16):
+        p = Vector((.5 + rng.gauss(0, .17), .25 + rng.gauss(0, .05), .055))
+        if .03 < p.x < .97:
+            h.blob(p, rng.uniform(.006, .012), rng.choice(("#8f8a4a", "#6f5a2c", "#d9cdb4")), n=8, under="#4a3a1c")
+    for k in range(3):
+        stick(h, rng, Vector((.5 + rng.gauss(0, .12), .25, .05)), rng.uniform(.08, .16), .005)
+    return h
+
+
+if wanted("trees"):
+    sheet("trees_cut.png", [(hanging(11), (0, 0, 1, 1), (0, 0, 512, 512)), (hanging(23, .8, 17), (0, 0, 1, 1), (512, 0, 512, 512)),
+                            (frond(3, 1, .235, 27, lambda f: min(1, 2.4 * f + .22) * (1 - f ** 3.2) ** .8, ("#4d6b34", "#93a955"), 11), (0, 0, .5, 1), (0, 512, 256, 512)),
+                            (frond(5, 1, .240, 15, lambda f: (1 - f) ** .85 * min(1, .55 + 5 * f), ("#5d7434", "#aab162"), 13), (0, 0, .5, 1), (256, 512, 256, 512)),
+                            (crowns(4, ("#5b6b43", "#8b9160")), (0, 0, 2, 1), (512, 512, 512, 256)), (crowns(9, ("#53663f", "#7d8a55")), (0, 0, 2, 1), (512, 768, 512, 256))])
+if wanted("heath"):
+    sheet("heath_cut.png", [(shoots(5, "tea", .050, .40, obovate, ("#76885a", "#97a26a"), "#c3c684", bloom=tea_flowers), (0, 0, 1, 1), (0, 0, 512, 512)),
+                            (shoots(6, "wattle", .112, .21, obovate, ("#6d8750", "#93a45c"), "#c6cc7c", many=8, bloom=wattle_rods), (0, 0, 1, 1), (512, 0, 512, 512)),
+                            (shoots(9, "banksia", .205, .165, mb.strap, ("#5f7850", "#7f9262"), "#b9c08c", many=6), (0, 0, 1, 1), (0, 512, 512, 512)), (mb.spinifex(4), (0, 0, 1, 1), (512, 512, 512, 512))])
+if wanted("under"):
+    strip, rng = Heap(3), random.Random(3)
+    for k in range(3):
+        bark_strip(strip, rng, Vector((.10 + .15 * k, .03, 0)), .92, .085, math.pi / 2, (.10, -.16, .06)[k])
+    sheet("under_cut.png", [(spears(7), (0, 0, 1, 1), (0, 0, 512, 512)), (mb.tangle(2), (0, 0, 1, 1), (512, 0, 512, 512)),
+                            (mb.cone(1, False), (0, 0, .5, 1), (0, 512, 128, 256)), (mb.cone(2, True), (0, 0, .5, 1), (128, 512, 128, 256)), (strip, (0, 0, .5, 1), (256, 512, 256, 512)),
+                            (drift(5, 1, 1, 330), (0, 0, 1, 1), (512, 512, 512, 512))])
+if wanted("tide"):
+    loose, rng = Heap(8), random.Random(8)
+    for k in range(7):
+        bark_strip(loose, rng, Vector((.5 + rng.gauss(0, .06), .5 + rng.gauss(0, .06), .01 * k)), rng.uniform(.26, .42), rng.uniform(.03, .055))
+    for k in range(9):
+        stick(loose, rng, Vector((.5 + rng.gauss(0, .08), .5 + rng.gauss(0, .08), .05)), rng.uniform(.16, .30), rng.uniform(.005, .008))
+    for k in range(40):
+        dead_leaf(loose, rng, Vector((.5 + rng.gauss(0, .15), .5 + rng.gauss(0, .15), rng.uniform(0, .08))))
+    sheet("tide_cut.png", [(wrack(3), (0, 0, 1, .5), (0, 0, 512, 256)), (wrack(14), (0, 0, 1, .5), (0, 256, 512, 256)), (drift(12, 1, 1, 150, 3), (0, 0, 1, 1), (512, 0, 512, 512)),
+                           (mb.pigface(4), (0, 0, 1, 1), (0, 512, 512, 512)), (loose, (0, 0, 1, 1), (512, 512, 512, 512))])
+
+# -- what repeats, and what is only a shape ------------------------------------------------------------------------------------------
+col = lambda h: np.array(encode(np.array(linear(h))))
+lay = lambda under, over, k: under * (1 - k[..., None]) + over * k[..., None]
+
+
+def half(a):
+    h, w = a.shape
+    return a.reshape(h // 2, 2, w // 2, 2).mean((1, 3))
+
+
+if wanted("rock"):
+    # Wilsons Promontory granite, two metres and a half of it. Crystals no longer than a fingernail, and over them what a few thousand
+    # years of weather and lichen have done: from three steps off that is all one sees.
+    N = 2048
+    best, second, who = crystals(N, 300, warp=.10)
+    luck, shade = dice.random(who.max() + 1)[who], dice.normal(0, 1, who.max() + 1)[who]
+    tone = np.where(luck < .52, .80, np.where(luck < .82, .70, .60)) + .035 * shade
+    tone = np.where(luck > .965, .40, tone)
+    warm = np.where(luck < .52, .035, .010)
+    blot, mid, pit, grit = cloud(N, 1.8, 2, 30), cloud(N, 1.3, 8, 120), cloud(N, .9, 30, 260), cloud(N, .4, 120)
+    hollow = smooth(pit, 1.5, 2.7)
+    rgb = np.dstack([tone + warm, tone + warm * .2, tone - warm * .9 - .015]) * (1 + .035 * grit + .045 * blot + .04 * mid)[..., None]
+    crust = np.zeros((N, N))
+    for low, high, cut, colour, how in ((5, 90, .70, (.45, .435, .405), .72), (10, 160, 1.15, (.86, .855, .80), .70), (14, 200, 1.50, (.36, .35, .34), .75)):
+        k = smooth(cloud(N, 1.25, low, high) + .16 * grit, cut, cut + .28) * how
+        rgb = lay(rgb, np.array(colour), k)
+        crust += k
+    rgb *= (1 - .42 * hollow)[..., None]
+    save("rock_big.jpg", np.clip(rgb, 0, 1), 92)
+    bumps("rock_big_n.jpg", half(luck * .5 + crust * 2.6 + mid * 1.6 + blot * 2.0 + grit * .22 - hollow * 5.0), .34)
+
+if wanted("sand"):
+    # Three metres of beach that has been rained on, blown about and walked over, all of it since the last big tide.
+    N = 2048
+    grain, soft_, big = cloud(N, .10, 260), cloud(N, 1.5, 6, 60), cloud(N, 1.9, 1, 7)
+    y, x = np.mgrid[0:N, 0:N] / N * TAU
+    wind = np.sin(y * 34 + x * 3 + 1.8 * cloud(N, 2.0, 2, 18)) * smooth(cloud(N, 1.8, 1, 8), -.1, 1.3)
+    dents = np.zeros((N, N))
+    for across, size, how in ((9, .33, .62), (21, .34, .42), (52, .36, .22)):
+        d, _, who = crystals(N, across, warp=.30)
+        dents = np.maximum(dents, np.clip(1 - d / size, 0, 1) ** 1.4 * how * dice.uniform(-.5, 1, who.max() + 1).clip(0)[who])
+    rim = smooth(dents, .02, .12) * (1 - smooth(dents, .12, .35))
+    fleck = dice.random((N, N))
+    dark, pale = fleck > .9994, fleck < .0004
+    for _ in range(2):
+        dark, pale = dark | np.roll(dark, 1, 1), pale | np.roll(pale, 1, 0) | np.roll(pale, 1, 1)
+    tone = .84 + .055 * grain + .020 * soft_ + .018 * big - .15 * dents + .035 * rim + .026 * wind
+    rgb = np.dstack([tone, tone * .985, tone * .955])
+    rgb = np.where(dark[..., None], rgb * .55, np.where(pale[..., None], .97, rgb))
+    save("sand_big.jpg", np.clip(rgb, 0, 1), 91)
+    bumps("sand_big_n.jpg", half(grain * .30 + soft_ * 2.2 - dents * 13 + rim * 2.0 + wind * 2.4), .34)
+
+if wanted("litter"):
+    # What is under the trees: three metres of sandy ground with a few years of leaves on it.
+    W, N = 3.0, 2048
+    h, rng = Heap(31), random.Random(31)
+    g = 90
+    rough = cloud(g, 1.5, 1, 40)
+    pts = [[(W * (i / g) * 1.2 - .1 * W, W * (j / g) * 1.2 - .1 * W, .012 * rough[int(i * 1.2 - .1 * g) % g, int(j * 1.2 - .1 * g) % g] - .03) for j in range(g + 1)] for i in range(g + 1)]
+    ground = [[blend("#b59c78", "#8f7758", .5 + .28 * rough[int(i * 1.2 - .1 * g) % g, int(j * 1.2 - .1 * g) % g]) for j in range(g + 1)] for i in range(g + 1)]
+    thick = lambda x, y: math.sin(x / W * TAU + 1) * .5 + math.sin(y / W * TAU + 2.1 * math.sin(x / W * TAU)) * .5
+    for k in range(9500):                                              # what has gone to crumbs
+        x, y = rng.uniform(0, W), rng.uniform(0, W)
+        a, s = rng.uniform(0, TAU), rng.uniform(.012, .034)
+        c = blend(rng.choice(("#7a6248", "#9b8468", "#5f4c3a", "#b39f84", "#8a5f45")), "#6d5a45", rng.random() * .5)
+        h.leaf((x, y, rng.uniform(-.025, -.005)), (math.cos(a), math.sin(a), rng.uniform(-.1, .1)), s, s * rng.uniform(.25, .5), c, obovate, rng.uniform(-.5, .5), .2, .1, rib=0, n=3)
+    for k in range(5200):
+        x, y = rng.uniform(0, W), rng.uniform(0, W)
+        if rng.random() < .66 + .40 * thick(x, y):
+            dead_leaf(h, rng, Vector((x, y, rng.uniform(0, .05))), .90, rng.random() * .55)
+    for k in range(34):
+        bark_strip(h, rng, Vector((rng.uniform(0, W), rng.uniform(0, W), .02)), rng.uniform(.18, .55), rng.uniform(.018, .045))
+    for k in range(60):
+        stick(h, rng, Vector((rng.uniform(0, W), rng.uniform(0, W), .02)), rng.uniform(.08, .40), rng.uniform(.003, .006))
+    for k in range(120):                                               # gumnuts
+        h.blob((rng.uniform(0, W), rng.uniform(0, W), .012), rng.uniform(.006, .009), "#8a7058", n=8, under="#3f3024")
+    v, f, c = list(h.v), list(h.f), list(h.c)
+    for dx in (-W, 0, W):
+        for dy in (-W, 0, W):
+            if dx or dy:
+                keep = [i for i, q in enumerate(v) if -.3 < q[0] + dx < W + .3 and -.3 < q[1] + dy < W + .3]
+                new = {i: len(h.v) + k for k, i in enumerate(keep)}
+                h.v += [(v[i][0] + dx, v[i][1] + dy, v[i][2]) for i in keep]
+                h.c += [c[i] for i in keep]
+                h.f += [tuple(new[i] for i in q) for q in f if all(i in new for i in q)]
+    h.grid(pts, ground)
+    look = shoot(h, (0, 0, W, W), N, N, .75, 1.35)[..., :3]
+    look *= (1 + .10 * cloud(N, .2, 200))[..., None]
+    save("litter_big.jpg", encode(look * 1.15), 90)
+    high = shoot(h, (0, 0, W, W), N // 2, N // 2, depth=(-.05, .10))[..., 0]
+    bumps("litter_big_n.jpg", high * 26 + .25 * cloud(N // 2, .3, 100), .34)
+
+if wanted("hill"):
+    # Sixteen metres of hillside from across the bay: crowns of every size, pushed up against each other, with the sun on one side of them.
+    N = 2048
+    high, tint = np.zeros((N, N)), np.zeros((N, N, 3))
+    tones = np.array([col(c) for c in ("#6b7a48", "#757f4c", "#5f7044", "#848a54", "#70794f", "#8a8a5a", "#637248", "#7b8460")])
+    for across, reach, lift in ((15, .74, 1.0), (26, .72, .74), (44, .74, .50), (84, .78, .28)):
+        d, _, who = crystals(N, across, warp=.09)
+        n = who.max() + 1
+        size = dice.uniform(.45, 1.0, n)[who] * reach
+        here = lift * dice.uniform(.6, 1.15, n)[who] * np.clip(1 - (d / size) ** 2, 0, 1) ** .72 * (dice.random(n)[who] < (.55 if across < 30 else .9))
+        over = here > high
+        tint = np.where(over[..., None], tones[dice.integers(0, len(tones), n)][who] * dice.uniform(.90, 1.07, n)[who][..., None], tint)
+        high = np.maximum(high, here)
+    leaf = cloud(N, .55, 60, 420)
+    high += .050 * leaf * (high > .05) + .03 * cloud(N, 1.0, 20, 200)
+    shade = smooth(high, .02, .50)
+    for k in (6, 14, 30):                                              # shade in the hollows
+        near = sum(np.roll(np.roll(high, a * k, 0), b * k, 1) for a in (-1, 0, 1) for b in (-1, 0, 1)) / 9
+        shade *= 1 - np.clip((near - high) * 1.1, 0, .45)
+    floor = col("#5a5238")
+    rgb = lay(np.ones((N, N, 3)) * floor, tint, smooth(high, .02, .12)) * (.50 + .62 * shade)[..., None] * (1 + .085 * leaf)[..., None]
+    save("hill_big.jpg", np.clip(rgb, 0, 1), 90)
+    bumps("hill_big_n.jpg", half(high) * 26, .30)
+
+if wanted("gumskin"):
+    # A gum that sheds: cream where the bark came off last summer, grey where it came off before that, a few freckles, and where the
+    # moths' young ate their way about under it, their handwriting.
+    N = 1024
+    long_ = lambda low, high, cut, wide=.12: smooth(cloud(N, 1.9, low, high, (1.0, 3.4)) + .05 * cloud(N, .8, 30, 300, (1, 2)), cut, cut + wide)
+    rgb = np.ones((N, N, 3)) * np.array([.905, .872, .800])
+    rgb = lay(rgb, np.array([.93, .84, .72]), .75 * long_(1, 14, .2, 1.4))
+    under = np.zeros((N, N))
+    for low, high, cut, colour, deep in ((3, 60, .95, (.735, .725, .695), 1), (5, 90, 1.30, (.80, .725, .640), 1), (4, 90, 1.60, (.640, .630, .605), 2), (9, 120, 2.35, (.50, .39, .31), 3)):
+        k = long_(low, high, cut, .30)
+        rgb = lay(rgb, np.array(colour), k * (.85 + .10 * smooth(cloud(N, 1.0, 10, 200), -1, 1)))
+        under = under * (1 - k) + deep * k
+    ink = np.zeros((N, N))
+    walk = random.Random(5)
+    for s in range(30):
+        x, y, wide, step = walk.uniform(0, N), walk.uniform(0, N), walk.uniform(7, 20), walk.uniform(5, 8)
+        turns = walk.randrange(9, 26)
+        for i in range(turns):
+            x1, y1 = x + (wide if i % 2 else -wide) * walk.uniform(.5, 1.3) * math.sin(math.pi * (.1 + .85 * i / turns)), y + step * walk.uniform(.3, 1.3)
+            for t in range(40):
+                a, b = x + (x1 - x) * t / 40, y + (y1 - y) * t / 40 + math.sin(t / 40 * math.pi) * 2
+                ink[int(b) % N, int(a) % N] = 1
+                ink[int(b) % N, int(a + 1) % N] = 1
+            x, y, wide = x1, y1, wide * walk.uniform(.93, 1.06)
+    ink = (ink + np.roll(ink, 1, 0) * .7) / 1.7
+    rgb = lay(rgb, np.array([.42, .29, .20]), np.clip(ink, 0, 1) * .8)
+    wrinkle = cloud(N, .9, 8, 200, (3.2, 1.0))
+    rgb *= (1 + .020 * cloud(N, .6, 60) + .022 * wrinkle)[..., None]
+    save("gumskin_c.jpg", np.clip(rgb, 0, 1), 92)
+    bumps("gumskin_n.jpg", -under * 1.7 + .22 * cloud(N, .6, 60) + .55 * wrinkle - ink * 1.2, .35)
+
+if wanted("crust"):
+    out = np.zeros((1024, 1024, 4))
+    n = 512
+    y, x = np.mgrid[0:n, 0:n] / n - .5
+    for k, (cx, cy, stretch, seed) in enumerate(((0, 0, 1.0, .0), (512, 0, 1.35, 2.0), (0, 512, .85, 4.0))):
+        # Grows outward from many beginnings, and dies in the middle first.
+        r = np.hypot(x * stretch, y / stretch) * 2 + .10 * np.sin(np.arctan2(y, x) * 3 + seed)
+        n1, n2, n3 = cloud(n, 1.5, 3, 24), cloud(n, 1.1, 8, 70), cloud(n, .7, 30)
+        body = .62 - r + .22 * n1 + .12 * n2 + .035 * n3
+        islands = .30 - np.clip(r - .45, 0, 1) * .9 + .30 * n2 + .05 * n3 - .30
+        solid = smooth(np.maximum(body, islands * (r < .92)) * (r < .97), -.02, .05)
+        hole = smooth(n1 * .6 + n2 * .7 + .1 * n3, .95, 1.15)
+        rim = 1 - smooth(body, .02, .22)
+        rgb = lay(np.ones((n, n, 3)) * np.array([.74, .47, .27]), np.array([.90, .62, .34]), smooth(rim + .15 * n2, .4, .9))
+        rgb = lay(rgb, np.array([.47, .30, .20]), smooth(n2 + .5 * n3, .7, 1.6) * .8) * (1 + .07 * n3)[..., None]
+        a = np.clip(solid * (1 - hole), 0, 1)
+        a[:6], a[-6:], a[:, :6], a[:, -6:] = 0, 0, 0, 0
+        out[cy:cy + n, cx:cx + n] = np.dstack([np.clip(rgb, 0, 1) ** 2.2, a])
+    # A joint in the stone, which the weather has opened: it repeats across, and is seen by its shadow.
+    m = 256
+    y = np.arange(m)[:, None] / m - .5
+    wander = .075 * cloud(n, 1.9, 1, 14)[0] + .012 * cloud(n, 1.3, 6, 60)[1]
+    wide = .085 + .030 * cloud(n, 1.8, 1, 14)[3]
+    away = np.abs(y - wander[None, :]) + .010 * cloud(n, 1.2, 6, 80)[:m]
+    dark = 1 - smooth(away / np.maximum(wide, .03)[None, :], .25, 1.0)
+    rgb = lay(np.ones((m, n, 3)) * np.array([.42, .36, .29]), np.array([.13, .11, .09]), dark)
+    out[512:512 + m, 512:] = np.dstack([rgb ** 2.2, 1 - smooth(away / np.maximum(wide, .03)[None, :], .75, 1.15)])
+    save("crust_cut.png", out)
+
+if wanted("swash"):
+    # The lace is broad and the holes are big: a thread of it is wider than a pixel for as far off as anybody sees it.
+    n = 1024
+    out = np.zeros((n, n, 4))
+    best, second, _ = crystals(n, 9, warp=.42)
+    v = np.linspace(1, 0, 512)[:, None]                                 # 1 where the wave came from, 0 where it stops
+    mess, fine = cloud(n, 1.5, 2, 40)[:512], cloud(n, .9, 12, 160)[:512]
+    across = np.arange(n) / n                                           # it stops in lobes, round towards the beach, that meet in points towards the sea
+    lobes = ((.05, .0, .10), (.20, .5, .08), (.35, .1, .10), (.50, .6, .07), (.64, .2, .09), (.79, .0, .10), (.93, .5, .07))
+    rag = (np.min([((across - c + .5) % 1 - .5) ** 2 / w ** 2 * 1.3 + o for c, o, w in lobes], axis=0) - .9 + .10 * cloud(n, 1.6, 6, 60)[0])[None, :]
+    wall = (second - best)[:512] + .05 * fine
+    lip = v - .17 - .055 * rag
+    thick = .30 - .17 * smooth(v, .15, .85) + .07 * mess                      # how wide the threads are
+    lace = 1 - smooth(wall, thick, thick + .10)
+    lace *= 1 - smooth(v + .10 * mess, .62, .95)
+    front = np.exp(-(lip / .070) ** 2) * 1.2 + .5 * smooth(-lip, -.11, 0) * (lip > -.06)
+    a = np.clip(np.maximum(lace, front) * smooth(lip, -.075, -.045), 0, 1)
+    grey = np.clip(.90 + .05 * mess + .05 * fine, .7, 1) ** 2.2
+    out[:512] = np.dstack([grey, grey * 1.0, grey, a])
+    # The front of a wave: white at the lip, and torn where it runs out below it.
+    mess, fine = cloud(n, 1.4, 3, 50, (1, .8))[:512], cloud(n, 1.0, 10, 150, (1.6, .7))[:512]
+    a = smooth(1.18 - np.abs(v - .66) * np.where(v > .66, 3.4, 2.1) + .34 * mess + .12 * fine, .34, .64)
+    a = a * smooth(v, .02, .07) * (1 - smooth(v, .92, .97))
+    grey = np.clip(.90 + .06 * mess + .06 * fine - .10 * smooth(.45 - v, 0, .3), .6, 1) ** 2.2
+    out[512:] = np.dstack([grey * .97, grey, grey, np.clip(a, 0, 1)])
+    save("swash_cut.png", out)
+
+if wanted("feet"):
+    # One left, one right, going up. Only the hollow is drawn: the sand round it is the beach's own.
+    n, m = 512, 1024
+    y, x = np.mgrid[0:m, 0:n].astype(float)
+    x, y = x / n * .75, (1 - y / m) * 1.5
+    wob, grain = cloud(n, 1.4, 4, 60, m=m), cloud(n, .15, 120, m=m)
+
+    def oval(cx, cy, rx, ry, a=0.0):
+        c, s = math.cos(a), math.sin(a)
+        u, w = (x - cx) * c + (y - cy) * s, -(x - cx) * s + (y - cy) * c
+        return np.hypot(u / rx, w / ry)
+    deep = np.zeros((m, n))
+    for side, cx, cy in ((1, .47, .36), (-1, .28, 1.11)):
+        foot = [(oval(cx, cy - .085, .038, .044), 1.0), (oval(cx + side * .016, cy + .0, .030, .078, side * .05), .62), (oval(cx, cy + .056, .054, .046, side * .15), .95)]
+        foot += [(oval(cx - side * (.036 - .0190 * k), cy + .121 - .0040 * k * k + .002 * k, .0175 - .0016 * k, .0200 - .0020 * k), .8) for k in range(5)]
+        for d, how in foot:
+            deep = np.maximum(deep, how * (1 - smooth(d + .05 * wob, .50, 1.12)))
+    lit = np.roll(deep, 5, 0) - np.roll(deep, -5, 0)                          # the far wall of it has the sun on it
+    tone = np.clip(.80 + .045 * grain - .20 * deep + .16 * lit, 0, 1)
+    out = np.dstack([np.dstack([tone, tone * .975, tone * .93]) ** 2.2, np.clip(deep * 3.2 - .15, 0, 1)])
+    save("feet_cut.png", out)
+    bumps("feet_cut_n.jpg", grain * .2 - deep * 16, .32)
+print("[bush] done")

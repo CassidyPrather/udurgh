@@ -43,8 +43,12 @@ def tier(part, middle, radius, height, mat):
     part.cyl(radius, height, (0, middle - height / 2, 0), mat, seg=36)
 
 
-def stroke(part, path, closed, width, depth, bevel, mat, at=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1)):
-    """A bar with its edges taken off, drawn along a flat line of (x, y) and mitred where it bends."""
+def stroke(part, path, closed, width, depth, bevel, mat, at=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1), short=0):
+    """A bar with its edges taken off, drawn along a flat line of (x, y) and mitred where it bends. short: how far
+    before the ends of the line it stops, for one that lies on another: their ends may not be in one plane."""
+    if short and not closed:
+        a, b, c, d = (Vector(path[i]) for i in (0, 1, -2, -1))
+        path = [a + (b - a).normalized() * short, *path[1:-1], d + (c - d).normalized() * short]
     half, z = width / 2, depth / 2
     section = pairs(-half + bevel, z, half - bevel, z, half, z - bevel, half, -z + bevel,
                     half - bevel, -z, -half + bevel, -z, -half, -z + bevel, -half, z - bevel)
@@ -74,7 +78,7 @@ tier(stand, .10, 1.33, .20, STONE)
 tier(stand, .22, 1.24, .055, BRASS)
 tier(stand, .43, 1.02, .10, BRASS)
 # Its glass is one piece, with its edges rounded for the light to run along.
-stand.lathe(pairs(1.10, .245, 1.145, .255, 1.16, .275, 1.16, .365, 1.145, .385, 1.10, .395, .80, .395, .80, .47, .775, .50, .765, .56,
+stand.lathe(pairs(1.135, .240, 1.145, .255, 1.16, .275, 1.16, .365, 1.145, .385, 1.10, .395, .80, .395, .80, .47, .775, .50, .765, .56,
                   .765, 2.14, .93, 2.165, .975, 2.17, .99, 2.185, .99, 2.255, .975, 2.275, .93, 2.28), mat=GLASS, seg=48)
 tier(stand, 2.14, 1.12, .055, BRASS)
 tier(stand, 2.29, .91, .035, INLAY)
@@ -98,9 +102,9 @@ TWO = pairs(-.26, .31, -.235, .425, -.13, .515, .065, .53, .205, .46, .26, .335,
 ZERO = pairs(-.165, .47, .165, .47, .265, .34, .265, -.32, .165, -.45, -.165, -.45, -.265, -.32, -.265, .34)
 SEVEN = pairs(-.27, .47, .26, .47, .11, .22, -.125, -.45)
 for i, figure in enumerate((TWO, ZERO, TWO, SEVEN)):
-    for mat, width, depth, bevel, z in ((BRASS, .203, .232, .036, 0), (ENAMEL, .127, .036, .012, -.116), (ENAMEL, .127, .036, .012, .116),
-                                        (INLAY, .025, .018, .005, -.134), (INLAY, .025, .018, .005, .134)):
-        stroke(year, figure, i == 1, width, depth, bevel, mat, ((i - 1.5) * .76, 0, z))
+    for mat, width, depth, bevel, z, short in ((BRASS, .203, .232, .036, 0, 0), (ENAMEL, .127, .036, .012, -.116, .006), (ENAMEL, .127, .036, .012, .116, .006),
+                                               (INLAY, .025, .018, .005, -.134, .012), (INLAY, .025, .018, .005, .134, .012)):
+        stroke(year, figure, i == 1, width, depth, bevel, mat, ((i - 1.5) * .76, 0, z), short=short)
 year.box((3.05, .055, .27), (0, -.552, 0), BRASS, bevel=0)
 year.box((2.85, .027, .24), (0, -.588, 0), ENAMEL, bevel=0)
 # The rabbit from the arcade's sign in Commons.py looks out of the nought on both sides.
@@ -114,7 +118,7 @@ for side in (-1, 1):
     for x in (-.056, .056):
         year.box((.016, .022, .027), (at[0] + x, at[1] - .025, at[2]), INLAY, (0, 0, 45), bevel=0)
 stroke(year, pairs(-.155, -.13, .155, -.13, .155, .31, .105, .35, -.105, .35, -.155, .31), True, .02, .19, .007, BRASS, (-.38, -.08, 0))
-year.box((.48, .023, .086), (-.38, -.208, 0), BRASS, bevel=0)
+year.box((.48, .029, .086), (-.38, -.2105, 0), BRASS, bevel=0)
 year.box((.29, .345, .07), (-.38, -.074, 0), ENAMEL, bevel=0)
 
 # -- the pole, and the crown that carries it ---------------------------------------------------------------

@@ -19,31 +19,39 @@ from mathutils.interpolate import poly_3d_calc
 r = Room("AccordDinner", seed=2014)
 rng = r.random
 r.mat("panel", "#1f4239", tex="skim", tile=2.4, gloss=.45, relief=.4)
-r.mat("floor_marble", "#8f9a94", tex="marble_black", tile=4.5, gloss=.9)
+r.mat("floor_marble", "#8f9a94", tex="marble_black", tile=3.2, gloss=.9)
+r.mat("floor_pale", "#c9c1ae", tex="marble_white", tile=2.2, gloss=.86)
 r.mat("panel_rich", "#28564b", tex="skim", tile=2.4, gloss=.5, relief=.3)
 r.mat("drape", "#8e2f37", tex="cloth", tile=.7, gloss=.12, wrap=.8, twosided=True)
 r.mat("alabaster", "#ffe9c8", glow="#ffcf96", power=.75, gloss=.5)
 r.mat("panel_dark", "#0f221f", gloss=.55)
-r.mat("ceiling", "#d8cbb2", tex="skim", tile=3, gloss=.1)
-r.mat("car_paint", "#9ba6b0", metal=.72, gloss=.86, twosided=True)
-r.mat("car_glass", "#0c1512", shader="Glass", alpha=.42, gloss=.96)
-r.mat("lens_clear", "#e6eef2", shader="Glass", alpha=.05, gloss=.97)
+r.mat("ceiling", "#cfc7b6", tex="skim", tile=3, gloss=.1)
+r.mat("ceiling_field", "#6f8779", tex="skim", tile=3, gloss=.12)
+r.mat("china_green", "#174a3b", gloss=.78)
+r.mat("gilt", "#c8963c", metal=.9, gloss=.6)
+r.mat("mahogany", "#5a2f22", tex="boards", tile=1.2, gloss=.62)
+r.mat("car_paint", "#74101d", metal=.48, gloss=.94, twosided=True)
+r.mat("car_glass", "#0a1210", shader="Glass", alpha=.38, gloss=.97)
+r.mat("lens_clear", "#59646c", shader="Glass", alpha=.05, gloss=.97)
 r.mat("lens_red", "#8e0a10", shader="Glass", alpha=.55, gloss=.97)
-r.mat("lens_amber", "#c8641a", gloss=.8, glow="#5a2204", power=.6)
-r.mat("lens_red_back", "#4a0508", gloss=.6)
+r.mat("lens_amber", "#d8701a", gloss=.85, glow="#9a3c04", power=.8)
+r.mat("lens_red_back", "#4a0508", gloss=.6, twosided=True)
+r.mat("reverse_lamp", "#d9d2c8", gloss=.9, glow="#8a7f74", power=.35)
 r.mat("lens_clear_lit", "#dfe6ea", gloss=.95, glow="#fff3d8", power=.5)
-r.mat("lamp_bezel", "#4a4f55", metal=.6, gloss=.7)
-r.mat("alloy", "#c3c8cd", metal=.9, gloss=.7)
-r.mat("alloy_dark", "#33383d", metal=.7, gloss=.55)
-r.mat("mirror_glass", "#aeb8bd", metal=1, gloss=1)
+r.mat("alloy", "#ccd1d6", metal=.85, gloss=.74, twosided=True)
+r.mat("alloy_dark", "#24282c", metal=.5, gloss=.5, twosided=True)
 r.mat("screen_dark", "#05080a", gloss=.9, glow="#0c2a30", power=.6)
 r.mat("cabin", "#26282b", tex="cloth", tile=.35, gloss=.15, twosided=True)
 r.mat("cabin_light", "#a59c8c", tex="cloth", tile=.35, gloss=.1, twosided=True)
 r.mat("tyre", "#17181a", tex="cloth", tile=.3, gloss=.2)
+r.mat("rubber", "#17181a", tex="cloth", tile=.3, gloss=.2, twosided=True)  # the same two again for the guest, whose parts are open behind
+r.mat("brightwork", "#e4e8ec", metal=1, gloss=.92, twosided=True)
+r.mat("under", "#0b0b0c", gloss=.4, twosided=True)  # the dark behind a gap, and under a car
+r.mat("starched", "#2c7a5e", tex="cloth", tile=.5, gloss=.12, twosided=True)
 r.mat("chrome", "#e4e8ec", metal=1, gloss=.92)
-r.mat("headlight", "#ffffff", glow="#fff3d8", power=1.6)
+r.mat("headlight", "#ffffff", glow="#fff3d8", power=1.35)
 r.mat("taillight", "#5a0a0c", glow="#ff1d16", power=1.4, gloss=.8)
-r.mat("shutter", "#7d8488", tex="skim", tile=1.6, metal=.6, gloss=.5)
+r.mat("shutter", "#22332e", tex="skim", tile=1.6, metal=.35, gloss=.5)
 r.mat("cream_sauce", "#fff2cf", gloss=.6)
 r.mat("oil", "#c8861d", gloss=.95, glow="#5a2f04", power=.5)
 r.mat("jus", "#0b0908", gloss=.95)
@@ -58,9 +66,11 @@ r.mat("oil_ring", "#e2b010", gloss=.6)
 r.mat("ice", "#e8f6fa", shader="Glass", alpha=.22, gloss=.95)
 r.mat("dial", "#b9ae90", tex="dial_x", gloss=.4)
 r.mat("menu", "#ffffff", tex="menu_x", gloss=.3)
-r.mat("portraits", "#ffffff", tex="portraits_x", relief=False, gloss=.35)
 r.mat("crack", "#dcecee", shader="Glass", alpha=.62, gloss=.8)
 r.mat("cinder", "#ffffff", gloss=.04)
+r.mat("damask", "#c4c0b6", tex="damask", tile=1.1, gloss=.24, twosided=True)
+r.mat("family_a", "#ffffff", tex="family_x", relief=False, gloss=.42)
+r.mat("family_b", "#ffffff", tex="family_later_x", relief=False, gloss=.42)
 r.mat("dust_linen", "#fffaf0", tex="cloth", tile=.5, gloss=.1, twosided=True)
 r.mat("coil", "#3a1208", gloss=.3, glow="#ff5a1c", power=1.5)
 r.mat("water_glass", "#cfe6e8", shader="Glass", alpha=.16, gloss=.97)
@@ -148,7 +158,7 @@ def strewn(p, places, size, glass="glass_clear", thick=.002):
 # It is made the way a real one is: a smooth skin, given as sections, and pressed panels cut out of that
 # skin with a gap between them, each turned in at its edge. A curve is drawn once, in whichever view shows
 # it best, and both panels that meet there use it.
-ZC = 9.35
+ZC = 8.80
 L, AXLE_F, AXLE_R, WHEEL = 4.86, 1.465, -1.311, .334
 
 
@@ -638,12 +648,12 @@ def door_side(z, y4, y5, y6, y7, y8, spine, top, tuck=0.0):
 
 
 BODY = Skin([
-    [(0, .195, 2.20), (0, .21, 2.33), (0, .30, 2.405), (0, .43, 2.43), (0, .56, 2.425), (0, .665, 2.395), (0, .745, 2.325), (0, .80, 2.18), (0, .862, 1.95), (0, .908, 1.72), (0, .930, 1.55)],
-    [(.42, .195, 2.17), (.42, .21, 2.295), (.43, .30, 2.37), (.44, .43, 2.395), (.44, .56, 2.385), (.43, .665, 2.35), (.41, .745, 2.28), (.38, .80, 2.14), (.33, .86, 1.92), (.20, .905, 1.70), (0, .935, 1.50)],
-    [(.68, .195, 2.05), (.70, .215, 2.16), (.735, .30, 2.215), (.75, .43, 2.235), (.755, .56, 2.22), (.745, .665, 2.18), (.715, .75, 2.11), (.655, .81, 1.99), (.56, .862, 1.83), (.33, .91, 1.63), (0, .945, 1.40)],
-    [(.76, .19, 1.86), (.83, .21, 1.90), (.868, .30, 1.92), (.885, .43, 1.93), (.892, .56, 1.92), (.888, .68, 1.90), (.862, .775, 1.86), (.805, .84, 1.79), (.71, .878, 1.69), (.40, .92, 1.50), (0, .955, 1.28)],
-    [(.72, .185, 1.465), (.855, .205, 1.465), (.885, .30, 1.465), (.905, .43, 1.465), (.922, .60, 1.465), (.922, .73, 1.465), (.902, .825, 1.46), (.848, .892, 1.44), (.758, .926, 1.40), (.42, .955, 1.26), (0, .970, 1.10)],
-    door_side(.95, .60, .735, .842, .922, .957, .75, .99),
+    [(0, .195, 2.24), (0, .21, 2.35), (0, .30, 2.415), (0, .43, 2.432), (0, .56, 2.43), (0, .665, 2.408), (0, .758, 2.355), (0, .818, 2.21), (0, .877, 1.96), (0, .922, 1.73), (0, .944, 1.55)],
+    [(.42, .195, 2.21), (.42, .21, 2.325), (.43, .30, 2.39), (.44, .43, 2.407), (.44, .56, 2.402), (.43, .665, 2.376), (.41, .758, 2.322), (.38, .816, 2.185), (.33, .875, 1.94), (.20, .919, 1.71), (0, .949, 1.50)],
+    [(.68, .195, 2.08), (.715, .215, 2.20), (.755, .30, 2.265), (.775, .43, 2.285), (.780, .56, 2.272), (.770, .665, 2.235), (.735, .758, 2.17), (.665, .824, 2.03), (.56, .878, 1.85), (.33, .925, 1.64), (0, .956, 1.40)],
+    [(.76, .19, 1.86), (.845, .21, 1.93), (.885, .30, 1.965), (.900, .43, 1.98), (.905, .56, 1.97), (.900, .685, 1.945), (.874, .787, 1.895), (.815, .853, 1.81), (.715, .892, 1.70), (.40, .934, 1.50), (0, .967, 1.28)],
+    [(.72, .185, 1.465), (.855, .205, 1.465), (.885, .30, 1.465), (.905, .43, 1.465), (.922, .60, 1.465), (.922, .73, 1.465), (.904, .835, 1.46), (.852, .904, 1.44), (.762, .939, 1.40), (.42, .968, 1.26), (0, .983, 1.10)],
+    door_side(.95, .60, .735, .845, .926, .962, .75, 1.0),
     door_side(.10, .60, .74, .85, .935, .972, .05, 1.01),
     door_side(-.70, .61, .755, .867, .953, .990, -.70, 1.03),
     door_side(-1.31, .62, .772, .885, .972, 1.008, -1.25, 1.05),
@@ -655,14 +665,14 @@ BODY = Skin([
 CABIN = Skin([
     [(0, .90, 1.30), (0, 1.02, 1.03), (0, 1.17, .70), (0, 1.30, .42), (0, 1.395, .17), (0, 1.445, -.05), (0, 1.462, -.20)],
     [(.45, .90, 1.24), (.43, 1.02, .97), (.40, 1.17, .64), (.375, 1.30, .36), (.35, 1.39, .12), (.25, 1.44, -.07), (0, 1.464, -.25)],
-    [(.745, .90, 1.02), (.715, 1.01, .78), (.665, 1.145, .50), (.615, 1.265, .25), (.565, 1.36, .03), (.40, 1.425, -.13), (0, 1.465, -.32)],
-    [(.790, .90, .72), (.765, .995, .55), (.715, 1.12, .30), (.655, 1.24, .10), (.595, 1.345, -.06), (.42, 1.425, -.20), (0, 1.466, -.38)],
-    [(.805, .90, -.25), (.785, 1.0, -.26), (.735, 1.13, -.28), (.675, 1.26, -.30), (.60, 1.365, -.32), (.42, 1.435, -.36), (0, 1.466, -.48)],
-    [(.800, .90, -1.0), (.775, 1.0, -.96), (.725, 1.12, -.88), (.665, 1.235, -.80), (.59, 1.335, -.74), (.41, 1.415, -.68), (0, 1.455, -.62)],
-    [(.785, .92, -1.60), (.75, 1.0, -1.48), (.70, 1.10, -1.32), (.64, 1.205, -1.15), (.57, 1.30, -1.0), (.40, 1.385, -.88), (0, 1.445, -.75)],
-    [(.70, .93, -1.88), (.665, 1.01, -1.72), (.625, 1.10, -1.52), (.58, 1.195, -1.33), (.52, 1.285, -1.15), (.35, 1.375, -.99), (0, 1.435, -.83)],
-    [(.42, .94, -2.0), (.40, 1.02, -1.83), (.375, 1.11, -1.62), (.35, 1.205, -1.42), (.32, 1.295, -1.22), (.22, 1.378, -1.03), (0, 1.428, -.90)],
-    [(0, .945, -2.05), (0, 1.025, -1.87), (0, 1.115, -1.66), (0, 1.21, -1.455), (0, 1.30, -1.25), (0, 1.38, -1.06), (0, 1.422, -.95)],
+    [(.745, .90, 1.02), (.715, 1.01, .78), (.665, 1.145, .50), (.622, 1.270, .27), (.580, 1.364, .05), (.41, 1.428, -.12), (0, 1.465, -.32)],
+    [(.790, .90, .72), (.765, .995, .55), (.715, 1.12, .30), (.664, 1.248, .12), (.612, 1.355, -.04), (.43, 1.430, -.19), (0, 1.466, -.38)],
+    [(.805, .90, -.25), (.785, 1.0, -.26), (.735, 1.13, -.28), (.684, 1.268, -.30), (.622, 1.374, -.32), (.43, 1.440, -.36), (0, 1.468, -.48)],
+    [(.800, .90, -1.0), (.775, 1.0, -.96), (.725, 1.12, -.88), (.678, 1.248, -.82), (.612, 1.350, -.77), (.42, 1.427, -.70), (0, 1.462, -.62)],
+    [(.785, .92, -1.60), (.75, 1.0, -1.48), (.70, 1.10, -1.32), (.654, 1.215, -1.17), (.588, 1.314, -1.03), (.41, 1.397, -.90), (0, 1.452, -.76)],
+    [(.70, .93, -1.88), (.665, 1.01, -1.72), (.625, 1.10, -1.52), (.586, 1.205, -1.36), (.530, 1.298, -1.19), (.36, 1.385, -1.02), (0, 1.442, -.85)],
+    [(.42, .94, -2.0), (.40, 1.02, -1.83), (.375, 1.11, -1.62), (.35, 1.212, -1.45), (.32, 1.305, -1.25), (.22, 1.386, -1.05), (0, 1.436, -.91)],
+    [(0, .945, -2.05), (0, 1.025, -1.87), (0, 1.115, -1.66), (0, 1.22, -1.48), (0, 1.312, -1.28), (0, 1.389, -1.08), (0, 1.431, -.96)],
 ])
 # Seen from the side a place is (z, y); a View's own first axis runs the other way.
 SIDE, WING, HIP, TOP = View(BODY, (1, 0, 0)), View(BODY, (.70, .50, .50)), View(BODY, (.62, .46, -.63)), View(BODY, (0, 1, 0), (0, 0, 1))
@@ -763,18 +773,18 @@ door_b = cut_(side([(-.135, SILL), (-.14, .5), (-.15, .75), (-.165, .963)]))
 door_r = cut_(side([(-.862, SILL), (-.875, .43), (-.925, .585), (-1.02, .705), (-1.16, .80), (-1.30, .885), (-1.395, .955), (-1.42, .992)]))
 belt = lambda a, b: above([(belt_x(a + (b - a) * i / 18), a + (b - a) * i / 18) for i in range(19)], 1)
 sill = lambda a, b: side([(a + (b - a) * i / 6, SILL) for i in range(7)], 1)
-hood_side = cut_(above([(.745, .99), (.735, 1.40), (.705, 1.75), (.655, 1.95)]))
-hood_lamp = cut_(above([(.655, 1.95), (.575, 2.13), (.47, 2.245)]))
-hood_lip = cut_(above([(.47, 2.245), (.25, 2.30), (0, 2.313)]))
+hood_side = cut_(above([(.745, .99), (.735, 1.40), (.712, 1.74), (.672, 1.95)]))
+hood_lamp = cut_(above([(.672, 1.95), (.60, 2.12), (.492, 2.262)]))
+hood_lip = cut_(above([(.492, 2.262), (.25, 2.330), (0, 2.343)]))
 hood_front = hood_lamp + hood_lip[1:]
 hood_back = cut_(above([(0, 1.205), (.40, 1.165), (.66, 1.045), (.745, .99)]))
-lamp_tip, lamp_low = (1.765, .778), (1.965, .652)
-lamp_top = cut_(join(side([lamp_tip, (1.85, .803)], 4), above([(.76, 1.888), (.655, 1.95)], 4)))
+lamp_tip, lamp_low = (1.745, .815), (1.950, .690)
+lamp_top = cut_(join(side([lamp_tip, (1.80, .828)], 4), above([(.790, 1.858), (.672, 1.95)], 4)))
 LAMP = View(BODY, (.55, .25, .80))
-lamp_rear = cut_(side([lamp_low, (1.88, .70), lamp_tip]))
-lamp_under = cut_(join([SIDE.solid((-lamp_low[0], lamp_low[1]))[0]], nose([(.80, .648), (.68, .650), (.56, .660), (.455, .678)])))
-lamp_inner = nose([(.455, .678), (.463, .71)], 3) + [hood_lip[0]]
-seam_f = cut_(arch_f(42, 42, 1)[:1] + side([(1.80, .607), (1.90, .627), lamp_low]))
+lamp_rear = cut_(side([lamp_low, (1.862, .742), lamp_tip]))
+lamp_under = cut_(join([SIDE.solid((-lamp_low[0], lamp_low[1]))[0]], nose([(.84, .676), (.72, .666), (.60, .660), (.488, .660)])))
+lamp_inner = nose([(.488, .660), (.496, .71)], 3) + [hood_lip[0]]
+seam_f = cut_(arch_f(42, 42, 1)[:1] + side([(1.80, .615), (1.89, .650), lamp_low]))
 
 boot_side = cut_(join(above([(.640, -1.775), (.655, -1.93), (.650, -2.06)]), tail([(.643, 1.005), (.640, .985), (.638, .964)], 4)))
 boot_lamp = cut_(tail([(.638, .964), (.632, .90), (.622, .80)]))
@@ -921,12 +931,84 @@ def run(p, path, profile, mat, closed=False, **kw):
     return p._take(b, mat, Matrix(), **kw)
 
 
+# The floor: a field of slabs, no two cut from the same place, a pale band round it, and a wheel of two marbles under the table.
+MZ, SLAB, FIELD = 5.0, .95, .62
+luck = random.Random(7)
 fl = r.part("floor", solid=True)
-fl.box((W + 1, .2, D + 1), (0, -.1, D / 2), "floor_marble", bevel=0)
-fl.lathe([(1.80, 0), (1.796, .003), (1.704, .003), (1.70, 0)], (0, 0, 5.0), "brass", 72, caps=False)
-fl.lathe([(1.62, 0), (1.617, .003), (1.603, .003), (1.60, 0)], (0, 0, 5.0), "brass", 72, caps=False)
-inlay = [(-1.35, .95), (-side_x(.95) + .55, .95), (-side_x(D) + .55, D - .95), (side_x(D) - .55, D - .95), (side_x(.95) - .55, .95), (1.35, .95)]
-run(fl, inlay, [(.04, -.002), (.037, .003), (.003, .003), (0, -.002)], "brass")
+fl.box((W + 1, .16, D + 1), (0, -.087, D / 2), "panel_dark", bevel=0)  # just under the stones: it is what one sees in the joints
+inset = lambda d: [(-side_x(0) + d, d + .02), (-side_x(D) + d, D - d), (side_x(D) - d, D - d), (side_x(0) - d, d + .02)]
+
+
+def within(loop, frame_):
+    """What is left of a slab inside a four-sided frame, given as going round with the inside on its right."""
+    for a, b_ in zip(frame_, frame_[1:] + frame_[:1]):
+        loop = clip(loop, b_, a)
+        if len(loop) < 3:
+            return []
+    return loop
+
+
+def under_guest(c):
+    """How dark the floor is there, for the car that stands on it: nothing bakes a shadow for what can move."""
+    dx, dz = max(0, abs(c.x) - .62), max(0, abs(c.z - ZC) - 2.0)
+    return .10 + .90 * min(1, math.hypot(dx, dz) / .62) ** 1.2
+
+
+def slab(loop, mat, tint=None, fine=1):
+    """One stone, cut from somewhere of its own in the block, and turned some way of its own."""
+    ox, oz, turn_, k = luck.uniform(0, 9), luck.uniform(0, 9), luck.randrange(4) * math.pi / 2 + luck.uniform(-.1, .1), luck.uniform(.74, 1.16) if tint is None else tint
+    lay = lambda c: (ox + c.x * math.cos(turn_) - c.z * math.sin(turn_), oz + c.x * math.sin(turn_) + c.z * math.cos(turn_))
+    colour = lambda c: (k * under_guest(c),) * 3
+    if fine > 1:
+        x0, x1, z0, z1 = min(q[0] for q in loop), max(q[0] for q in loop), min(q[1] for q in loop), max(q[1] for q in loop)
+        fl.sheet(lambda u, v: (x0 + (x1 - x0) * u, 0, z0 + (z1 - z0) * v), fine, fine, mat, uv_all=lay, colour=colour)
+        return
+    if sum(a[0] * b_[1] - b_[0] * a[1] for a, b_ in zip(loop, loop[1:] + loop[:1])) > 0:
+        loop = loop[::-1]
+    fl.mesh([(x, 0, z) for x, z in loop], [range(len(loop))], mat, closed=False, uv_all=lay, colour=colour)
+
+
+field = inset(FIELD)
+for i in range(-5, 5):
+    for j in range(-6, 10):
+        x0, z0 = i * SLAB, MZ + j * SLAB
+        if -2 <= i < 2 and -2 <= j < 2:
+            continue
+        x1, z1, x0, z0 = x0 + SLAB - .002, z0 + SLAB - .002, x0 + .002, z0 + .002  # a joint as wide as a coin is thick
+        whole = [(x0, z0), (x0, z1), (x1, z1), (x1, z0)]
+        left_ = within(whole, field)
+        if len(left_) > 2 and abs(area2(left_)) > 1e-3:
+            near_ = abs(x0 + SLAB / 2) < 1.5 and abs(z0 + SLAB / 2 - ZC) < 3.1
+            slab(left_ if not near_ else whole, "floor_marble", fine=6 if near_ else 1)
+# The band, in lengths, and the dark edge beyond it, which goes under the skirting.
+for d0, d1, mat, long_ in ((FIELD - .035, FIELD - .20, "floor_pale", 1.2), (FIELD - .20, -.12, "floor_marble", 1.7)):
+    a, b_ = inset(d0), inset(d1)
+    for k in range(4):
+        (ax, az), (bx, bz), (cx, cz), (dx, dz) = a[k], a[(k + 1) % 4], b_[(k + 1) % 4], b_[k]
+        n = round(math.dist(a[k], a[(k + 1) % 4]) / long_)
+        for i in range(n):
+            t0, t1 = i / n, (i + 1) / n
+            slab([(ax + (bx - ax) * t0, az + (bz - az) * t0), (ax + (bx - ax) * t1, az + (bz - az) * t1), (dx + (cx - dx) * t1, dz + (cz - dz) * t1), (dx + (cx - dx) * t0, dz + (cz - dz) * t0)], mat, luck.uniform(.48, .60) if mat == "floor_marble" else None)
+run(fl, inset(FIELD - .035), [(0, -.004), (.035, -.004), (.033, .004), (.002, .004), (0, -.004)], "brass", closed=True)
+# The wheel. Between it and the slabs, four corners.
+ROUND = 1.80
+at_round = lambda rr, t: (rr * math.sin(t), MZ + rr * math.cos(t))
+for q in range(4):
+    arc = [q * math.pi / 2 + math.pi / 2 * k / 14 for k in range(15)]
+    sx, sz = (1 if q in (0, 1) else -1), (1 if q in (0, 3) else -1)
+    corner_ = (sx * 2 * SLAB, MZ + sz * 2 * SLAB)
+    ends_ = [(0 if q in (0, 2) else sx * 2 * SLAB, MZ + (sz * 2 * SLAB if q in (0, 2) else 0)), (sx * 2 * SLAB if q in (0, 2) else 0, MZ + (0 if q in (0, 2) else sz * 2 * SLAB))]
+    pts_ = [ends_[0]] + [at_round(ROUND, t) for t in arc] + [ends_[1]]
+    ox = luck.uniform(0, 9)
+    for a, b_ in zip(pts_, pts_[1:]):
+        fl.mesh([(x, 0, z) for x, z in (corner_, b_, a)], [range(3)], "floor_marble", closed=False, uv_all=lambda c, ox=ox: (c.z + ox, c.x), colour=lambda c: (.95,) * 3)
+for k in range(16):
+    t0, t1 = [(k + d) / 16 * 2 * math.pi for d in (0, 1)]
+    bend_ = [t0 + (t1 - t0) * i / 4 for i in range(5)]
+    slab([(0, MZ)] + [at_round(1.62, t) for t in bend_], "floor_marble", .52 if k % 2 else None)
+    slab([at_round(1.62, t) for t in bend_] + [at_round(ROUND, t) for t in bend_[::-1]], "floor_pale", 1)
+for a, b_ in ((1.635, 1.605), (1.815, 1.785)):
+    fl.lathe([(a, -.004), (a - .002, .0045), (b_ + .002, .0045), (b_, -.004), (a, -.004)], (0, 0, MZ), "brass", 80, caps=False)
 r.wall_with_door(W, H, "panel")
 walls = r.part("walls", solid=True)
 for s in (-1, 1):
@@ -943,7 +1025,7 @@ for i in range(39):
     slat += [(y, 0), (y + .008, -.012), (y + .035, -.020), (y + .062, -.019), (y + .080, -.010), (y + .0865, .0)]
 slat = [(y, z) for y, z in slat if y < MOUTH_H + .06]
 sh.sheet(lambda u, v: (MOUTH_W * (2 * u - 1), slat[round(v * (len(slat) - 1))][0], D + .09 + slat[round(v * (len(slat) - 1))][1]), 1, len(slat) - 1, "shutter")
-sh.box((2 * MOUTH_W - .02, .075, .05), (0, .042, D + .085), "alloy_dark", bevel=.008)
+sh.box((2 * MOUTH_W - .02, .075, .05), (0, .042, D + .085), "brass_dull", bevel=.008)
 sh.box((2 * MOUTH_W - .03, .012, .04), (0, .004, D + .085), "ink", bevel=0)
 for x in (-1.2, 1.2):
     sh.tube([(x - .09, .05, D + .055), (x - .09, .055, D + .015), (x + .09, .055, D + .015), (x + .09, .05, D + .055)], .008, "chrome", seg=8)
@@ -983,10 +1065,22 @@ def between(lo, hi, mat, cut=8):
 
 
 for i in range(len(tops) - 1):
-    between(tops[i], tops[i + 1], "brass_dull" if i in (1, 2, 3) else "ceiling")
+    between(tops[i], tops[i + 1], "brass_dull" if i in (1, 2, 3) else "ceiling" if i < 7 else "ceiling_field")
 b = bmesh.new()
 b.faces.new([b.verts.new(q) for q in tops[-1][::-1]])
-cl._take(b, "ceiling", Matrix())
+cl._take(b, "ceiling_field", Matrix())
+run(cl, [(q[0], q[2]) for q in tops[7]], [(-.045, H + .335), (-.040, H + .300), (-.012, H + .282), (.020, H + .290), (.036, H + .312), (.052, H + .345)], "ceiling", closed=True)
+run(cl, [(q[0], q[2]) for q in ring_at(.575, 0)], [(-.014, H + .345), (-.008, H + .322), (.010, H + .322), (.016, H + .350)], "brass_dull", closed=True)
+# A rose of plaster, for the chandelier to come out of.
+ROSE = (0, H + .437, TZ - .1)
+cl.lathe([(.690, .004), (.700, -.012), (.730, -.016), (.760, -.026), (.790, -.018), (.800, .004), (.690, .004)], ROSE, "ceiling", 56, caps=False)
+cl.lathe([(.112, .004), (.120, -.034), (.225, -.030), (.236, -.036), (.262, -.044), (.290, -.030), (.300, .004), (.112, .004)], ROSE, "ceiling", 40, caps=False)
+for k in range(16):
+    # Leaves, turned over at the tip.
+    m = place(ROSE, (0, 360 / 16 * (k + .5), 0))
+    leaf_ = [(.27, .034, -.022), (.36, .060, -.030), (.46, .072, -.036), (.56, .060, -.046), (.63, .034, -.062), (.655, .006, -.056)]
+    for s in (-1, 1):
+        cl.sheet(lambda u, v, s=s: (lambda q: m @ Vector((s * q[1] * u, q[2] * (1 - .55 * u * u) + .004 * u, q[0])))(leaf_[round(v * 5)]), 2, 5, "ceiling", both=False)
 cl.box((W + 1, .1, D + 1.2), (0, H + .62, D / 2), "panel_dark", bevel=0)
 for s in (-1, 1):
     cl.box((.9, .555, D + 1.0), (s * (W / 2 + .1), H + .2975, D / 2), "panel_dark", bevel=0)
@@ -999,13 +1093,27 @@ JAMB = 1.06
 round_wall = [(JAMB, .02), (side_x(0), .02), (side_x(D), D), (MOUTH_W + .10, D)]
 SKIRT = [(.030, 0), (.030, .13), (.022, .145), (.022, .165), (.010, .185), (-.01, .185)]
 RAIL_ = [(-.01, .915), (.012, .92), (.018, .945), (.032, .955), (.034, .975), (.018, .985), (-.01, .99)]
-CORNICE = [(-.01, H - .20), (.012, H - .20), (.016, H - .165), (.035, H - .15), (.050, H - .10), (.095, H - .05), (.110, H - .02), (.110, H + .005)]
+CORNICE = [(-.01, H - .275), (.012, H - .275), (.016, H - .260), (.013, H - .250), (.012, H - .20), (.016, H - .165), (.035, H - .15), (.050, H - .10), (.095, H - .05), (.110, H - .02), (.110, H + .005)]
 for s in (-1, 1):
     path = [(s * x, z) for x, z in round_wall]
     path = path[::-1] if s > 0 else path
     run(trim, path, SKIRT, "panel_dark")
     run(trim, path, RAIL_, "brass_dull")
 run(trim, plan, CORNICE, "ceiling", closed=True)
+# A row of small blocks under the cornice, as there is on anything that wishes to be taken for a temple.
+for k in range(4):
+    a, b_ = Vector(plan[k]), Vector(plan[(k + 1) % 4])
+    d = b_ - a
+    n = int((d.length - .30) / .31)
+    turn_, out = -math.degrees(math.atan2(d.y, d.x)), Vector((d.y, -d.x)).normalized()
+    for i in range(n + 1):
+        q = a + d * ((.15 + (d.length - .30) * i / n) / d.length) + out * .042
+        m = place((q.x, H - .196, q.y), (0, turn_, 0))
+        a_, b2, c_, d_, e_, g_, h_, i_ = [m @ Vector((x, y, z)) for z in (-.030, .030) for x, y in ((-.075, -.028), (.075, -.028), (.075, .028), (-.075, .028))]
+        front = (e_, g_, h_, i_) if out.dot(Vector((m[0][2], m[2][2]))) > 0 else (a_, b2, c_, d_)
+        for quad in (front, (a_, b2, g_, e_), (b2, c_, h_, g_), (a_, e_, i_, d_)):  # its back and its top are in the plaster
+            away = sum(quad, Vector()) / 4 - m.translation
+            trim.mesh(quad if (quad[1] - quad[0]).cross(quad[2] - quad[0]).dot(away) > 0 else quad[::-1], [range(4)], "ceiling", closed=False)
 
 
 def on_wall(s, z):
@@ -1064,8 +1172,8 @@ for s in (-1, 1):
     for i in range(5):
         z = 1.5 + i * 2.45
         m = on_wall(s, z)
-        framed(m, .85, 1.12, 2.7 + .13 * i + .25, True)
-        framed(m, .85, .29, .82, False)
+        framed(m, 1.0, 1.12, 2.82 + .13 * i + .25, True)
+        framed(m, 1.0, .29, .82, False)
         lampz = z + 1.225
         if i < 4:
             # A sconce: a back plate, an arm that comes out and up, a pan, and a bowl of alabaster lit from inside.
@@ -1077,22 +1185,46 @@ for s in (-1, 1):
             trim.lathe([(0, -.020), (.016, -.014), (.010, .0), (.034, .012), (.063, .034), (.058, .046)], q(0, 1.895, .150), "brass", 14, caps=False)
             trim.lathe([(.050, .036), (.084, .062), (.108, .105), (.118, .150), (.113, .151), (.080, .072), (0, .050)], q(0, 1.895, .150), "alabaster", 14, caps=False)
             trim.lathe([(.016, .046), (.020, .062), (.028, .085), (.020, .112), (0, .120)], q(0, 1.895, .150), "bulb_warm", 8, caps=False)
-            r.light(q(0, 2.22, .30), "#ffbf78", 2.6, 7)
+            r.light(q(0, 2.22, .30), "#ffd2a0", 2.3, 7)
 
 # The family, oldest by the door. They hang in the arches, a wall each by turns, and all look towards the guest.
 family = r.part("family", thin=True, lm=2)
+ART = (1.50, .95)
+
+
+def in_gilt(p, m, turn, w, h_, light=True):
+    """A frame as deep as a hand is wide: sight edge, hollow, crest and back edge, a flower on each corner, a name plate, and a lamp to see it by."""
+    prof = [(0, .004), (0, .022), (.008, .027), (.015, .022), (.030, .023), (.048, .034), (.058, .054), (.070, .062), (.083, .058), (.090, .044), (.100, .042), (.108, .032), (.110, 0)]
+    at_ = tuple(m.translation)
+    p.sweep(prof, [(-w / 2, h_ / 2, 0), (-w / 2, -h_ / 2, 0), (w / 2, -h_ / 2, 0), (w / 2, h_ / 2, 0)], "gilt", up=(0, 0, 1), closed=True, at=at_, rot=(0, turn, 0))
+    p.box((w + .1, h_ + .1, .008), tuple(m @ Vector((0, 0, .004))), "ink", (0, turn, 0), bevel=0)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            c_ = m @ Vector((sx * (w / 2 + .064), sy * (h_ / 2 + .064), .050))
+            p.lathe([(.060, .0), (.050, .012), (.034, .008), (0, .026)], tuple(c_), "gilt", 10, (90, turn, 0), caps=False)
+    p.box((.24, .036, .010), tuple(m @ Vector((0, -h_ / 2 - .052, .058))), "brass", (0, turn, 0), bevel=.003)
+    if light:
+        top_ = h_ / 2 + .11
+        for sx in (-.16, .16):
+            p.curve([tuple(m @ Vector(q)) for q in ((sx, top_ - .02, .03), (sx, top_ + .07, .07), (sx, top_ + .10, .17), (sx, top_ + .07, .235))], .006, "brass", seg=6, steps=1)
+        p.tube([tuple(m @ Vector((x, top_ + .065, .245))) for x in (-.31, .31)], .020, "brass", seg=10)
+        p.box((.58, .006, .020), tuple(m @ Vector((0, top_ + .046, .238))), "bulb_warm", (0, turn, 0), bevel=0)
+
+
 for n in range(8):
     s, i = (1, -1)[n % 2], n // 2
-    m, turn = on_wall(s, 1.5 + i * 2.45), -s * (90 + lean)
-    y = 1.98 + .06 * i
-    f.picture(family, tuple(m @ Vector((0, y, .012))), (1.20, .76), "black", "brass", yaw=turn, border=.085, deep=.05)
-    family.card(1.20, .76, tuple(m @ Vector((0, y, .030))), "portraits", (0, turn, 0), uv_box=(n % 4 / 4 + .001, 1 - (n // 4 + 1) / 2 + .002, n % 4 / 4 + .249, 1 - n // 4 / 2 - .002))
+    turn = -s * (90 + lean)
+    m = on_wall(s, 1.5 + i * 2.45) @ Matrix.Translation((0, 2.0 + .06 * i, .011))
+    in_gilt(family, m, turn, *ART)
+    family.card(*ART, tuple(m @ Vector((0, 0, .012))), "family_a" if n < 6 else "family_b", (0, turn, 0),
+                uv_box=(n % 2 / 2 + .002, 1 - (n // 2 + 1) / 3 + .003, n % 2 / 2 + .498, 1 - n // 2 / 3 - .003) if n < 6 else (.004, 1 - (n - 5) / 3 + .003, .996, 1 - (n - 6) / 3 - .003))
+    r.light(tuple(m @ Vector((0, .72, .40))), "#ffd9a0", .55, 3)
 
 # And the next one, who is not to be seen yet. The sheet has slipped a little, and it is a very dry sheet.
 HEIR = (-2.93, 2.12, .032)
 heir = r.part("heir", HEIR, lm=1.5)
-f.picture(heir, (0, 0, 0), (1.20, .76), "black", "brass", border=.085, deep=.05)
-heir.card(1.20, .76, (0, 0, .018), "portraits", uv_box=(.751, .002, .999, .498))
+in_gilt(heir, Matrix(), 0, 1.14, .70, light=False)
+heir.card(1.14, .70, (0, 0, .018), "family_b", uv_box=(.004, .003, .996, 1 / 3 - .003))
 
 
 def dust_sheet(u, v):
@@ -1105,7 +1237,7 @@ def dust_sheet(u, v):
     down = max(0, min(1, (run_ - .09) / .9))
     folds = (.030 * math.sin(u * 31 + 1.4 * math.sin(v * 2.1)) + .016 * math.sin(u * 53 + 2 * v)) * down ** .7
     side = max(0, abs(x) - .66) / .09                                                  # past the frame it falls in, to the wall
-    z = over + folds + .010 - .052 * min(1, side) * (1 - .5 * down)
+    z = over + (folds + .046 * down ** .7) * .75 + .004 - .052 * min(1, side) * (1 - .5 * down)
     pull = 1 - .045 * down + .02 * math.sin(v * 5)
     return x * pull, y - .03 * min(1, side), max(.006, z)
 
@@ -1136,11 +1268,11 @@ for s in (-1, 1):
         tie = math.exp(-((v - .30) / .11) ** 2)
         hold = .16 * math.exp(-((v - .30) / .20) ** 2)
         x = 2.28 + 1.58 * (u * (1 - .55 * tie) + .55 * tie * .93)
-        deep = .075 * (1 - .60 * tie)
+        deep = .064 * (1 - .55 * tie)
         z = POLE[1] - .002 + deep * math.sin(u * 11 * 2 * math.pi) * (.75 + .25 * v) + .03 * (1 - v) * math.sin(u * 23 + 1)
         return (s * x, .012 + (POLE[0] - .062) * v + .02 * abs(math.sin(u * 11 * math.pi)) * (v > .99), z + hold * .3 + back)
 
-    cols, tiers = 55, [0, .10, .19, .25, .30, .35, .40, .46, .54, .66, .82, 1]
+    cols, tiers = 66, [0, .10, .19, .25, .30, .35, .40, .46, .54, .66, .82, 1]
     drape.sheet(lambda u, v, s=s: cloth_(u if s > 0 else 1 - u, tiers[round(v * 11)]), cols, 11, "drape")
     for k in range(11):
         u = (k + .25) / 11
@@ -1156,6 +1288,27 @@ for s in (-1, 1):
     drape.tube([(s * (xm + half_w), ty + .05, zc), (s * (xm + half_w + .05), ty + .10, D - .15), (s * (xm + half_w + .06), ty + .12, D - .004)], .010, "brass_dull", seg=8)
     drape.lathe([(.030, 0), (.028, .010), (0, .014)], (s * (xm + half_w + .06), ty + .12, D), "brass", 14, (-90, 0, 0), caps=False)
     drape.lathe([(.0, -.20), (.022, -.19), (.020, -.08), (.016, -.05), (.020, -.03), (.012, 0)], (s * xm, ty + .008, zc - .118), "brass_dull", 14, caps=False)
+# A pelmet over the whole opening: three swags and the tails between them, on a board that hides the roller.
+PEL = (4.115, D - .50)
+drape.box((4.86, .05, .27), (0, PEL[0] + .010, D - .52), "drape", bevel=.012)
+def swag(u, v, x0, wide, deep, out):
+    # Hung from its two ends: every fold is a chain, and each hangs a little lower than the one above.
+    t = 2 * u - 1
+    sag = (1 - t * t) * (.80 + .20 * math.cos(t * math.pi / 2))
+    low = .05 + deep * v
+    crease_ = math.sin(v * 5.5 * 2 * math.pi)
+    pinch = 1 - .12 * v
+    return (x0 + wide / 2 * t * pinch, PEL[0] - .045 * v * abs(t) ** 3 - low * sag * v ** .85 - .02 * v, PEL[1] - out - (.045 + .075 * math.sin(v * math.pi * .72)) * (.35 + .65 * (1 - t * t)) - .020 * crease_ * (1 - t ** 4))
+
+
+for x0, wide, out in ((-1.55, 1.78, .0), (1.55, 1.78, .0), (0, 1.78, .070)):
+    drape.sheet(lambda u, v: swag(1 - u, v, x0, wide, .76, out), 16, 17, "drape", soft_to=85)
+    drape.tube([Vector(swag(i / 20, 1, x0, wide, .76, out)) + Vector((0, -.010, 0)) for i in range(21)], .016, "brass_dull", seg=6)
+for x0, long_, wide in ((-2.42, 1.25, .30), (2.42, 1.25, .30), (-.775, .88, .22), (.775, .88, .22)):
+    # A tail: pleats that end one after another.
+    s = 1 if x0 > 0 else -1
+    drape.sheet(lambda u, v: (x0 + wide * (.5 - u) * (.55 + .45 * v), PEL[0] - .01 - v * long_ * (.45 + .55 * (1 - u if s > 0 else u)) if abs(x0) > 1 else PEL[0] - .01 - v * long_ * (.55 + .45 * math.sin(math.pi * u)),
+                              PEL[1] - .135 - .026 * math.sin(u * 3.5 * 2 * math.pi) * (.6 + .4 * v) - .03 * math.sin(math.pi * u)), 21, 7, "drape", soft_to=85)
 r.doorframe("panel_dark", "brass")
 
 car = r.part("guest", (0, 0, ZC), (0, 180, 0), guest=dict(mouth=[0, .62, -2.5], needle="needle", courses=8), smooth_angle=50)
@@ -1183,35 +1336,39 @@ panel(car, SIDE, join(side([(1.092, SILL), (-.936, SILL)], 14), arch_r(-7.6, -21
 
 nose_low = nose([(0, .207), (.42, .207), (.68, .210)]) + [arch_f(-21, -21, 1)[0]]
 half = join(nose_low, arch_f(-21, 42), seam_f, lamp_under, lamp_inner, hood_lip)
-MOUTH = rounded([(-.445, .722), (0, .728), (.445, .722), (.425, .640), (.355, .572), (0, .564), (-.355, .572), (-.425, .640)], .03)
-INTAKE = rounded([(-.52, .415), (0, .422), (.52, .415), (.43, .268), (0, .262), (-.43, .268)], .03)
-FOG = rounded([(.590, .420), (.785, .452), (.770, .335), (.605, .318)], .028)
+MOUTH = rounded([(-.462, .738), (0, .752), (.462, .738), (.440, .668), (.350, .606), (0, .590), (-.350, .606), (-.440, .668)], .025)
+under_lip = lambda x: min(hood_lip, key=lambda q: abs(q.x - abs(x))).y - .0075  # it meets the bonnet all the way across
+MASK = rounded([*[(x, under_lip(x)) for x in (-.489, -.37, -.25, -.12, 0, .12, .25, .37, .489)], (.482, .652), (.385, .570), (0, .550), (-.385, .570), (-.482, .652)], .02)
+INTAKE = rounded([(-.40, .425), (0, .430), (.40, .425), (.525, .292), (0, .284), (-.525, .292)], .022)
+FOG = rounded([(.580, .425), (.800, .440), (.815, .392), (.770, .330), (.625, .322)], .02)
 on_nose = lambda pts: [NOSE.solid(NOSE.at(*q) if abs(q[0]) > 1e-6 else (0, q[1]))[0] for q in pts]
-panel(car, NOSE, half + flipx(half[::-1]), "car_paint", holes=[on_nose(MOUTH), on_nose(INTAKE), on_nose(FOG), flipx(on_nose(FOG))], hole_turn=.075, hole_mat="ink", cell=.068)
-panel(car, NOSE, on_nose(MOUTH), "ink", off=-.072, turn=0, cell=.14, gap=-.006)
-panel(car, NOSE, on_nose(INTAKE), "ink", off=-.072, turn=0, cell=.14, gap=-.006)
-panel(car, NOSE, on_nose(FOG), "ink", off=-.040, turn=0, cell=.12, sides=BOTH, gap=-.006)
+panel(car, NOSE, half + flipx(half[::-1]), "car_paint", holes=[on_nose([(x * 1.035, .671 + (y - .671) * 1.13) for x, y in MOUTH]), on_nose(INTAKE), on_nose(FOG), flipx(on_nose(FOG))], hole_turn=.075, hole_mat="under", cell=.068)
+panel(car, NOSE, on_nose(MOUTH), "under", off=-.072, turn=0, cell=.14, gap=-.006)
+panel(car, NOSE, on_nose(INTAKE), "under", off=-.072, turn=0, cell=.14, gap=-.006)
+panel(car, NOSE, on_nose(FOG), "under", off=-.040, turn=0, cell=.12, sides=BOTH, gap=-.006)
 wide_on = lambda x, y0, y1, n=14: on_nose([(x * (i / n * 2 - 1), y0 + (y1 - y0) * (i / n * 2 - 1) ** 2) for i in range(n + 1)])
-trim_on(car, NOSE, wide_on(.437, .700, .694, 20), .020, .014, .002, "chrome", 12, taper=lambda t: 1 - .35 * abs(2 * t - 1) ** 3)
-for i, (x, y) in enumerate(((.434, .660), (.414, .628), (.386, .596))):
-    trim_on(car, NOSE, wide_on(x, y, y - .004), .0085, .012, -.018, "alloy_dark", 6)
-for y in (.375, .325):
-    trim_on(car, NOSE, wide_on(.512 if y > .35 else .478, y, y), .009, .014, -.028, "alloy_dark", 6)
-trim_on(car, NOSE, nose([(0, .245), (.42, .243), (.70, .240)])[::-1] + flipx(nose([(0, .245), (.42, .243), (.70, .240)])[1:]), .007, .009, .002, "ink", 6)
+# The chrome round the grille, broad at the foot and running out to the lamps, and three dark bars with a bright edge each.
+panel(car, NOSE, on_nose(MASK), "brightwork", holes=[on_nose(MOUTH)], off=.007, turn=.016, hole_turn=.030, hole_mat="brightwork", cell=.05, gap=0, step=.03)
+for x, y in ((.452, .706), (.436, .664), (.392, .626)):
+    trim_on(car, NOSE, wide_on(x, y, y - .010), .0125, .022, -.040, "under", 6)
+    trim_on(car, NOSE, wide_on(x, y + .007, y - .003), .0042, .008, -.019, "brightwork", 6)
+for x, y in ((.436, .395), (.468, .360), (.502, .325)):
+    trim_on(car, NOSE, wide_on(x, y, y), .006, .014, -.034, "alloy_dark", 6)
+trim_on(car, NOSE, wide_on(.530, .274, .278, 16), .0075, .010, .001, "brightwork", 8)
 
 # Boot lid with its lip, its hollow for the plate, and the back bumper.
 half = join(boot_front, boot_side, boot_lamp, boot_foot, boot_low)
 PLATE = rounded([(-.215, .895), (.215, .895), (.200, .722), (-.200, .722)], .02)
 on_tail = lambda pts: [TAIL.solid(TAIL.at(*q) if abs(q[0]) > 1e-6 else (0, q[1]))[0] for q in pts]
-LAMP_B = rounded([(.385, .935), (.630, .958), (.618, .806), (.44, .815)], .018)
+LAMP_B = rounded([(.430, .934), (.630, .956), (.618, .800), (.335, .786)], .016)
 panel(car, DECK, half + flipx(half[::-1]), "car_paint", holes=[on_tail(PLATE), on_tail(LAMP_B), flipx(on_tail(LAMP_B))], hole_turn=.028, press=press, cell=.075, guide=flipx(lip[::-1]) + lip)
 panel(car, TAIL, on_tail(PLATE), "car_paint", off=-.026, turn=0, cell=.10, gap=-.006)
 half = join(tail([(0, .235), (.42, .235), (.70, .235)]) + [arch_r(199, 199, 1)[0]], arch_r(199, 138), seam_r, boot_low)
 LOW = rounded([(-.60, .345), (.60, .345), (.55, .243), (-.55, .243)], .02)
-panel(car, TAIL, half + flipx(half[::-1]), "car_paint", holes=[on_tail(LOW)], hole_turn=.04, hole_mat="ink", cell=.075)
-panel(car, TAIL, on_tail(LOW), "ink", off=-.03, turn=0, cell=.14, gap=-.006)
+panel(car, TAIL, half + flipx(half[::-1]), "car_paint", holes=[on_tail(LOW)], hole_turn=.04, hole_mat="under", cell=.075)
+panel(car, TAIL, on_tail(LOW), "under", off=-.03, turn=0, cell=.14, gap=-.006)
 panel(car, TOP, join(above([(0, -1.64), (.40, -1.64), (.62, -1.60)]), above([(.64, -1.70), (.640, -1.775)], 2), boot_front[::-1])
-      + flipx(join(above([(0, -1.64), (.40, -1.64), (.62, -1.60)]), above([(.64, -1.70), (.640, -1.775)], 2), boot_front[::-1])[::-1]), "ink", off=-.004, turn=0, cell=.1)
+      + flipx(join(above([(0, -1.64), (.40, -1.64), (.62, -1.60)]), above([(.64, -1.70), (.640, -1.775)], 2), boot_front[::-1])[::-1]), "under", off=-.004, turn=0, cell=.1)
 
 # The glasshouse: screen, back light, roof, and the frame round the side windows.
 front_on = lambda pts, steps=5: AHEAD.on(pts, steps)
@@ -1225,7 +1382,7 @@ light_side = cut_(back_on([(.640, 1.02), (.600, 1.09), (.548, 1.19), (.495, 1.27
 light_top = cut_(back_on([(.495, 1.275), (.45, 1.318), (.30, 1.345), (0, 1.362)]))
 light_low = cut_(back_on([(0, 1.02), (.40, 1.02), (.640, 1.02)]))
 e0, e1 = screen_side[-1], light_side[-1]
-ditch = cut_(over([(e0.x, e0.z), (.562, -.15), (.572, -.38), (.562, -.70), (.527, -1.0), (e1.x, e1.z)]))
+ditch = cut_(over([(e0.x, e0.z), (.566, -.15), (.576, -.38), (.566, -.70), (.532, -1.02), (e1.x, e1.z)]))
 half = join(screen_low, screen_side, screen_top)
 screen = half + flipx(half[-2:0:-1])
 half = join(light_low, light_side, light_top)
@@ -1234,11 +1391,11 @@ half = join(screen_top[::-1], ditch, light_top)
 panel(car, ROOF, half + flipx(half[-2:0:-1]), "car_paint", cell=.10, turn=.010)
 for view, loop in ((SCREEN, screen), (BACKLIGHT, light)):
     panel(car, view, loop, "car_glass", turn=0, off=-.002, cell=.12)
-    panel(car, view, loop, "ink", holes=[inner(view, loop, .042)], turn=0, hole_turn=0, off=-.006, cell=.09)
-DLO = [(.715, .978), (.55, 1.055), (.30, 1.176), (.10, 1.268), (-.06, 1.318), (-.30, 1.338), (-.60, 1.330), (-.86, 1.292), (-1.08, 1.216), (-1.25, 1.125), (-1.385, 1.035)]
-DLO = [tuple(q) for q in smooth2(DLO, 3)] + rounded([(-1.385, 1.035), (-1.372, 1.012), (-1.30, 1.008)], .01)[5:10] + [(-.70, .994), (-.2, .982), (.30, .972), (.66, .966)]
+    panel(car, view, loop, "under", holes=[inner(view, loop, .042)], turn=0, hole_turn=0, off=-.006, cell=.09)
+DLO = [(.725, .972), (.55, 1.056), (.30, 1.178), (.10, 1.273), (-.06, 1.324), (-.30, 1.350), (-.60, 1.348), (-.86, 1.318), (-1.05, 1.258), (-1.18, 1.180), (-1.262, 1.090)]
+DLO = [tuple(q) for q in smooth2(DLO, 3)] + rounded([(-1.262, 1.090), (-1.262, 1.012), (-1.15, 1.006)], .035)[5:10] + [(-.70, .994), (-.2, .982), (.30, .972), (.66, .966)]
 DLO = tidy(DLO, .045, 0)
-GAP = tidy(DLO, .05, -.034)
+GAP = tidy(DLO, .05, -.028)
 FRONT, REAR = clip(GAP, (-.165, .5), (-.165, 2)), clip(GAP, (-.165, 2), (-.165, .5))
 if min(q[0] for q in FRONT) < -.3:
     FRONT, REAR = REAR, FRONT
@@ -1263,18 +1420,18 @@ SASH = tidy(DLO, .045, .004)
 panel(car, GLASS_SIDE, beside(FRONT), "car_paint", holes=[beside(tidy(cut(SASH, -.110, 2), .045, 0))], sides=BOTH, hole_turn=.016, cell=.06)
 panel(car, GLASS_SIDE, beside(REAR), "car_paint", holes=[beside(tidy(cut(SASH, -2, -.220), .045, 0))], sides=BOTH, hole_turn=.016, cell=.06)
 SEAL = tidy(DLO, .045, .016)
-panes = [tidy(cut(SEAL, -.098, 2), .045, 0), tidy(cut(SEAL, -1.115, -.232), .045, 0), tidy(cut(SEAL, -2, -1.150), .045, 0)]
-panel(car, GLASS_SIDE, beside(tidy(cut(SASH, -.110, 2), .045, -.002)), "ink", holes=[beside(panes[0])], off=-.006, turn=0, hole_turn=.006, sides=BOTH, cell=.06)
-panel(car, GLASS_SIDE, beside(tidy(cut(SASH, -2, -.220), .045, -.002)), "ink", holes=[beside(q) for q in panes[1:]], off=-.006, turn=0, hole_turn=.006, sides=BOTH, cell=.06)
+panes = [tidy(cut(SEAL, -.098, 2), .045, 0), tidy(cut(SEAL, -.930, -.232), .045, 0), tidy(cut(SEAL, -2, -.962), .045, 0)]
+panel(car, GLASS_SIDE, beside(tidy(cut(SASH, -.110, 2), .045, -.002)), "under", holes=[beside(panes[0])], off=-.006, turn=0, hole_turn=.006, sides=BOTH, cell=.06)
+panel(car, GLASS_SIDE, beside(tidy(cut(SASH, -2, -.220), .045, -.002)), "under", holes=[beside(q) for q in panes[1:]], off=-.006, turn=0, hole_turn=.006, sides=BOTH, cell=.06)
 for q in panes:
     panel(car, GLASS_SIDE, beside(tidy(q, .035, -.004)), "car_glass", off=-.011, turn=0, sides=BOTH, cell=.12, gap=0)
 for z0, z1 in ((-.162, -.108), (-.222, -.168)):
-    panel(car, GLASS_SIDE, beside(tidy(cut(tidy(DLO, .035, .002), z0, z1), .03, 0)), "ink", off=.0025, turn=.003, sides=BOTH, cell=.06, gap=0)
-trim_on(car, GLASS_SIDE, beside(tidy(DLO, .066, -.002)), .0065, .005, .001, "chrome", 4, sides=BOTH, closed=True)
+    panel(car, GLASS_SIDE, beside(tidy(cut(tidy(DLO, .035, .002), z0, z1), .03, 0)), "under", off=.0025, turn=.003, sides=BOTH, cell=.06, gap=0)
+trim_on(car, GLASS_SIDE, beside(tidy(DLO, .066, -.002)), .0065, .005, .001, "brightwork", 4, sides=BOTH, closed=True)
 # The little blind corner that carries the mirror.
 SAIL = clip(tidy(DLO, .035, .001), (.555, .5), (.555, 2))
 SAIL = SAIL if max(q[0] for q in SAIL) > .7 else clip(tidy(DLO, .035, .001), (.555, 2), (.555, .5))
-panel(car, GLASS_SIDE, beside(SAIL), "ink", off=.0015, turn=.006, sides=BOTH, cell=.06, gap=0)
+panel(car, GLASS_SIDE, beside(SAIL), "under", off=.0015, turn=.006, sides=BOTH, cell=.06, gap=0)
 # Rubber in the groove between the doors and the windows, and dark behind every gap.
 for sx in BOTH:
     rings, seal = [], []
@@ -1285,9 +1442,10 @@ for sx in BOTH:
         g0.x = min(g0.x, b0.x - .004)
         mx, my = b0.x + (g0.x - b0.x) * .55, b0.y + (g0.y - b0.y) * .55 + .002
         for ring, out in (([(b0.x + .003, b0.y - .001), (mx, my), (mx, my - .02), (b0.x - .004, b0.y - .02)], rings), ([(mx + .001, my - .003), (g0.x - .004, g0.y + .002), (g0.x - .004, b0.y - .02), (mx + .001, b0.y - .02)], seal)):
-            out.append([Vector((sx * x, y, z)) for x, y in (ring if sx > 0 else ring[::-1])])
+            sink = .017 * max(0, (-1.24 - z) / .19) ** 1.4  # behind the window it goes down into the shoulder and is gone
+            out.append([Vector((sx * x, y - sink, z)) for x, y in (ring if sx > 0 else ring[::-1])])
     loft(car, rings[::-1], "car_paint")
-    loft(car, seal[::-1], "ink")
+    loft(car, seal[::-1], "under")
 # A black foot fills the corner between the door, the wing and the screen pillar; the mirror's arm grows out of it.
 for sx in BOTH:
     rings = []
@@ -1296,24 +1454,24 @@ for sx in BOTH:
         g0 = CABIN.tree.ray_cast(Vector((3, b0.y + .012 + h_, z)), Vector((-1, 0, 0)))[0]
         ring = [(b0.x - .002, b0.y - .022), (b0.x - .001, b0.y + h_ * .25), (b0.x - .006, b0.y + h_ * .7), (g0.x - .004, b0.y + .012 + h_), (g0.x - .012, b0.y - .022)]
         rings.append([Vector((sx * x, y, z)) for x, y in (ring if sx > 0 else ring[::-1])])
-    loft(car, rings, "ink")
+    loft(car, rings, "under")
 for curve in (door_f, door_b, door_r, hood_side, sill(1.09, -.936)):
-    ribbon(car, WING if curve is hood_side else SIDE, curve[1:-1], .034, -.012, "ink", BOTH)
-ribbon(car, TOP, both_ways(hood_front[::-1])[2:-2], .034, -.012, "ink")
-panel(car, SIDE, flap, "ink", off=-.011, turn=0, sides=(-1,), gap=-.012, cell=.09)
-ribbon(car, NOSE, seam_f, .03, -.012, "ink", BOTH)
-ribbon(car, HIP, seam_r[1:], .034, -.012, "ink", BOTH)
-ribbon(car, DECK, both_ways(boot_front), .04, -.012, "ink")
-ribbon(car, DECK, boot_side + boot_lamp[1:] + boot_foot[1:], .034, -.012, "ink", BOTH)
-ribbon(car, TAIL, both_ways(boot_low[::-1]), .04, -.012, "ink")
-ribbon(car, ROOF, ditch, .03, -.006, "ink", BOTH)
+    ribbon(car, WING if curve is hood_side else SIDE, curve[1:-1], .034, -.012, "under", BOTH)
+ribbon(car, TOP, both_ways(hood_front[::-1])[2:-2], .034, -.012, "under")
+panel(car, SIDE, flap, "under", off=-.011, turn=0, sides=(-1,), gap=-.012, cell=.09)
+ribbon(car, NOSE, seam_f, .03, -.012, "under", BOTH)
+ribbon(car, HIP, seam_r[1:], .034, -.012, "under", BOTH)
+ribbon(car, DECK, both_ways(boot_front), .04, -.012, "under")
+ribbon(car, DECK, boot_side + boot_lamp[1:] + boot_foot[1:], .034, -.012, "under", BOTH)
+ribbon(car, TAIL, both_ways(boot_low[::-1]), .04, -.012, "under")
+ribbon(car, ROOF, ditch, .03, -.006, "under", BOTH)
 gapline = beside(tidy(GAP, .05, 0))
-ribbon(car, GLASS_SIDE, [q for q in gapline if q.z < .70], .03, -.012, "ink", BOTH)
-ribbon(car, GLASS_SIDE, beside([(-.165, .97), (-.165, 1.15), (-.165, 1.345)], 4), .03, -.006, "ink", BOTH)
+ribbon(car, GLASS_SIDE, [q for q in gapline if q.z < .70], .03, -.012, "under", BOTH)
+ribbon(car, GLASS_SIDE, beside([(-.165, .97), (-.165, 1.15), (-.165, 1.345)], 4), .03, -.006, "under", BOTH)
 # Under the wipers.
 half = join(above([(0, 1.02), (.40, .98), (.70, .80), (.79, .80)]), above([(.79, .80), (.785, .895), (.745, .99)], 3), hood_back[::-1])
 for off, back in ((-.010, False), (-.014, True)):
-    panel(car, TOP, half + flipx(half[-2:0:-1]), "ink", off=off, turn=0, cell=.12, gap=0, back=back)
+    panel(car, TOP, half + flipx(half[-2:0:-1]), "under", off=off, turn=0, cell=.12, gap=0, back=back)
 
 # Lamps: a pocket, what stands in it, and a clear cover.
 lamp = join(lamp_rear, lamp_top, hood_lamp, lamp_inner[::-1], lamp_under[::-1])
@@ -1322,38 +1480,64 @@ for view, loop, deep, lens, sides_ in ((LAMP, lamp, .060, "lens_clear", BOTH), (
     panel(car, view, loop, lens, turn=.004, cell=.08, sides=sides_, gap=.004)
     panel(car, view, loop, "alloy_dark" if deep > .05 else "lens_red_back", off=-deep, turn=0, cell=.09, sides=sides_, gap=-.004)
     walls_in(car, view, loop, deep, "alloy_dark" if deep > .05 else "lens_red_back", .003, sides_)
+# Two projectors side by side, a reflector for the long beam next to the grille, and the amber out at the corner.
+EYES = ((.704, .738, .034), (.622, .734, .035), (.543, .722, .032))
 eyes = []
-for x, y, r_ in ((.655, .708, .045), (.555, .718, .037), (.79, .712, .030)):
+for x, y, r_ in EYES:
     s, n = NOSE.solid(NOSE.at(x, y))
     u0, v0 = LAMP.flat(s)
-    eyes.append([LAMP.solid((u0 + r_ * math.cos(a), v0 + r_ * math.sin(a)))[0] for a in [k / 18 * 2 * math.pi for k in range(18)]])
-panel(car, LAMP, lamp, "lamp_bezel", holes=eyes, off=-.026, turn=0, gap=.004, hole_turn=.026, hole_mat="chrome", cell=.075, step=.012, sides=BOTH)
+    eyes.append([LAMP.solid((u0 + r_ * math.cos(a), v0 + r_ * math.sin(a)))[0] for a in [k / 24 * 2 * math.pi for k in range(24)]])
+s, n = NOSE.solid(NOSE.at(.825, .762))
+u0, v0 = LAMP.flat(s)
+corner = [LAMP.solid((u0 + x, v0 + y))[0] for x, y in rounded([(-.050, -.016), (.034, -.026), (.050, .016), (-.024, .030)] if LAMP.flat((1, 0, 0))[0] < 0 else [(.050, -.016), (-.034, -.026), (-.050, .016), (.024, .030)], .010)]
+panel(car, LAMP, lamp, "under", holes=eyes, off=-.026, turn=0, gap=.004, hole_turn=.026, hole_mat="brightwork", cell=.075, step=.012, sides=BOTH)
+panel(car, LAMP, corner, "lens_amber", off=-.018, turn=.006, cell=.05, gap=0, sides=BOTH)
 for sx in BOTH:
-    for x, y, r_, glow in ((.655, .708, .042, "headlight"), (.555, .718, .034, None)):
+    for (x, y, r_), glow in zip(EYES, ("headlight", "headlight", None)):
+        r_ -= .003
         s, n = NOSE.solid(NOSE.at(x, y))
-        yaw = sx * 8
-        at = (sx * s.x, s.y, s.z - .062)
-        car.lathe([(r_ * .72, .0), (r_ * .80, .030), (r_, .040), (r_, .032), (r_ * .98, .0)], at, "chrome", 24, (90, yaw, 0), caps=False)
+        yaw = sx * (30, 22, 12)[EYES.index((x, y, r_ + .003))]
+        # As far back as it takes for the whole of it to be behind the cover, which runs away towards the wing.
+        way = Vector((math.sin(math.radians(yaw)), 0, math.cos(math.radians(yaw))))
+        across = Vector((way.z, 0, -way.x))
+        p_, n = LAMP.solid(LAMP.flat(s))
+        seat_ = p_ - n * .026  # the middle of its hole
+        for push in range(40):
+            at = Vector((sx * seat_.x, seat_.y, seat_.z)) - way * (.040 + .002 * push)
+            rim_ = [at + way * h_ + (across * math.cos(a) + Vector((0, 1, 0)) * math.sin(a)) * r_ * k for h_, k in ((.040, 1), (.057, .3)) for a in [j / 8 * 2 * math.pi for j in range(8)]]
+            if all(NOSE.solid(NOSE.at(abs(q.x), q.y))[0].z - q.z > .005 for q in rim_):
+                break
+        at = tuple(at)
+        car.lathe([(r_ * .72, .0), (r_ * .80, .030), (r_, .040), (r_, .032), (r_ * .98, .0)], at, "brightwork", 24, (90, yaw, 0), caps=False)
         if glow:
-            car.lathe([(r_ * .76, .016), (r_ * .70, .034), (r_ * .45, .046), (0, .051)], at, glow, 24, (90, yaw, 0), caps=False)
+            # A lens as thick as a marble: brightest in the middle, with a dark edge.
+            c_ = Vector(at)
+            car.lathe([(r_ * .72, .020), (r_ * .70, .036), (r_ * .58, .046), (r_ * .34, .054), (0, .057)], at, glow, 24, (90, yaw, 0), caps=False,
+                      colour=lambda q, c_=c_, r_=r_: mix("#f4f6f2", "#1c232a", max(0, min(1, math.hypot(q.x - c_.x, q.y - c_.y) / r_ * 1.75 - .35))))
         else:
-            car.lathe([(r_ * .74, .030), (r_ * .55, .014), (r_ * .25, .006), (0, .004)], at, "chrome", 20, (90, yaw, 0), caps=False)
+            car.lathe([(r_ * .74, .030), (r_ * .55, .014), (r_ * .25, .006), (0, .004)], at, "brightwork", 20, (90, yaw, 0), caps=False)
             car.ball(.008, (at[0], at[1], at[2] + .016), "headlight", (1, 1, 1.4), 8)
-    s, n = NOSE.solid(NOSE.at(.79, .712))
-    q = s - n * .040
-    car.ball(.024, (sx * q.x, q.y, q.z), "lens_amber", (1.0, .85, 1.3), 12, (0, sx * 38, 0))
-    s, n = NOSE.solid(NOSE.at(.69, .39))
-    at = (sx * s.x, s.y - .004, s.z - .040)
-    car.lathe([(.044, .0), (.044, .016), (.038, .020), (.036, .012)], at, "chrome", 24, (90, sx * 14, 0), caps=False)
-    car.lathe([(.037, .010), (.025, .017), (0, .019)], at, "lens_clear_lit", 24, (90, sx * 14, 0), caps=False)
-trim_on(car, NOSE, nose([(.79, .668), (.68, .669), (.56, .679), (.485, .692)]), .0055, .006, -.022, "headlight", 6, sides=BOTH)
-trim_on(car, NOSE, nose([(.80, .658), (.68, .660), (.56, .670), (.475, .686)]), .004, .020, -.040, "chrome", 6, sides=BOTH)
-for y0, y1 in ((.928, .925), (.880, .880), (.834, .836)):
-    trim_on(car, TAIL, tail([(.660, y0), (.735, y1)], 4) + side([(-2.12, y1 - .002), (-2.02, (y1 * 3 + .895) / 4)], 3)[1:], .008, .014, -.026, "taillight", 6, sides=BOTH)
-for y0 in (.918, .845):
-    trim_on(car, TAIL, tail([(.46, y0 - .006), (.605, y0)], 4), .008, .012, -.020, "taillight", 6, sides=BOTH)
-trim_on(car, TAIL, tail([(.455, .880), (.605, .882)], 4), .016, .012, -.020, "white", 6, sides=BOTH)
-trim_on(car, TAIL, both_ways(tail([(0, .918), (.20, .917), (.372, .912)])), .012, .012, .001, "chrome", 10)
+# The lights of the day, a string of them along the foot of the lamp; and low down, a long lamp in each corner.
+trim_on(car, NOSE, nose([(.82, .690), (.72, .681), (.60, .674), (.505, .673)]), .0050, .006, -.020, "headlight", 6, sides=BOTH)
+low_lamp = on_nose(rounded([(.628, .398), (.768, .408), (.752, .362), (.640, .354)], .012))
+panel(car, NOSE, low_lamp, "lens_clear_lit", off=-.020, turn=.022, cell=.05, gap=0, sides=BOTH)
+trim_on(car, NOSE, nose([(.600, .412), (.70, .420), (.792, .427)]), .0036, .010, -.014, "brightwork", 6, sides=BOTH)
+# Where a badge would be, a dish with its cover on.
+s, n = NOSE.solid((0, .668))
+at = Vector((0, .668, s.z - .012))
+car.lathe([(.047, -.012), (.047, .006), (.0445, .009), (.0425, .0075)], tuple(at), "brightwork", 32, (90, 0, 0), caps=False, scale=(1.12, 1, .86))
+car.lathe([(.0425, .0075), (0, .0075)], tuple(at), "under", 32, (90, 0, 0), caps=False, scale=(1.12, 1, .86))
+car.plate([(-.026, -.0155), (.026, -.0155), (.026, -.0115), (-.026, -.0115)], .004, tuple(at + Vector((0, 0, .0070))), "brightwork", bevel=.001)
+car.plate([(.0215 * math.cos(a), -.0095 + .0215 * math.sin(a)) for a in [math.pi * k / 14 for k in range(15)]], .005, tuple(at + Vector((0, 0, .0070))), "brightwork", bevel=.0015)
+car.ball(.0032, tuple(at + Vector((0, .0150, .0100))), "brightwork", seg=8)
+for y0, y1 in ((.872, .874), (.832, .838)):
+    trim_on(car, TAIL, tail([(.655, y0), (.735, y1)], 4) + side([(-2.12, y1 + .002), (-2.02, (y1 * 3 + .895) / 4)], 3)[1:], .0085, .014, -.026, "taillight", 6, sides=BOTH)
+for y0, x0 in ((.868, .425), (.826, .395)):
+    trim_on(car, TAIL, tail([(x0, y0 - .006), (.605, y0)], 4), .0085, .012, -.020, "taillight", 6, sides=BOTH)
+# The clear upper third, for going backwards.
+trim_on(car, TAIL, tail([(.462, .915), (.605, .921)], 4), .013, .012, -.014, "reverse_lamp", 8, sides=BOTH)
+trim_on(car, TAIL, tail([(.660, .924), (.735, .923)], 4) + side([(-2.12, .920), (-2.03, .914)], 3)[1:], .013, .012, -.020, "reverse_lamp", 8, sides=BOTH)
+trim_on(car, TAIL, both_ways(tail([(0, .926), (.20, .926), (.415, .921)])), .013, .014, .001, "brightwork", 10)
 for sx in BOTH:
     s, n = TAIL.solid(TAIL.at(sx * .60, .455))
     trim_on(car, TAIL, tail([(.50, .440), (.68, .447)], 5), .014, .004, .001, "lens_red_back", 8, sides=(sx,))
@@ -1368,10 +1552,19 @@ class Dish:
     def flat(self, p):
         return (self.at.z - p[2], p[1] - self.at.y)
 
-    def solid(self, q):
-        r_ = math.hypot(*q)
+    def deep(self, x, y):
+        r_ = math.hypot(x, y)
         h_ = .052 + .044 * (r_ / .2) ** 1.6 + .006 * max(0, 1 - r_ / .034)
-        return self.at + Vector((h_, q[1], -q[0])), Vector((1, 0, 0))
+        # Every spoke is a blade: high along its middle, falling away to the windows on both sides.
+        k = (math.degrees(math.atan2(x, y)) % 72 - 36) / 36
+        spoke = 1 - min(1, abs(abs(k) - .48) / .30)
+        return h_ + .0085 * spoke * min(1, max(0, (r_ - .058) / .04)) * min(1, max(0, (.2 - r_) / .03))
+
+    def solid(self, q):
+        x, y, e = q[0], q[1], .0025
+        h_ = self.deep(x, y)
+        n = Vector((1, -(self.deep(x, y + e) - self.deep(x, y - e)) / (2 * e), (self.deep(x + e, y) - self.deep(x - e, y)) / (2 * e)))
+        return self.at + Vector((h_, y, -x)), n.normalized()
 
 
 def polar(dish, r_, a):
@@ -1383,28 +1576,30 @@ for z in (AXLE_F, AXLE_R):
     windows = []
     for k in range(10):
         # Five pairs of spokes: a narrow window inside each pair and a wide one between.
-        mid, wide = math.radians(36 * k), math.radians(10.5 if k % 2 else 20.5)
-        r0, r1 = (.096, .190) if k % 2 else (.078, .191)
+        mid, wide = math.radians(36 * k), math.radians(6.5 if k % 2 else 15.5)
+        r0, r1 = (.088, .191) if k % 2 else (.074, .193)
         shape = [(r0 * math.sin(s * wide * .62), r0 * math.cos(s * wide * .62)) for s in (-1, 1)] + [(r1 * math.sin(s * wide), r1 * math.cos(s * wide)) for s in (1, .33, -.33, -1)]
-        shape = rounded(shape, .012, 2)
+        shape = rounded(shape, .009, 3)
         windows.append([dish.solid((x * math.cos(mid) + y * math.sin(mid), y * math.cos(mid) - x * math.sin(mid)))[0] for x, y in shape])
-    panel(car, dish, [polar(dish, .204, -a / 40 * 2 * math.pi) for a in range(40)], "alloy", holes=windows, hole_turn=.030, hole_mat="alloy_dark", turn=0, cell=.05, step=.034, gap=0, sides=BOTH)
+    panel(car, dish, [polar(dish, .204, -a / 48 * 2 * math.pi) for a in range(48)], "alloy", holes=windows, hole_turn=.030, hole_mat="alloy_dark", turn=0, cell=.026, step=.020, gap=0, sides=BOTH)
     for sx in BOTH:
         at, tilt = (sx * dish.at.x, dish.at.y, z), (0, 0, -90 * sx)
         car.lathe([(.224, -.092), (.319, -.098), (.334, -.066), (.334, -.030), (.326, -.027), (.326, -.018), (.334, -.015), (.334, .015), (.326, .018), (.326, .027),
                    (.334, .030), (.334, .066), (.319, .098), (.290, .1075), (.264, .1070), (.224, .092)],
-                  at, "tyre", 34, tilt, caps=False)
-        car.lathe([(.222, .088), (.225, .098), (.219, .1045), (.2035, .0970)], at, "alloy", 40, tilt, caps=False)
+                  at, "rubber", 38, tilt, caps=False)
+        car.lathe([(.222, .088), (.2255, .098), (.2225, .1045), (.2150, .1050), (.2035, .0970)], at, "alloy", 48, tilt, caps=False)
+        for rr, w_ in ((.252, .0012), (.296, .0014)):  # two ribs round the side of the tyre
+            car.lathe([(rr - .004, .1050), (rr, .1075 + w_), (rr + .004, .1050)], at, "rubber", 36, tilt, caps=False)
         car.lathe([(.205, .095), (.196, .070), (.186, .020), (.186, -.085), (.21, -.095)], at, "alloy_dark", 24, tilt, caps=False, scale=(1, 1, 1))
         # Disc, bell and caliper, then the hub's back plate, which shuts off the view.
-        car.lathe([(.148, .012), (.148, .034), (.090, .034), (.086, .050), (0, .050)], at, "cast", 24, tilt, caps=False)
-        car.lathe([(.187, -.014), (.187, -.012), (0, -.012)], at, "ink", 24, tilt, caps=False)
-        car.lathe([(.225, -.090), (.06, -.080), (.055, -.16), (0, -.16)][::-1], at, "ink", 16, tilt, caps=False)
+        car.lathe([(.148, .012), (.148, .034), (.090, .034), (.086, .050), (0, .050)], at, "cast", 18, tilt, caps=False)
+        car.lathe([(.187, -.014), (.187, -.012), (0, -.012)], at, "under", 14, tilt, caps=False)
+        car.lathe([(.225, -.090), (.06, -.080), (.055, -.16), (0, -.16)][::-1], at, "under", 12, tilt, caps=False)
         back = 1 if z > 0 else -1
         for k in range(5):
             a = k / 5 * 2 * math.pi + .3
             q = polar(dish, .042, a)
-            car.lathe([(.0088, -.01), (.0088, .010), (.006, .0135), (0, .0135)], (sx * q.x, q.y, q.z), "chrome", 6, tilt, caps=False)
+            car.lathe([(.0088, -.01), (.0088, .010), (.006, .0135), (0, .0135)], (sx * q.x, q.y, q.z), "brightwork", 6, tilt, caps=False)
         car.lathe([(.027, .0), (.026, .005), (.018, .009), (0, .010)], (sx * (dish.at.x + .056), at[1], z), "alloy_dark", 16, tilt, caps=False)
         cal = [[Vector((sx * (dish.at.x + h_), at[1] + rr * math.sin(a), z - back * rr * math.cos(a))) for rr, h_ in ((.092, .044), (.158, .040), (.158, .004), (.092, .004))] for a in [math.radians(-26 + 13 * j) for j in range(5)]]
         b = bmesh.new()
@@ -1416,15 +1611,15 @@ for z in (AXLE_F, AXLE_R):
         bmesh.ops.recalc_face_normals(b, faces=b.faces[:])
         car._take(b, "alloy", Matrix())
         # The liner over the wheel, and the wall behind it.
-        ring = [(z + .381 * math.cos(a), .345 + .381 * math.sin(a)) for a in [math.radians(-21 + 222 * k / 20) for k in range(21)]]
+        ring = [(z + .387 * math.cos(a), .345 + .387 * math.sin(a)) for a in [math.radians(-21 + 222 * k / 20) for k in range(21)]]
         brim = [SIDE.solid((-zz, max(y, .212)))[0].x - .009 for zz, y in ring]
-        car.sheet(lambda u, v: (lambda k: (sx * (.56 + (brim[k] - .56) * (v if sx < 0 else 1 - v)), ring[k][1], ring[k][0]))(round(u * 20)), 20, 1, "ink")
+        car.sheet(lambda u, v: (lambda k: (sx * (.56 + (brim[k] - .56) * (v if sx < 0 else 1 - v)), ring[k][1], ring[k][0]))(round(u * 20)), 20, 1, "under")
         b = bmesh.new()
         b.faces.new([b.verts.new((sx * .561, y, zz)) for zz, y in (ring if sx < 0 else ring[::-1])])
         b.normal_update()
         if b.faces[:][0].normal.x * sx < 0:
             bmesh.ops.reverse_faces(b, faces=b.faces[:])
-        car._take(b, "ink", Matrix())
+        car._take(b, "under", Matrix())
         if z < 0:
             # Its other side, which is in the way of the back seat as it is in any car.
             over = [(zz + .012 * math.cos(a), y + .012 * math.sin(a)) for (zz, y), a in zip(ring, [math.radians(-21 + 222 * k / 20) for k in range(21)])]
@@ -1440,13 +1635,13 @@ for z in (AXLE_F, AXLE_R):
 
 # Underneath: the floor, the silencer and its pipes.
 tray = [(0, 2.31), (.42, 2.27), (.68, 2.13), (.79, 1.90), (.80, 1.816), (.555, 1.816), (.555, 1.114), (.843, 1.114), (.843, -.96), (.555, -.96), (.555, -1.67), (.76, -1.67), (.745, -1.80), (.63, -2.06), (.40, -2.18), (0, -2.22)]
-car.prism(tray + [(-x, z) for x, z in tray[-2:0:-1]], .012, (0, .199, 0), "ink")
+car.prism(tray + [(-x, z) for x, z in tray[-2:0:-1]], .012, (0, .199, 0), "under")
 car.tube([(.06, .165, 1.0), (.06, .165, -1.5), (.0, .175, -1.80)], .026, "cast", seg=10)
 car.lathe([(.05, -.34), (.085, -.32), (.09, -.30), (.09, .30), (.085, .32), (.05, .34)], (0, .200, -1.92), "cast", 16, (0, 0, 90), scale=(.72, 1, 1.1))
 for sx in BOTH:
     car.curve([(sx * .32, .19, -1.95), (sx * .40, .20, -2.06), (sx * .42, .262, -2.26), (sx * .42, .282, -2.33)], .024, "cast", seg=10, steps=4)
-    car.lathe([(.024, -.04), (.036, -.02), (.038, .070), (.034, .072), (.033, .060)], (sx * .42, .285, -2.345), "chrome", 20, (-90, 0, 0), caps=False, scale=(1.25, 1, .85))
-    car.lathe([(.034, .064), (.030, .0), (0, -.01)], (sx * .42, .285, -2.345), "ink", 16, (-90, 0, 0), caps=False, scale=(1.25, 1, .85))
+    car.lathe([(.024, -.04), (.036, -.02), (.038, .070), (.034, .072), (.033, .060)], (sx * .42, .285, -2.345), "brightwork", 20, (-90, 0, 0), caps=False, scale=(1.25, 1, .85))
+    car.lathe([(.034, .064), (.030, .0), (0, -.01)], (sx * .42, .285, -2.345), "under", 16, (-90, 0, 0), caps=False, scale=(1.25, 1, .85))
 for z in (.6, -.45, -1.2):
     car.box((.05, .036, .05), (.06, .188, z), "alloy_dark", bevel=.006)
 
@@ -1468,14 +1663,14 @@ for z0 in GRIPS:
                 b.faces.new([lo[i], lo[(i + 1) % 8], hi[(i + 1) % 8], hi[i]])
         b.faces.new(vs[0]), b.faces.new(vs[-1])
         bmesh.ops.recalc_face_normals(b, faces=b.faces[:])
-        car._take(b, "chrome", Matrix.Diagonal((sx, 1, 1, 1)))
+        car._take(b, "brightwork", Matrix.Diagonal((sx, 1, 1, 1)))
 for sx in BOTH:
     shell_ = []
     for j_ in range(9):
         t = math.radians(-8 + 11.4 * j_)
         k, z = max(.12, math.cos(t)) ** .75, .668 + .118 * math.sin(max(0, t)) - .016 * (j_ == 0)
         # The outer end sweeps back, and the whole narrows to the front.
-        shell_.append([(sx * (.962 - .030 * (1 - k) + .116 * k * squash(math.cos(a), .72)), 1.046 - .010 * (1 - k) + .079 * k * squash(math.sin(a), .78), z - .040 * k * (.5 + .5 * math.cos(a)) ** 2)
+        shell_.append([(sx * (.962 - .030 * (1 - k) + .116 * k * squash(math.cos(a), .60)), 1.046 - .010 * (1 - k) + .079 * k * squash(math.sin(a), .64), z - .040 * k * (.5 + .5 * math.cos(a)) ** 2)
                        for a in [j / 22 * 2 * math.pi for j in range(22)]])
     if sx < 0:
         shell_ = [q[::-1] for q in shell_]
@@ -1483,22 +1678,22 @@ for sx in BOTH:
     rim_ = shell_[0]
     mid = Vector([sum(q[i] for q in rim_) / 22 for i in range(3)])
     b = bmesh.new()
-    vs = [[b.verts.new(mid + (Vector(q) - mid) * k + Vector((0, 0, dz))) for q in rim_] for k, dz in ((1, 0), (.93, .002), (.90, .014), (.88, .014))]
+    vs = [[b.verts.new(mid + (Vector(q) - mid) * k + Vector((0, 0, dz))) for q in rim_] for k, dz in ((1, 0), (.93, .002), (.90, .014), (.885, .020))]
     for j, (lo, hi) in enumerate(zip(vs, vs[1:])):
         for i in range(22):
             b.faces.new([lo[(i + 1) % 22], lo[i], hi[i], hi[(i + 1) % 22]])
-    car._take(b, "ink", Matrix())
+    car._take(b, "under", Matrix())
     b = bmesh.new()
-    b.faces.new([b.verts.new(mid + (Vector(q) - mid) * .885 + Vector((0, 0, .013))) for q in rim_[::-1]])
-    car._take(b, "mirror_glass", Matrix())
+    b.faces.new([b.verts.new(mid + (Vector(q) - mid) * .895 + Vector((0, 0, .0160))) for q in rim_[::-1]])
+    car._take(b, "brightwork", Matrix())
     loft(car, [q if sx > 0 else q[::-1] for q in [[(sx * x, y + .017 * math.sin(a) * k, z + .040 * math.cos(a) * k) for a in [-j / 10 * 2 * math.pi for j in range(10)]]
-         for x, y, z, k in ((.752, .993, .632, 1.15), (.800, 1.000, .655, .95), (.90, 1.012, .705, .85))]], "ink")
+         for x, y, z, k in ((.752, .993, .632, 1.15), (.800, 1.000, .655, .95), (.90, 1.012, .705, .85))]], "under")
 for x0, y0, x1, y1, px in ((-.64, .990, -.03, 1.012, -.52), (.02, .992, .56, .995, .10)):
     blade = front_on([(x0, y0), ((x0 + x1) / 2, (y0 + y1) / 2 + .004), (x1, y1)], 6)
-    trim_on(car, AHEAD, blade, .006, .009, .004, "ink", 6)
+    trim_on(car, AHEAD, blade, .006, .009, .004, "under", 6)
     m0 = AHEAD.solid(((x0 + x1) / 2, (y0 + y1) / 2 + .004))
     q0 = TOP.solid((-px, .955))[0]
-    car.tube([q0, q0 + Vector((0, .024, .006)), m0[0] + m0[1] * .016], [.013, .010, .005], "ink", seg=6)
+    car.tube([q0, q0 + Vector((0, .024, .006)), m0[0] + m0[1] * .016], [.013, .010, .005], "under", seg=6)
 b = bmesh.new()
 fin = [(.0, 0), (.012, .3), (.013, .7), (.008, 1)]
 vs = [[b.verts.new((sx * w * (1 - v) ** .6, 1.4205 - .012 * u * u + .052 * v * (.25 + .75 * u ** .7), -.90 - .13 * u - .035 * v)) for u in (0, .15, .4, .7, 1) for w in (.0165 * (4 * u * (1 - u)) ** .5 * .9 + .001,)] for sx in BOTH for v in (0, .5, 1)]
@@ -1516,29 +1711,47 @@ def number_plate(at, face):
     """Blank but for a fork and a knife, face up the road or down it."""
     m = place(at, face)
     q = lambda x, y, z: tuple(m @ Vector((x, y, z)))
-    car.box((.316, .164, .012), q(0, 0, -.004), "ink", face, bevel=.004)
+    car.box((.316, .164, .012), q(0, 0, -.004), "under", face, bevel=.004)
     car.plate(rounded([(-.1525, -.076), (.1525, -.076), (.1525, .076), (-.1525, .076)], .012, 3), .003, q(0, 0, .002), "white", face)
     car.plate(rounded([(-.144, -.068), (.144, -.068), (.144, .068), (-.144, .068)], .009, 3), .002, q(0, 0, .0050), "velvet_green", face)
     car.plate(rounded([(-.140, -.064), (.140, -.064), (.140, .064), (-.140, .064)], .008, 3), .002, q(0, 0, .0074), "white", face)
     for s in (-1, 1):
         for y in (-.058, .058):
-            car.lathe([(.004, 0), (.004, .002), (0, .003)], q(s * .10, y, .0088), "chrome", 8, (90, face[1], 0), caps=False)
+            car.lathe([(.004, 0), (.004, .002), (0, .003)], q(s * .10, y, .0088), "brightwork", 8, (90, face[1], 0), caps=False)
     # Knife to the right of the fork as you read it, which is towards -x.
-    car.plate([(.036, -.046), (.043, -.046), (.043, .012), (.036, .012)], .0030, q(0, 0, .0092), "ink", face)
+    car.plate([(.036, -.046), (.043, -.046), (.043, .012), (.036, .012)], .0030, q(0, 0, .0092), "under", face)
     for x in (.0305, .0365, .0425, .0485):
-        car.plate([(x - .0015, .010), (x + .0015, .010), (x + .0015, .046), (x - .0015, .046)], .0030, q(0, 0, .0092), "ink", face)
-    car.plate([(.029, .012), (.0395, .000), (.050, .012), (.050, .016), (.029, .016)], .0030, q(0, 0, .0092), "ink", face)
-    car.plate([(-.044, -.046), (-.037, -.046), (-.037, -.004), (-.044, -.004)], .0030, q(0, 0, .0092), "ink", face)
-    car.plate([(-.050, -.006), (-.037, -.006), (-.037, .046), (-.043, .042), (-.049, .020)], .0030, q(0, 0, .0092), "ink", face)
+        car.plate([(x - .0015, .010), (x + .0015, .010), (x + .0015, .046), (x - .0015, .046)], .0030, q(0, 0, .0092), "under", face)
+    car.plate([(.029, .012), (.0395, .000), (.050, .012), (.050, .016), (.029, .016)], .0030, q(0, 0, .0092), "under", face)
+    car.plate([(-.044, -.046), (-.037, -.046), (-.037, -.004), (-.044, -.004)], .0030, q(0, 0, .0092), "under", face)
+    car.plate([(-.050, -.006), (-.037, -.006), (-.037, .046), (-.043, .042), (-.049, .020)], .0030, q(0, 0, .0092), "under", face)
 
 
-s, n = NOSE.solid((0, .486))
-number_plate((0, .486, s.z + .008), (0, 0, 0))
+# At the front it has its napkin instead, tucked in under the grille.
+def bib(u, v):
+    y = .612 - .450 * v
+    w_ = .190 + .165 * (min(1, v / .26)) ** .8 if v < .26 else .355 * (1 - (v - .26) / .74) ** .92 + .010
+    x = w_ * (2 * u - 1)
+    s = NOSE.solid(NOSE.at(x, max(y, .47)) if abs(x) > 1e-4 else (0, max(y, .47)))[0].z
+    out = -.045 if v < .03 else .004 if v < .07 else .019  # behind the chrome, over it, and down
+    hang = max(0, v - .12)
+    fold = .016 * math.sin(x * 34 + .8 * math.sin(v * 5)) * min(1, hang * 3.2) + .006 * math.sin(x * 71 + 2)* min(1, hang * 3)
+    return (x, y + (.010 if v < .03 else 0) - .010 * abs(math.sin(x * 17)) * hang, s + out + fold + .018 * min(1, hang * 4))
+
+
+bib_v = [0, .03, .07, .12, .17, .22, .30, .40, .50, .60, .70, .80, .90, 1]
+car.sheet(lambda u, v: bib(1 - u, bib_v[round(v * 13)]), 28, 13, "damask", uv_scale=(1.3, 1.6))
+for flip_ in (0, 1):
+    edge = [Vector(bib(flip_, v)) for v in bib_v[3:]]
+    car.tube([q + Vector((0, 0, .0015)) for q in edge], .0028, "velvet_green", seg=5)
 s, n = TAIL.solid((0, .806))
 number_plate((0, .806, s.z + .006), (-6, 180, 0))
-car.box((.34, .012, .02), (0, .892, TAIL.solid((0, .892))[0].z + .010), "chrome", bevel=.004)
+car.box((.34, .012, .02), (0, .892, TAIL.solid((0, .892))[0].z + .010), "brightwork", bevel=.004)
 
 # Inside. Everything a face at the window can see.
+# First what shuts the cabin off from the front of the car, up to the edge of the bonnet.
+wall_ = both_ways(hood_back)
+car.sheet(lambda u, v: wall_[round(u * (len(wall_) - 1))] + Vector((0, -.012 - .50 * v, .016)), len(wall_) - 1, 1, "cabin")
 panel(car, ROOF, (lambda h_: h_ + flipx(h_[-2:0:-1]))(join(screen_top[::-1], ditch, light_top)), "cabin_light", off=-.03, turn=0, cell=.22, back=True, gap=-.02)
 panel(car, RAIL, join(screen_side, ditch, light_side[::-1], base), "cabin_light", holes=[beside(DLO)], off=-.03, turn=0, hole_turn=0, cell=.12, back=True, sides=BOTH, gap=-.01)
 panel(car, GLASS_SIDE, beside(tidy(cut(DLO, -.245, -.085), .04, 0)), "cabin_light", off=-.028, turn=0, back=True, sides=BOTH, cell=.1)
@@ -1557,20 +1770,20 @@ for sx in BOTH:
     loft(car, [[(sx * (.80 - .06 * k), y, z) for z, y in ((.80, .960 - .018 * k), (.0, .975 - .018 * k), (-1.42, .995 - .018 * k))][:: (1 if sx > 0 else -1)] for k in (0, 1)], "cabin", ends=(False, False), closed=False)
     for z0 in (.12, -.84):
         car.box((.07, .05, .46), (sx * .800, .70, z0), "cabin", bevel=.016)
-        car.tube([(sx * .825, .775, z0 + .14), (sx * .795, .785, z0 + .10), (sx * .795, .785, z0 + .02), (sx * .825, .775, z0 - .02)], .007, "chrome", seg=6)
+        car.tube([(sx * .825, .775, z0 + .14), (sx * .795, .785, z0 + .10), (sx * .795, .785, z0 + .02), (sx * .825, .775, z0 - .02)], .007, "brightwork", seg=6)
 car.box((1.66, .02, 2.01), (0, .30, .085), "cabin", bevel=0)
 car.box((1.10, .02, .61), (0, .30, -1.225), "cabin", bevel=0)
 car.box((1.50, .60, .02), (0, .61, 1.02), "cabin", bevel=0)
 car.box((.22, .22, 1.10), (0, .42, .28), "cabin", bevel=.03, segments=2)
 car.box((.17, .02, .34), (0, .54, .32), "alloy_dark", bevel=.006)
-car.tube([(0, .54, .40), (0, .62, .385)], .009, "chrome", seg=8)
+car.tube([(0, .54, .40), (0, .62, .385)], .009, "brightwork", seg=8)
 pad(car, (.045, .06, .045), (0, .64, .382), "cabin", seg=10)
 for x in (-.37, .37):
     pad(car, (.52, .20, .54), (x, .47, -.05), "cabin_light", (-6, 0, 0), .45, 12)
     pad(car, (.50, .66, .17), (x, .80, -.40), "cabin_light", (-17, 0, 0), .42, 14)
     pad(car, (.27, .17, .11), (x, 1.185, -.525), "cabin_light", (-10, 0, 0), .5, 12)
     for s in (-1, 1):
-        car.tube([(x + s * .06, 1.05, -.475), (x + s * .06, 1.16, -.51)], .006, "chrome", seg=6)
+        car.tube([(x + s * .06, 1.05, -.475), (x + s * .06, 1.16, -.51)], .006, "brightwork", seg=6)
     car.box((.40, .10, .42), (x, .345, -.05), "cabin", bevel=.01)
 for x, w in ((-.335, .42), (0, .27), (.335, .42)):  # between the wheels
     pad(car, (w, .20, .52), (x, .49, -1.00), "cabin_light", (-5, 0, 0), .4, 10)
@@ -1596,51 +1809,126 @@ for a in (0, 180, 270):
     car.tube([m @ (v * .05 + Vector((0, 0, .012))), m @ (v * .180)], [.017, .011], "alloy_dark", seg=6)
 car.tube([m @ Vector((0, 0, .02)), m @ Vector((0, -.01, .22))], .03, "cabin", seg=10)
 s, n = AHEAD.solid((0, 1.355))
-pad(car, (.24, .065, .03), (0, s.y - .035, s.z - .075), "ink", (12, 0, 0), .5, 12)
-car.tube([s - n * .01, (0, s.y - .03, s.z - .07)], .008, "ink", seg=6)
+pad(car, (.24, .065, .03), (0, s.y - .035, s.z - .075), "under", (12, 0, 0), .5, 12)
+car.tube([s - n * .01, (0, s.y - .03, s.z - .07)], .008, "under", seg=6)
+
+
+def grounded(p, reach=.55, rays=22, keep=("headlight", "lens_clear_lit", "taillight", "screen_dark", "reverse_lamp", "damask")):
+    """Nothing bakes light on to what moves, so the dark under a sill and behind a wheel is painted on, in the points."""
+    bm = p.bm
+    bm.normal_update()
+    bm.verts.index_update()
+    tree = BVHTree.FromPolygons([v.co.copy() for v in bm.verts], [[v.index for v in f_.verts] for f_ in bm.faces])
+    ways = [Vector((math.sqrt(1 - h_ * h_) * math.cos(k * 2.39996), math.sqrt(1 - h_ * h_) * math.sin(k * 2.39996), h_)) for k in range(rays) for h_ in (.97 - .82 * k / (rays - 1),)]
+    dark = {}
+    for v in bm.verts:
+        n = v.normal
+        if n.length < .5:
+            continue
+        side_ = n.orthogonal().normalized()
+        up_ = n.cross(side_)
+        shut = 0
+        for w_ in ways:
+            d = side_ * w_.x + up_ * w_.y + n * w_.z
+            _, _, _, far = tree.ray_cast(v.co + n * .012, d, reach)
+            ground = (v.co.y / -d.y) if d.y < -1e-3 else 9
+            far = min(far if far is not None else 9, ground * 1.6)
+            shut += max(0, 1 - far / reach) * w_.z
+        dark[v] = max(.16, 1 - 1.25 * shut / sum(w_.z for w_ in ways))
+    if p.col is None:
+        p.col = bm.loops.layers.float_color.new("Col")
+        for f_ in bm.faces:
+            for l in f_.loops:
+                l[p.col] = (1, 1, 1, 0)
+    for f_ in bm.faces:
+        if p.slots[f_.material_index] in keep:
+            continue
+        for l in f_.loops:
+            k, c_ = dark.get(l.vert, 1), l[p.col]
+            l[p.col] = (c_[0] * k, c_[1] * k, c_[2] * k, c_[3])
+
+
+grounded(car)
 r.collider((1.80, .85, 4.7), (0, .60, ZC))
 r.collider((1.5, .5, 2.5), (0, 1.20, ZC + .45))
 for sx in (-1, 1):
-    r.light((sx * .62, .68, ZC - 2.6), "#fff0d0", 5, 11, kind="spot", rot=(6, 180 + sx * 4, 0), angle=70)
+    r.light((sx * .62, .68, ZC - 2.6), "#fff0d0", 1.3, 11, kind="spot", rot=(6, 180 + sx * 4, 0), angle=70)
 
 # The table: linen to the floor, and it hangs like linen.
 tb = r.part("table", (0, 0, TZ), solid=True, lm=0)
 tw, td, th = 3.5, 1.15, .80
 
 
+EDGE = []  # The table's own outline, evenly along: place, which way is out, and how much of a corner it is.
+for cx, cz, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
+    rad = .17
+    for k in range(25):
+        a = math.radians(a0 + 90 * k / 24)
+        EDGE.append((Vector((cx * (tw / 2 - rad) + rad * math.cos(a), 0, cz * (td / 2 - rad) + rad * math.sin(a))), Vector((math.cos(a), 0, math.sin(a))), math.sin(math.pi * k / 24)))
+walk = [0]
+for (a, *_), (b_, *_) in zip(EDGE, EDGE[1:] + EDGE[:1]):
+    walk.append(walk[-1] + (b_ - a).length)
+
+
+def rim_at(s):
+    """The outline, s metres along it."""
+    s %= walk[-1]
+    k = max(i for i in range(len(EDGE)) if walk[i] <= s)
+    a, b_ = EDGE[k], EDGE[(k + 1) % len(EDGE)]
+    t = (s - walk[k]) / max(1e-9, walk[k + 1] - walk[k])
+    return a[0].lerp(b_[0], t), a[1].lerp(b_[1], t).normalized(), a[2] + (b_[2] - a[2]) * t
+
+
+COLS, drop = 204, [0, .012, .035, .08, .16, .28, .42, .58, .74, .87, .955, 1]
+FOLDS = 2 * round(walk[-1] / .45)
+TURN = 2 * math.pi / walk[-1]  # what goes with the place along the edge comes back to where it began
+shade_of = {}
+
+
 def cloth(u, v):
-    """Round the table by u; out from the middle to the edge by v = .5, and down to the floor by 1."""
-    a = u * 2 * math.pi
-    x, z = squash(math.cos(a), .32), -squash(math.sin(a), .32)
-    if v <= .5:
-        k = v / .5
-        return (x * (tw / 2 - .022) * k, th, z * (td / 2 - .022) * k)
-    t = (v - .5) / .5
-    bend_ = min(1, t / .10)
-    out = .022 * math.sin(bend_ * math.pi / 2)
-    down = .022 * (1 - math.cos(bend_ * math.pi / 2)) + (th - .0222) * max(0, (t - .10) / .90)
-    corner = (abs(math.cos(a)) * abs(math.sin(a)) * 2) ** 2.2
-    deep = t ** .8 * (.016 + .055 * corner)
-    fold = deep * (math.sin(a * 23 + 1.3 * math.sin(a * 5)) + .35 * math.sin(a * 41 + 2)) + .035 * t * t
-    n = Vector((x * td, 0, z * tw)).normalized()
-    if abs(math.cos(a)) > .02 and abs(math.sin(a)) > .02:
-        n = Vector((abs(x) ** 5.2 * math.copysign(1, x) * td, 0, abs(z) ** 5.2 * math.copysign(1, z) * tw)).normalized()
-    return (x * (tw / 2 - .022) + n.x * (out + fold), th - down, z * (td / 2 - .022) + n.z * (out + fold))
+    """Down from the edge to the floor. Folds start at the edge as nothing, gather where the cloth has too far to go, at the corners, and break on the floor."""
+    s = u * walk[-1]
+    at, n, corner = rim_at(s)
+    t = drop[round(v * 11)]
+    ph = u * FOLDS * 2 * math.pi + .9 * math.sin(3 * TURN * s) + .5 * math.sin(7 * TURN * s + 1) + .5 * t * math.sin(4 * TURN * s)
+    wave = math.sin(ph) + .28 * math.sin(2 * ph + .7) + .25 * math.sin(ph * .5 + 2)
+    fall = max(0, t - .02) ** .85
+    deep = fall * (.017 + .040 * corner + .007 * math.sin(2 * TURN * s))
+    turn_ = min(1, t / .035)
+    out = -.022 + .022 * math.sin(turn_ * math.pi / 2) + deep * wave + .030 * t * t + (.030 * max(0, wave) * corner + .012) * max(0, t - .9) * 10
+    y = th - .022 * (1 - math.cos(turn_ * math.pi / 2)) - (th - .022 - .001) * max(0, t - .035) / .965
+    q = at + n * out
+    shade_of[(round(q.x, 4), round(y, 4), round(q.z, 4))] = (1 - .34 * fall * max(0, -wave + .1) / 1.2) * (1 - .30 * max(0, t - .72) / .28)
+    return (q.x, y, q.z)
 
 
-COLS, stops = 112, [0, .30, .47, .5, .517, .534, .55, .66, .78, .90, 1]
-tb.sheet(lambda u, v: cloth(u, stops[round(v * 10)]), COLS, 10, "linen")
-# A runner down the middle, with a brass thread.
+tb.sheet(lambda u, v: cloth(1 - u, v), COLS, 11, "damask", colour=lambda c: (shade_of.get((round(c.x, 4), round(c.y, 4), round(c.z, 4)), 1),) * 3, soft_to=85)
+flat_ = [cloth(k / COLS, 0) for k in range(COLS)]
+tb.mesh([(x, th, z) for x, y, z in flat_[::-1]], [range(len(flat_))], "damask", closed=False)
+# The runner. It hangs over both ends, and comes to a point with a tassel on it.
 for half_, y, m_ in ((.170, .0022, "brass_dull"), (.160, .0044, "velvet_green")):
-    ring = [(-1.60, -half_), (-1.60 - half_ * .8, 0), (-1.60, half_), (1.60, half_), (1.60 + half_ * .8, 0), (1.60, -half_)]
-    tb.prism(ring, y * 2, (0, th - y, 0), m_)
+    end_ = 1.735 if half_ > .165 else 1.730
+    tb.prism([(-end_, -half_), (-end_, half_), (end_, half_), (end_, -half_)], y * 2, (0, th - y, 0), m_)
+for s in (-1, 1):
+    def over_end(u, v, half_, lift_, s=s):
+        t = [0, .05, .12, .55, 1][round(v * 4)]
+        x = (1.730 if lift_ else 1.735) + min(1, t / .12) * .036 + .010 * t + 2.7 * lift_ * (t > .04)
+        y = th + .0022 + lift_ * .74 - max(0, t - .05) * .40 * (1 if t < .56 else .58 + .42 * (1 - abs(2 * u - 1)))
+        return (s * x, y, half_ * (1 - 2 * u) * s)
+    tb.sheet(lambda u, v: over_end(u, v, .170, 0), 8, 4, "brass_dull", soft_to=80)
+    tb.sheet(lambda u, v: over_end(u, v, .160, .0030), 8, 4, "velvet_green", soft_to=80)
+    tip = Vector((s * 1.785, th - .379, 0))
+    tb.lathe([(0, -.085), (.015, -.082), (.011, -.030), (.006, -.022), (.011, -.012), (.009, -.002), (0, .002)], tuple(tip), "brass_dull", 12, caps=False)
 LAID = th + .0045
-for i, x in enumerate((-1.05, .02, 1.1)):
-    h = (.30, .36, .27)[i]
+for x, h in ((-1.085, .34), (1.115, .31)):  # one to each side, so that the hosts and the guest can see each other
     tb.lathe([(.062, 0), (.066, .004), (.064, .010), (.040, .016), (.020, .026)], (x, LAID, .06), "brass", 28, caps=False)
     tb.lathe([(.020, .026), (.013, .040), (.017, .050), (.010, .062), (.009, h * .45), (.015, h * .48), (.017, h * .51), (.009, h * .55), (.008, h - .045),
               (.014, h - .034), (.034, h - .026), (.036, h - .020), (.018, h - .018), (.0165, h), (.0135, h), (.0135, h - .012)], (x, LAID, .06), "brass", 14)
-    y = f.candle(tb, (x, LAID + h - .016, .06), .012, .2, "white")
+    # The candle has burned a hollow in itself, and its lip has begun to go on one side.
+    base_ = LAID + h - .012
+    tb.lathe([(.0128, 0), (.0120, .020), (.0116, .188), (.0108, .198), (.0088, .200), (.0050, .1935), (0, .1925)], (x, base_, .06), "white", 18, wobble=.04, caps=False)
+    tb.curve([(x, base_ + .1915, .06), (x + .0004, base_ + .201, .06), (x + .002, base_ + .206, .061)], .0013, "ink", seg=6, steps=2)
+    y = (x, base_ + .200, .06)
     r.spot("flame", (x, y[1], TZ + .06), name="candle", size=[.028, .075, .028], light=dict(colour="#ffb060", power=1.1, reach=3.2, bulb=.05))
     r.light((x, y[1] + .12, TZ + .06), "#ffb060", .55, 4)
 
@@ -1652,48 +1940,78 @@ def sweep(p, m, stations, mat, seg=6):
 
 def fork(p, at, yaw=0, k=1.0):
     """Handle towards you, tines away."""
-    m = place(at, (0, yaw, 0), k)
+    m = place((at[0], at[1] + .0012, at[2]), (0, yaw, 0), k)
     sweep(p, m, [(-.100, .002, .0008, .0022), (-.098, .0075, .0013, .0022), (-.080, .0085, .0015, .0022), (-.030, .0040, .0016, .0036), (.010, .0030, .0017, .0060), (.030, .0045, .0014, .0066),
                  (.040, .0105, .0011, .0050), (.052, .0125, .0010, .0036), (.060, .0125, .0010, .0036)], "chrome")
     for x in (-.0105, -.0035, .0035, .0105):
-        sweep(p, m @ Matrix.Translation((x, 0, 0)), [(.058, .0021, .0010, .0036), (.075, .0018, .0010, .0040), (.092, .0014, .0009, .0056), (.098, .0004, .0004, .0068)], "chrome", 5)
+        sweep(p, m @ Matrix.Translation((x, 0, 0)), [(.0599, .0021, .0010, .0036), (.075, .0018, .0010, .0040), (.092, .0014, .0009, .0056), (.098, .0004, .0004, .0068)], "chrome", 5)
 
 
 def knife(p, at, yaw=0, k=1.0, blade=-1):
     """blade: which side its edge is on."""
-    m = place(at, (0, yaw, 0), k)
+    m = place((at[0], at[1] + .0012, at[2]), (0, yaw, 0), k)
     sweep(p, m, [(-.110, .003, .0010, .0040), (-.107, .0085, .0032, .0042), (-.080, .0095, .0040, .0042), (-.040, .0080, .0036, .0042), (-.006, .0062, .0030, .0042), (.004, .0050, .0022, .0042)], "chrome")
     sweep(p, m @ Matrix.Translation((blade * .002, 0, 0)), [(.002, .0050, .0012, .0042), (.016, .0095, .0010, .0042), (.060, .0105, .0009, .0042), (.095, .0085, .0008, .0042), (.112, .0040, .0006, .0042), (.118, .0006, .0004, .0042)], "chrome", 6)
 
 
 def spoon(p, at, yaw=0, k=1.0):
-    m = place(at, (0, yaw, 0), k)
+    m = place((at[0], at[1] + .0012, at[2]), (0, yaw, 0), k)
     sweep(p, m, [(-.100, .002, .0008, .0022), (-.098, .0075, .0013, .0022), (-.080, .0085, .0015, .0022), (-.030, .0038, .0016, .0036), (.015, .0028, .0017, .0062), (.040, .0036, .0015, .0060)], "chrome")
-    for lip, flip in ((0, 1), (-.0009, -1)):
-        p.sheet(lambda u, v: m @ Vector((.020 * v * math.cos(flip * u * 2 * math.pi), .0064 + lip - .0052 * (1 - v ** 2), .064 + .030 * v * math.sin(flip * u * 2 * math.pi))), 20, 4, "chrome")
+    for lip, flip in ((0, -1), (-.0009, 1)):
+        p.sheet(lambda u, v: m @ Vector((.020 * v * math.cos(flip * u * 2 * math.pi), .0064 + lip - .0052 * (1 - v ** 2), .064 + .030 * v * math.sin(flip * u * 2 * math.pi))), 16, 3, "chrome")
 
 
-def napkin(p, x, z, yaw):
-    """Linen folded in four, one corner turned back."""
-    m = place((x, th, z), (0, yaw, 0))
-    for i, (w, d) in enumerate(((.172, .120), (.168, .116), (.165, .113))):
-        p.box((w, .0035, d), tuple(m @ Vector((.0015 * (-1) ** i, .0020 + .0032 * i, .001 * i))), "velvet_green", (0, yaw + .8 * (i - 1), 0), bevel=.0014)
-    return m
+def china(p, at, r_, rim=True, seg=44, foot=True):
+    """A plate as it is thrown: a foot to stand on, a well, a green border and a gilded lip."""
+    if not rim:
+        p.lathe([(r_ * .54, 0), (r_ * .58, 0), (r_ * .61, .0045), (r_ * .96, .0165), (r_, .0200), (r_ * .992, .0222), (r_ * .955, .0205), (r_ * .68, .0100), (r_ * .60, .0082), (0, .0082)], at, "white", seg)
+        return
+    p.lathe(([(0, .0014), (r_ * .52, .0014), (r_ * .54, 0), (r_ * .58, 0)] if foot else [(r_ * .585, 0)]) + [(r_ * .61, .0045), (r_ * .96, .0165), (r_ * .985, .0186)], at, "white", seg, caps=False)
+    p.lathe([(r_ * .985, .0186), (r_, .0200), (r_ * .996, .0220), (r_ * .972, .0216)], at, "brass", seg, caps=False)
+    p.lathe([(r_ * .972, .0216), (r_ * .955, .0205), (r_ * .84, .0160)], at, "china_green", seg, caps=False)
+    p.lathe([(r_ * .84, .0160), (r_ * .825, .0157)], at, "brass", seg, caps=False)
+    p.lathe([(r_ * .825, .0157), (r_ * .68, .0100), (r_ * .60, .0082), (0, .0082)], at, "white", seg, caps=False)
 
 
-for i, x in enumerate((-1.36, -.50, .50, 1.36)):
-    y_ = 4 * (-1) ** i
-    napkin(tb, x, -.395, y_)
-    m = place((x, th + .0095, -.395), (0, y_, 0))
-    fork(tb, tuple(m @ Vector((-.028, 0, .0))), y_ - 3, .9)
-    knife(tb, tuple(m @ Vector((.030, 0, .0))), y_ + 2, .9)
+def standing_napkin(p, at, yaw, k=1.0):
+    """Starched, folded to a point and rolled round until it stands: two leaves turn back in front, and the middle goes up between them."""
+    m = place(at, (0, yaw, 0), k)
+
+    def leaf(u, v, r_, tall, spread, lean_, low=0):
+        # Round the back from one side to the other, drawn in towards a point at the top.
+        a = math.pi / 2 + (u - .5) * spread
+        rr = r_ * (1 - v) ** .62 * (1 + .10 * math.sin(v * math.pi))
+        hem = .010 * math.cos((u - .5) * 2 * math.pi) * (1 - v)
+        return m @ Vector((rr * math.cos(a), low + tall * v + hem * .3, lean_ * v - rr * math.sin(a) + .018))
+    p.sheet(lambda u, v: leaf(u, v, .052, .135, 6.1, .006), 14, 6, "starched", soft_to=70)
+    for s in (-1, 1):
+        # A leaf turned over and down on each side, with its corner out.
+        p.sheet(lambda u, v, s=s: m @ Vector((s * (.012 + .050 * u + .006 * v), .006 + .078 * v * (1 - u * .78) + .004 * u, .044 - .046 * u ** 1.6 - .020 * v * (1 - u) + .006 * math.sin(math.pi * u) * v)), 5, 4, "starched", soft_to=70)
 
 
-def china(p, at, r_, rim=True, seg=40):
-    """A plate as it is thrown: a foot to stand on, a well, and a gilded lip."""
-    p.lathe([(r_ * .54, 0), (r_ * .58, 0), (r_ * .61, .0045), (r_ * .96, .0165), (r_, .0200), (r_ * .992, .0222), (r_ * .955, .0205), (r_ * .68, .0100), (r_ * .60, .0082), (0, .0082)], at, "white", seg)
-    if rim:
-        p.lathe([(r_ * 1.004, .0196), (r_ * 1.005, .0216), (r_ * .992, .0232), (r_ * .963, .0207)], at, "brass", seg, caps=False)
+def goblet(p, at, h, r_, fill=None):
+    p.lathe([(r_ * .92, 0), (r_ * .94, .0014), (r_ * .5, .0040), (.0050, .0095), (.0036, h * .22), (.0036, h * .40), (.0058, h * .44), (r_ * .55, h * .50), (r_ * .93, h * .62), (r_, h * .76), (r_ * .90, h),
+             (r_ * .87, h * .999), (r_ * .965, h * .76), (r_ * .89, h * .625), (0, h * .47)], at, "glass_clear", 14, caps=False)
+    if fill:
+        p.lathe([(0, h * .476), (r_ * .48, h * .520), (r_ * .86, h * .630), (r_ * .925, h * .72), (0, h * .72)], at, fill, 14, caps=False)
+
+
+# A place for each of four hosts, along the side that looks at the guest. From the outside in, as one eats: on the left the fork
+# for the salad, then the one for the dinner; on the right the spoon, then the knife with its edge to the plate. Bread is on
+# the left, over the forks, with a small knife across it; what one drinks from is on the right, over the knife. All of it an inch from the edge.
+PLACES = (-1.36, -.50, .50, 1.36)
+for i, x in enumerate(PLACES):
+    z = -.405
+    china(tb, (x, th, z), .135, seg=36, foot=False)
+    standing_napkin(tb, (x, th + .0085, z - .005), 180)
+    fork(tb, (x - .165, th, z - .022), 0, 1.0)
+    fork(tb, (x - .197, th, z - .034), 0, .88)
+    knife(tb, (x + .163, th, z - .012), 0, 1.0)
+    spoon(tb, (x + .197, th, z - .030), 0, .95)
+    china(tb, (x - .200, th, z + .165), .075, seg=24, foot=False)
+    knife(tb, (x - .195, th + .0085, z + .165), 62, .60)
+    goblet(tb, (x + .160, th, z + .165), .175, .036, "water_glass")
+    goblet(tb, (x + .235, th, z + .125), .155, .030)
 
 
 # The guest's own place, laid from its side of the table, in its size.
@@ -1701,11 +2019,11 @@ place_ = place((0, th, .385), (0, 180, 0))
 napkin_ = [(-.055, -.10), (.055, -.10), (.068, .02), (0, .115), (-.068, .02)]
 
 
-def folded(p, y=.0092, at=(0, 0), yaw=180):
+def folded(p, y=.0149, at=(0, 0), yaw=180):
     """The guest's napkin, in its ring."""
     m = place((at[0], y, at[1]), (0, yaw, 0))
     p.prism(napkin_, .010, tuple(m.translation), "velvet_green", (0, yaw, 0), bevel=.003)
-    p.lathe([(.034, -.012), (.036, -.008), (.036, .008), (.034, .012), (.031, .010), (.031, -.010), (.034, -.012)], tuple(m @ Vector((0, .0107, -.02))), "brass", 24, (90, yaw - 180, 0), caps=False, scale=(1.75, 1, .34))
+    p.lathe([(.034, -.012), (.036, -.008), (.036, .008), (.034, .012), (.031, .010), (.031, -.010), (.034, -.012)], tuple(m @ Vector((0, .0045, -.02))), "brass", 24, (90, yaw - 180, 0), caps=False, scale=(1.75, 1, .30))
 
 
 def in_pieces(p, r_, n=6, m=5):
@@ -1730,21 +2048,33 @@ def in_pieces(p, r_, n=6, m=5):
         p.prism([(-.012, -.008), (.013, -.004), (.004, .012)], .0042, (math.cos(t) * q, .0008, math.sin(t) * q), "white", (0, k * 70, 0))
 
 
-HERE_ = (0, th + .0003, TZ + .385)
+# A plate to stand the plate on, of brass, as the first thing that is laid and the last that goes.
+tb.lathe([(.150, 0), (.160, 0), (.168, .0030), (.226, .0085), (.234, .0075), (.236, .0095), (.230, .0118), (.222, .0108), (.170, .0050), (0, .0046)], (0, th, .385 - .055), "brass", 44)
+HERE_ = (0, th + .0049, TZ + .385 - .055)
 gp = r.part("guest_plate", HERE_, loose=True, shatter=dict(of="china", broken="guest_plate_broken", mends=600, count=26, open=True))
 china(gp, (0, 0, 0), .165, seg=36)
 folded(gp)
 gb = r.part("guest_plate_broken", HERE_, loose=True, smooth_angle=30)
 in_pieces(gb, .165)
 folded(gb, .0265, (.012, -.006), 163)
-fork(tb, tuple(place_ @ Vector((-.205, 0, 0))), 180, 1.35)
-fork(tb, tuple(place_ @ Vector((-.255, 0, -.01))), 180, 1.15)
-knife(tb, tuple(place_ @ Vector((.205, 0, 0))), 180, 1.35)
-spoon(tb, tuple(place_ @ Vector((.255, 0, 0))), 180, 1.3)
+fork(tb, tuple(place_ @ Vector((-.268, 0, .005))), 180, 1.35)
+fork(tb, tuple(place_ @ Vector((-.314, 0, -.010))), 180, 1.18)
+knife(tb, tuple(place_ @ Vector((.266, 0, .010))), 180, 1.35)
+spoon(tb, tuple(place_ @ Vector((.312, 0, -.004))), 180, 1.28)
+# Its card: a fold of stiff paper with the shape of it on, since it cannot read.
+m = place((.335, th, .175), (0, 172, 0))
+for s in (-1, 1):
+    face_ = [m @ Vector(q) for q in ((-.050, 0, s * .022), (.050, 0, s * .022), (.050, .058, 0), (-.050, .058, 0))]
+    tb.mesh(face_ if s > 0 else face_[::-1], [range(4)], "dust_linen", closed=False)
+up_ = lambda x, y: m @ Vector((x, y, .022 * (1 - y / .058) + .0030))
+car_ = [(-.036, .020), (-.037, .029), (-.030, .032), (-.021, .033), (-.011, .042), (.006, .043), (.016, .035), (.030, .032), (.036, .027), (.037, .020)]
+tb.mesh([up_(x, y) for x, y in car_], [range(len(car_))], "ink", closed=False)
+for x in (-.021, .021):
+    tb.mesh([up_(x + .0070 * math.cos(a), .0195 + .0070 * math.sin(a)) + Vector((0, 0, 0)) for a in [k / 12 * 2 * math.pi for k in range(12)]], [range(12)], "ink", closed=False)
 
 
 # A carving fork for whoever has to deal with the brake disc. It is as sharp as it looks.
-cf = r.part("carving_fork", (-1.10, th + .0003, TZ - .33), (0, 7, 0), smooth_angle=50,
+cf = r.part("carving_fork", (-.955, th + .0003, TZ - .40), (0, 4, 0), smooth_angle=50,
             grab=dict(name="Carving fork", mass=.15, tags_out=["Projectile", "Weapon", "Damage", "DamageSharp"], tip=[0, .012, .13], radius=.03, sounds=["tink_1", "metal_1"], volume=.3))
 m = Matrix()
 sweep(cf, m, [(-.150, .003, .003, .0075), (-.147, .0095, .0062, .0075), (-.110, .0110, .0072, .0075), (-.060, .0085, .0064, .0075), (-.032, .0090, .0066, .0075), (-.030, .0060, .0050, .0075)], "ink", 10)
@@ -1764,8 +2094,8 @@ cb.lathe([(.150, .0008), (.146, .0022), (0, .0024)], (.02, 0, .01), "water_glass
 cb.lathe([(0, .0060), (.036, .0052), (.044, .0055), (.052, .0190), (.0500, .0200), (.040, .0105), (0, .0105)], (0, 0, 0), "glass_clear", 22, caps=False)
 strewn(cb, [(math.cos(k * 2.4) * (.07 + .012 * k), .0022, math.sin(k * 2.4) * (.07 + .012 * k)) for k in range(10)], .026)
 # And what the guest lights its cigars with: pushed in, waited for, and popped out again. It stands on its knob, and it is hot.
-tb.lathe([(.030, 0), (.040, .0015), (.0455, .0075), (.0445, .0088), (.039, .0036), (0, .0032)], (.47, th, .30), "brass", 28, caps=False)
-lg = r.part("car_lighter", (.47, th + .0034, TZ + .30), grab=dict(name="Cigarette lighter", mass=.05, tags_out=["Fire", "Hot"], tip=[0, .044, 0], radius=.035, sounds=["click"], home_after=90))
+tb.lathe([(.030, 0), (.040, .0015), (.0455, .0075), (.0445, .0088), (.039, .0036), (0, .0032)], (.60, th, .27), "brass", 28, caps=False)
+lg = r.part("car_lighter", (.60, th + .0034, TZ + .27), grab=dict(name="Cigarette lighter", mass=.05, tags_out=["Fire", "Hot"], tip=[0, .044, 0], radius=.035, sounds=["click"], home_after=90))
 lg.lathe([(0, 0), (.0088, 0), (.0112, .0014), (.0118, .004), (.0118, .0125), (.0104, .0142), (.0088, .0142)], (0, 0, 0), "ink", 18, caps=False)
 lg.lathe([(.0088, .0142), (.0125, .0146), (.0125, .0162), (.0092, .0166), (.0092, .0330), (.0100, .0336), (.0100, .0420), (.0094, .0424), (.0088, .0420), (.0086, .0392)], (0, 0, 0), "chrome", 18, caps=False)
 lg.lathe([(.0086, .0392), (0, .0392)], (0, 0, 0), "ink", 24, caps=False)
@@ -1797,7 +2127,7 @@ def butter(p, at, rot=(0, 24, 0), k=1.0):
 
 def steak(p):
     """A slab cut out of a tyre and laid on its side: tread, belts and bead, seared."""
-    p.lathe([(.100, .0084), (.094, .0112), (.070, .0120), (0, .0120)], (-.004, 0, .002), "jus", 28, caps=False, wobble=.35)
+    p.lathe([(.078, .0084), (.074, .0110), (.058, .0120), (0, .0120)], (-.004, 0, .002), "jus", 40, caps=False, wobble=.12)
     # Its section, out from the axle and up: bead, side, shoulder, tread, shoulder, side, bead, and back inside.
     sect = [(.046, 0), (.056, -.001), (.074, .001), (.088, .005), (.0915, .012), (.0920, .029), (.088, .036), (.074, .040), (.056, .042), (.046, .041), (.046, .036), (.060, .035), (.074, .033), (.0815, .029), (.0815, .012), (.074, .008), (.060, .006), (.046, .005)]
     a0, a1 = -1.05, 1.05
@@ -1828,7 +2158,7 @@ def steak(p):
     # Mash, piped, and a sprig.
     for k in range(9):
         a = k / 9 * 2 * math.pi
-        p.ball(.0135, (-.004 + .020 * math.cos(a), .017, -.052 + .018 * math.sin(a)), "cream_sauce", (1, .75, 1), 8)
+        p.ball(.0135, (-.004 + .020 * math.cos(a), .017, -.052 + .018 * math.sin(a)), "cream_sauce", (1, .75, 1), 10)
     p.lathe([(.024, .012), (.022, .026), (.013, .034), (.004, .042), (0, .043)], (-.004, 0, -.052), "cream_sauce", 14, caps=False)
     sprig(p, (.050, .012, -.060), 30)
 
@@ -1851,8 +2181,9 @@ def sprig(p, at, yaw, n=9, k=1.0):
 
 def soup(p):
     """Motor oil bisque, with its own dipstick, which lies across the rim."""
-    p.lathe([(.040, .0084), (.044, .0084), (.047, .014), (.080, .026), (.104, .046), (.112, .062), (.1135, .0655), (.1105, .0660), (.107, .060), (.098, .044), (.076, .029), (0, .024)], (0, 0, 0), "white", 34, caps=False)
-    p.lathe([(.1142, .0640), (.1145, .0658), (.112, .0672), (.1100, .0662)], (0, 0, 0), "brass", 34, caps=False)
+    p.lathe([(.040, .0084), (.044, .0084), (.047, .014), (.080, .026), (.104, .046), (.112, .062)], (0, 0, 0), "white", 34, caps=False)
+    p.lathe([(.112, .062), (.1138, .0652), (.1122, .0668), (.1098, .0655)], (0, 0, 0), "brass", 34, caps=False)
+    p.lathe([(.1098, .0655), (.107, .060), (.098, .044), (.076, .029), (0, .024)], (0, 0, 0), "white", 34, caps=False)
     p.lathe([(.1015, .0490), (0, .0490)], (0, 0, 0), "oil", 36, caps=False)
     swirl = [((.012 + .0055 * k) * math.cos(k * .55), .0492, (.012 + .0055 * k) * math.sin(k * .55)) for k in range(13)]
     p.curve(swirl, [.0010 + .0028 * math.sin(math.pi * k / 12) for k in range(13)], "cream_sauce", seg=6, steps=2)
@@ -1865,8 +2196,9 @@ def soup(p):
 
 def peas(p):
     """Twenty lug nuts, five to a wheel."""
-    p.lathe([(.050, .0084), (.056, .012), (.086, .024), (.094, .038), (.0955, .0405), (.0925, .0410), (.083, .028), (.054, .0145), (0, .0125)], (0, 0, 0), "white", 34, caps=False)
-    p.lathe([(.0962, .0390), (.0965, .0406), (.0942, .0420), (.0918, .0412)], (0, 0, 0), "brass", 34, caps=False)
+    p.lathe([(.050, .0084), (.056, .012), (.086, .024), (.094, .038)], (0, 0, 0), "white", 34, caps=False)
+    p.lathe([(.094, .038), (.0958, .0405), (.0942, .0420), (.0920, .0408)], (0, 0, 0), "brass", 34, caps=False)
+    p.lathe([(.0920, .0408), (.083, .028), (.054, .0145), (0, .0125)], (0, 0, 0), "white", 34, caps=False)
     spots = [(0, 0, 0)] + [(.0265, a, 0) for a in range(0, 360, 60)] + [(.050, a + 14, .1) for a in range(0, 360, 45)] + [(.0150, a + 30, 1.55) for a in (0, 120, 240)] + [(.032, 75, 1.62), (.034, 215, 1.62)]
     for i, (rr, a, up_) in enumerate(spots):
         a = math.radians(a)
@@ -1934,7 +2266,7 @@ def waffles(p):
     for pts in ([(.03, top_ + .001, .008), (.060, top_ + .0035, .016), (.078, top_ + .0055, .020), (.0865, top_ + .001, .022), (.088, top_ - .018, .023), (.0885, .017, .024)],
                 [(-.012, top_ + .001, -.014), (-.035, top_ + .0030, -.045), (-.050, top_ + .0055, -.075), (-.052, top_ + .001, -.0885), (-.053, top_ - .015, -.0895), (-.053, .020, -.0895)]):
         p.curve(pts, [.0045, .0040, .0036, .0034, .0036, .0055], "oil", seg=8, steps=4)
-        p.lathe([(.016, .0), (.014, .0025), (0, .0032)], (pts[-1][0] * 1.04, .0128, pts[-1][2] * 1.04), "oil", 14, caps=False, wobble=.4)
+        p.lathe([(.011, .0), (.010, .0030), (0, .0040)], (pts[-1][0] * .98, .0132, pts[-1][2] * .98), "oil", 14, caps=False, wobble=.4)
 
 
 def glass87(p, empty=False):
@@ -1997,7 +2329,7 @@ def torte(p):
     p.lathe([(.0500, .0360), (.0500, .0560), (.0480, .0585), (.0210, .0585), (.0200, .0560)], (0, 0, 0), "cast", 36, caps=False)
     for k in range(5):
         a = k / 5 * 2 * math.pi
-        p.lathe([(.0088, 0), (.0088, .0006), (.0062, .0012), (.0062, .0012)][:3], (math.cos(a) * .0355, .0590, math.sin(a) * .0355), "ink", 14, caps=True)
+        p.lathe([(.0088, 0), (.0088, .0016), (.0062, .0024)], (math.cos(a) * .0355, .0590, math.sin(a) * .0355), "ink", 14, caps=True)
     for k in range(9):
         a = (k + .5) / 9 * 2 * math.pi
         rosette(p, (math.sin(a) * .1005 * .985, .0468, math.cos(a) * .1005 * .985), .0095, k * 20)
@@ -2023,13 +2355,13 @@ def rosette(p, at, k, yaw, tall=1.15):
 
 
 dish("steak", -1.40, -.02, steak, .16)
-dish("soup", -.80, -.12, soup, .13)
+dish("soup", -.79, -.015, soup, .13)
 dish("peas", -.44, .13, peas, .11)
-dish("asparagus", -.24, -.20, asparagus, .13)
-dish("waffles", .36, -.13, waffles, .14)
+dish("asparagus", -.12, -.20, asparagus, .13)
+dish("waffles", .36, .02, waffles, .14)
 dish("torte", 1.44, -.04, torte, .15)
-dish("glass87", .74, .08, glass87, drink=True)
-dish("spritz", .88, -.20, spritz, drink=True)
+dish("glass87", .74, .02, glass87, drink=True)
+dish("spritz", .92, -.15, spritz, drink=True)
 
 # The gauge, where the guest and the kitchen can both see it. The dial is an object with a turn of its own, seen
 # from its -z side, because the needle is set by its angle within whatever it hangs from.
@@ -2086,11 +2418,64 @@ top_ = [(-.21 + .42 * k / 12, -.29 + .05 + .05 * abs(math.sin(k * 1.9)) + .035 *
 for (x0, y0), (x1, y1) in zip(top_, top_[1:]):
     ma.mesh([tuple(stood @ Vector(c) - fell) for c in (q(x0, -.29, .0040), q(x1, -.29, .0040), q(x1, y1, .0062), q(x0, y0, .0062))], [range(4)], "cinder", closed=False,
             colour=lambda c: mix("#7d6a4c", "#0f0d0c", max(0, min(1, (c.y - 1.052) * 22))))
-# Chairs, for the staff.
-ch = r.part("chairs", solid=True)
-for i, (x, z, y) in enumerate(((-3.4, 1.4, 60), (-3.55, 2.6, 84), (3.5, 3.2, -80), (3.35, 7.3, -110))):
-    f.chair(ch, (x, 0, z), y, "velvet_red", "brass")
-    r.spot("seat", (x, .47, z), (0, y, 0), name="chair")
+# Chairs. Four are at the table, where the hosts sit across from the guest; the rest stand along the walls, as spare ones do.
+ch = r.part("chairs", solid=True, smooth_angle=50)
+
+
+def dining_chair(p, at, yaw):
+    """Turned legs in brass shoes, a stuffed seat, and a stuffed back in a frame with a round top."""
+    m = place(at, (0, yaw, 0))
+    q = lambda *v: tuple(m @ Vector(v))
+    for sx in (-1, 1):
+        p.lathe([(.0125, 0), (.0150, .006), (.0150, .040), (.0130, .044)], q(sx * .205, 0, .205), "brass", 10, caps=False)
+        p.lathe([(.0130, .043), (.0145, .060), (.0215, .300), (.0225, .325), (.0165, .333), (.0165, .341), (.0255, .350), (.0255, .362)], q(sx * .205, 0, .205), "mahogany", 10, caps=False)
+        p.box((.052, .072, .052), q(sx * .205, .397, .205), "mahogany", (0, yaw, 0), bevel=.004)
+        p.lathe([(.013, 0), (.0125, .003), (0, .006)], q(sx * .205, .397, .231), "brass", 10, (90, yaw, 0), caps=False)
+        p.curve([q(sx * .190, 0, -.285), q(sx * .192, .20, -.232), q(sx * .194, .42, -.212), q(sx * .188, .60, -.238)], [.0125, .0175, .0215, .0165], "mahogany", seg=7, steps=2)
+    p.box((.36, .058, .024), q(0, .402, .212), "mahogany", (0, yaw, 0), bevel=.004)
+    p.box((.36, .058, .024), q(0, .402, -.205), "mahogany", (0, yaw, 0), bevel=.004)
+    for sx in (-1, 1):
+        p.box((.024, .058, .39), q(sx * .207, .402, 0), "mahogany", (0, yaw, 0), bevel=.004)
+    # The seat, a tight cushion with a cord round its foot.
+    edge = [(sx * .232 + dx, sz) for sx, sz, dx in ()]
+    ring_ = []
+    for cx, cz, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
+        wide = .238 if cz > 0 else .208
+        ring_ += [(cx * (wide - .045) + .045 * math.cos(math.radians(a0 + d)), cz * .190 + (.012 if cz > 0 else -.004) + .045 * math.sin(math.radians(a0 + d))) for d in (0, 30, 60, 90)]
+    p.loft([[q(x * k, y, z * k) for x, z in ring_] for k, y in ((.975, .428), (1.0, .440), (1.0, .462), (.965, .482), (.80, .497), (.45, .505))], "velvet_red", soft=True)
+    p.tube([q(x * 1.005, .434, z * 1.005) for x, z in ring_ + ring_[:1]], .0052, "brass_dull", seg=4, _smooth=True)
+    # The back leans a little. A frame, and a pad in it that stands out on both sides.
+    b_ = m @ place((0, .555, -.236), (-11, 0, 0))
+    line = [(-.205, .02), (-.212, .24)] + [(-.212 * math.cos(a), .335 + .115 * math.sin(a) ** .9) for a in [math.pi * k / 10 for k in range(0, 11)]] + [(.212, .24), (.205, .02), (.10, .004), (-.10, .004)]
+    p.tube([tuple(b_ @ Vector((x, y, 0))) for x, y in line + line[:1]], .0165, "mahogany", seg=7, _smooth=True)
+    p.tube([tuple(b_ @ Vector((x * .945, .012 + y * .955, .0145))) for x, y in line + line[:1]], .0035, "brass_dull", seg=4, _smooth=True)
+    c_ = Vector((0, .225))
+    p.loft([[tuple(b_ @ Vector((c_.x + (x - c_.x) * k, c_.y + (y - c_.y) * k, z))) for x, y in line] for k, z in ((.55, -.026), (.84, -.022), (.93, -.008), (.93, .010), (.86, .030), (.62, .042), (.30, .045))], "velvet_red", soft=True)
+
+
+for x, yaw, back_ in ((PLACES[0], 5, .30), (PLACES[1], -3, .26), (PLACES[2], 2, .33), (PLACES[3], -7, .30)):
+    at_ = (x, 0, TZ - td / 2 - back_ - .05)
+    dining_chair(ch, at_, yaw)
+    r.spot("seat", (x, .49, at_[2]), (0, yaw, 0), name="chair")
+for s in (-1, 1):
+    for z in (2.725, 7.625):
+        at_ = (s * (side_x(z) - .40), 0, z)
+        dining_chair(ch, at_, -s * (90 + lean))
+        r.spot("seat", (at_[0], .49, z), (0, -s * (90 + lean), 0), name="chair")
+
+# A lamp for the guest: a bar as long as a table for billiards has, with three bowls of the same alabaster as the walls'.
+gl = r.part("guest_lamp", (0, 0, 0))
+GY, GZ0 = 2.86, ZC - .75
+gl.tube([(-1.25, GY + .34, GZ0), (1.25, GY + .34, GZ0)], .020, "brass", seg=12)
+for s in (-1, 1):
+    gl.lathe([(.020, 0), (.030, .006), (.024, .016), (.034, .032), (.022, .052), (0, .060)], (s * 1.25, GY + .34, GZ0), "brass", 14, (0, 0, -90 * s), caps=False)
+    gl.tube([(s * .50, GY + .34, GZ0), (s * .50, H + .45, GZ0)], .009, "brass", seg=8)
+    gl.lathe([(.0, -.050), (.016, -.046), (.034, -.030), (.070, -.012), (.074, .004)], (s * .50, H + .437, GZ0), "brass", 20, caps=False)
+for d in (-1.0, 0, 1.0):
+    gl.lathe([(.010, .02), (.010, .235), (.022, .245), (.022, .262), (.030, .280), (.030, .345), (.018, .366), (0, .370)], (d, GY, GZ0), "brass", 14, caps=False)
+    gl.lathe([(0, -.052), (.10, -.044), (.19, -.018), (.262, .030), (.285, .062)], (d, GY, GZ0), "alabaster", 26, caps=False)
+    gl.lathe([(.283, .056), (.294, .058), (.294, .074), (.283, .076), (.10, .100), (.010, .105)], (d, GY, GZ0), "brass", 26, caps=False)
+    r.light((d, GY - .16, GZ0), "#ffe6c6", 1.5, 6, bulb=.25)
 
 # A chandelier of piston rings, which is only fair. Each has the gap that a ring has.
 CY = H + .437
@@ -2118,12 +2503,17 @@ for k, (rad, y) in enumerate(((.78, -1.62), (.52, -1.39), (.28, -1.20))):
         q = (math.sin(a) * (rad - .017), y, math.cos(a) * (rad - .017))
         c.lathe([(.0150, -.034), (.0165, -.014), (.0125, .003)], q, "brass", 7, caps=False)
         c.lathe([(0, -.118), (.013, -.113), (.0235, -.096), (.0235, -.074), (.0145, -.048), (.0120, -.030)], q, "bulb_warm", 7, caps=False)
-r.light((0, H - 1.5, TZ - .1), "#ffc992", 7, 14, bulb=.5)
+r.light((0, 2.72, TZ - .1), "#ffdcba", 3.6, 13, bulb=.5)
+# And from up by the chandelier, on to the face of the guest and what is laid for it.
+for s in (-1, 1):
+    r.light((s * 1.5, 4.35, 4.3), "#ffe8cc", 2.1, 9, kind="spot", rot=(math.degrees(math.atan2(3.7, 2.9)) - 8, -s * 24, 0), angle=52)
 
 f.home_mat(r, (0, .005, 1.35), 0, "velvet_red", "brass_dull")
 f.mouse_hole(r, "dinner", (-4.579, 0, 4.6), 92.3)
 r.spawn((0, .02, 1.35), 0)
 r.spot("sound", (0, 3, 6), clip="loop_hum", volume=.05, reach=14, pitch=.5)
+# It is the gauge that ticks.
+r.spot("sound", (-2.95, 1.62, 5.9), name="clock", clip="AccordDinner/loop_diningroom", volume=.22, reach=14, near=2.5)
 r.spot("bits", (0, 2.2, 5), of="motes", size=[6, 3, 7], rate=6)
 r.spot("probe", (0, 1.6, 5.2), size=[W, H, D + .4], centre=[0, H / 2 - 1.6, D / 2 - 5.2], resolution=256)
 r.air(ambient="#6e5c4a", bounds=((0, 2.3, D / 2), (W + .4, 5, D + .6)))

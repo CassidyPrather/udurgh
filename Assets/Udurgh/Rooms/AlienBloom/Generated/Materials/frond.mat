@@ -12,6 +12,7 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
+  - _RELIEF
   - _SWAY
   m_InvalidKeywords: []
   m_LightmapFlags: 2
@@ -25,34 +26,44 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BumpMap:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 2800000, guid: ae7611a6569faf149998852729fb68ef, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _EmissionMap:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 2800000, guid: 2b7357ea4f8ed0349ad3c54102fb4bb2, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
+        m_Texture: {fileID: 2800000, guid: 766daab098a011744b59dc9a0c2e9b60, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Trace:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BumpScale: 1
+    - _BumpScale: 0.6
     - _Cull: 0
     - _Cutoff: 0.5
+    - _Dims: 0
     - _GlossFromTexture: 0
     - _Glossiness: 0.4
     - _Metallic: 0
-    - _Relief: 0
-    - _Sway: 0.07
+    - _Relief: 1
+    - _Sway: 0.05
     - _SwaySpeed: 1.2
     - _TileMetres: 2
     - _UseCutout: 0
     - _UseSway: 1
+    - _UseTrace: 0
     - _WorldUV: 0
     - _Wrap: 0.9
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
-    - _EmissionColor: {r: 0.0007284648, g: 0.011822733, b: 0.016924566, a: 0.4}
+    - _EmissionColor: {r: 0.0043840376, g: 0.057651397, b: 0.07512831, a: 0.4}
+    - _TraceColor: {r: 0.2, g: 1, b: 0.8, a: 1}
+    - _TraceOld: {r: 0.2, g: 0.2, b: 1, a: 1}
+    - _TraceU: {r: 0, g: 0, b: 0, a: 0.5}
+    - _TraceV: {r: 0, g: 0, b: 0, a: 0.5}
   m_BuildTextureStacks: []

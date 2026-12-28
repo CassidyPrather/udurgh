@@ -44,8 +44,9 @@ Material:
     - _BumpScale: 1
     - _Cull: 2
     - _Cutoff: 0.5
+    - _Dims: 0
     - _GlossFromTexture: 0
-    - _Glossiness: 0.8
+    - _Glossiness: 0.85
     - _Metallic: 0
     - _Relief: 0
     - _Sway: 0.05
@@ -57,8 +58,8 @@ Material:
     - _WorldUV: 0
     - _Wrap: 0
     m_Colors:
-    - _Color: {r: 0.78431374, g: 0.39215687, b: 0.101960786, a: 1}
-    - _EmissionColor: {r: 0.061345052, g: 0.0095977755, b: 0.0007284648, a: 0.6}
+    - _Color: {r: 0.84705883, g: 0.4392157, b: 0.101960786, a: 1}
+    - _EmissionColor: {r: 0.2585146, g: 0.03614896, b: 0.0009712864, a: 0.8}
     - _TraceColor: {r: 0.2, g: 1, b: 0.8, a: 1}
     - _TraceOld: {r: 0.2, g: 0.2, b: 1, a: 1}
     - _TraceU: {r: 0, g: 0, b: 0, a: 0.5}

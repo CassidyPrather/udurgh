@@ -21,7 +21,6 @@ the code and made the rooms.
 | `Rooms/HallowingWood`, `Art/rooms/HallowingWood/` | [Hallowing Wood](https://github.com/CorVous/Hallowing-Wood), "Camping With Hoshi!": a corner of it, with its models, pictures and sounds | Cor, and those in [its own list](Assets/Udurgh/Rooms/HallowingWood/CREDITS.md) | AGPL-3.0; other people's works in it are CC0 or CC BY 4.0 |
 | `Shared/Meshes/stanford-bunny.asset` | [The Stanford 3D Scanning Repository](https://graphics.stanford.edu/data/3Dscanrep/), reduced to 1,500 triangles | Stanford Computer Graphics Laboratory | **Not AGPL and not CC0.** Free to pass on with credit; no commercial use without permission |
 | `Shared/Meshes/manifold-*.asset`, `Shared/Audio/dial_tone.ogg`, the quantum bunny and winter cabbage | wirenook-world and wirenook-assets | Cassidy Prather | AGPL-3.0 |
-| `Shared/Textures/wirenook_*` | Pictures of [wirenook.net](https://wirenook.net) | Cassidy Prather | Cassidy's |
 | `Shared/Textures/group_art_c.jpg` | The picture of the group in the hall, a commission the group paid for | [Luxar92](https://x.com/Luxar92) | For this world; not for reuse |
 | `Rooms/NewYear2027/Typography/Fonts/`, `LiberationSans SDF.asset` | [Liberation Sans](https://github.com/liberationfonts/liberation-fonts), as shipped with TextMesh Pro, for the countdown | Google and Red Hat | [SIL OFL 1.1](<Assets/Udurgh/Rooms/NewYear2027/Typography/Fonts/LiberationSans - OFL.txt>) |
 | The rest of `Rooms/NewYear2027/Typography/` | TextMesh Pro 3.0.6 essentials: settings, style sheet and one shader | Unity Technologies | [Unity Companion License](https://unity.com/legal/licenses/unity-companion-license) |
@@ -35,15 +34,35 @@ Fetched from the mirror at cc0.cor.home, which Cor keeps. Textures are in `Share
 | From | What |
 | --- | --- |
 | [Poly Haven](https://polyhaven.com) | `bark` (bark_brown_02), `cedar` (chinese_cedar_bark), `cliff` (cliff_side), `cloth` (caban), `cobble` (cobblestone_05), `forest` (forrest_ground_01), `grass` (leafy_grass), `parquet` (herringbone_parquet), `planks` (old_planks_02), `planks_dark` (dark_wooden_planks), `rust` (rust_coarse_01), `sand` (coast_sand_01), `teddy` (curly_teddy_natural) |
-| [ambientCG](https://ambientcg.com) | `boards` (WoodFloor043), `carpet` (Carpet014), `ceiling` (OfficeCeiling001), `marble_black` (Marble016), `marble_white` (Marble012), `moss` (Moss002), `plaster` (PaintedPlaster017) and `skim` (the same with its cracks filled), `snow` (Snow006), `terrazzo`, `_navy`, `_green` (Terrazzo011, 015, 016) |
+| [ambientCG](https://ambientcg.com) | `boards` (WoodFloor043), `carpet` (Carpet014), `marble_black` (Marble016), `marble_white` (Marble012), `moss` (Moss002), `plaster` (PaintedPlaster017) and `skim` (the same with its cracks filled), `snow` (Snow006), `terrazzo`, `_navy`, `_green` (Terrazzo011, 015, 016) |
 | [Kenney](https://kenney.nl) | RPG Audio: `book_*`, `cloth_*` |
 | [BigSoundBank](https://bigsoundbank.com), by Joseph Sardin unless another is named. Cut by [`Art/sound/foley.py`](Art/sound/foley.py), and some mixed from several | `bite` (0407), `bolt_*` (0792), `bulb_pop` (0116, 1201, 1301), `china_0` (1190), `china_1` (1194), `china_smash` (0201, 0536, 1183, 1189, 1190, 1194, 1200), `click` (0026), `creak_*` (3205, with Axeline T.), `ding` (0479), `door_*` (1270), `drawer_0` (1267), `drip_*` (1382), `glass_0` (1204), `glass_1` (1205), `glass_2` (0050, 1201, 1301), `glass_smash` (0050, 0201, 1201, 1204, 1205, 1301), `hiss` (0145; 0314 by Denis Chardonnet), `ice_sets` (0050, 1204, 1205, 1301), `ignite` (0399, 0987), `knife_chop_*` (2068), `lid_0` (0053; 0726 by faeli83), `metal_*` (0405, 0406, 0403), `mug_0` (1189; 0627 by cecilegatina), `page_0` (0493), `plate_*` (0726 by faeli83), `pop_toast` (0053, 0540, 1198), `rustle_*` (1221, 1222, 1254), `sizzle_*` (0143, 0144; 0314 by Denis Chardonnet; 0726 by faeli83), `splash_*` (1534, 1529, 1533), `thud_*` (0095, 0576), `tink_*` (1205, 0411), `wood_0` (0095), `wood_1` (0666), `wood_smash` (0516, 0536, 1301), `loop_fire` (0987), `loop_fry` (0314 by Denis Chardonnet), `loop_night` (0114), `loop_pour` (1156), `loop_rain` (1019), `loop_simmer` (0491, 0492) |
 | In `Rooms/CatTower/Textures` | ambientCG: `pile` (Carpet013), `kraft` (Cardboard002) |
+| In `Rooms/CorsNest/Textures` | Poly Haven: `oak_big` (bark_brown_02, tree_bark_03). ambientCG: the moss in `oak_big` (Moss002), `leafage_cut` and `litter_cut` (LeafSet011, 012, 014, 016, 024, 028, 029), `laid` (Rope001), `withy` (Bark003, Bark014). The feathers and cloths are drawn by script |
+| In `Rooms/CatTower/Audio`, `Rooms/AccordDinner/Audio` | BigSoundBank, by Joseph Sardin: `loop_flat` (2387, 2388), the quiet under `loop_diningroom` (2387) |
 | In `Rooms/TheKeelhouse/Textures` | ambientCG: `chipped`, `brushed` (PaintedMetal010), `laid` (Rope001). Poly Haven: `silvered` (rough_wood), `pearl` (bark_bluegum) |
 | In `Rooms/Rain/Textures`, `Rooms/Winter/Textures` | ambientCG: `ice` (Ice003). Poly Haven: `burnt` (burned_ground_01) |
 | In `Rooms/Burrow` | Poly Haven: `earth_wall` (excavated_soil_wall), `flags` (slate_floor_02), `veneer` (oak_veneer_01), `brickwork` (brick_wall_006). [KIRI Engine](https://www.kiriengine.app)'s Fruit and Veg, cut down: `burrow_veg_x.jpg` and `Art/rooms/Burrow/veg.json` (A134, A31, A15, A77, A110, A33, A80). [BigSoundBank](https://bigsoundbank.com), by Joseph Sardin: `loop_tick` (1567), `loop_simmer` (0149), `drawer_*` (1499, 1500), `crunch` (1598) |
 | In `Rooms/Cottage` | Poly Haven: `pine_log` (coated_pine), `floor_worn` (wood_floor_worn), `roof_boards` (hinoki_planks), `fieldstone` (rock_wall_03), `weathered` (rough_wood), `red_check` (fabric_pattern_07), `tartan` (wool_boucle), `sheepskin` (curly_teddy_natural). Kenney, Impact Sounds: `snow_*` (footstep_snow) |
-| [KayKit](https://kaylousberg.itch.io), by Kay Lousberg | Furniture Bits: some furniture, and `furniturebits_texture.png` |
+| [KayKit](https://kaylousberg.itch.io), by Kay Lousberg | Furniture Bits: some furniture |
+
+These sounds are not from the mirror. They are cut and mixed by `Art/sound/foley.py` too, from recordings marked CC0 on
+their own pages at the Internet Archive and Wikimedia Commons.
+
+| From | What |
+| --- | --- |
+| [Designer's Choice, Fireworks](https://archive.org/details/Designers-Choice-Collection-Fireworks), by Nicholas A. Judy | `firework_burst_*`, `firework_crackle_*` |
+| [SSE Library, Fireworks](https://archive.org/details/SSE_Library_FIREWORKS), from the USC Cinema and Sunset Editorial collections; no recordist named | `firework_rise_*` |
+| [Port esportiu de Llançà](https://archive.org/details/PortEsportiuDeLlan), by Albert Murillo | `loop_harbour` in `Rooms/TheKeelhouse` |
+| [Gold Tape 27, Creaks](https://archive.org/details/GOLD_TAPE_27_Creaks) (G27-11, G27-12), from the USC Cinema and Sunset Editorial collections; no recordist named | The creaks in `loop_harbour`, and in `loop_boughs` in `Rooms/CorsNest` |
+| [Designer's Choice, Communications](https://archive.org/details/Designers-Choice-Collection-Communications), by Nicholas A. Judy | `loop_projector` in `Rooms/PictureHouse` |
+| [Designer's Choice, Clocks](https://archive.org/details/Designers-Choice-Collection-Clocks), by Nicholas A. Judy | `loop_diningroom` in `Rooms/AccordDinner` |
+| [Vent al Valle del Ollo](https://archive.org/details/VentAlValleDelOllo), by Albert Murillo | The wind in `loop_boughs`, in `loop_bush` in `Rooms/BigWalk`, in `loop_grass` in `Rooms/PinkHillZone`, in `loop_moon` in `Rooms/CerisMoon` |
+| [Summertime cicadas](https://archive.org/details/summertime-cicadas-texas-nature-sounds), by cl0udn0te | `loop_bush` |
+| [Ribadeo Playa](https://archive.org/details/ribadeo-playa), by Albert Murillo | `loop_shore` in `Rooms/BigWalk` |
+| [Windglockenspiel Koshi](https://commons.wikimedia.org/wiki/File:Windglockenspiel.Koshi.ogg), by Membeth | The chimes in `loop_grass` |
+| [Designer's Choice, Musical](https://archive.org/details/Designers-Choice-Collection-Musical), by Nicholas A. Judy | `loop_moon` |
+| [Smodinkna pečina, vodne kapljice](https://commons.wikimedia.org/wiki/File:Smodinkna_pečina,_vodne_kapljice.flac), by Bojan Marušič | `loop_pools` in `Rooms/AlienBloom` |
 
 The other sounds are made by [`Art/sound/synth.py`](Art/sound/synth.py), and the other pictures by the scripts in
 `Art/lib/`.

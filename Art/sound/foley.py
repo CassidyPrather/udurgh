@@ -1,15 +1,17 @@
-"""Sounds cut from recordings, and some mixed from several: BigSoundBank's (bigsoundbank.com), which are CC0.
-Writes Assets/Udurgh/Shared/Audio/*.ogg.
+"""Sounds cut from recordings, and some mixed from several: BigSoundBank's (bigsoundbank.com), and others' from the Internet
+Archive and Wikimedia Commons. All are CC0. Writes Assets/Udurgh/Shared/Audio/*.ogg, and what one room alone uses (HOME) to
+its own Audio folder.
 
     uv run --with numpy --with scipy --with soundfile --with pyloudnorm Art/sound/foley.py [names]      (needs ffmpeg on the PATH)
 
 The recordings come from the mirror at cc0.cor.home, which only answers on Cor's network (UDURGH_CC0 names another), and
-are kept in Art/.cache. None of them is in the repository. A new recording needs its number in CREDITS.md.
+are kept in Art/.cache. None of them is in the repository. A new recording needs its number in CREDITS.md. Do not fetch from
+bigsoundbank.com itself: its robots.txt and ai.txt ask scripts not to. What the mirror lacks comes from ELSEWHERE.
 """
 import json, math, os, pathlib, subprocess, sys, urllib.parse, urllib.request
 import numpy as np, soundfile as sf, pyloudnorm
 from scipy.ndimage import maximum_filter1d, uniform_filter1d
-from scipy.signal import butter, resample_poly, sosfiltfilt
+from scipy.signal import butter, fftconvolve, resample_poly, sosfiltfilt
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 OUT = REPO / "Assets/Udurgh/Shared/Audio"
@@ -31,13 +33,66 @@ LEVEL = {
     "loop_fry": (-6, -24), "loop_simmer": (-6, -25), "sizzle_0": (-5, -20.5), "sizzle_1": (-5, -20.5), "pop_toast": (-2, -27), "knife_chop_0": (-2, -28), "knife_chop_1": (-2, -28),
     "lid_0": (-3, -23), "drawer_0": (-3, -21), "page_0": (-6, -25), "thud_0": (-3, -21), "thud_1": (-3, -21),
     "china_0": (-3.5, -24.5), "china_1": (-7, -24.5), "mug_0": (-5, -25),
+    "firework_rise_0": (-8, -19), "firework_rise_1": (-13, -20), "firework_burst_0": (-1.5, -14), "firework_burst_1": (-1.5, -14), "firework_burst_2": (-1.5, -14), "firework_burst_3": (-1.5, -17),
+    "firework_crackle_0": (-3, -19), "firework_crackle_1": (-3, -19),
+    "loop_harbour": (-5, -24), "loop_projector": (-8, -23), "loop_diningroom": (-7, -26), "loop_boughs": (-6, -23), "loop_bush": (-7, -24), "loop_shore": (-6, -23),
+    "loop_grass": (-7, -24), "loop_moon": (-7, -23), "loop_pools": (-5, -24), "loop_flat": (-8, -25),
+}
+# Whose it is, when only one room uses it.
+HOME = {"loop_harbour": "TheKeelhouse", "loop_projector": "PictureHouse", "loop_diningroom": "AccordDinner", "loop_boughs": "CorsNest", "loop_bush": "BigWalk", "loop_shore": "BigWalk",
+        "loop_grass": "PinkHillZone", "loop_moon": "CerisMoon", "loop_pools": "AlienBloom", "loop_flat": "CatTower"}
+# From archive.org: the item, and the file in it. From Wikimedia Commons: its name there. fetch() looks at the licence again.
+JUDY = "_Nicholas Judy_TDC.wav"
+ELSEWHERE = {
+    "show": ("Designers-Choice-Collection-Fireworks", "FIREWORKS/COMMERCIAL/FRWKComr-Samsung Galaxy Smartphone, CU_Fireworks, Whistling, Crackling, Exploding" + JUDY),
+    "crackle": ("Designers-Choice-Collection-Fireworks", "FIREWORKS/RECREATIONAL/FRWKRec-Samsung Galaxy Smartphone, CU_Fireworks, Crackling, Sizzling, Long Sequence" + JUDY),
+    "launch": ("SSE_Library_FIREWORKS", "COMMERCIAL/FRWKComr_Fireworks rocket launching_CS_USC.wav"),
+    "whiz": ("SSE_Library_FIREWORKS", "COMMERCIAL/FRWKComr_Many fireworks rockets whiz by_CS_USC.wav"),
+    "marina": ("PortEsportiuDeLlan", "Port esportiu de Llançà.wav"),
+    "ship": ("GOLD_TAPE_27_Creaks", "G27-11-Ship Creaks.wav"),
+    "timber": ("GOLD_TAPE_27_Creaks", "G27-12-Quiet Wooden Creak.wav"),
+    "super8": ("Designers-Choice-Collection-Communications", "COMMUNICATIONS/AUDIO VISUAL/COMAv-Blue Snowball Microphone, CU_Projector, Film, 8mm, Super 8, Reverse Switch, On, Run, Off" + JUDY),
+    "longcase": ("Designers-Choice-Collection-Clocks", "CLOCKS/TICK/CLOCKTick-Samsung Galaxy Smartphone, CU_Grandfather Clock, Looped" + JUDY),
+    "wood": ("VentAlValleDelOllo", "Vent al Valle del Ollo.wav"),
+    "cicadas": ("summertime-cicadas-texas-nature-sounds", "Cicadas.mp3"),
+    "ribadeo": ("ribadeo-playa", "Ribadeo Playa.wav"),
+    "chimes": ("Designers-Choice-Collection-Musical", "MUSICAL/CHIME/MUSCChim-Tascam DR05, CU_Wind Chimes, Large, Pentatonic, Ringing" + JUDY),
+    "koshi": ("commons", "Windglockenspiel.Koshi.ogg"),
+    "cave": ("commons", "Smodinkna pečina, vodne kapljice.flac"),
 }
 # How far a tail may be brought up. Only for recordings with nothing behind the sound.
-SOFT = {"tink_0": .5, "tink_1": .5, "tink_2": .5, "wood_0": .4, "wood_1": .4, "ding": .3, "drip_0": .1, "drip_1": .1, "drip_2": .1, "hiss": .1, "sizzle_0": 0, "sizzle_1": 0}
+SOFT = {"tink_0": .5, "tink_1": .5, "tink_2": .5, "wood_0": .4, "wood_1": .4, "ding": .3, "drip_0": .1, "drip_1": .1, "drip_2": .1, "hiss": .1, "sizzle_0": 0, "sizzle_1": 0,
+        **{f"firework_{n}": 0 for n in ("rise_0", "rise_1", "burst_0", "burst_1", "burst_2", "burst_3", "crackle_0", "crackle_1")}}
+
+
+def asked(url):
+    return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "cc0-sound-fetch/1.0"}), timeout=90)
+
+
+def elsewhere(item, name):
+    out = CACHE / ("commons" if item == "commons" else f"archive.org/{item}") / name.rsplit("/", 1)[-1]
+    if out.exists():
+        return out
+    if item == "commons":
+        query = dict(action="query", format="json", titles="File:" + name, prop="imageinfo", iiprop="url|extmetadata")
+        info = next(iter(json.load(asked("https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode(query)))["query"]["pages"].values()))["imageinfo"][0]
+        url, licence = info["url"], info["extmetadata"]["LicenseUrl"]["value"]
+    else:
+        url, licence = f"https://archive.org/download/{item}/{urllib.parse.quote(name)}", json.load(asked("https://archive.org/metadata/" + item))["metadata"]["licenseurl"]
+    assert "publicdomain/zero" in licence, (item, licence)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    part = out.with_suffix(".part")
+    with asked(url) as r, open(part, "wb") as f:
+        while piece := r.read(1 << 20):
+            f.write(piece)
+    part.replace(out)
+    return out
 
 
 def fetch(source):
-    """The recording with BigSoundBank's number, b0726 for 726."""
+    """The recording with BigSoundBank's number, b0726 for 726, or one of ELSEWHERE."""
+    if source in ELSEWHERE:
+        return elsewhere(*ELSEWHERE[source])
     index = CACHE / "bigsoundbank.json"
     if not index.exists():
         CACHE.mkdir(parents=True, exist_ok=True)
@@ -54,14 +109,14 @@ def fetch(source):
     return out
 
 
-def cut(source, start=0, length=None, pitch=1.0, low=40, high=None):
-    """Mono, at our rate. pitch: as a tape played faster."""
-    if source not in have:
+def cut(source, start=0, length=None, pitch=1.0, low=40, high=None, side=None):
+    """Mono, at our rate. pitch: as a tape played faster. side: one microphone of two, where both together cancel out."""
+    if (source, side) not in have:
         x, r = sf.read(fetch(source), always_2d=True)
-        x = x.mean(1)
+        x = x.mean(1) if side is None else x[:, side]
         g = math.gcd(r, RATE)
-        have[source] = resample_poly(x, RATE // g, r // g) if r != RATE else x
-    x = have[source][int(start * RATE):None if length is None else int((start + length) * RATE)]
+        have[source, side] = resample_poly(x, RATE // g, r // g) if r != RATE else x
+    x = have[source, side][int(start * RATE):None if length is None else int((start + length) * RATE)]
     if pitch != 1:
         x = resample_poly(x, 200, round(200 * pitch))
     x = sosfiltfilt(butter(2, low, "high", fs=RATE, output="sos"), x)
@@ -199,11 +254,20 @@ def loop(x, seconds, fade=.5):
     return out
 
 
-def even(x, seconds=1.5):
-    """Takes the slow rise and fall out of a bed."""
+def even(x, seconds=1.5, much=1.0):
+    """Takes the slow rise and fall out of a bed, or some of it."""
     n = int(seconds * RATE)
     e = np.sqrt(uniform_filter1d(x * x, n, mode="nearest")) + 1e-9
-    return x * np.median(e) / e
+    return x * (np.median(e) / e) ** much
+
+
+def echo(x, seconds, tail, high, seed=1):
+    """The sound of a big place after x: what is left of it, darker, dying away for tail seconds. Only the echo."""
+    n = int(tail * 1.6 * RATE)
+    r = np.random.default_rng(seed).standard_normal(n) * 10 ** (-3 * np.arange(n) / RATE / tail)
+    r = sosfiltfilt(butter(1, high, "low", fs=RATE, output="sos"), r)
+    y = fftconvolve(x, r / np.sqrt((r * r).sum()))[:int(seconds * RATE)]
+    return np.pad(y, (0, int(seconds * RATE) - len(y)))
 
 
 def scatter(rng, pieces, many, spread, seconds, pitch, die, first=0.0):
@@ -308,6 +372,100 @@ def rain():
     return loop(x, 24, 2)
 
 
+
+def burst(at, length, after, seconds=3.4, source="show", seed=1, **how):
+    """One shell of a real show, faded before the next, and what comes back from the houses, which the telephone was too near to hear."""
+    x = one(ends(dying(start(cut(source, at, length, **how), -24), .55, after), .0008, .35))
+    far = sosfiltfilt(butter(1, 900, "low", fs=RATE, output="sos"), x)
+    back = mix(seconds, (far, .31, .20), (far, .74, .11), (far, 1.32, .06))
+    return ends(mix(seconds, (x, 0, 1), (back, 0, 1), (echo(x, seconds, 2.6, 700, seed), .03, .5)), .0005, .9)
+
+
+def crackle(at, length, tau, seed):
+    x = one(cut("crackle", at, length, low=250, high=9000))
+    return ends(mix(length + .7, (dying(ends(x, .02, .4), tau, length * .45), 0, 1), (echo(x, length + .7, 1.2, 2500, seed), .02, .12)), .004, .5)
+
+
+def bed(x):
+    return x / np.std(x)
+
+
+def harbour():
+    """Boats at their ropes in a small marina, one microphone of the two, and under it a wooden ship's timbers."""
+    s = 37
+    x = cut("marina", 101, s, low=90, side=0)
+    x = bed(limit(x, 7 * np.median(np.abs(x)) / .6745))
+    for source, at, long, late, loud in (("ship", 18.7, 3.2, 4.5, .9), ("ship", 43.05, 1.25, 12.0, .7), ("ship", 48.4, 4.0, 19.5, .8), ("timber", 34.4, 2.0, 28.5, .55)):
+        c = ends(cut(source, at, long, low=110, high=3200), .2, .4)
+        c = bed(c)
+        x += mix(s, (c, late, loud * .5), (echo(c, long + 1, .8, 1200), late, .2 * loud))
+    return loop(x, s - 2, 2)
+
+
+def diningroom():
+    """A longcase clock beats seconds: the two knocks of a real one, set that far apart, in a big room with nobody in it."""
+    s, n = 32, RATE
+    x = np.zeros(s * n)
+    knocks = [.8 * one(cut("longcase", 0, .32, low=90)), one(cut("longcase", .815, .28, low=90))]
+    for i in range(s):
+        k = ends(knocks[i % 2], .0008, .08)
+        at = i * n + (900 if i % 2 else 200)
+        x[at:at + len(k)] += k
+    wet = echo(np.concatenate([x, x]), 2 * s, 1.5, 1800)[s * n:]
+    air = loop(cut("b2387", 108, s + 3, low=60, high=500), s, 3)
+    return x * .8 + wet * .55 + .010 * bed(air)
+
+
+def boughs():
+    """Wind heard from inside a wood, and big timber giving way to it, slowed down."""
+    s = 38
+    x = bed(even(cut("wood", 2, s, low=70), 4, .5))
+    for source, at, long, late, loud in (("ship", 30.2, 4.4, 5.5, .9), ("ship", 18.7, 3.1, 14.5, .6), ("ship", 23.1, 2.0, 22.5, .7), ("ship", 48.4, 3.8, 28.0, .8)):
+        c = bed(ends(cut(source, at, long, .72, low=90, high=2200), .4, .9))
+        x += mix(s, (c, late, loud * .42), (echo(c, len(c) / RATE + 1, 1.0, 1200), late, .2 * loud))
+    return loop(x, s - 3, 3)
+
+
+def bush():
+    """Cicadas on a hot day, and a little dry wind."""
+    s = 45
+    x = bed(cut("cicadas", 9, s, low=1500, high=11000)) + .55 * bed(cut("wood", 36, s, low=250, high=3000))
+    return loop(x, s - 3, 3)
+
+
+def grass():
+    """The lightest of the wind in that wood without its low end, which is what grass has, and glass chimes some way off."""
+    s = 39
+    x = bed(even(cut("wood", 82, s, low=500, high=6000), 4, .5))
+    for at, long, late, loud in ((24.15, 9, 5, .34), (40.05, 8, 23, .26)):
+        k = bed(ends(cut("koshi", at, long, low=250, high=3800), .02, 3))
+        x += mix(s, (k, late, .4 * loud), (echo(k, long + 3, 2.4, 2500), late, loud))
+    return loop(x, s - 3, 3)
+
+
+def moon():
+    """Big wind chimes at two fifths of their speed, from further off than they were, over next to no air."""
+    s = 38
+    k = bed(even(cut("chimes", 22, s * .4 + .2, .4, low=90, high=1500), 5))[:s * RATE]
+    x = .45 * k + echo(k, s, 4.5, 900)
+    return loop(x + .22 * bed(cut("wood", 50, s, low=120, high=700)), s - 4, 4)
+
+
+def pools():
+    """Drops in a cave at half speed: larger drops, in a larger place."""
+    s = 38
+    k = bed(cut("cave", 79.3, s / 2 + .1, .5, low=170, high=6000))[:s * RATE]
+    return loop(k + .8 * echo(k, s, 2.6, 1500), s - 3, 3)
+
+
+def flat():
+    """A flat with its window to, and one car a street away."""
+    s = 34
+    x = bed(cut("b2388", 151, s, low=70, high=1500))
+    car = ends(cut("b2387", 81.5, 13, low=60, high=600), 3, 3.5)
+    return loop(x + mix(s, (bed(car), 12, .42)), s - 3, 3)
+
+
 ONES = {
     "glass_0": lambda: plain("b1204", 16.27, .26), "glass_1": lambda: plain("b1205", 30.33, .34, .1), "glass_2": lambda: ends(mix(.3, (one(cut("b1301", 2.17, .1)), 0, .8),
         (plain("b1201", 2.33, .3), .001, .9), (plain("b0050", 6.85, .12), 0, .6)), .0005, .08),
@@ -333,10 +491,16 @@ ONES = {
     "mug_0": lambda: ends(mix(.34, (plain("b0627", .22, .33), 0, 1), (plain("b1189", 21.99, .2, .06, .05, high=6000), .016, .3)), .0008, .12),
     "thud_0": lambda: ends(mix(.4, (plain("b0576", 5.07, .28, .1, .07, .10, pitch=.62), 0, 1), (plain("b0095", 9.52, .3, pitch=.6, high=500), .012, .7)), .001, .12),
     "thud_1": lambda: ends(mix(.4, (plain("b0576", 6.92, .19, .1, .06, .08, pitch=.58), 0, 1), (plain("b0095", 4.87, .3, pitch=.55, high=500), .008, .7)), .001, .12),
+    "firework_rise_0": lambda: ends(start(cut("launch", .04, 1.45, low=70), -30), .012, .5), "firework_rise_1": lambda: ends(cut("whiz", .345, 1.4, low=300), .03, .5),
+    "firework_burst_0": lambda: burst(6.5, 2.3, .55), "firework_burst_1": lambda: burst(21.35, 1.45, .5, seed=2),
+    "firework_burst_2": lambda: burst(183.33, 1.6, .6, 3.8, seed=3, pitch=.9), "firework_burst_3": lambda: burst(177.75, 1.75, .9, 3.0, seed=4),
+    "firework_crackle_0": lambda: crackle(35.75, 2.0, .9, 5), "firework_crackle_1": lambda: crackle(18.0, 1.35, .7, 6),
 }
 LOOPS = {
     "loop_fire": lambda: loop(cut("b0987", 15.2, 23.1), 21.8, 1.2), "loop_rain": rain, "loop_night": lambda: loop(even(cut("b0114", 12, 14.2, low=170)), 12, 2),
     "loop_pour": lambda: loop(even(cut("b1156", 1.55, 4.0, low=200), .8), 3.4, .6), "loop_fry": lambda: loop(even(cut("b0314", 4, 9.2, low=120)), 8, 1), "loop_simmer": simmer,
+    "loop_harbour": harbour, "loop_projector": lambda: loop(cut("super8", 6, 25, low=200), 24, 1), "loop_diningroom": diningroom, "loop_boughs": boughs, "loop_bush": bush,
+    "loop_shore": lambda: loop(cut("ribadeo", 286, 38, low=60), 35, 3), "loop_grass": grass, "loop_moon": moon, "loop_pools": pools, "loop_flat": flat,
 }
 
 
@@ -346,9 +510,11 @@ def main():
         if name in ONES:
             x = start(x)
             x[:12] *= np.linspace(0, 1, 12)
+        out = REPO / f"Assets/Udurgh/Rooms/{HOME[name]}/Audio" if name in HOME else OUT
+        out.mkdir(exist_ok=True)
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "f32le", "-ar", str(RATE), "-ac", "1", "-i", "-", "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", "-c:a", "libvorbis", "-q:a", "4" if name in LOOPS else "5",
-                        str(OUT / f"{name}.ogg")], input=x.astype("<f4").tobytes(), check=True)
-        print(f"{name:13s} {len(x) / RATE:6.2f} s  {note}")
+                        str(out / f"{name}.ogg")], input=x.astype("<f4").tobytes(), check=True)
+        print(f"{name:18s} {len(x) / RATE:6.2f} s  {note}")
 
 
 if __name__ == "__main__":

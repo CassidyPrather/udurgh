@@ -149,6 +149,7 @@ namespace Udurgh.Editor
                     timer.rotor = rotor;
                     timer.degreesPerSecond = 7.5f;
                     timer.fireworks = fireworks;
+                    Bangs(visual, timer);
                     timer.ball = ball;
                     timer.ballTop = BallTop;
                     timer.ballBottom = BallBottom;

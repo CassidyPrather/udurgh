@@ -511,7 +511,7 @@ namespace Udurgh.Editor
             ice.SetActive(false);
         }
 
-        /// <summary>s: open (degrees), axis (x, y or z), seconds, text, sound, shuts.</summary>
+        /// <summary>s: open (degrees), axis (x, y or z), or slide (metres), seconds, text, sound, shuts.</summary>
         private void Hinge(GameObject go, JObject s)
         {
             CopyBounds(go, go, out Vector3 centre, out Vector3 size);
@@ -525,8 +525,10 @@ namespace Udurgh.Editor
             box.size = Vector3.Max(size + Vector3.one * 0.01f, Vector3.one * 0.06f);
             Vector3 axis = Vector3.zero;
             axis[about] = 1;
+            Vector3 slide = V(s["slide"], Vector3.zero);
             var hinge = Udon.Add<Hinge>(go, h =>
             {
+                h.slide = slide;
                 h.axis = axis;
                 h.open = F(s, "open", 75);
                 h.seconds = Mathf.Max(0.1f, F(s, "seconds", 0.7f));
@@ -543,6 +545,14 @@ namespace Udurgh.Editor
                 far[i] = i == wide ? (Mathf.Abs(low[i]) > Mathf.Abs(high[i]) ? low[i] + size[i] * 0.08f : high[i] - size[i] * 0.08f) : centre[i];
                 zone[i] = i == wide ? Mathf.Clamp(size[i] * 0.2f, 0.06f, 0.16f) : Mathf.Clamp(size[i], 0.08f, 0.5f);
             }
+            // A drawer has its handle on the side it comes out at.
+            if (slide != Vector3.zero)
+                for (int i = 0; i < 3; i++)
+                {
+                    bool out_ = Mathf.Abs(slide[i]) > slide.magnitude * 0.7f;
+                    far[i] = !out_ ? centre[i] : slide[i] > 0 ? high[i] : low[i];
+                    zone[i] = out_ ? 0.08f : Mathf.Clamp(size[i], 0.08f, 0.5f);
+                }
             var r = Listen(go, new JObject { ["size"] = Arr(zone), ["at_local"] = Arr(far), ["cooldown"] = 1 }, hinge, null, "_Mine", new[] { "Finger" });
             Udon.Add<Hinge>(go, h => h.reactor = r);
         }
@@ -803,6 +813,9 @@ namespace Udurgh.Editor
             box.size = Vector3.Max(b.size * 0.95f, Vector3.one * 0.03f);
             go.layer = LayerMask.NameToLayer("Pickup");
             foreach (Transform t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = go.layer;
+            // What is worked out for the walls it was made behind is wrong as soon as it is carried off, and in a tight corner
+            // already before: a hat was not there until it was touched.
+            foreach (Renderer seen in go.GetComponentsInChildren<Renderer>(true)) seen.allowOcclusionWhenDynamic = false;
             var pickup = go.AddComponent<VRCPickup>();
             pickup.orientation = VRC.SDKBase.VRC_Pickup.PickupOrientation.Any;
             pickup.AutoHold = string.IsNullOrEmpty(use) ? VRC.SDKBase.VRC_Pickup.AutoHoldMode.No : VRC.SDKBase.VRC_Pickup.AutoHoldMode.Yes;
@@ -968,7 +981,10 @@ namespace Udurgh.Editor
             var station = seat.AddComponent<VRCStation>();
             station.PlayerMobility = VRC.SDKBase.VRCStation.Mobility.Immobilize;
             station.canUseStationFromStation = true;
-            station.seated = s["lie"] == null;
+            // Not seated is standing, on the bed as well. To lie is to sit with another pose, and where that is not
+            // taken up it is at least to sit.
+            station.seated = true;
+            if (s["lie"] != null) station.animatorController = Poses.Lounge();
             station.stationEnterPlayerLocation = enter;
             station.stationExitPlayerLocation = enter;
             // On something that swings or bobs, the seat stays where it is and holds the thing still.

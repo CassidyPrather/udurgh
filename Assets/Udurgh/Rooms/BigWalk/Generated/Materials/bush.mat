@@ -34,7 +34,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: 289efef1770001448b927741cbc48fd1, type: 3}
+        m_Texture: {fileID: 2800000, guid: 7d824a43ce7a8af45aef3eb4e0146664, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Trace:
@@ -48,10 +48,10 @@ Material:
     - _Cutoff: 0.45
     - _Dims: 0
     - _GlossFromTexture: 0
-    - _Glossiness: 0.18
+    - _Glossiness: 0.16
     - _Metallic: 0
     - _Relief: 0
-    - _Sway: 0.04
+    - _Sway: 0.035
     - _SwaySpeed: 1.2
     - _TileMetres: 2
     - _UseCutout: 1

@@ -74,6 +74,15 @@ namespace Udurgh.Editor
                 cracked.Add(Show("cracked", crack.GetComponent<MeshFilter>().sharedMesh, crack.GetComponent<MeshRenderer>().sharedMaterials, false));
                 broken.Add(Show("broken", jag.GetComponent<MeshFilter>().sharedMesh, jag.GetComponent<MeshRenderer>().sharedMaterials, false));
             }
+            // The building's dome and drum lie in the plane of the roof's own edge and flicker against it. A finger's width out.
+            foreach (Renderer round in parts.Where(t => t.name.StartsWith("Glazing_Dome") || t.name.StartsWith("Glazing_Drum")).Select(t => t.GetComponent<Renderer>()).Where(r => r != null))
+            {
+                Bounds b = round.bounds;
+                var foot = new Vector3(b.center.x, b.min.y, b.center.z);
+                float by = 1 + 0.03f / b.extents.x;
+                round.transform.position = foot + (round.transform.position - foot) * by;
+                round.transform.localScale *= by;
+            }
             crack.gameObject.SetActive(false);
             jag.gameObject.SetActive(false);
             foreach (Transform old in parts.Where(t => t != null && t.name.EndsWith(" glass") && (t.name.StartsWith("first ") || t.name.StartsWith("second "))))

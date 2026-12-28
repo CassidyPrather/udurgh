@@ -11,7 +11,8 @@ Material:
   m_Shader: {fileID: 4800000, guid: 479e6cf8a3e1e9f4995670652bc305d8, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _RELIEF
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 1
@@ -24,7 +25,7 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BumpMap:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 2800000, guid: 0e117ca812c57144d8a2767564fd2d82, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _EmissionMap:
@@ -32,7 +33,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 2800000, guid: 434943a11e048b94a97b9a525f08efae, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Trace:
@@ -41,13 +42,14 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BumpScale: 1
+    - _BumpScale: 0.7
     - _Cull: 2
     - _Cutoff: 0.5
+    - _Dims: 0
     - _GlossFromTexture: 0
-    - _Glossiness: 0.82
+    - _Glossiness: 0.8
     - _Metallic: 0
-    - _Relief: 0
+    - _Relief: 1
     - _Sway: 0.05
     - _SwaySpeed: 1.2
     - _TileMetres: 2

@@ -16,27 +16,33 @@ from mathutils import Matrix, Vector, noise
 
 r = Room("AlienBloom", seed=2132)
 rng = r.random
+MOON = (-.60, .60, .53)  # everything is lit from over there, from in front and to the left as people come in
 r.mat("sky_alien", shader="Sky", props={
     "_Top": "#05060f*1.0", "_Middle": "#13204a*1.0", "_Low": "#1e727f*0.82", "_Curve": 1.4, "_BakeBoost": 2.6,
     "_Stars": "#d8f4ff*1.6", "_StarSize": 170, "_Clouds": "#7d3fa8*0.6@0.8", "_CloudScale": 1.2, "_CloudSpeed": .006,
-    "_Curtain": "#38f0c8*0.55"})
-r.mat("basalt", "#8f96b4", tex="basalt", tile=1.3, gloss=.5, relief=1.0)
-r.mat("silt", "#4a4a68", tex="sand", tile=2, gloss=.55, trace=["#35ffd6", "#2b38d8"])
+    "_Curtain": "#38f0c8*0.55", "_Moon": "#e4ecff*0.92", "_MoonAt": [*MOON, .062]})
+r.mat("basalt", "#c6cade", tex="basalt", tile=1.3, gloss=.5, relief=1.0)
+r.mat("silt", "#ffffff", tex="strand", gloss=.5, relief=1.0, trace=["#35ffd6", "#2b38d8"])
 # Petals glow along their veins, each kind in its own light.
 GLOW = {"violet": "#7a3cff", "coral": "#ff5a48", "blue": "#2f9cff", "green": "#3ce08a"}
 for kind, light in GLOW.items():
-    r.mat("petal_" + kind, "#ffffff", tex="petal", glowtex="petal_glow", gloss=.5, wrap=.9, relief=.8, glow=light, power=.55)
-r.mat("petal_edge", "#ffd3a6", gloss=.6, glow="#ff9a5c", power=.26)
-r.mat("nacre", "#ffffff", gloss=.82, wrap=.4)
+    r.mat("petal_" + kind, "#ffffff", tex="petal", glowtex="petal_glow", gloss=.5, wrap=.9, relief=.8, glow=light, power=.6)
+r.mat("petal_edge", "#ffd3a6", gloss=.55, wrap=.9, glow="#ffb48a", power=.30)
+r.mat("nacre", "#ffffff", tex="nacre", gloss=.8, wrap=.4, relief=.7)
 r.mat("whorl", "#ffffff", tex="whorl", gloss=.6, wrap=.3, relief=.8)
-r.mat("bell", "#ffffff", gloss=.5, wrap=.6)
-r.mat("stalk", "#ffffff", gloss=.5, wrap=.6, glow="#0b4a44", power=.3)
+r.mat("bell", "#ffffff", tex="petal", glowtex="petal_glow", gloss=.45, wrap=.8, relief=.8, glow="#5f86c8", power=.55)
+r.mat("stalk", "#ffffff", tex="skin", gloss=.45, wrap=.7, relief=.8, glow="#0b4a44", power=.4)
+r.mat("reed", "#ffffff", gloss=.45, wrap=.7, glow="#0b4a44", power=.4)  # a stem too thin for a picture on it, which would crawl
+r.mat("flesh", "#ffffff", twosided=True, gloss=.55, wrap=.9, glow="#5a4a78", power=.30)
+r.mat("pebble", "#ffffff", twosided=True, gloss=.6)
+r.mat("mould", "#ffffff", twosided=True, gloss=.6, wrap=.5, glow="#e0d050", power=.22)
 r.mat("leaf_alien", "#ffffff", tex="petal", glowtex="petal_glow", gloss=.5, wrap=.7, relief=.8, glow="#1f9c8a", power=.35)
-r.mat("heart", "#6d4a12", glow="#ffc65c", power=1.0)
+r.mat("heart", "#8a5a1a", glow="#ffc65c", power=.95)
 r.mat("bead", "#0f3a44", glow="#58ffe0", power=.85)
 r.mat("bead_pink", "#3a1030", glow="#ff6fc0", power=.85)
 r.mat("tide", shader="Water", colour="#1d6f86", alpha=.78, props={"_Deep": "#07122c@0.95", "_WaveSize": 2.2, "_WaveHeight": .08, "_Glow": "#35ffd6*1.0", "_WaveSpeed": .2})
-r.mat("frond", "#ffffff", gloss=.4, wrap=.9, twosided=True, sway=.07, glow="#06303a", power=.4)
+r.mat("tidepool", shader="Water", colour="#3f9fa8", alpha=.30, props={"_Deep": "#0a2f48@0.80", "_WaveSize": 1.3, "_WaveHeight": .045, "_Glow": "#35ffd6*1.0", "_WaveSpeed": .15})
+r.mat("frond", "#ffffff", tex="petal", glowtex="petal_glow", gloss=.4, wrap=.9, relief=.6, twosided=True, sway=.05, glow="#1b6a78", power=.40)
 r.mat("jelly_pink", shader="Glass", colour="#ff9ad8", alpha=.30, tex="jelly", gloss=.9, glow="#ff5fb8", power=.35)
 r.mat("jelly_blue", shader="Glass", colour="#9ac8ff", alpha=.30, tex="jelly", gloss=.9, glow="#4f8cff", power=.35)
 r.mat("crack", "#dcecee", shader="Glass", alpha=.62, gloss=.8)
@@ -46,7 +52,7 @@ r.mat("sheet_ice", "#ffffff", gloss=.75, wrap=.4)
 r.mat("husk", "#ffffff", gloss=.12, wrap=.8, twosided=True, sway=.05)
 r.mat("ember", "#5a1606", glow="#ff5a1c", power=1.0)
 r.mat("wick", "#ff9a40", glow="#ff9434", power=1.25)
-r.mat("jelly_lace", "#ffffff", gloss=.5, wrap=1, twosided=True, sway=.05, glow="#7a5cff", power=.35)
+r.mat("jelly_lace", "#ffffff", gloss=.5, wrap=1, twosided=True, sway=.05, glow="#8a6cff", power=.26)
 
 
 COIL = 2 * math.pi * 1.55
@@ -54,51 +60,16 @@ SHELL_END = 1 - math.exp(-.40 * COIL)
 
 
 def pictures():
-    """The veins of a petal (colour, bumps, and where it glows) and the canals of a jellyfish, all drawn here."""
+    """The canals of a jellyfish, the rock and the skin of the big shell. AlienBloom/make_textures.py draws the rest."""
     folder = REPO / "Assets/Udurgh/Rooms/AlienBloom/Textures"
     if (folder / "whorl_c.jpg").exists():
         return
     folder.mkdir(parents=True, exist_ok=True)
     n = 1024
     y, x = (np.mgrid[0:n, 0:n] + .5) / n
-    s = (x - .5) * 2
-    side = np.abs(s)
-    wander = .010 * np.sin(y * 31 + s * 4) + .006 * np.sin(y * 73 + 2) + .012 * np.sin(side * 9 + y * 17) * side
     ridge = lambda d, w: np.exp(-(d / w) ** 2)
-    main = ridge(s + wander * .6, .030 * (1.15 - y))
-    along_ = y - .42 * side ** 1.25 + wander
-    each = along_ * 13
-    near = np.abs(each - np.round(each)) / 13
-    ribs = ridge(near, .0052 * (1.25 - side)) * (1 - .45 * side)
-    fork = (along_ + .10 * np.maximum(0, side - .38) ** 1.1) * 26
-    ribs = np.maximum(ribs, .6 * ridge(np.abs(fork - np.round(fork)) / 26, .0030) * np.clip((side - .34) * 6, 0, 1))
-    net = np.zeros_like(x)
     dice = np.random.default_rng(3)
-    cells = 26
-    jx, jy = dice.random((2, cells, cells))
-    gx, gy = x * cells, y * cells
-    first, second = np.full_like(x, 9.0), np.full_like(x, 9.0)
-    for ox in (-1, 0, 1):
-        for oy in (-1, 0, 1):
-            cx, cy = np.floor(gx) + ox, np.floor(gy) + oy
-            k = (cy.astype(int) % cells, cx.astype(int) % cells)
-            d = np.hypot(cx + jx[k] - gx, cy + jy[k] - gy)
-            second = np.where(d < first, first, np.minimum(second, d))
-            first = np.minimum(first, d)
-    net = np.clip(1 - (second - first) * 9, 0, 1)
-    veins = np.clip(np.maximum(np.maximum(main, ribs), net * .28), 0, 1)
-    soft = .5 + .5 * np.sin(y * 9 + np.sin(s * 5) * .7)
-    # Freckles in the throat, for whatever it is that calls.
-    freckles = np.zeros_like(x)
-    for _ in range(150):
-        b = dice.random() ** .8 * .40 + .10
-        a, w = .5 + (dice.random() - .5) * .62 * min(1, b * 4), dice.uniform(.004, .010) * (1.3 - b)
-        freckles = np.maximum(freckles, np.clip(1.6 - np.hypot(x - a, (y - b) * .8) / w, 0, 1))
-    colour = np.clip(.74 + .06 * soft + .26 * veins - .10 * ridge(near - .008, .006) * (1 - main), 0, 1) * (1 - .62 * freckles)
-    glow = np.clip(.10 + .9 * veins ** 1.4 * (1 - .35 * y) + .30 * np.exp(-y * 7), 0, 1)
-    dy, dx = np.gradient(-(veins * .8) * 9)
-    bumps = np.dstack([dx, dy, np.ones_like(x)])
-    bumps = bumps / np.linalg.norm(bumps, axis=2, keepdims=True) * .5 + .5
+    dice.random(2 * 26 * 26 + 450)  # the petals took these, before they had a file of their own
     # The jellyfish: u goes round it, v from the crown to the hem.
     turn = np.abs(((x * 16) % 1) - .5) * 2
     canal = ridge((1 - turn), .16) * np.clip(y * 5, 0, 1)
@@ -150,9 +121,6 @@ def pictures():
     rock = rock / np.linalg.norm(rock, axis=2, keepdims=True) * .5 + .5
     warm = np.clip(.5 + .25 * cloud(1.8, 1, 20), 0, 1)
 
-    keep("petal_c.jpg", colour, colour, colour)
-    keep("petal_glow.jpg", glow, glow, glow)
-    keep("petal_n.jpg", bumps[..., 0], bumps[..., 1], bumps[..., 2])
     # The shell: u goes round the mouth from underneath, v back up the coil, more slowly as it narrows.
     t = -np.log(1 - y * SHELL_END) / .40
     b = x + .004 * cloud(1.8, 1, 60)
@@ -180,9 +148,10 @@ def pictures():
 pictures()
 ease = lambda t: (lambda t: t * t * (3 - 2 * t))(min(1, max(0, t)))
 
-def mesh(p, pts, faces, mat, uvs=None, cols=None, sways=None, slots=None, smooth=True, **kw):
+def mesh(p, pts, faces, mat, uvs=None, cols=None, sways=None, slots=None, smooth=True, around=0, **kw):
     """Points and faces straight into a part. Going round a face by the right hand, its front is towards you.
-    uvs, cols (linear light) and sways are one to a point; slots names another material for some faces."""
+    uvs, cols (linear light) and sways are one to a point; slots names another material for some faces. around: how far the
+    picture has gone, across, by the time it is back at the first point of a ring."""
     b = bmesh.new()
     lay = b.loops.layers.uv.new("UVMap")
     vs = [b.verts.new(q) for q in pts]
@@ -193,8 +162,10 @@ def mesh(p, pts, faces, mat, uvs=None, cols=None, sways=None, slots=None, smooth
             continue
         g = b.faces.new([vs[i] for i in ring])
         if uvs:
+            last = max(uvs[i][0] for i in ring)
             for l, i in zip(g.loops, ring):
-                l[lay].uv = uvs[i]
+                u, v = uvs[i]
+                l[lay].uv = (u + around if around and last - u > around / 2 else u, v)
         kept.append((k, ring))
     if cols is not None or sways is not None:
         kw.setdefault("colour", (1, 1, 1))
@@ -234,8 +205,10 @@ def limb(p, points, radii, mat, seg=10, steps=5, ribs=0, deep=.12, twist=0, colo
         for f, k in ((.55, .84), (.9, .45), (1.0, 0)):
             line.append(line[len(line) - 1] * 0 + Vector(points[-1]) + d * last * f)
             rad.append(last * k)
-    pts, cols, sways, faces, up = [], [], [], [], Vector((.123, 1, .077)).normalized()
+    pts, cols, sways, faces, uvs, up = [], [], [], [], [], Vector((.123, 1, .077)).normalized()
     n = len(line)
+    times = max(1, round(max(rad) * 6.283 / 1.4))  # the skin goes round this often, and is stretched up it by as much as across
+    run, tall = 0, max(.35, max(rad) * 6.283 / times * 1.6)
     for i, c in enumerate(line):
         d = (line[min(i + 1, n - 1)] - line[max(i - 1, 0)]).normalized()
         side = up.cross(d)
@@ -246,10 +219,12 @@ def limb(p, points, radii, mat, seg=10, steps=5, ribs=0, deep=.12, twist=0, colo
             r_ = rad[i] * (1 + (deep * math.cos(ribs * a + twist * i / n * 6.283) if ribs else 0))
             v = c + (side * math.cos(a) + up * math.sin(a)) * r_
             pts.append(v)
+            uvs.append((k / seg * times, run / tall))
             if colour:
                 cols.append(rgb(colour(i / (n - 1), a)))
             if sway:
                 sways.append(sway(i / (n - 1)))
+        run += (line[min(i + 1, n - 1)] - c).length
     for i in range(n - 1):
         for k in range(seg):
             j = (k + 1) % seg
@@ -257,7 +232,7 @@ def limb(p, points, radii, mat, seg=10, steps=5, ribs=0, deep=.12, twist=0, colo
     faces.append(tuple(range(seg))[::-1])
     if not tip:
         faces.append(tuple((n - 1) * seg + k for k in range(seg)))
-    return mesh(p, pts, faces, mat, None, cols or None, sways or None)
+    return mesh(p, pts, faces, mat, uvs, cols or None, sways or None, around=times)
 
 
 def blade(p, L, W, bend, inner, outer, mat, edge=None, m=None, nu=8, nv=11, cup=0.0, rr=0.0, tuck=0.0, ruffle=0.0, thick=.014, claw=.07, full=.85, sway=None, rim=.96):
@@ -345,8 +320,8 @@ def level(x, z):
 
 
 # The ground lights up where it is trodden on, and forgets.
-g = r.part("island", solid=True, trace=dict(feet=True, size=[17, 17], at_local=[0, 0, 6.8], regrow=22, pixels=768))
-step = .32
+g = r.part("island", solid=True, smooth_angle=60, trace=dict(feet=True, size=[17, 17], at_local=[0, 0, 6.8], regrow=22, pixels=768))
+step = .30
 spots, points, squares = {}, [], []
 def spot_at(i, k):
     if (i, k) not in spots:
@@ -354,52 +329,100 @@ def spot_at(i, k):
         spots[i, k] = len(points)
         points.append((x, level(x, z), z))
     return spots[i, k]
-for i in range(-38, 38):
-    for k in range(-38, 38):
-        if min(shore(i * step, 6.8 + k * step), shore((i + 1) * step, 6.8 + (k + 1) * step)) < 1.75:
+for i in range(-40, 40):
+    for k in range(-40, 40):
+        if min(shore(i * step, 6.8 + k * step), shore((i + 1) * step, 6.8 + (k + 1) * step)) < 1.5:
             squares.append((spot_at(i, k), spot_at(i, k + 1), spot_at(i + 1, k + 1), spot_at(i + 1, k)))
 def soil(x, y, z):
-    c = mix("#8f86b8", "#4fa39c", .5 + .5 * math.sin(x * .8 + z * .5))
+    """Lilac silt, a green film where water stands, rust that seeps out here and there, and salt where it has dried."""
+    b = lambda size, seed: flora.bumps(x, z, size, seed)
+    c = mix("#8f86b4", "#a88fae", ease(.5 + 1.3 * b(.42, 13)))
+    c = mix(c, "#3f9c92", .85 * ease(.42 + 1.5 * b(.27, 31) + .5 * b(1.1, 9)))
+    c = mix(c, "#b0704e", .75 * ease(2.6 * b(.36, 57) + .7 * b(1.3, 5) - .45))
+    c = mix(c, "#d9d2e6", .60 * ease(2.2 * b(.62, 71) + .9 * b(1.9, 4) - .25))
     wet = max(ease((shore(x, z) + 1.3) / 1.6), max(ease((1.35 - math.hypot(x - px, z - pz) / pr) / .4) for px, pz, pr, _ in POOLS))
-    return tuple(v * (1 - .55 * wet) * (1 + .22 * flora.bumps(x, z, 1.1, 9)) for v in c)
-mesh(g, points, squares, "silt", cols=[soil(*q) for q in points])
+    deep = max(ease((1.02 - math.hypot(x - px, z - pz) / pr) / .3) for px, pz, pr, _ in POOLS)
+    c = mix(c, "#3a5f78", .55 * wet)
+    c = mix(c, mix("#58c2ae", "#b06a9c", ease(.5 + 2.2 * b(1.6, 3))), .8 * deep)
+    under = ease((2.0 - math.hypot(x - BIG[0], z - BIG[1])) / 1.4)
+    return tuple(v * .92 * (1 - .30 * wet * (1 - deep)) * (1 - .55 * under) * (1 + .20 * b(1.1, 9)) for v in c)
+def drawn(x, z):
+    """Where the picture of the ripples lies. It is pulled about as it goes, so that no two pieces of it are alike."""
+    a = .5 * flora.bumps(x, z, .13, 40)
+    u, v = x * math.cos(a) - z * math.sin(a), x * math.sin(a) + z * math.cos(a)
+    return (u + 1.1 * flora.bumps(x, z, .21, 6)) / 2.5, (v + 1.1 * flora.bumps(x, z, .21, 17)) / 2.5
+mesh(g, points, squares, "silt", [drawn(q[0], q[2]) for q in points], [soil(*q) for q in points])
 SEA = [0, 7, 13, 20, 28, 38, 49, 61]
 r.part("sea", (0, -.62, 7), water=dict(deep=1, volume=.5), loose=True).sheet(lambda u, v: (math.cos(6.28319 * u) * SEA[round(v * 7)], 0, -math.sin(6.28319 * u) * SEA[round(v * 7)]), 40, 7, "tide", uv_scale=(1, 1))
 for i, (px, pz, pr) in enumerate(((-3.6, 5.2, 1.50), (3.5, 6.6, 1.20), (-2.4, 11.0, 1.25))):
-    r.part("pool", (px, -.13, pz), water=dict(deep=.4, sounds=["splash_0", f"chime_{i * 2}", "splash_2"]), **(dict(freeze=dict(ice="pool_ice", thaws=180)) if i == 0 else {}), loose=True).lathe([(pr, 0), (0, .001)], (0, 0, 0), "tide", 40, caps=False)
+    r.part("pool", (px, -.13, pz), water=dict(deep=.4, sounds=["splash_0", f"chime_{i * 2}", "splash_2"]), **(dict(freeze=dict(ice="pool_ice", thaws=180)) if i == 0 else {}), loose=True).lathe([(pr, 0), (0, .001)], (0, 0, 0), "tidepool", 40, caps=False)
+    r.light((px - .03 * pr, -.22, pz + .02 * pr), ("#58f0d8", "#ff9ad0", "#7ab0ff")[i], .32, 2.6, bulb=.25)  # something down there shines
 
 # Basalt, which cools into columns here as it does on Earth.
-rk = r.part("rocks", solid=True)
+rk = r.part("rocks", solid=True, smooth_angle=52)
+HIDDEN = rk.bm.faces.layers.int.new("hidden")
+CROOKS = []  # where a column stands against a taller one, for things to grow in
 def corner(a, b, size):
     """The corners of a honeycomb, each moved a little and always the same way, so that neighbours still fit."""
     j = noise.noise_vector(Vector((a * 9.7, b * 9.7, 3.3)))
     return a + j.x * size * .34, b + j.y * size * .34
+def stone_at(q, tone, warm, foot, top):
+    """What colour a column is: black and slimy where the sea reaches, a green line where it stops, and old crusts above."""
+    x, y, z = q
+    n = noise.noise(Vector((x * 1.3, y * 1.7, z * 1.3)))
+    c = mix(mix("#8f8aac", "#a398a8", warm), "#6d7fa2", ease(.5 + 1.6 * n))
+    c = mix(c, "#2f8f7c", .75 * ease((.34 + .25 * n - y) / .22))
+    c = mix(c, "#20263c", .85 * ease((-.02 + .12 * n - y) / .16))
+    old = noise.noise(Vector((x * 2.3 + 7, y * 2.3, z * 2.3)))
+    c = mix(c, mix("#c9a25e", "#c47a9a", ease(.5 + 2 * noise.noise(Vector((x * .7, 3, z * .7))))), .55 * ease(old * 3.4 - .55) * ease((y - .15) / .2))
+    dark = .50 + .50 * ease((y - foot) / .45)  # little light gets down between them
+    return tuple(v * tone * dark for v in c)
 def columns(size, wanted, x0, x1, z0, z1):
+    made = {}
     for j in range(int((z1 - z0) / (size * .866)) + 1):
         for i in range(int((x1 - x0) / size) + 1):
             cx, cz = x0 + (i + .5 * (j % 2)) * size, z0 + j * size * .866
             top = wanted(cx, cz)
             if top is None:
                 continue
-            ring = [corner(cx + math.cos(math.radians(30 + 60 * k)) * size / 1.732, cz + math.sin(math.radians(30 + 60 * k)) * size / 1.732, size) for k in range(6)]
-            mx, mz = sum(q[0] for q in ring) / 6, sum(q[1] for q in ring) / 6
-            foot = min(level(*q) for q in ring) - .12
-            tx, tz = rng.uniform(-.09, .09), rng.uniform(-.09, .09)
-            up = lambda x, z: top + (x - mx) * tx + (z - mz) * tz
-            pts = []
-            edge = size * .07
-            for inset, drop in ((.97, None), (.97, edge), (.97 - .16, 0)):
-                for x, z in ring:
-                    x, z = mx + (x - mx) * inset, mz + (z - mz) * inset
-                    pts.append((x, foot if drop is None else up(x, z) - drop, z))
-            pts.append((mx, top - size * .035, mz))
-            faces = [(a * 6 + k, (a + 1) * 6 + k, (a + 1) * 6 + (k + 1) % 6, a * 6 + (k + 1) % 6) for a in (0, 1) for k in range(6)]
-            faces += [(12 + k, 18, 12 + (k + 1) % 6) for k in range(6)]
-            tone = rng.uniform(.62, 1.12)
-            stone, bloom_ = tuple(v * tone for v in rgb("#a7a4c0")), mix("#4fb8a4", "#8a78c8", rng.random())
-            lit = ease(rng.uniform(-.6, 1.1))
-            cols = [stone if k < 6 else tuple(a * (1 - lit * .5) + b * lit * .5 for a, b in zip(stone, bloom_)) for k in range(19)]
-            mesh(rk, pts, faces, "basalt", cols=cols)
+            made[2 * i + j % 2, j] = (cx, cz, top, rng.uniform(-.09, .09), rng.uniform(-.09, .09), rng.uniform(.62, 1.12), rng.random(), rng.uniform(-.6, 1.1))
+    for (i, j), (cx, cz, top, tx, tz, tone, warm, lit) in made.items():
+        if shore(cx, cz) > .60 and top < .4:
+            continue  # out in the water, behind the others
+        ring = [corner(cx + math.cos(math.radians(30 + 60 * k)) * size / 1.732, cz + math.sin(math.radians(30 + 60 * k)) * size / 1.732, size) for k in range(6)]
+        mx, mz = sum(q[0] for q in ring) / 6, sum(q[1] for q in ring) / 6
+        foot = min(level(*q) for q in ring) - .12
+        up = lambda x, z: top + (x - mx) * tx + (z - mz) * tz
+        edge = size * .075
+        half = top - .16
+        rows = [("foot", 1), ("half", 1), ("edge", .955), ("top", .955 - .15)]  # they touch, but for the last hand's breadth
+        if top - foot < .5:
+            del rows[1]
+        pts = []
+        for h, inset in rows:
+            for x, z in ring:
+                chip = 1 - .10 * abs(noise.noise(Vector((x * 9, z * 9, top)))) * (h == "edge")
+                x, z = mx + (x - mx) * inset * chip, mz + (z - mz) * inset * chip
+                pts.append((x, foot if h == "foot" else half if h == "half" else up(x, z) - (edge if h == "edge" else 0), z))
+        pts.append((mx, top - size * .035, mz))
+        n = len(rows) * 6
+        # It has a bottom, though nobody sees it: whatever is open the kit goes over ray by ray.
+        faces = [(a + k, a + 6 + k, a + 6 + (k + 1) % 6, a + (k + 1) % 6) for a in range(0, n - 6, 6) for k in range(6)]
+        faces += [(n - 6 + k, n, n - 6 + (k + 1) % 6) for k in range(6)] + [tuple(range(6))]
+        hidden = {n}
+        for k in range(6):
+            by_ = made.get((i + (1, -1, -2, -1, 1, 2)[k], j + (1, 1, 0, -1, -1, 0)[k]))
+            if by_ and size > .4 and by_[2] > top + .22 and top > foot + .1:
+                CROOKS.append((mx * .42 + by_[0] * .58, top, mz * .42 + by_[1] * .58, k))
+            if by_ and by_[2] > top - .02 and len(rows) > 3:
+                hidden.add(k)
+        start = len(rk.bm.faces)
+        bright = .80 + .45 * ease(lit)
+        cols = [tuple(v * (bright * 1.18 if at >= n - 6 else 1) for v in stone_at(q, tone, warm, foot, top)) for at, q in enumerate(pts)]
+        mesh(rk, pts, faces, "basalt", cols=cols)
+        rk.bm.faces.ensure_lookup_table()
+        for a in hidden:
+            rk.bm.faces[start + a][HIDDEN] = 1
 def causeway(x, z):
     d = shore(x, z)
     if not -1.25 < d < .75 or (abs(x) < 3.0 and z < 1.6):
@@ -420,7 +443,7 @@ for px, pz, pr, _ in POOLS:
 
 # -- the way back: a shell somebody left -------------------------------------------------------------------------
 
-hut = r.part("shell", solid=True)
+hut = r.part("shell", solid=True, smooth_angle=60)
 def whorl(t, b, out=0.0):
     """t goes back up the coil from the mouth, b goes round it from underneath. The mouth is an arch round the door."""
     k = math.exp(-.40 * t)
@@ -432,7 +455,7 @@ def whorl(t, b, out=0.0):
     tall = (2.02 + out) * k * (fat(s) * (1 - round_) + s * round_)
     reach = 2.40 * k - tall * .98          # from the axis the shell winds about, which is behind the head of the door
     return Vector((wide, 4.08 - math.cos(t) * reach, .07 - math.sin(t) * reach * .92))
-long_, about = 66, 32
+long_, about = 53, 32
 pts, cols, uvs = [], [], []
 for i in range(long_ + 1):
     t = COIL * (i / long_) ** 1.35
@@ -460,9 +483,9 @@ for n, (dz, out, t) in enumerate(roll):
         b = k / ring
         v = whorl(t, b, out + .012 * math.sin(b * 113) * (n < 5))
         pts.append((v.x, v.y, v.z + dz + .03 * math.sin(b * 40) * (1 < n < 5)))
-        cols.append(pearl(b, n))
+        cols.append(tuple(a * b_ for a, b_ in zip(pearl(b, n), mix("#4f9a86", "#ffffff", ease((v.y - .02 + .25 * noise.noise(v * 2.2)) / .55)))))  # the sea has been up to its knees
 faces = [(i * ring + (k + 1) % ring, (i + 1) * ring + (k + 1) % ring, (i + 1) * ring + k, i * ring + k) for i in range(len(roll) - 1) for k in range(ring)]
-mesh(hut, pts, [q for q in faces if not in_the_way(q)], "nacre", cols=cols)
+mesh(hut, pts, [q for q in faces if not in_the_way(q)], "nacre", [(k / ring * 8, n * .06) for n in range(len(roll)) for k in range(ring)], cols, around=8)
 # A shell of this kind closes off the rooms it has grown out of. This wall is one of those, and the door is let into it.
 arch = [whorl(WALL, .25 + .5 * k / 40, -.03) for k in range(41)]
 low = [whorl(WALL, .25 - .25 * k / 24, -.03) for k in range(1, 25)]
@@ -487,7 +510,7 @@ for n in range(len(arch) - 1):
         pts.append((math.copysign(.925, ends[0][0]), 3.235, .03))
         cols.append(rgb("#e8d2f4"))
         faces.append((n * (layers + 1) + layers, (n + 1) * (layers + 1) + layers, len(pts) - 1))
-mesh(hut, pts, faces, "nacre", cols=cols)
+mesh(hut, pts, faces, "nacre", [(q[0] / 1.1, q[1] / 1.1) for q in pts], cols)
 r.doorframe("basalt", "petal_edge")
 # It lies among the rocks. Behind, they fill what is left under it; in front, they hold the lip. None stand in the way
 # through, nor in the frame, where they would be in front of the picture of the hall.
@@ -506,18 +529,21 @@ columns(.21, bedded, -1.9, 1.9, -2.4, .5)
 UPRIGHT = Matrix.Identity(4)
 SHUT = 8
 KINDS = {  # throat, body, tip, the back of the petal
-    "violet": ("#ffe3a0", "#c05cf0", "#f7b8ff", "#5a3a9a"), "coral": ("#ffe9a0", "#ff6a6a", "#ffc08a", "#8a3a62"),
-    "blue": ("#f4ffd0", "#3f9cf0", "#a8f0ff", "#2a4a9a"), "green": ("#ffd0f0", "#5fe0a0", "#eaffb8", "#1f6a64")}
+    "violet": ("#ffe3a0", "#c05cf0", "#f7b8ff", "#6a44b4"), "coral": ("#ffe9a0", "#ff6a6a", "#ffc08a", "#a0446c"),
+    "blue": ("#f4ffd0", "#3f9cf0", "#a8f0ff", "#3a5cc0"), "green": ("#ffd0f0", "#5fe0a0", "#eaffb8", "#2f8a78")}
 
 
 def tints(kind, seed):
     c0, c1, c2, c3 = (rgb(c) for c in KINDS[kind])
     lerp = lambda a, b, t: tuple(x + (y - x) * min(1, max(0, t)) for x, y in zip(a, b))
+    thin = lambda s: ease((abs(s) - .72) / .28)  # at the edge there is less of it, and it is paler
     def inner(s, v):
         c = lerp(lerp(c0, c1, (v - .06) * 3.6), c2, (v - .55) * 1.7 + .35 * s * s * v)
-        return c
+        return lerp(c, lerp(c2, (1, 1, 1), .35), .55 * thin(s) * min(1, v * 3))
     def outer(s, v):
-        return lerp(lerp(rgb("#2f7a64"), c3, v * 3.2), c1, (v - .4) * 1.1 + .25 * abs(s))
+        c = lerp(lerp(rgb("#3f9a78"), c3, v * 4.2), c1, (v - .22) * 1.25 + .30 * abs(s))
+        c = lerp(c, c2, (v - .74) * 2.4)
+        return lerp(c, lerp(c2, (1, 1, 1), .25), .60 * thin(s) * min(1, v * 3))
     return inner, outer
 
 
@@ -530,17 +556,17 @@ def flower(name, at, size, n, kind, lean=(0, 0), big=False, note="chime_2", open
         many = n if ring == 0 else n - 2
         for i in range(many):
             m = tilt @ place((0, 0, 0), (0, 360 * (i + .5 * ring) / many + 11 * ring, 0))
-            back = size * (.13 if ring == 0 else .078)
+            back = size * (.13 if ring == 0 else .078) + size * .003 * (i % 3)
             nm = f"{name}_petal_{ring}_{i}"
-            p = r.part(nm, tuple(m @ Vector((0, 0, back))), euler(m), turned=True, loose=True)
+            p = r.part(nm, tuple(m @ Vector((0, 0, back))), euler(m), turned=True, loose=True, smooth_angle=88)
             L = size * (1 if ring == 0 else .74) * (1 - .035 * (i % 3))
             bend = [(0, 28), (.80, -50), (1, -18 + 8 * (i % 2))] if ring == 0 else [(0, 25), (.8, -38), (1, -14)]
             inner, outer = tints(kind if ring == 0 else "coral", i * 3.7 + ring)
             blade(p, L, L * (.31 if ring == 0 else .27) * (1.12 if n < 7 else 1), bend, inner, outer, mat if ring == 0 else "petal_coral", "petal_edge",
-                  nu=12 if big else 8, nv=28 if big else 13, cup=1.25, rr=back, tuck=.16, ruffle=.011 if big else .005, thick=.012 if big else .02)
+                  nu=12 if big else 6, nv=(24, 18)[ring] if big else 14, cup=1.25, rr=back, tuck=.16, ruffle=.011 if big else .005, thick=.012 if big else .02)
             (names, within)[ring].append(p.name)
     h = r.part(name + "_heart", at, euler(tilt), turned=True, loose=True)
-    many = 26 if big else 7
+    many = 22 if big else 6
     h.lathe([(size * .085, 0), (size * .08, size * .03), (size * .045, size * .055), (size * .018, size * .08), (size * .013, size * .30), (size * .016, size * .37)], (0, 0, 0), "stalk", 16 if big else 9, colour="#5fd0a0", caps=False)
     for k in range(5 if big else 3):
         a = k / (5 if big else 3) * 6.283
@@ -549,11 +575,11 @@ def flower(name, at, size, n, kind, lean=(0, 0), big=False, note="chime_2", open
         t = (i + .5) / many
         a = i * 2.39996
         q = size * (.035 + .065 * math.sqrt(t))
-        reach, tall = 1.5 + 1.1 * t, size * (.36 - .13 * t + .03 * (i % 3))
+        reach, tall = 1.35 + .70 * t, size * (.36 - .13 * t + .03 * (i % 3))
         end = Vector((math.cos(a) * q * reach, tall, math.sin(a) * q * reach))
-        h.curve([(math.cos(a) * q * .8, size * .02, math.sin(a) * q * .8), (math.cos(a) * q * 1.05, tall * .55, math.sin(a) * q * 1.05), end], [size * .008 + .001, size * .005 + .001, size * .004 + .0008], "stalk", seg=5 if big else 4, steps=3 if big else 2, colour="#ffc9a0", caps=False)
-        h.ball(size * .015 + .003, end, "heart", (1, .62, 1.7), 8, (0, 90 - math.degrees(a) + 25, 14))
-    b = r.part(name, at, bloom=dict(petals=names, heart=h.name, shut=SHUT, open=open_, opens=2.6 if big else 1.3, stays=16 if big else 8, sounds=[note, "rustle_0"], volume=.6, burst="petals", count=10 if big else 4,
+        h.curve([(math.cos(a) * q * .8, size * .02, math.sin(a) * q * .8), (math.cos(a) * q * 1.05, tall * .55, math.sin(a) * q * 1.05), end], [size * .008 + .001, size * .005 + .001, size * .004 + .0008], "reed", seg=5 if big else 4, steps=3 if big else 2, colour=lambda c: mix("#e06a9a", "#ffe0b0", ease(c.y / size / .32)), caps=False)
+        h.ball(size * .015 + .003, end, "heart", (1, .62, 1.7), 10 if big else 8, (0, 90 - math.degrees(a) + 25, 14), colour=lambda c, y=end.y, w=size * .009 + .002: mix("#d8602a", "#fff0c0", ease(.5 + (c.y - y) / w * .5)))
+    b = r.part(name, at, smooth_angle=75, bloom=dict(petals=names, heart=h.name, shut=SHUT, open=open_, opens=2.6 if big else 1.3, stays=16 if big else 8, sounds=[note, "rustle_0"], volume=.6, burst="petals", count=10 if big else 4,
                size=[size * 1.1, size * 1.1, size * 1.1], at_local=list(tilt.to_3x3() @ Vector((0, size * .45, 0)))))
     spin = euler(tilt)
     b.lathe([(size * .052, -size * .10), (size * .07, -size * .07), (size * .135, -size * .035), (size * .168, size * .005), (size * .160, size * .035), (size * .10, size * .045), (0, size * .05)], (0, 0, 0), "stalk", 20 if big else 14, spin, colour="#3f9a80", caps=False)
@@ -573,7 +599,7 @@ def flower(name, at, size, n, kind, lean=(0, 0), big=False, note="chime_2", open
 # The one it is named for.
 bx, bz = BIG
 by = level(bx, bz)
-root = r.part("great_stem", (bx, by, bz), solid=True)
+root = r.part("great_stem", (bx, by, bz), solid=True, smooth_angle=75)
 skin = lambda u, a: mix(mix("#5a3f86", "#2f8f80", ease(u * 1.5)), "#8fe0b8", ease(math.cos(5 * a) * .5 - .1) * .5)
 for i in range(6):
     a = i / 6 * 6.283
@@ -598,7 +624,7 @@ r.light((bx, by + 2.6, bz), "#ff8fc0", 3.4, 10, bulb=.4)
 r.spot("glow", (bx, by + 1.7, bz), colour="#ffb36a", power=3, reach=6, bulb=.3)
 SMALL = [((-1.9, 3.6), .50, "blue"), ((2.0, 3.9), .62, "violet"), ((-5.35, 7.9), .75, "coral"), ((5.1, 4.2), .55, "blue"),
          ((2.7, 9.9), .7, "green"), ((-.7, 12.9), .6, "violet"), ((5.6, 8.9), .5, "coral"), ((-3.0, 2.2), .42, "green")]
-stems = r.part("stems")
+stems = r.part("stems", smooth_angle=75)
 for i, ((x, z), s, kind) in enumerate(SMALL):
     y = level(x, z)
     hh = s * rng.uniform(1.15, 1.75)
@@ -619,7 +645,7 @@ for i, ((x, z), s, kind) in enumerate(SMALL):
               m=Matrix.Translation(q) @ m, nu=6, nv=6, cup=2.2, rr=s * .2, ruffle=.012, thick=.02, claw=.10)
     flower("bloom", tuple(top), s, 6 + i % 3, kind, (lean, yaw), note=f"chime_{i % 6}")
     if i < 5:
-        r.light(tuple(top + Vector((0, s, 0))), KINDS[kind][1], .8, 4, bulb=.12)
+        r.light(tuple(top + Vector((0, s, 0))), KINDS[kind][1], .5, 4, bulb=.12)
 
 # -- what grows between them --------------------------------------------------------------------------------------
 
@@ -649,18 +675,90 @@ for i in range(60):
     n = r.part("reed", (x, level(x, z), z), flash=dict(slot="bead_pink" if pink else "bead", colour="#ff9ad6" if pink else "#a8fff0", power=1.6, fade=2.2, sounds=[f"chime_{i % 6}"], volume=.32, size=[.42, 1.3, .42], at_local=[0, .6, 0], cooldown=.25), lm=.3)
     reeds += 1
     first = rng.uniform(0, 6.28)
-    n.lathe([(.075, -.05), (.07, .02), (.04, .05), (0, .058)], (0, 0, 0), "stalk", 10, colour="#54407e", caps=False)
+    n.lathe([(.075, -.05), (.07, .02), (.04, .05), (0, .058)], (0, 0, 0), "reed", 10, colour="#54407e", caps=False)
     for k in range(3):
         t, hh = first + k * 2.094 + rng.uniform(-.4, .4), rng.uniform(.62, 1.35)
         q = (math.cos(t) * .16, math.sin(t) * .16)
         line = [(q[0] * .22, 0, q[1] * .22), (q[0] * .8, hh * .6, q[1] * .8), (q[0] * 1.7, hh, q[1] * 1.7), (q[0] * 2.5, hh * .97, q[1] * 2.5), (q[0] * 2.72, hh - .13, q[1] * 2.72)]
         # Straight below and bent above, so most of the rings go where it bends.
         path, thick = spline(line, [.013, .010, .007, .005, .004], 8)
-        n.tube([path[j] for j in (0, 9, 14, 17, 20, 23, 26, 29, 32)], [thick[j] for j in (0, 9, 14, 17, 20, 23, 26, 29, 32)], "stalk", seg=5, colour="#46a88c", caps=False)
+        rows = (0, 9, 14, 17, 19, 20, 21, 22, 23, 24, 25, 27, 29, 32)
+        n.tube([path[j] for j in rows], [thick[j] for j in rows], "reed", seg=5, _smooth=True, colour=lambda c, hh=hh: mix("#5a3f86", "#58b89a", ease(c.y / hh * 1.6)), caps=False)
         e = line[-1]
-        n.lathe([(.004, .012), (.024, -.010), (.018, -.016)][::-1], e, "stalk", 8, colour="#7a5ab0", caps=False)
-        n.lathe([(0, -.092), (.010, -.082), (.024, -.058), (.029, -.036), (.024, -.014), (.006, -.006)], e, "bead_pink" if pink else "bead", 8, caps=False)
-fr = r.part("fronds", lm=0)
+        n.lathe([(.004, .014), (.016, .006), (.0255, -.012), (.019, -.017)][::-1], e, "reed", 8, colour="#8a62c4", caps=False)
+        n.lathe([(0, -.094), (.008, -.086), (.021, -.064), (.0285, -.040), (.025, -.018), (.012, -.006)], e, "bead_pink" if pink else "bead", 9, caps=False,
+                colour=lambda c, y=e[1]: mix("#ffffff", "#7a6ad0", ease((c.y - y + .075) / .07) * .75))
+fr = r.part("fronds", lm=0, smooth_angle=80)
+
+
+def strap(p, foot, turn, L, hang, wide, low, high, rows=9, arch=2.15, fold=.45, curl=.35, power=1.7, blunt=.13):
+    """A long leaf that goes up, over and down again, folded along its middle. low and high: its colours at the foot and the tip."""
+    pts, cols, sw, uvs = [], [], [], []
+    c, s = math.cos(turn), math.sin(turn)
+    for j in range(rows):
+        v = j / (rows - 1)
+        w = wide * math.sin(math.pi * (blunt + (1 - blunt) * v ** .9)) ** .7
+        x, y, z = foot[0] + c * L * hang * v ** power, foot[1] + L * math.sin(v * arch) * .92, foot[2] + s * L * hang * v ** power
+        roll = curl * math.sin(v * 5 + turn)
+        for k in (-1, 0, 1):
+            pts.append((x + s * k * w + c * roll * w * k * .6, y + abs(k) * w * fold, z - c * k * w + s * roll * w * k * .6))
+            cols.append(mix(mix(low, high, ease(v * 1.15)), "#ffffff", .10 * abs(k) + .25 * v ** 4))
+            uvs.append((.5 + .5 * k, .04 + .93 * v))
+            sw.append(v)
+    mesh(p, pts, [(j * 3 + k, j * 3 + k + 1, j * 3 + k + 4, j * 3 + k + 3) for j in range(rows - 1) for k in (0, 1)], "frond", uvs, cols, sw)
+
+
+def pitcher(p, foot, turn, tall, body, lip):
+    """A leaf that has made itself into a jug, with a ribbed lip to slip on and a lid to keep the rain out."""
+    c, s = math.cos(turn), math.sin(turn)
+    fat = tall * .19
+    # how far along, how far out, how high, how wide
+    side = [(0, 0, 0, .10), (.12, .09, .03, .20), (.26, .20, .12, .66), (.42, .27, .28, .96), (.58, .28, .47, 1.0), (.74, .25, .67, .80), (.87, .22, .84, .70), (.95, .21, .94, .88),
+            (.97, .21, .985, 1.16), (.98, .21, 1.0, 1.10), (.96, .21, .975, .82), (.80, .22, .80, .58), (.6, .23, .62, .30)]
+    seg, pts, cols, uvs = 14, [], [], []
+    for n, (v, d, h, w) in enumerate(side):
+        for k in range(seg):
+            a = k / seg * 6.283
+            rib = 1 + (.06 * (k % 2) if 7 < n < 11 else 0)
+            q = fat * w * rib
+            front = math.cos(a)  # the mouth is higher at the back, where the lid hangs
+            dy = -front * fat * w * (.34 if n > 6 else .10)
+            pts.append((foot[0] + c * (d * tall + front * q) - s * math.sin(a) * q, foot[1] + h * tall + dy, foot[2] + s * (d * tall + front * q) + c * math.sin(a) * q))
+            uvs.append((k / seg * 3, .97 - .93 * v))
+            cols.append(rgb(lip) if 7 < n < 11 else mix(mix("#2f8a78", body, ease(v * 1.7)), "#ffe6c8", .4 * ease((v - .6) * 3)) if n < 8 else mix(body, "#1a0c24", .75))
+    mesh(p, pts, [(j * seg + k, j * seg + (k + 1) % seg, (j + 1) * seg + (k + 1) % seg, (j + 1) * seg + k)[::-1] for j in range(len(side) - 1) for k in range(seg)], "bell", uvs, cols, around=3)
+    m = Matrix.Translation((foot[0] + c * tall * (.21 - .185), foot[1] + tall * 1.055, foot[2] + s * tall * (.21 - .185))) @ place((0, 0, 0), (0, 90 - math.degrees(turn), 0))
+    blade(p, tall * .40, tall * .15, [(0, 38), (.5, 68), (1, 82)], lambda q, v: mix(body, "#ffd8b0", .3 + .5 * abs(q)), lambda q, v: mix("#2f8a78", body, v), "petal_" + ("coral" if rgb(body)[0] > rgb(body)[2] else "violet"), m=m, nu=6, nv=5, cup=2.2, rr=tall * .1, thick=.02, claw=.12)
+
+
+def sea_pen(p, foot, turn, tall, dark, pale):
+    """Half a feather and half an animal: a stem full of water, and a comb of arms down each side of it."""
+    c, s = math.cos(turn), math.sin(turn)
+    line = [(foot[0] + c * tall * q, foot[1] + tall * h, foot[2] + s * tall * q) for q, h in ((0, -.05), (.01, .16), (.06, .48), (.17, .80), (.33, .98))]
+    path, thick = spline(line, [tall * k for k in (.030, .042, .034, .020, .006)], 3)
+    p.tube(path, thick, "flesh", seg=6, _smooth=True, caps=False, colour=lambda q: mix(dark, pale, ease((q.y - foot[1]) / tall)))
+    pts, cols, sw, uvs, faces = [], [], [], [], []
+    for n in range(12):
+        t = .24 + .72 * n / 11
+        k = t * (len(path) - 1)
+        i = min(len(path) - 2, int(k))
+        at, way = path[i].lerp(path[i + 1], k - i), (path[i + 1] - path[i]).normalized()
+        long = tall * .30 * math.sin(math.pi * (.14 + .80 * (n / 11))) ** .8
+        for side in (-1, 1):
+            out = Vector((-s, 0, c)) * side
+            o = len(pts)
+            for v in (0, .5, 1):
+                mid = at + out * long * v * .92 + way * long * (.55 * v - .10) + Vector((c, .25, s)) * long * .28 * v * v
+                w = way * tall * .036 * (1, 1.25, .55)[int(v * 2)]
+                slip = Vector((c, .3, s)) * tall * .011  # like tiles, each arm lies over the next
+                pts += [mid - w + slip, mid + w - slip]
+                cols += [mix(dark, pale, .35 + .5 * v), mix(pale, "#ffffff", .5 * v)]
+                uvs += [(.2 + .6 * v, .5), (.2 + .6 * v, .95)]
+                sw += [t * .6 + .3 * v] * 2
+            faces += [(o + a, o + a + 1, o + a + 3, o + a + 2) for a in (0, 2)]
+    mesh(p, pts, faces, "frond", uvs, cols, sw)
+
+
 grown = 0
 for i in range(400):
     a, d = rng.uniform(0, 6.283), rng.uniform(1.5, 8.4)
@@ -670,24 +768,31 @@ for i in range(400):
     grown += 1
     tall = rng.uniform(.45, 1.15)
     c = ("#2f9f96", "#6a4ab8", "#3f6fc8", "#a84a90")[grown % 4]
-    for k in range(7):
-        q = k * .898 + rng.uniform(-.3, .3)
-        L = tall * rng.uniform(.55, 1.1)
-        rx, rz = x + math.cos(q) * .035, z + math.sin(q) * .035
-        y = min(level(rx, rz), level(x, z)) - .025
-        hang = rng.uniform(.45, .85)
-        pts, cols, sw = [], [], []
-        for j in range(8):
-            v = j / 7
-            w = .042 * L ** .5 * math.sin(math.pi * (.13 + .87 * v ** .9)) ** .7
-            cx, cy, cz = rx + math.cos(q) * L * hang * v ** 1.7, y + L * math.sin(v * 2.15) * .92, rz + math.sin(q) * L * hang * v ** 1.7
-            curl = .35 * math.sin(v * 5 + q)
-            for s in (-1, 0, 1):
-                sx, sz = math.sin(q), -math.cos(q)
-                pts.append((cx + sx * s * w + math.cos(q) * curl * w * s * .6, cy + abs(s) * w * .45, cz + sz * s * w + math.sin(q) * curl * w * s * .6))
-                cols.append(mix(mix(c, "#0f2a3a", .5 * (1 - v)), "#d8ffe8", v ** 2 * .6 + .12 * (s == 0)))
-                sw.append(v)
-        mesh(fr, pts, [(j * 3 + s, j * 3 + s + 1, j * 3 + s + 4, j * 3 + s + 3) for j in range(7) for s in (0, 1)], "frond", cols=cols, sways=sw)
+    ways = [(k * .898 + rng.uniform(-.3, .3), tall * rng.uniform(.55, 1.1), rng.uniform(.45, .85)) for k in range(7)]
+    foot = lambda q, d: (x + math.cos(q) * d, min(level(x + math.cos(q) * d, z + math.sin(q) * d), level(x, z)) - .025, z + math.sin(q) * d)
+    kind = (0, 1, 0, 2, 0, 3)[grown % 6]
+    if kind == 0:
+        for q, L, hang in ways:
+            strap(fr, foot(q, .035), q, L, hang, .046 * L ** .5, mix(c, "#0f2a3a", .45), mix(c, "#d8ffe8", .55))
+        for q, L, _ in ways[:3]:
+            strap(fr, foot(q + 1.2, .012), q + 1.2, L * .62, .22, .034 * L ** .5, mix(c, "#5fd8a8", .35), "#d8ffe0", rows=6, arch=1.7)
+    elif kind == 1:
+        # Leaves in a whorl that holds water, the young ones in the middle the colour of what it hopes for.
+        for k in range(15):
+            q, f_ = k * 2.4 + ways[0][0], k / 14
+            L = min(.62, tall * .62) * (1 - .55 * f_)
+            strap(fr, foot(q, .050 - .030 * f_), q, L * 1.15, 1.02 - .72 * f_, .050 - .016 * f_, mix("#1f6a6a", "#ff5a86", ease(f_ * 1.6 - .5)), mix(mix(c, "#7ad8b0", .5), "#ffc49a", ease(f_ * 1.6 - .5)), rows=7, arch=2.0 - .5 * f_, fold=.75, curl=.08, power=1.35, blunt=.34)
+    elif kind == 2:
+        body, lip = (("#c84a7a", "#ffc070"), ("#7a4ad0", "#8ff0d8"))[grown % 4 == 1]
+        for k, (q, L, _) in enumerate(ways[:3]):
+            q = ways[0][0] + k * 2.094
+            pitcher(fr, foot(q, .03), q, (.30, .40, .24)[k] + .10 * tall, body, lip)
+        for q, L, _ in ways[3:]:
+            strap(fr, foot(q, .02), q, L * .55, .9, .040, "#1f6a62", "#6fd8a8", rows=7, arch=2.3)
+    else:
+        for k, (q, L, _) in enumerate(ways[:3]):
+            q = ways[0][0] + k * 2.094
+            sea_pen(fr, foot(q, .07), q, (.62, .46, .36)[k] + .22 * tall, *(("#5a2f8a", "#ff9ac8"), ("#8a3a4a", "#ffb87a"))[grown % 4 == 2])
 # Anemones on the floor of the pools, and what has crept up the stones.
 an = r.part("anemones", lm=0)
 for (px, pz, pr, dp), (ax, az) in ((POOLS[a], b) for a in range(3) for b in ((.32, .1), (-.38, .22), (.02, -.42))):
@@ -695,16 +800,143 @@ for (px, pz, pr, dp), (ax, az) in ((POOLS[a], b) for a in range(3) for b in ((.3
     y = level(x, z)
     s = rng.uniform(.10, .16)
     tone = rng.choice(("#c84a9a", "#5a8ad8", "#e0a860"))
-    an.lathe([(s * .62, -.03), (s * .5, s * .25), (s * .6, s * .5), (s * .45, s * .56), (0, s * .5)], (x, y, z), "stalk", 10, colour=mix(tone, "#30204a", .55), caps=False)
-    for k in range(9):
-        a = k * 2.4
-        q = s * (.16 + .34 * (k / 9))
-        top_ = min(-.16, y + s * 1.15)
-        an.curve([(x + math.cos(a) * q, y + s * .5, z + math.sin(a) * q), (x + math.cos(a) * q * 1.6, (y + s * .5 + top_) / 2, z + math.sin(a) * q * 1.6), (x + math.cos(a) * q * 2.5, top_, z + math.sin(a) * q * 2.5)], [s * .06, s * .05, s * .055], "frond", seg=4, steps=2, caps=False, colour=lambda c_, y=y, s=s, tone=tone: mix(tone, "#ffffff", ease((c_.y - y) / s - .4) * .6))
+    an.lathe([(s * .66, -.03), (s * .52, s * .08), (s * .47, s * .30), (s * .56, s * .50), (s * .50, s * .56), (s * .22, s * .52), (s * .07, s * .55), (0, s * .47)], (x, y, z), "flesh", 14, caps=False,
+             colour=lambda c_, y=y, s=s, tone=tone: mix(mix(tone, "#30204a", .55), mix(tone, "#ffe6b8", .5), ease((c_.y - y) / s * 1.7)))
+    for k in range(18):
+        a, f_ = k * 2.4, k / 17
+        q, long = s * (.24 + .26 * f_), s * (1.05 - .25 * f_)
+        lie = .35 + 1.05 * f_ + .25 * math.sin(k * 5.1)
+        top_ = min(-.165, y + s * .5 + long * math.cos(lie) ** 2)
+        way = lambda u: (x + math.cos(a + u * .35) * (q + long * math.sin(lie) * u), y + s * .5 + (top_ - y - s * .5) * u ** .75, z + math.sin(a + u * .35) * (q + long * math.sin(lie) * u))
+        an.tube([way(u) for u in (0, .35, .68, .90, 1.0)], [s * .068, s * .056, s * .046, s * .062, s * .018], "flesh", seg=4, caps=False, _smooth=True,
+                colour=lambda c_, o=Vector((x, y + s * .5, z)), s=s, tone=tone: mix(mix(tone, "#30204a", .25), "#f4ffe8", ease(((c_ - o).length / s - .55) * 1.6)))
+
+# -- what is small ------------------------------------------------------------------------------------------------
+
+near = random.Random(41)  # its own luck, so that what was there before stays where it was
+BARE = lambda x, z: shore(x, z) < -.2 and not (abs(x) < 1.0 and -1 < z < 2.6)
+# What the tide rolled about: more of it against things that stopped it.
+pb = r.part("pebbles", lm=0, smooth_angle=80)
+STOPS = [(x, z, .62) for x, z, _ in STONES] + [(px, pz, pr * 1.22) for px, pz, pr, _ in POOLS] + [(bx, bz, 1.9), (0, -.4, 1.9)]
+laid = []
+while len(laid) < 125:
+    if near.random() < .86:
+        x, z, q = near.choice(STOPS)
+        a, d = near.choice((.4, 1.3, 2.9, 4.4, 5.3)) + near.gauss(0, .30), q + abs(near.gauss(0, .16))
+        x, z = x + math.cos(a) * d, z + math.sin(a) * d
+    else:
+        a, d = near.uniform(0, 6.283), 8 * near.random() ** .5
+        x, z = math.cos(a) * d, 6.8 + math.sin(a) * d
+    big = .011 + .060 * near.random() ** 3.2
+    if not BARE(x, z) or any(math.hypot(x - a, z - b) < big + c for a, b, c in laid) or any(math.hypot(x - a, z - b) < c * 1.0 for a, b, c, _ in POOLS) or any(math.hypot(x - a, z - b) < .5 for a, b, _ in STONES):
+        continue
+    laid.append((x, z, big))
+    tone = mix(near.choice(("#8a86a6", "#5f8a8c", "#8a6480", "#4a4668", "#a89a88", "#38384e", "#b8b4c8")), "#3c3a56", near.uniform(.1, .7))
+    seg = 6 if big < .03 else 9
+    pb.lathe([(big * .96, -big * .30), (big, big * .12), (big * .72, big * .46), (0, big * .60)], (x, level(x, z), z), "pebble", seg, (near.uniform(-9, 9), near.uniform(0, 360), near.uniform(-9, 9)),
+             scale=(1, 1, near.uniform(.6, .95)), caps=False, colour=lambda c, y=level(x, z), b=big, tone=tone: mix(mix(tone, "#1c1a30", .7), tone, ease((c.y - y) / b * 2.6)))
+# Small ones of the big shell that people come in by.
+for x, z, size, turn in ((-1.28, 5.62, .085, 40), (1.22, 2.95, .070, 200), (2.62, 5.35, .10, 110), (-2.2, 7.35, .075, 300), (.95, 6.55, .06, 20), (-3.2, 3.42, .09, 160)):
+    y, pts, cols, uvs, seg, rows = level(x, z), [], [], [], 8, 21
+    spin = place((x, y + size * .33, z), (0, turn, 0)) @ place((0, 0, 0), (74, 0, 12))
+    for i in range(rows + 1):
+        t = i / rows * 4.4 * 6.283
+        k = math.exp(-.105 * t)
+        for n in range(seg):
+            a = n / seg * 6.283
+            q = size * k * .46 * (1 + .10 * math.cos(t * 5) * (i > 0))
+            d = size * k * .50 + math.cos(a) * q
+            pts.append(spin @ Vector((math.cos(t) * d, size * (1.75 * (1 - k)) + math.sin(a) * q * 1.12, math.sin(t) * d)))
+            uvs.append((n / seg, .03 + .9 * i / rows))
+            cols.append(mix("#ffffff", "#c8a8e8", i / rows))
+    mesh(pb, pts, [(i * seg + n, i * seg + (n + 1) % seg, (i + 1) * seg + (n + 1) % seg, (i + 1) * seg + n) for i in range(rows) for n in range(seg)], "whorl", uvs, cols, around=1)
+    mesh(pb, [pts[n].lerp(sum(pts[:seg], Vector()) / seg, .10) for n in range(seg)] + [sum(pts[:seg], Vector()) / seg + (pts[seg * 3] - pts[0]) * .5], [(n, (n + 1) % seg, seg) for n in range(seg)], "nacre", [(0, 0)] * (seg + 1), [rgb("#c88ab0")] * seg + [rgb("#2a1230")])
+
+
+def mould(p, x, z, arms, long, turn=0.0):
+    """Slime mould out looking for something: one creature, all of it veins, that forks and joins and fans out where it is going."""
+    pts, cols, faces = [], [], []
+
+    def run(x, z, way, wide, steps, deep):
+        rows = []
+        for i in range(steps + 1):
+            w = wide * (1 - .55 * i / steps)
+            y = level(x, z)
+            sx, sz = -math.sin(way) * w, math.cos(way) * w
+            o = len(pts)
+            pts.extend([(x - sx * 1.5, level(x - sx, z - sz) - .004, z - sz * 1.5), (x, y + w * .85 + .002, z), (x + sx * 1.5, level(x + sx, z + sz) - .004, z + sz * 1.5)])
+            f_ = (deep + i / steps) / 3
+            low = mix("#5a5a2a", "#a89440", f_)
+            cols.extend([low, mix("#c8a83a", "#f4eca0", f_), low])
+            rows.append(o)
+            if i == steps:
+                break
+            way += near.uniform(-.62, .62)
+            x, z = x + math.cos(way) * .040, z + math.sin(way) * .040
+            if deep < 2 and i > 0 and near.random() < .37:
+                run(x, z, way + near.choice((-1, 1)) * near.uniform(.5, 1.0), w * .66, max(3, int((steps - i) * .75)), deep + 1)
+        faces.extend((a + k, b + k, b + k + 1, a + k + 1)[::-1] for a, b in zip(rows, rows[1:]) for k in (0, 1))
+        if deep:
+            # Where it is going it is thick.
+            p.lathe([(wide * .95, -.004), (wide * .75, wide * .45), (0, wide * .8)], (x, level(x, z), z), "mould", 6, caps=False, colour="#f0e488")
+    for k in range(arms):
+        run(x, z, turn + (k / (arms - 1) - .5) * 2.7 + near.uniform(-.2, .2), .0078, long, 0)
+    p.lathe([(.055, -.006), (.046, .010), (.022, .020), (0, .023)], (x, level(x, z), z), "mould", 10, caps=False, wobble=.5, colour="#b89a3a")
+    mesh(p, pts, faces, "mould", cols=cols)
+
+
+sl = r.part("mould", lm=0, smooth_angle=89)
+for x, z, arms, long, turn in ((-1.22, 5.98, 5, 11, -.6), (1.42, 6.42, 4, 11, 2.2), (-1.52, 8.30, 4, 11, 2.8)):  # out from under the stones, and a root
+    mould(sl, x, z, arms, long, turn)
+
+# Where one column stands against a taller one it is damp, and these come up: fingers, all from one foot.
+fg = r.part("fingers", lm=0, smooth_angle=80)
+CROOKS.sort(key=lambda c: math.hypot(c[0], c[2] - 5))
+stood = []
+for x, y, z, _ in CROOKS:
+    if len(stood) >= 12 or any(math.hypot(x - a, z - b) < 1.15 for a, b in stood) or shore(x, z) > .15 or z < .8:
+        continue
+    stood.append((x, z))
+    low, high = near.choice((("#7a2a6a", "#ffb0c8"), ("#a03a2a", "#ffd890"), ("#2a5a8a", "#a8fff0")))
+    size = near.uniform(.13, .24)
+    for k in range(8):
+        a, f_ = k * 2.4, (k / 8) ** .5
+        lean, L = .10 + .55 * f_, size * (1.05 - .45 * f_) * near.uniform(.8, 1.15)
+        at = lambda u, w=0.0: (x + math.cos(a + w) * (.045 * f_ + L * lean * u ** 1.6), y - .03 + (L + .03) * u, z + math.sin(a + w) * (.045 * f_ + L * lean * u ** 1.6))
+        fg.tube([at(0), at(.4, .2), at(.75, -.1), at(.95, .15), at(1.02, .15)], [size * .055, size * .062, size * .058, size * .048, size * .012], "flesh", seg=5, caps=False, _smooth=True, colour=lambda c, y=y, L=L: mix(low, high, ease((c.y - y) / L * 1.25 - .15)))
+
+
+def slug(p, at, turn, size, body, frill):
+    """A sea slug that the tide left on a stone, wearing its gills on the outside. It is in no hurry."""
+    m = Matrix.Translation(at) @ place((0, 0, 0), (0, turn, 0))
+    spine = [(m @ Vector((size * .10 * math.sin(u * 5), size * h, size * (u - .5)))) for u, h in ((0, .03), (.16, .07), (.4, .11), (.66, .11), (.86, .09), (1, .07))]
+    path, thick = spline(spine, [size * k for k in (.012, .055, .092, .095, .080, .035)], 2)
+    p.tube(path, thick, "flesh", seg=8, _smooth=True, ends="round", colour=lambda c: mix(body, "#fff4ff", .35 * ease((c.y - at[1]) / size * 9 - .6)))
+    for n in range(9):
+        f_ = .14 + .62 * n / 8
+        k = f_ * (len(path) - 1)
+        i = int(k)
+        q, w = path[i].lerp(path[i + 1], k - i), thick[i]
+        for side in (-1, 1):
+            for lift in (.35, 1.0):
+                out = (m.to_3x3() @ Vector((side * math.cos(lift), math.sin(lift), -.45))).normalized()
+                long = size * (.17 + .05 * math.sin(n * 2.1 + lift * 3))
+                p.tube([q + out * w * .7, q + out * (w + long * .55), q + out * (w + long) + Vector((0, long * .18, 0))], [size * .017, size * .021, size * .004], "flesh", seg=5, caps=False, _smooth=True,
+                       colour=lambda c, q=q, w=w, long=long: mix(body, frill, ease(((c - q).length - w) / long * 1.5)))
+    head = m @ Vector((0, size * .10, size * .44))
+    for side in (-1, 1):
+        for tall, out in ((.20, .05), (.12, .13)):
+            e = head + m.to_3x3() @ Vector((side * size * out, size * tall, size * (.08 + out * .5)))
+            p.tube([head + m.to_3x3() @ Vector((side * size * .03, 0, 0)), head.lerp(e, .6), e], [size * .020, size * .016, size * .010], "flesh", seg=6, ends="round", _smooth=True, colour=frill)
+
+
+sg = r.part("slugs", lm=0, smooth_angle=85)
+slug(sg, (-1.98, level(-1.7, 6.3) + .305, 6.02), 150, .15, "#7a4ad8", "#ffb48a")
+slug(sg, (2.12, level(1.9, 6.0) + .305, 5.72), 40, .11, "#e8f0ff", "#4fd0ff")
 
 # -- a long way off, and overhead ---------------------------------------------------------------------------------
 
-ar = r.part("far_growth", lm=.06)
+ar = r.part("far_growth", lm=.06, smooth_angle=75)
 for i in range(13):
     a = i / 13 * 6.283 + .2
     if abs(math.sin(a) + 1) < .1:
@@ -713,28 +945,37 @@ for i in range(13):
     x, z, hh = math.cos(a) * d, 7 + math.sin(a) * d, rng.uniform(5, 12)
     t = rng.uniform(0, 6.283)
     out = lambda k, y: (x + math.cos(t) * hh * k, y, z + math.sin(t) * hh * k)
-    limb(ar, [out(-.05, -2), out(.02, hh * .3), out(.12, hh * .75), out(.40, hh), out(.64, hh * .90), out(.70, hh * .74)], [.85, .5, .36, .24, .14, .08], "stalk", seg=8, steps=3, ribs=4, deep=.1, twist=1, colour=lambda u, a: mix("#3a3470", "#3f9a80", u))
+    limb(ar, [out(-.05, -3), out(.02, hh * .3), out(.12, hh * .75), out(.40, hh), out(.64, hh * .90), out(.70, hh * .74)], [1.05, .46, .33, .23, .15, .085], "stalk", seg=10, steps=3, ribs=5, deep=.13, twist=2.2, colour=lambda u, a: mix(mix(mix("#0d2436", "#4a3f8c", ease(u * 6 - .5)), "#4fae92", ease(u * 1.5 - .15)), "#a8e8c8", .35 * ease(math.cos(5 * a + 2.2 * u * 6.283) * 1.4 - .3)))
     e = Vector(out(.70, hh * .74))
     c = rng.choice(("#c84a9a", "#5a6ad8", "#48c8b8"))
     pts, cols = [], []
     # A bell with a scalloped hem, its inside as well as its outside.
-    turn = [(.05, .05), (.42, -.06), (.72, -.45), (.88, -1.15), (1.18, -1.62), (1.10, -1.60), (.82, -1.15), (.56, -.40), (0, -.16)]
+    turn = [(.05, .05), (.26, .03), (.44, -.08), (.64, -.33), (.79, -.80), (.92, -1.24), (1.08, -1.50), (1.26, -1.60), (1.23, -1.64), (.88, -1.32), (.60, -.55), (0, -.16)]
+    many, last = 24, 7
+    uvs = []
     for j, (q, y) in enumerate(turn):
-        for k in range(18):
-            b = k / 18 * 6.283
-            hem = max(0, 1 - abs(j - 4.5) / 2.5)
-            pts.append((e.x + math.cos(b) * q, e.y + y - .16 * hem * math.cos(b * 6), e.z + math.sin(b) * q))
-            cols.append(mix(mix("#2f6a78", c, ease(j / 4)), "#ffe0f4", hem * .5))
-    mesh(ar, pts, [(j * 18 + k, j * 18 + (k + 1) % 18, (j + 1) * 18 + (k + 1) % 18, (j + 1) * 18 + k) for j in range(len(turn) - 1) for k in range(18)], "bell", cols=cols)
-    ar.tube([(e.x, e.y - .1, e.z), (e.x, e.y - 1.5, e.z)], [.05, .07], "stalk", seg=6, caps=False, colour="#8fe0b8")
-    ar.ball(.30, (e.x, e.y - 1.62, e.z), "bead", seg=12)
+        v = j / last if j <= last else 1 - .85 * (j - last - 1) / (len(turn) - last - 2)
+        for k in range(many):
+            b = k / many * 6.283
+            hem = max(0, (v - .55) / .45) ** 1.5
+            # Six petals grown together, with a groove down each seam, and each hem turned up in the middle.
+            q_ = q * (1 + .045 * v * math.cos(b * 6)) + .07 * hem * math.cos(b * 6)
+            pts.append((e.x + math.cos(b) * q_, e.y + y + .15 * hem * math.cos(b * 6) , e.z + math.sin(b) * q_))
+            uvs.append((k / many * 6 + .5, .06 + .90 * v))
+            body = mix(mix("#3f8a8c", c, ease(v * 1.9)), "#ffe0f4", .55 * hem + .10 * math.cos(b * 6) * v)
+            cols.append(body if j <= last else mix(body, "#ffd0a0", .35 * (1 - v)))
+    mesh(ar, pts, [(j * many + k, j * many + (k + 1) % many, (j + 1) * many + (k + 1) % many, (j + 1) * many + k) for j in range(len(turn) - 1) for k in range(many)] + [range(many)[::-1]], "bell", uvs, cols, around=6)
+    # The cap it hangs by, and the pistil. No stamens: two of them beside it make a face.
+    ar.lathe([(0, .12), (.10, .11), (.20, .02), (.30, -.06), (.27, -.09)][::-1], tuple(e), "stalk", 14, caps=False, colour="#5a4a94")
+    ar.tube([(e.x, e.y - .1, e.z), (e.x + .02, e.y - .8, e.z), (e.x, e.y - 1.5, e.z)], [.05, .045, .08], "stalk", seg=8, caps=False, _smooth=True, colour="#8fe0b8")
+    ar.ball(.27, (e.x, e.y - 1.66, e.z), "bead", (1, 1.25, 1), seg=14, colour=lambda c_, y=e.y - 1.66: mix("#ffffff", "#6a7ae0", ease((c_.y - y) / .34 * .6 + .35) * .8))
 # Jellyfish, who take this for the sea.
 for i in range(6):
     a = i / 6 * 6.283
     x, y, z = math.cos(a) * rng.uniform(2.9, 5.2), rng.uniform(2.35, 3.3), 7 + math.sin(a) * rng.uniform(2.9, 5.2)
     if math.hypot(x - bx, z - bz) < 2.9:
         y += .9
-    s = r.part("drifter", (x, y, z), idle=dict(bob=[.3, .22, .3], spin=[0, 14, 0], rock=[8, 0, 8], period=rng.uniform(7, 13), offset=rng.random()), flash=dict(slot="bead", colour="#c8fff4", power=1.8, fade=2.5, sounds=[f"chime_{(i * 2) % 6}"], volume=.5, burst="stars", count=8), floats=True, loose=True)
+    s = r.part("drifter", (x, y, z), idle=dict(bob=[.3, .22, .3], spin=[0, 14, 0], rock=[8, 0, 8], period=rng.uniform(7, 13), offset=rng.random()), flash=dict(slot="bead", colour="#c8fff4", power=1.8, fade=2.5, sounds=[f"chime_{(i * 2) % 6}"], volume=.5, burst="stars", count=8), floats=True, loose=True, smooth_angle=80)
     R = (.26, .20, .23, .29, .19, .24)[i]
     # The bell: over the crown, round the frilled hem, and back up inside.
     turn = [(0, .74, 0), (.22, .72, .1), (.46, .62, .24), (.70, .44, .42), (.88, .20, .62), (.98, -.06, .8), (1.0, -.24, .92), (.95, -.36, 1), (.88, -.30, .97), (.80, .02, .7), (.50, .30, .4), (0, .42, 0)]
@@ -759,22 +1000,22 @@ for i in range(6):
         b = k * math.pi / 2 + .4
         long = R * rng.uniform(2.6, 3.3)
         pts, cols, sw = [], [], []
-        for j in range(19):
-            v = j / 18
+        for j in range(17):
+            v = j / 16
             cx, cz = math.cos(b + v * .9) * R * (.10 + .20 * math.sin(v * 2.6)), math.sin(b + v * .9) * R * (.10 + .20 * math.sin(v * 2.6))
             for q in (-1, -.3, .3, 1):
                 w_ = R * .17 * math.sin(math.pi * min(1, .16 + .84 * v)) ** .6
                 fr_ = math.sin(v * 26 + (0 if q > 0 else 1.7)) * abs(q) ** 2 * R * .08
                 pts.append((cx - math.sin(b) * q * w_ + math.cos(b) * fr_, R * .05 - long * v + abs(q) * R * .03 * math.cos(v * 26), cz + math.cos(b) * q * w_ + math.sin(b) * fr_))
-                cols.append(mix(pale, "#ffffff", abs(q) * .6))
+                cols.append(mix(mix(mix(pale, ("#7a2a78", "#2f3a94")[i % 2], .30 + .50 * v), "#ffffff", ease(abs(q) * 1.5 - .5) * .75), pale, .5 * ease(1 - v * 5)))
                 sw.append(v)
-        mesh(s, pts, [(j * 4 + q, j * 4 + q + 1, j * 4 + q + 5, j * 4 + q + 4) for j in range(18) for q in range(3)], "jelly_lace", cols=cols, sways=sw)
+        mesh(s, pts, [(j * 4 + q, j * 4 + q + 1, j * 4 + q + 5, j * 4 + q + 4) for j in range(16) for q in range(3)], "jelly_lace", cols=cols, sways=sw)
     for k in range(10):
         b = (k + .5) / 10 * 6.283
         long = R * (1.3 + .9 * abs(math.sin(k * 2.3)))
         s.curve([(math.cos(b) * R * .95, -R * .33, math.sin(b) * R * .95), (math.cos(b + .1) * R * 1.0, -R * .33 - long * .35, math.sin(b + .1) * R * 1.0), (math.cos(b + .25) * R * .84, -R * .33 - long * .7, math.sin(b + .25) * R * .84), (math.cos(b + .2) * R * .9, -R * .33 - long, math.sin(b + .2) * R * .9)],
-                [R * .016, R * .012, R * .008, R * .004], "jelly_lace", seg=3, steps=3, caps=False, colour=pale, sway=lambda c_, R=R: min(1, max(0, -c_.y / R / 2.4)))
-r.sky(63, "sky_alien", 1, (0, -3, 7), segments=36).rig["lm"] = .02
+                [R * .016, R * .012, R * .008, R * .004], "jelly_lace", seg=3, steps=2, caps=False, colour=pale, sway=lambda c_, R=R: min(1, max(0, -c_.y / R / 2.4)))
+r.sky(63, "sky_alien", 1, (0, -3, 7), segments=30).rig["lm"] = .02
 
 # Further off than anybody has been: islands that cooled in steps, and what grows on them, up to its knees in mist.
 AIR = horizon.linear("#1e727f", .82)
@@ -851,24 +1092,28 @@ off.done()
 # -- where people are ---------------------------------------------------------------------------------------------
 
 for x, z, y in STONES:
-    s = r.part("low_stone", (x, level(x, z), z), solid=True)
+    s = r.part("low_stone", (x, level(x, z), z), solid=True, smooth_angle=70)
     turn = rng.uniform(0, 6)
     pts, cols, uvs = [], [], []
     # Worn by the tide, and by sitting: broad, and dished a little on top.
     side = [(.40, -.16), (.47, .02), (.50, .14), (.485, .235), (.44, .295), (.37, .325), (.24, .322), (.11, .315)]
     run = [sum(math.dist(side[i], side[i + 1]) for i in range(j, len(side) - 1)) + .11 for j in range(len(side))]
     for (q, h_), far in zip(side, run):
-        for k in range(28):
-            a = k / 28 * 6.283
+        for k in range(36):
+            a = k / 36 * 6.283
             wob = 1 + .13 * math.sin(a * 2 + turn) + .05 * math.sin(a * 3 + turn * 2) + .035 * noise.noise(Vector((math.cos(a) * 2 + turn, h_ * 7, math.sin(a) * 2)))
             pts.append((math.cos(a) * q * wob * 1.05, h_ + .012 * noise.noise(Vector((math.cos(a) * q * 7, turn, math.sin(a) * q * 7))), math.sin(a) * q * wob * .92))
-            uvs.append((math.cos(a) * far / 1.3 + turn, math.sin(a) * far / 1.3))
-            cols.append(mix(mix("#6a6888", "#c4c0d8", ease(h_ * 3.4)), "#5fc8ae", ease(noise.noise(Vector((math.cos(a) * 1.6 + turn, h_ * 4, math.sin(a) * 1.6))) * 3 - .2) * .6))
+            uvs.append((math.cos(a) * far / 2.1 + turn, math.sin(a) * far / 2.1))
+            at_ = Vector((math.cos(a) * q * 3 + turn, h_ * 4, math.sin(a) * q * 3))
+            c = mix(mix("#6a6a90", "#c8bfd4", ease(h_ * 3.6)), "#8fa0c0", ease(.5 + 1.6 * noise.noise(at_ * .8)))
+            c = mix(c, "#3f9c86", .8 * ease((.13 + .10 * noise.noise(at_) - h_) / .12))  # as far up as the tide comes
+            c = mix(c, mix("#d0a860", "#cc86a8", ease(.5 + 2 * noise.noise(at_ * .5))), .6 * ease(noise.noise(at_ * 1.7 + Vector((0, 9, 0))) * 3.6 - .7))
+            cols.append(tuple(v * (.45 + .55 * ease((h_ + .05) / .16)) for v in c))
     pts.append((0, .312, 0))
     uvs.append((turn, 0))
-    cols.append(rgb("#c4c0d8"))
-    faces = [(j * 28 + k, (j + 1) * 28 + k, (j + 1) * 28 + (k + 1) % 28, j * 28 + (k + 1) % 28) for j in range(len(side) - 1) for k in range(28)]
-    faces += [((len(side) - 1) * 28 + k, len(pts) - 1, (len(side) - 1) * 28 + (k + 1) % 28) for k in range(28)]
+    cols.append(rgb("#c8bfd4"))
+    faces = [(j * 36 + k, (j + 1) * 36 + k, (j + 1) * 36 + (k + 1) % 36, j * 36 + (k + 1) % 36) for j in range(len(side) - 1) for k in range(36)]
+    faces += [((len(side) - 1) * 36 + k, len(pts) - 1, (len(side) - 1) * 36 + (k + 1) % 36) for k in range(36)]
     mesh(s, pts, faces, "basalt", uvs, cols)
     r.spot("seat", (x, level(x, z) + .34, z), (0, y, 0), name="low_stone")
 for i in range(16):
@@ -876,12 +1121,14 @@ for i in range(16):
     r.collider((3.9, 8, .3), (math.sin(a) * 9.1, 2, 6.9 + math.cos(a) * 9.1), (0, math.degrees(a), 0))
 f.home_mat(r, (0, .001, 1.5), 0, "velvet_blue", "petal_edge")
 r.spawn((0, .06, 1.5), 0)
-r.light((-3, 6, 2), "#8fb0ff", 9, 22, bulb=1.2)
+# The moon, from as far off as there is room for one, and what the curtains of light send down on the other side.
+r.light((MOON[0] * 45, MOON[1] * 45, 7 + MOON[2] * 45), "#c4d4ff", 1.9, 190, "spot", rot=(36.9, 131.5, 0), angle=58, bulb=.5, look=330)
+r.light((4, 8, 5), "#6fd0cc", 3.4, 24, bulb=2)
 r.spot("bits", (0, 2.2, 7), of="fireflies", size=[14, 4, 14], colour="#7dffe0", rate=12)
 r.spot("sound", (0, 0, 14), clip="loop_sea", volume=.28, reach=30, near=10, pitch=.8)
-r.spot("sound", (bx, 2, bz), clip="loop_night", volume=.25, reach=18, near=4, pitch=.7)
+r.spot("sound", (bx, 2, bz), name="pools", clip="AlienBloom/loop_pools", volume=.25, reach=18, near=4)
 r.spot("probe", (0, 1.9, 6), size=[40, 20, 40], open=True)
-r.air(ambient="#4a4a78", fog=AIR, density=.020, bounds=((0, 3, 7), (20, 10, 20)))
+r.air(ambient="#4a4a78", fog=AIR, density=.024, bounds=((0, 3, 7), (20, 10, 20)))
 
 # -- what can be done to it ---------------------------------------------------------------------------------------
 
@@ -977,7 +1224,7 @@ for k in range(11):
             cols.append(mix(mix("#5a4030", "#c9a46a", v), "#efdcae", .35 * (s == 0) + .3 * (k % 3 == 0)))
             sw.append(v)
     mesh(tinder, pts, [(j * 3 + s, j * 3 + s + 1, j * 3 + s + 4, j * 3 + s + 3) for j in range(6) for s in (0, 1)], "husk", cols=cols, sways=sw)
-f.ash(r, q, .24, 9, name="dry_fronds_ash")
+f.ash(r, (q[0], q[1] + .012, q[2]), .24, 9, name="dry_fronds_ash")
 sprout = r.parts[-1]
 for k in range(2):
     m = place((.02, .04, .01), (0, 180 * k + 30, 0)) @ place((0, 0, .008))
@@ -999,7 +1246,7 @@ limb(stalk_, [(.05, -.08, .03), (.02, .25, -.03), (-.03, .60, .01), (0, high, 0)
 for k in range(5):
     m = place((0, high - .012, 0), (0, 72 * k, 0)) @ place((0, 0, .014))
     blade(stalk_, .10, .030, [(0, 62), (.5, 48), (1, 80)], lambda s, v: mix("#3f9a80", "#b07ad0", v), lambda s, v: mix("#2f7a64", "#b07ad0", v), "stalk", m=m, nu=4, nv=3, cup=1.6, rr=.02, thick=.03)
-stalk_.tube([(0, high, 0), (.004, high + .10, 0)], [.006, .003], "stalk", seg=6, caps=False, colour="#ffc9a0")
+stalk_.tube([(0, high, 0), (.004, high + .10, 0)], [.006, .003], "reed", seg=6, caps=False, colour="#ffc9a0")
 stalk_.ball(.030, (.004, high + .125, 0), "heart", (1, 1.35, 1), 8)
 EGG = [(.030, .004), (.078, .030), (.112, .080), (.122, .140), (.108, .205), (.066, .262), (0, .288)]
 egg = (q[0], q[1] + high, q[2])
@@ -1074,10 +1321,13 @@ for k, (lean, tall, z, kind) in enumerate(((.16, .60, .02, "coral"), (-.14, .45,
         green = lambda s, v: mix("#3f9a80", "#b07ad0", v)
         blade(g, .055, .014, [(0, 60), (.5, 105), (1, 60)], green, green, "stalk", m=m0 @ place((0, 0, 0), (0, 72 * j + 20, 0)) @ place((0, -.002, .019)), nu=4, nv=4, thick=.04, claw=.2, cup=1.6, rr=.02)
         q = m0 @ Vector((math.cos(j * 1.257) * .017, .085 + .012 * (j % 2), math.sin(j * 1.257) * .017))
-        g.tube([m0 @ Vector((math.cos(j * 1.257) * .006, .005, math.sin(j * 1.257) * .006)), q], .0015, "stalk", seg=5, caps=False, colour="#ffc9a0")
+        g.tube([m0 @ Vector((math.cos(j * 1.257) * .006, .005, math.sin(j * 1.257) * .006)), q], .0015, "reed", seg=5, caps=False, colour="#ffc9a0")
         g.ball(.0065, tuple(q), "heart", (1, 1.4, 1), 8)
     leafy = lambda s, v: mix("#1f7a6a", "#8fe8c0", v * .7)
     blade(g, .15, .026, [(0, 15), (.5, 55), (1, 125)], leafy, leafy, "leaf_alien", m=Matrix.Translation((lean * .17, .0, z * .55)) @ place((0, 0, 0), (0, 120 * k + 40, 0)), nu=6, nv=8, cup=2, rr=.03, thick=.02)
 r.light((-1.4, .95, -.9), "#8fd8ff", .6, 2.4, bulb=.12, porch=True)
+# What the columns hide from everybody of one another. Not before the kit has been over them: it would line the holes.
+lined = r._line
+r._line = lambda: (lined(), bmesh.ops.delete(rk.bm, geom=[q for q in rk.bm.faces if q[HIDDEN]], context="FACES"))
 r.spot("bunny", (3.2, level(3.2, 4.4) + .02, 4.4), (0, -140, 0))
 r.save()

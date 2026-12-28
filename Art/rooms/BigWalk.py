@@ -9,7 +9,7 @@ clearing where the wombat lives, and out again under the tea-trees. Between the 
 
 There is no door. The picture wedged among the rocks leads back; what is on it, Textures/hall_c.jpg, is what the picture
 in the hall sees: scripts/room.sh Commons --as-is --look --view -22.1,1.6,0:-10,2.0,0:84
-Art/lib/make_bush.py draws the leaves, the stone and the sand."""
+Art/rooms/BigWalk/make_textures.py draws the leaves, the stone and the sand; Art/lib/make_bush.py the ripples."""
 import math
 import pathlib
 import sys
@@ -27,16 +27,20 @@ r.rig["doorless"] = True
 rng = r.random
 TAU = math.tau
 
-r.mat("beach_sand", "#ffffff", tex="shore", tile=2.1, gloss=.08, relief=.8, twosided=True)          # twosided: or the kit gives an inside to what nobody can get under
-r.mat("wet_sand", "#ffffff", tex="ripple", tile=1.7, gloss=.80, relief=.45, twosided=True)
-r.mat("prints", "#ffffff", tex="prints", cutout=.35, gloss=.08, relief=.9)
-r.mat("granite", "#ffffff", tex="granite", tile=1.3, gloss=.12, relief=.8, twosided=True)
-r.mat("far_scrub", "#ffffff", tex="scrub", tile=6.5, gloss=.04, relief=1.0, wrap=.3)
-r.mat("bush", "#ffffff", tex="bush_cut", cutout=.45, gloss=.18, wrap=.8, sway=.040, twosided=True, relief=False)
-r.mat("coast", "#ffffff", tex="coast_cut", cutout=.45, gloss=.15, wrap=.8, sway=.030, twosided=True, relief=False)
-r.mat("fallen", "#ffffff", tex="ground_cut", cutout=.42, gloss=.12, twosided=True, relief=False)
-r.mat("foam", "#ffffff", tex="foam_cut", cutout=.42, gloss=.25, twosided=True, relief=False)
-r.mat("gum_bark", "#ffffff", tex="skin", tile=1.5, gloss=.16, relief=.7, twosided=True)
+r.mat("beach_sand", "#ffffff", tex="sand_big", tile=3.2, gloss=.06, relief=.55, twosided=True)          # twosided: or the kit gives an inside to what nobody can get under
+r.mat("litter", "#ffffff", tex="litter_big", tile=3.0, gloss=.05, relief=.9, twosided=True)
+r.mat("wet_sand", "#ffffff", tex="ripple", tile=1.7, gloss=.84, relief=.34, twosided=True)
+r.mat("prints", "#ffffff", tex="feet_cut", cutout=.42, gloss=.06, relief=.9, twosided=True)
+r.mat("granite", "#ffffff", tex="rock_big", tile=2.4, gloss=.12, relief=.6, twosided=True)
+r.mat("crust", "#ffffff", tex="crust_cut", cutout=.45, gloss=.05, twosided=True, relief=False)
+r.mat("far_scrub", "#ffffff", tex="hill_big", tile=15, gloss=.03, relief=.9, wrap=.3)
+r.mat("far_isle", "#000000", gloss=0, glow="#ffffff", power=.8)      # nothing lights them, so they are the colour of the air
+r.mat("bush", "#ffffff", tex="heath_cut", cutout=.45, gloss=.16, wrap=.8, sway=.035, twosided=True, relief=False)
+r.mat("coast", "#ffffff", tex="under_cut", cutout=.45, gloss=.15, wrap=.8, sway=.030, twosided=True, relief=False)
+r.mat("boughs", "#ffffff", tex="trees_cut", cutout=.45, gloss=.18, wrap=.9, sway=.050, twosided=True, relief=False)
+r.mat("fallen", "#ffffff", tex="tide_cut", cutout=.42, gloss=.12, twosided=True, relief=False)
+r.mat("foam", "#ffffff", tex="swash_cut", cutout=.42, gloss=.25, twosided=True, relief=False)
+r.mat("gum_bark", "#ffffff", tex="gumskin", tile=1.5, gloss=.16, relief=.7, twosided=True)
 r.mat("old_bark", "#ffffff", tex="bark", tile=1.6, gloss=.12, twosided=True)
 r.mat("weathered", "#ffffff", tex="planks", tile=1.3, gloss=.10, relief=1.0)
 r.mat("wombat_fur", "#ffffff", tex="teddy", tile=.30, gloss=.05, relief=.8, wrap=.7)
@@ -46,12 +50,15 @@ r.mat("towelling", "#ffffff", tex="cloth", tile=.3, gloss=.05, wrap=.6, relief=.
 r.mat("shell", "#ffffff", gloss=.6, wrap=.4)
 r.mat("cooler", "#ffffff", gloss=.5)
 r.mat("ice", "#ffffff", gloss=.92, glow="#9fc6d6", power=.22)
-r.mat("sea", shader="Water", colour="#58b3ad", alpha=.34, props={"_Deep": "#14586e@0.62", "_WaveSize": 4.2, "_WaveHeight": .30, "_WaveSpeed": .5})
+# The sea has one colour to a material, so it has three: clear over sand, green, and blue. They meet under the breakers.
+r.mat("sea_edge", shader="Water", colour="#b7ded2", alpha=.09, props={"_Deep": "#9fd0c2@0.20", "_WaveSize": 2.6, "_WaveHeight": .20, "_WaveSpeed": .5})
+r.mat("sea", shader="Water", colour="#66c0b2", alpha=.30, props={"_Deep": "#3a9da3@0.56", "_WaveSize": 4.2, "_WaveHeight": .30, "_WaveSpeed": .5})
+r.mat("sea_far", shader="Water", colour="#2d86a0", alpha=.55, props={"_Deep": "#1b6286@0.80", "_WaveSize": 6.5, "_WaveHeight": .34, "_WaveSpeed": .5})
 r.mat("pool", shader="Water", colour="#8fc9bd", alpha=.12, props={"_Deep": "#1b4a4c@0.42", "_WaveSize": 1.1, "_WaveHeight": .07, "_WaveSpeed": .3})
 r.mat("seabed", "#ffffff", gloss=.05)
-r.mat("breaker", "#4b9f9b", gloss=.85, wrap=.6, twosided=True)
-r.mat("sky_coast", shader="Sky", props={"_Top": "#3f78b0*0.95", "_Middle": "#7fb0cf*1.0", "_Low": "#dfe3dc*1.05", "_Curve": 1.3, "_BakeBoost": .62,
-                                        "_Clouds": "#fff4e6*1.0@0.55", "_CloudScale": 1.7, "_CloudSpeed": .006})
+r.mat("breaker", "#74bdb1", gloss=.85, wrap=.6, twosided=True)
+r.mat("sky_coast", shader="Sky", props={"_Top": "#2f6cb0*0.95", "_Middle": "#74addb*1.0", "_Low": "#dfe8ea*1.05", "_Curve": 1.2, "_BakeBoost": .62,
+                                        "_Clouds": "#ffffff*1.0@0.40", "_CloudScale": 1.5, "_CloudSpeed": .006})
 r.mat("hall_view", shader="Painting", tex="hall", glow="#ffffff", power=.5, gloss=.35)
 
 # -- the lie of the land ---------------------------------------------------------------------------------
@@ -114,7 +121,8 @@ def level(x, z, near=None):
         y += .56 * math.exp(-((math.hypot(x - TOP[0], z - TOP[1]) - 2.55) / 1.15) ** 2)      # and blown up against the foot of it, or it takes a jump to get on
         y -= .72 * hump(x, z, (.6, -15.1), 2.1, 2.2)                               # a gully, for the boardwalk to cross
         y -= .30 * hump(x, z, GLADE, 2.6, 2.2)
-    return lerp(y, .163, ease((2.9 - abs(x)) / .8) * ease((1.75 - abs(z + .7)) / .8))     # level, and just over the foot of the frame
+    # Level, and just over the foot of the frame; and level for three metres in front of it, because people come out running.
+    return lerp(y, .163, ease((2.9 - abs(x)) / .8) * ease((z + 2.45) / .8) * ease((3.9 - z) / 1.3))
 
 
 def far(x, z):
@@ -130,19 +138,30 @@ def far(x, z):
     return lerp(SEA - 1.4, y, ease((inland + 1.2) / 7))
 
 
-SAND, PATH, WET, LITTER, DEEP = "#fbe9c8", "#ecd7b2", "#a88f6b", "#7f6c4c", "#7fc4b4"
+SAND, PATH, WET, LITTER, DEEP = "#eedfc0", "#dac7a2", "#94794f", "#b59d76", "#a9dcc8"
+
+
+def tide(x):
+    """How far up the last wave got: in scallops, as they do."""
+    return 2.7 + .42 * noise.noise(Vector((x * .30, 8, 0))) + .30 * abs(math.sin(x * .62 + 1.5 * noise.noise(Vector((x * .2, 1, 0)))))
+
+
+def under_trees(q):
+    """1 where the leaves lie as they fell, 0 on the beach and where feet go."""
+    return ease((shore(q.x) - q.z - 13) / 5) * ease((off_track(q.x, q.z) - .55 + .45 * noise.noise(q * 1.3)) / .8)
 
 
 def sand_colour(q):
     d = shore(q.x) - q.z
-    c = mix(WET, SAND, ease((d - 1.6 + .5 * noise.noise(q * .5)) / 2.6))
+    t = tide(q.x)
+    c = mix(mix(WET, "#cdbb92", ease(-d / 2)), SAND, .34 * ease((d - t + .25) / .5) + .66 * ease((d - t - .3 + .6 * noise.noise(q * .5)) / 2.2))
     if d < 0:
         c = mix(c, DEEP, ease(-d / 5))
+    c = mix(c, "#cfae7a", .38 * ease(.5 + 1.5 * noise.noise(Vector((q.x * .33, q.z * .5, 21)))) * ease((d - 3.5) / 2))               # not all of it has dried
     inland = ease((d - 13) / 5)
     if inland > 0:
-        k = ease((off_track(q.x, q.z) - .55 + .45 * noise.noise(q * 1.3)) / .8)
-        c = mix(c, mix(PATH, LITTER, k), inland)
-    return mix(c, "#ffffff", .05 + .07 * noise.noise(q * .7))
+        c = mix(c, mix(PATH, LITTER, under_trees(q)), inland)
+    return mix(c, "#ffffff", .04 + .07 * noise.noise(q * .7))
 
 
 X0, X1 = -20, 24
@@ -152,15 +171,26 @@ ground = r.part("beach", solid=True, lm=.8)
 def strip(a, b, nv, mat):
     def at(u, v):
         x = X0 + (X1 - X0) * u
-        z = shore(x) - (a + (b - a) * v)
+        z = shore(x) - (a(x) + (b(x) - a(x)) * v)
+        # Inland its squares are pushed about, so that where the leaves give out is no straight line.
+        k = .30 * ease((shore(x) - z - 13) / 2) * ease(min(x - X0, X1 - x) / 1.5) * ease((36 - shore(x) + z) / 1.5)
+        x, z = x + k * noise.noise(Vector((x * 1.9, z * 1.9, 50))), z + k * noise.noise(Vector((x * 1.9, z * 1.9, 70)))
         return x, level(x, z), z
     # v goes inland, so u has to go the other way for it to face up
-    ground.sheet(lambda u, v: at(1 - u, v), 84, nv, mat, colour=sand_colour)
+    ground.sheet(lambda u, v: at(1 - u, v), 74, nv, mat, colour=sand_colour)
 
 
 TIDE = 2.7
-strip(-9, TIDE, 11, "wet_sand")
-strip(TIDE, 36, 54, "beach_sand")
+strip(lambda x: -9, tide, 11, "wet_sand")
+strip(tide, lambda x: 36, 51, "beach_sand")
+# Off the track one walks on leaves. The two pictures are of one tone where they meet, so that only leaves are cut there.
+_slot = ground._slot("litter")
+for g in ground.bm.faces:
+    if g.material_index != _slot and ground.slots[g.material_index] == "beach_sand" and min(v.co.z for v in g.verts) < -1 and min(under_trees(v.co) for v in g.verts) > .80:
+        g.material_index = _slot
+        for l in g.loops:
+            l[ground.uv].uv = l.vert.co.x / 3.0, l.vert.co.z / 3.0
+            l[ground.col] = (*mix("#ffffff", "#c9b89c", ease(.45 + 1.3 * noise.noise(l.vert.co * .45))), 0)
 earth = BVHTree.FromBMesh(ground.bm)
 
 
@@ -171,22 +201,31 @@ def on(x, z):
 
 
 # -- sea and sky ------------------------------------------------------------------------------------------------
-r.sky(125, "sky_coast", .62, (0, -8, 12), segments=40)
+r.sky(125, "sky_coast", .62, (0, -8, 12), segments=28)
 ROUND = 123.6
 
 
-def disc(u, v):
-    a, q = TAU * u, ROUND * v ** 1.6
-    return math.sin(a) * q, 0, math.cos(a) * q
+def breaking(x, k, d):
+    """Where the k-th line of breakers stands, that far from the shore."""
+    return shore(max(-46, min(x, 20))) - d + .9 * noise.noise(Vector((x * .16, k, 6)))
 
 
+WAVES = ((-6.2, .30, 8), (-11.5, .46, 9.4), (-18.5, .62, 11))
+rim_of = lambda x: 12 + math.sqrt(max(0, ROUND ** 2 - x * x))
+BANDS = (lambda x: shore(max(-46, min(x, 20))) - 3.2, lambda x: breaking(x, 0, WAVES[0][0]) + .1, lambda x: breaking(x, 2, WAVES[2][0]) + .1, rim_of)
 water = r.part("water", (0, SEA, 12), water=dict(deep=1.2, volume=.5, size=[60, .12, 116]), loose=True)
-water.sheet(disc, 56, 6, "sea", uv_scale=(1, 1))
+for (a_, b_), rows_, mat_ in zip(zip(BANDS, BANDS[1:]), (1, 1, 5), ("sea_edge", "sea", "sea_far")):
+    def band(u, v, a_=a_, b_=b_):
+        x = ROUND * .9995 * (1 - 2 * u) * (.45 + .55 * abs(1 - 2 * u))
+        far_ = rim_of(x)
+        z = lerp(min(a_(x), far_), min(b_(x), far_), v ** 1.5 if b_ is rim_of else v)
+        return x, 0, z - 12
+    water.sheet(lambda u, v: band(1 - u, v), 72, rows_, mat_, uv_scale=(1, 1))
 
 
 def bed_colour(q):
     d = (q.z - coast(q.x)) / (2.0 if q.x > 20 else 1)
-    c = DEEP
+    c = mix("#c6c6a0", DEEP, ease(d / 3))
     for upto, tone in ((8, "#5fb8b2"), (17, "#2f93a4"), (32, "#1f7092"), (60, "#1d5a80"), (100, "#2c668a")):
         c = mix(c, tone, ease(d / upto))
     weed = ease((noise.noise(Vector((q.x * .16, q.z * .30, 5))) + .5 * noise.noise(Vector((q.x * .5, q.z * .8, 5))) - .16) / .22) * ease((d - 4) / 5) * (1 - ease((d - 26) / 20))
@@ -204,7 +243,7 @@ def bed(u, v):
 r.part("seabed", lm=.12, thin=True).sheet(bed, 54, 16, "seabed", colour=bed_colour)
 
 
-def ribbon(p, d0, d1, x0, x1, n, lift, mat="foam", rep=4.2, wander=0.0, seed=0):
+def ribbon(p, d0, d1, x0, x1, n, lift, mat="foam", rep=5.6, wander=0.0, seed=0):
     """Foam that follows the shore. The picture's foot is the edge that got furthest up the beach."""
     def at(u, v):
         x = x0 + (x1 - x0) * (1 - u)
@@ -212,13 +251,13 @@ def ribbon(p, d0, d1, x0, x1, n, lift, mat="foam", rep=4.2, wander=0.0, seed=0):
         d = d0 + (d1 - d0) * (1 - v) + w
         z = shore(x) - d
         return x, max(level(x, z, 9), SEA) + lift, z
-    p.sheet(at, n, 5, mat, uv_scale=((x1 - x0) / rep, 1))
+    p.sheet(at, n, 4, mat, uv_scale=((x1 - x0) / rep, .492), uv_at=(seed * .137, .504))
 
 
-for k, (a, b, lift, period) in enumerate(((-1.7, .75, .016, 7.5), (-4.4, -1.3, .030, 9.5))):
-    ribbon(r.part("swash", (0, 0, 0), loose=True, idle=dict(bob=[0, .012, -.42], period=period, offset=.31 * k)), a, b, -14, 23, 74, lift, wander=.9, seed=k * 7)
+for k, (a, b, lift, period) in enumerate(((-2.0, 1.15, .016, 7.5), (-4.9, -1.5, .030, 9.5))):
+    ribbon(r.part("swash", (0, 0, 0), loose=True, idle=dict(bob=[0, .012, -.42], period=period, offset=.31 * k)), a, b, -14, 23, 130, lift, wander=.9, seed=k * 7)
 # Waves that are about to be that: a back, a face that leans over it, and what is already falling down the front.
-for k, (d, high, period) in enumerate(((-6.2, .30, 8), (-11.5, .46, 9.4), (-18.5, .62, 11))):
+for k, (d, high, period) in enumerate(WAVES):
     p = r.part("wave", (0, 0, 0), loose=True, idle=dict(bob=[0, .09, -.75], period=period, offset=.37 * k))
 
     def crest(x, k=k, high=high):
@@ -227,30 +266,31 @@ for k, (d, high, period) in enumerate(((-6.2, .30, 8), (-11.5, .46, 9.4), (-18.5
 
     def face(u, v, d=d, k=k):
         x = -30 + 66 * (1 - u)
-        h, z = crest(x), shore(min(x, 20)) - d + .9 * noise.noise(Vector((x * .16, k, 6)))
+        h, z = crest(x), breaking(x, k, d)
         out, up = ((-1.2, -.10), (-.62, .16), (-.30, .66), (-.10, 1.0), (.22, .97), (.9, .58), (2.0, .16), (3.3, -.12))[round(v * 7)]
         return x, SEA + up * h - .03 * (h < .02), z + out * (1 + h)
-    p.sheet(face, 60, 7, "breaker", colour=lambda q: mix("#ffffff", "#a5e6d8", ease((q.y - SEA) * 2.4)))
+    p.sheet(face, 60, 7, "breaker", colour=lambda q: mix("#ffffff", "#bfe0dc", ease((q.y - SEA) * 2.4)))
 
     def spill(u, v, d=d, k=k):
         x = -30 + 66 * (1 - u)
-        h, z = crest(x), shore(min(x, 20)) - d + .9 * noise.noise(Vector((x * .16, k, 6)))
+        h, z = crest(x), breaking(x, k, d)
         out, up = ((-1.9, .02), (-1.1, .10), (-.60, .26), (-.28, .74), (-.06, 1.05), (.4, .98))[round(v * 5)]
         return x, SEA + up * h + .03, z + out * (1 + h) - .03
-    p.sheet(spill, 60, 5, "foam", uv_scale=(66 / 4.6, 1), uv_at=(k * .37, 0))
+    p.sheet(spill, 60, 5, "foam", uv_scale=(66 / 5.5, .492), uv_at=(k * .37, .004))
 
 # -- what is out there --------------------------------------------------------------------------------------------
 AIR = "#b9c9cf"
 
 
 def scrub_colour(q):
-    c = mix("#a9b086", "#7d8a66", .5 + .9 * noise.noise(q * .07))
-    c = mix(c, "#d6cf98", max(0, noise.noise(q * .17 + Vector((7, 0, 0)))) * .5)
+    """The picture is green already; this is what the ground and the air do to it."""
+    c = mix("#b5b592", "#8b9b76", ease(.5 + 1.1 * noise.noise(q * .06)))
+    c = mix(c, "#c2b281", max(0, noise.noise(q * .15 + Vector((7, 0, 0)))) * .7)
     fold = noise.noise(Vector((q.x, q.z, 0)) * .055 + Vector((3, 1, 0)))
-    c = mix(c, "#4f5e48", ease(1 - abs(fold) * 9) * 0 + ease((abs(fold) - .22) / .2) * .55)          # the damp of the gullies
+    c = mix(c, "#73896a", ease((abs(fold) - .20) / .2) * .6)                                          # the damp of the gullies
     low = (coast(q.x) - q.z) / (2.3 if q.x > 20 else 1.2)
-    c = mix("#d3b590", c, ease((low - 2.6 + 1.5 * noise.noise(q * .4)) / 1.6))                         # bare rock at the foot
-    return mix(c, AIR, min(.42, max(0, math.hypot(q.x, q.z) - 26) * .0060))
+    c = mix("#e6cba4", c, ease((low - 2.6 + 1.5 * noise.noise(q * .4)) / 1.6))                         # bare rock at the foot
+    return mix(c, "#cfdfec", min(.32, max(0, math.hypot(q.x, q.z) - 22) * .0045))        # the fog does the rest
 
 
 MID = (1.5, -2)
@@ -268,7 +308,7 @@ def around(u, v):
 
 
 away = r.part("hills", lm=.35, thin=True)
-away.sheet(around, 118, 22, "far_scrub", colour=scrub_colour)
+away.sheet(around, 114, 21, "far_scrub", colour=scrub_colour)
 
 
 def isle(cx, cz, wide, high, seed):
@@ -277,14 +317,14 @@ def isle(cx, cz, wide, high, seed):
         q = max(0, 1 - x * x - z * z)
         y = high * q ** .6 * (.72 + .5 * noise.noise(Vector((x * 1.6 + seed, z, 0))) + .22 * noise.noise(Vector((x * 5 + seed, z * 3, 2)))) if q else -.5
         return cx + x * wide, SEA + y - .1, cz + z * wide * .4
-    away.sheet(at, 22, 6, "far_scrub", colour=lambda q: mix(mix("#cdb396", "#8d9c80", ease((q.y - SEA - .8) / 1.2)), AIR, .52))
+    away.sheet(at, 30, 6, "far_isle", colour=lambda q: mix(mix("#a89a86", mix("#6f8468", "#8d9673", .5 + noise.noise(q * .5)), ease((q.y - SEA - .5) / .5)), "#a9c2d2", .38), soft_to=80)
 
 
-for a in ((17, 90, 11, 6.2, 1), (4, 98, 8, 3.4, 5), (-20, 92, 14, 4.6, 9)):
+for a in ((15, 91, 9, 4.6, 1), (3, 98, 10, 2.5, 5), (-20, 93, 16, 3.9, 9)):
     isle(*a)
 
 # -- granite ---------------------------------------------------------------------------------------------------------
-PALE, BUFF, RUST, EMBER = "#e2d6c0", "#bcae98", "#b4703c", "#d79c5c"
+PALE, BUFF, RUST, EMBER = "#f0e4cd", "#c9bca6", "#b57a50", "#d0a070"
 _balls = {}
 
 
@@ -319,9 +359,11 @@ class Tor:
     """Granite cracks into blocks and the weather takes the corners off, so it is that: some flat sides, meeting in a round."""
     all = []
 
-    def __init__(self, x, z, size, squash=(1, 1, 1), yaw=0, sink=.2, tip=(0, 0), fine=8, line=.80, y=None, cut=None, soft=17, flat=.70, keep=True):
+    def __init__(self, x, z, size, squash=(1, 1, 1), yaw=0, sink=.2, tip=(0, 0), fine=8, line=.80, y=None, cut=None, soft=10, flat=.76, keep=True, stand=.8, scour=None):
+        """stand: how nearly it comes straight down to the sand from where it is widest, as what is half buried does.
+        scour: the side, as an angle, where the water has dug under it."""
         own = __import__("random").Random(hash((round(x, 2), round(z, 2), size)))
-        self.soft, self.line, self.fine, self.size = soft, line, fine, size
+        self.soft, self.line, self.fine, self.size, self.stand, self.scour = soft, line, fine, size, stand, None if scour is None else scour - yaw
         self.sides = []
         for k in range(12):
             up = 1 - 2 * (k + .5) / 12
@@ -330,6 +372,8 @@ class Tor:
         if cut:                                   # where it has split clean
             self.sides.append((Vector(cut[:3]).normalized(), cut[3]))
         self.off = Vector((own.uniform(0, 60), own.uniform(0, 60), own.uniform(0, 60)))
+        # Sheets of it have come away, as they do off an onion, and each has left a step.
+        self.steps = [(Vector((own.uniform(-1, 1), own.uniform(-.2, 1), own.uniform(-1, 1))).normalized(), own.uniform(.15, .55), own.uniform(.018, .034)) for _ in range(2 if fine > 6 else 0)]
         self.turn = (rotation((tip[0], yaw, tip[1])) @ Matrix.Diagonal((squash[0] * size, squash[1] * size, squash[2] * size, 1))).to_3x3()
         self.back = self.turn.inverted()
         low = min((self.turn @ (n * self.reach(n))).y for n in ball_of(5)[0])
@@ -342,7 +386,14 @@ class Tor:
 
     def reach(self, n):
         s = sum((max(0, n.dot(m)) / d) ** self.soft for m, d in self.sides) ** (-1 / self.soft)
-        return s * (1 + .035 * noise.noise(n * 1.7 + self.off) + .016 * noise.noise(n * 4.5 + self.off))
+        if n.y < 0 and self.stand:
+            down = min(1 / math.sqrt(max(.05, 1 - n.y * n.y)), .96 / -n.y)
+            if self.scour is not None:
+                down = lerp(down, 1, ease(.5 + .8 * (n.x * math.sin(math.radians(self.scour)) + n.z * math.cos(math.radians(self.scour)))))
+            s *= lerp(1, down, self.stand)
+        for way, where, deep in self.steps:
+            s *= 1 - deep * ease((n.dot(way) - where + .10 * noise.noise(n * 2.2 + self.off)) / .11)
+        return s * (1 + .050 * noise.noise(n * 1.5 + self.off) + .020 * noise.noise(n * 4.5 + self.off))
 
     def point(self, n):
         return self.at + self.turn @ (n * self.reach(n))
@@ -374,7 +425,8 @@ class Tor:
         orange = mix(orange, BUFF, self.bare(q) * .88)
         c = mix(mix(PALE, BUFF, ease(.4 + noise.noise(q * .9 + off))), orange, up)
         run = ease((noise.noise(Vector((q.x * 2.4, q.y * .25, q.z * 2.4)) + off) - .20) / .25)
-        return mix(c, "#574c40", run * .5 * ease((q.y - self.ground - .2) / .5))
+        c = mix(c, "#6a5f52", run * .55 * ease((q.y - self.ground - .2) / .5))
+        return mix("#8d7f68", c, ease((q.y - self.ground + .02 + .10 * noise.noise(q * 2)) / .22))                    # damp, where it goes into the sand
 
     def draw(self, p):
         points, tris = ball_of(self.fine)
@@ -398,13 +450,13 @@ class Tor:
 
 
 # As the picture has them. The first two stand far enough apart to get between.
-Tor(-10.7, 3.7, 2.15, (1.0, 1.0, 1.15), 25, .16, (4, -8), 11)
-Tor(-5.75, 7.6, 2.45, (1.0, 1.06, .98), 40, .10, (-9, 10), 14, 1.05)
-Tor(-3.0, 9.7, 1.9, (1.0, 1.0, .95), 110, .16, (6, -5), 11, .95)
-Tor(-2.5, 6.2, 1.10, (1.05, .86, .92), 60, .24, (0, 3), 11, .72)
-Tor(1.35, 7.1, 1.62, (1.18, .76, .96), 15, .22, (2, -3), 14, .70)
-Tor(.45, 9.8, 1.75, (1.0, .92, 1.0), 200, .16, (-4, 5), 10, .85)
-Tor(5.3, 12.2, 2.05, (1.28, .66, 1.0), 30, .28, (0, 0), 12, .75)
+Tor(-10.7, 3.7, 2.25, (1.0, 1.0, 1.12), 25, .16, (4, -6), 11, stand=.6)
+Tor(-5.75, 7.6, 2.55, (1.0, 1.04, .98), 40, .13, (-5, 6), 15, 1.05, stand=.8, scour=-112)
+Tor(-3.0, 9.7, 2.0, (1.0, 1.0, .95), 110, .16, (4, -3), 9, .95)
+Tor(-2.5, 6.2, 1.16, (1.05, .86, .92), 60, .24, (0, 3), 11, .72)
+Tor(1.35, 7.1, 1.70, (1.18, .76, .96), 15, .22, (2, -3), 12, .70)
+Tor(.45, 9.8, 1.85, (1.0, .92, 1.0), 200, .16, (-3, 4), 9, .85)
+Tor(5.3, 12.2, 2.12, (1.28, .66, 1.0), 30, .28, (0, 0), 11, .75)
 for x, z, s, sc in ((-7.95, 2.7, .72, (1.2, .8, 1)), (-.75, 5.2, .52, (1, .85, 1)), (2.95, 5.5, .42, (1.1, .8, 1)), (3.5, 6.6, .66, (1.1, .75, .9)), (4.3, 5.4, .33, (1, .8, 1)), (4.95, 6.9, .44, (1, .9, 1)), (3.3, 10.4, .72, (1.1, .8, 1))):
     Tor(x, z, s, sc, rng.uniform(0, 360), .24, (rng.uniform(-8, 8), rng.uniform(-8, 8)), 7 if s > .5 else 5, .45)
 # Cobbles, along the foot of them.
@@ -412,19 +464,20 @@ for k in range(24):
     a = rng.random()
     x, z = 2.2 + 3.9 * a + rng.gauss(0, .5), 4.3 + 1.5 * a + rng.gauss(0, .55)
     if not any(math.hypot(x - t.at.x, z - t.at.z) < t.size * .8 for t in Tor.all):
-        Tor(x, z, rng.uniform(.09, .24), (1.2, .75, 1), rng.uniform(0, 360), .28, (0, 0), 2, 9)
+        s = rng.uniform(.09, .24)
+        Tor(x, z, s, (1.2, .75, 1), rng.uniform(0, 360), .34, (0, 0), 3 if s > .15 else 2, 9, soft=8)
 # The left end of the beach, that nobody gets past, and what shuts the pool off from the sea.
 for x, z, s, sc in ((-14.0, 1.2, 2.6, (1, 1.0, 1.2)), (-13.7, 6.3, 2.7, (1, 1.0, 1.1)), (-12.3, 10.9, 2.2, (1.1, .9, 1)), (-8.7, 11.6, 1.7, (1.35, .82, 1)), (-16.6, 11.5, 2.9, (1.2, .8, 1)), (-17.6, 3.6, 3.5, (1, 1.1, 1.2)), (-14.0, -3.6, 2.1, (1, .95, 1.2)),
                     (-17.4, -1.8, 2.8, (1, 1.05, 1)), (-11.9, -.9, 1.05, (1, .85, 1.2)), (-21.0, 8.4, 3.4, (1, .85, 1.2)), (-14.6, 15.0, 1.8, (1.2, .75, 1)), (-19.4, 15.4, 2.2, (1.2, .8, 1))):
-    Tor(x, z, s, sc, rng.uniform(0, 360), .18, (rng.uniform(-8, 8), rng.uniform(-8, 8)), 7 if x > -14.5 and z > 0 else 4, .85)
+    Tor(x, z, s, sc, rng.uniform(0, 360), .18, (rng.uniform(-8, 8), rng.uniform(-8, 8)), 6 if x > -14.5 and z > 0 else 4, .85)
 # The far end, at the foot of the hill, and out along the points.
 for x, z, s in ((20.6, 14.6, 1.8), (22.6, 18.4, 2.3), (24.6, 22.6, 1.9), (19.3, 17.4, 1.0), (21.9, 11.3, 1.2), (26.5, 27.5, 2.6), (24.0, 14.8, 2.2), (30.5, 36.0, 2.8), (34.5, 45.0, 3.2), (39.5, 56.0, 3.4), (-25.5, 14.0, 2.6), (-29.5, 18.6, 3.0), (-33.5, 20.6, 2.6), (-37.5, 19.2, 3.0)):
     Tor(x, z, s, (1.25, .78, 1), rng.uniform(0, 360), .25, (rng.uniform(-8, 8), rng.uniform(-8, 8)), 4 if z < 24 else 3, .9, y=SEA + .1)
 # What the way home is wedged among: one each side, one over the top and one at the back.
-Tor(-2.72, -1.50, 1.45, (1, 1.05, .95), 20, .24, (0, 3), 12, .55)
-Tor(2.80, -1.55, 1.52, (1, 1.05, .95), 75, .24, (0, -4), 12, .55)
+Tor(-2.72, -1.50, 1.45, (1, 1.05, .95), 20, .24, (0, 3), 11, .55)
+Tor(2.80, -1.55, 1.50, (1, 1.05, .95), 75, .24, (0, -4), 11, .55)
 Tor(0, -2.75, 1.75, (1.15, .85, .9), 10, .15, (0, 0), 6, .30)
-Tor(.10, -1.72, 1.55, (1.42, .52, .82), -8, .0, (3, -2), 12, .05, y=on(0, -.6) + 1.70)
+Tor(.10, -1.72, 1.62, (1.42, .52, .82), -8, .0, (3, -2), 12, .05, y=on(0, -.6) + 1.70, stand=0)
 # The lookout: a bald back coming up through the scrub, and a tor behind it that split down the middle.
 Tor(TOP[0], TOP[1], 2.5, (1.05, .42, .95), 30, .70, (0, 0), 9, 9, soft=8, flat=.85)
 Tor(14.15, -13.3, 1.35, (1, 1.1, 1.05), 0, .12, (0, 4), 8, .15, cut=(-1, .1, .25, .10))
@@ -439,6 +492,7 @@ for t in Tor.all:
     t.draw(rocks)
     if "--count" in sys.argv:
         print("[kit] tor", round(t.at.x, 1), round(t.at.z, 1), t.size, t.fine, len(rocks.bm.faces) - n0)
+rocks.bm.normal_update()
 stone = BVHTree.FromBMesh(rocks.bm)
 
 
@@ -447,14 +501,93 @@ def top_of(x, z):
     return max(on(x, z), hit.y if hit else -9)
 
 
+# Lichen: whole colonies, each with an edge of its own, laid on the rock where it lies open to the sun; and the joints that the rock
+# has cracked along. These are pictures on a skin that lies a finger's breadth off the stone.
+crust = r.part("lichen", lm=0, thin=True)
+LICHENS, CRACK = ((0, .5, .5, .5), (.5, .5, .5, .5), (0, 0, .5, .5)), (.5, .25, .5, .25)
+
+
+def skin(t, n, wide, tall, spin, cell, colour, grid=(5, 5), off=.013):
+    """A picture laid on a rock about the way n from its middle. It says no if the stone falls away under it."""
+    c, m = t.point(n), t.facing(n)
+    a = m.orthogonal().normalized()
+    a = Matrix.Rotation(spin, 3, m) @ a
+    b_ = m.cross(a)
+    spots = {}
+    for i in range(grid[0] + 1):
+        for j in range(grid[1] + 1):
+            o = c + a * (i / grid[0] - .5) * wide + b_ * (j / grid[1] - .5) * tall
+            hit, way, _, far_ = stone.ray_cast(o + m * wide * .6, -m, wide * 1.3 + .1)
+            if hit is None or abs(way.dot(m)) < .35 or hit.y < t.ground + .12 or t.holds(hit, .96) or not t.holds(hit, 1.04):
+                return False
+            way = way if way.dot(m) > 0 else -way
+            spots[i, j] = hit + way * off + m * .003
+    crust.sheet(lambda u, v: spots[round((1 - u) * grid[0]), round(v * grid[1])], *grid, "crust", uv_scale=cell[2:], uv_at=cell[:2], colour=colour, normal=lambda q: t.facing((t.back @ (q - t.at)).normalized()))
+    return True
+
+
+def joint(t, axis, from_, to_, wide):
+    """A crack, along the line where a plane through the middle of it comes out."""
+    x = axis.orthogonal().normalized()
+    y = axis.cross(x)
+    count = max(6, round((to_ - from_) * t.fine * .9))
+    row = []
+    for i in range(count + 1):
+        a = lerp(from_, to_, i / count)
+        n = (x * math.cos(a) + y * math.sin(a) + axis * .06 * noise.noise(Vector((a * 1.5, t.size, 0)))).normalized()
+        c, m = t.point(n), t.facing(n)
+        d = ((t.point((n + axis.cross(n) * .04).normalized()) - c)).normalized()
+        side = d.cross(m).normalized()
+        w = wide * (.35 + .65 * math.sin(math.pi * i / count))
+        pair = []
+        for s in (-1, 1):
+            hit, way, _, _ = stone.ray_cast(c + side * s * w / 2 + m * .5, -m, 1.0)
+            pair.append(hit + (way if way.dot(m) > 0 else -way) * .012 if hit is not None and hit.y > t.ground - .1 and t.holds(hit, 1.04) else None)
+        row.append(pair)
+    best, run_ = [], []
+    for pair in row + [[None, None]]:
+        if None in pair or run_ and (pair[0] - run_[-1][0]).length > .8:
+            best, run_ = max(best, run_, key=len), []
+        else:
+            run_.append(pair)
+    if len(best) > 3:
+        long = sum((a[0] - b_[0]).length for a, b_ in zip(best, best[1:]))
+        n_ = len(best) - 1
+        many = max(1, round(2 * wide * n_ / long))                  # quads to a length of the picture, which meets itself at its ends
+        for i in range(n_):
+            crust.sheet(lambda u, v: best[i + round(u)][round(v)], 1, 1, "crust", uv_scale=(CRACK[2] / many, CRACK[3]), uv_at=(CRACK[0] + CRACK[2] * (i % many) / many, CRACK[1]), colour="#ffffff", normal=lambda q: t.facing((t.back @ (q - t.at)).normalized()))
+
+
+patches, laid = 0, []
+for t in Tor.all:
+    if t.size < .5 or t.at.z > 15 or t.at.x < -15 or t.line > 5:
+        continue
+    near = t.at.x > -12.5
+    for k in range(round((7 if near else 2) * min(1.6, t.size) * (.5 if t.at.z < -4 else 1))):
+        a, up = rng.uniform(0, TAU), rng.uniform(.05, .95)
+        q = math.sqrt(1 - up * up)
+        n = Vector((math.sin(a) * q, up, math.cos(a) * q))
+        c = t.point(n)
+        if c.y < t.line_at(c) + .10 or t.bare(c) > .75:
+            continue
+        s = rng.uniform(.34, .95) * min(1, .45 + t.size * .35)
+        if any((c - q).length < (s + w) * .62 for q, w in laid):
+            continue                                                      # two of them in one place would flicker
+        laid.append((c, s))
+        patches += skin(t, n, s, s * rng.uniform(.8, 1.2), rng.uniform(0, TAU), rng.choice(LICHENS), mix(mix("#c9a27e", "#f2ddb8", rng.random()), "#cfd0b8", .75 if rng.random() < .25 else 0), (3, 3) if s < .5 else (4, 4) if s < .75 else (5, 5))
+for k, tilt_, from_, to_ in ((0, (.9, .1, .5), .3, 2.6), (1, (.35, .15, .95), .2, 2.9), (1, (-.2, .95, .3), 2.6, 5.4), (2, (.8, .2, -.5), .3, 2.6), (4, (.95, .05, .3), .2, 2.8), (5, (.6, .3, .7), .4, 2.6), (6, (.7, .1, .7), .3, 2.8), (3, (-.3, .5, .8), .4, 2.8)):
+    joint(Tor.all[k], Vector(tilt_).normalized(), from_, to_, .13 if k != 3 else .08)
+
+print("[kit] lichen", patches, len(crust.bm.faces))
+
 # One on top of another, as it has been for longer than anybody has been walking past.
 px, pz = 5.15, 12.2
 py = top_of(px, pz)
 perched = r.part("balanced_rock", (px, py, pz), swing=dict(stands=True, sounds=["wood_1"], volume=.5, stiffness=70, damping=1.8, push=5, limit=2.4, at_local=[0, .6, 0], radius=1.0), lm=0, smooth_angle=70)
-loose = Tor(px, pz, .98, (1.2, .66, .95), 25, .05, (3, -4), 8, .0, y=py, keep=False)
+loose = Tor(px, pz, 1.02, (1.2, .66, .95), 25, .05, (3, -4), 9, .0, y=py, keep=False, stand=0)
 loose.at -= Vector((px, py, pz))
 loose.ground, loose.line = -.35, .30
-points, tris = ball_of(8)
+points, tris = ball_of(9)
 b = bmesh.new()
 vs = [b.verts.new(loose.point(n)) for n in points]
 for t in tris:
@@ -466,10 +599,11 @@ perched._take(b, "granite", Matrix(), colour=loose.paint, soft_to=80)
 
 # -- what grows ------------------------------------------------------------------------------------------------------------
 # Where each plant is in the pictures: left, bottom, width, height.
-TEA, GUM, BANKSIA, SPINIFEX = (0, .5, .5, .5), (.5, .5, .5, .5), (0, 0, .5, .5), (.5, 0, .5, .5)
-WATTLE, TANGLE, BRACKEN, CLUMP = (0, .5, .5, .5), (.5, .5, .5, .5), (0, 0, .5, .5), (.5, .002, .5, .248)
-CONE, OLD_CONE = (.5, .25, .125, .25), (.625, .25, .125, .25)
-WRACK, FALLEN, PIGFACE = (0, .5, 1, .5), (0, 0, .5, .5), (.5, 0, .5, .5)
+TEA, WATTLE, BANKSIA, SPINIFEX = (0, .5, .5, .5), (.5, .5, .5, .5), (0, 0, .5, .5), (.5, 0, .5, .5)                                      # heath_cut
+SPEARS, TANGLE, CONE, OLD_CONE, STRIPS = (0, .5, .5, .5), (.5, .5, .5, .5), (0, .25, .125, .25), (.125, .25, .125, .25), (.25, 0, .25, .5)  # under_cut
+GUMS, FROND, BRACKEN, CROWNS = ((0, .5, .5, .5), (.5, .5, .5, .5)), (0, 0, .25, .5), (.25, 0, .25, .5), ((.5, .252, .5, .246), (.5, .002, .5, .246))  # trees_cut
+WRACK, LEAVES, PIGFACE, LOOSE = ((0, .75, .5, .25), (0, .5, .5, .25)), (.5, .5, .5, .5), (0, 0, .5, .5), (.5, 0, .5, .5)                  # tide_cut
+FALLEN = (.5, 0, .5, .5)                                                                                                                # under_cut
 UP = Vector((0, 1, 0))
 
 
@@ -490,23 +624,23 @@ def spray(p, at, way, face, long, wide, cell, colour, tip, bend=.2, sway=1.0, nv
             colour=lambda q: mix(colour, tip, (q - at).dot(way) / long), sway=lambda q: max(0, min(1, (q - at).dot(way) / long)) * sway, normal=look)
 
 
-HEATH = r.part("heath", lm=0, thin=True)                      # everything out of the first picture
-SCRUB = r.part("scrub", lm=0, thin=True)                      # and out of the second
-FLOOR = r.part("fallen", lm=.6, thin=True)                    # and what lies about
+HEATH = r.part("heath", lm=0, thin=True)                      # everything out of heath_cut
+SCRUB = r.part("scrub", lm=0, thin=True)                      # out of under_cut
+CANOPY = r.part("canopy", lm=0, thin=True)                    # and out of trees_cut
+FLOOR = r.part("fallen", lm=0, thin=True)                     # what lies about. A lightmap leaves a thing with holes in it black
 KINDS = {                                                      # part, picture, cell, dark, stalk, tip, how long, how wide
-    "tea": (HEATH, "bush", TEA, "#59614c", "#8d957b", "#f4f3e0", .50, 1.0),
-    "young": (HEATH, "bush", TEA, "#5f6a46", "#a0a87a", "#fbf7cf", .46, 1.0),
-    "wattle": (SCRUB, "coast", WATTLE, "#5c6843", "#9aa273", "#fdf6cc", .54, 1.0),
-    "banksia": (HEATH, "bush", BANKSIA, "#545f4a", "#8b957b", "#eef0dc", .58, .95),
-    "dark": (HEATH, "bush", TEA, "#48543c", "#6d7a5c", "#aab38f", .50, 1.0),
-    "cushion": (SCRUB, "coast", WATTLE, "#8d9088", "#c9cdc0", "#ffffff", .27, 1.0),
+    "tea": (HEATH, "bush", TEA, "#7f8a72", "#c9d0b8", "#ffffff", .62, 1.0),
+    "young": (HEATH, "bush", TEA, "#8b9468", "#dcdfae", "#fffbd2", .50, 1.0),
+    "wattle": (HEATH, "bush", WATTLE, "#7e8a62", "#cfd6a8", "#ffffe2", .60, 1.0),
+    "banksia": (HEATH, "bush", BANKSIA, "#79846c", "#c2cab0", "#f6f8e6", .58, 1.0),
+    "dark": (HEATH, "bush", TEA, "#66725a", "#a3ae90", "#d6dcc0", .54, 1.0),
+    "cushion": (HEATH, "bush", TEA, "#a9aca2", "#dfe2d8", "#ffffff", .30, 1.0),
 }
 
 
 def shrub(x, z, wide, high, kind, many=24, y=None, flat=0.0):
     """Tangle inside, and sprigs that start in it and reach out through the top. flat: how far up its foliage starts."""
     p, mat, cell, dark, stalk, tip, long, across = KINDS[kind]
-    dark, stalk = mix(dark, "#ffffff", .32), mix(stalk, "#ffffff", .34)            # these are laid over a picture that is green already
     foot = on(x, z) - .06 if y is None else y
     mid = Vector((x, foot + high * (.42 + .3 * flat), z))
     rx, ry = wide * .5, high * (.55 - .28 * flat)
@@ -519,7 +653,7 @@ def shrub(x, z, wide, high, kind, many=24, y=None, flat=0.0):
         s = Vector((math.cos(a), 0, -math.sin(a)))
         c0 = mid - UP * ry * .96
         SCRUB.sheet(lambda u, v: c0 + s * (u - .5) * wide * .88 + UP * v * ry * 1.80 + n * .02, 1, 1, "coast", uv_scale=TANGLE[2:], uv_at=TANGLE[:2],
-                    colour=lambda q: mix(mix("#5b634e", dark, .4), mix(dark, "#ffffff", .2), (q.y - c0.y) / (2 * ry)), sway=0, normal=lambda q: (q - mid).normalized() + UP * .4)
+                    colour=lambda q: mix(mix("#4b5340", dark, .3), mix(dark, "#ffffff", .1), (q.y - c0.y) / (2 * ry)), sway=0, normal=lambda q: (q - mid).normalized() + UP * .4)
     for i in range(many):
         a = i * 2.39996 + rng.uniform(-.25, .25)
         up = 1 - (i + .5) / many * (1.30 - .35 * flat)
@@ -540,11 +674,13 @@ def stem_line(a, b, bow, steps=3):
 
 
 def stem(p, line, thick, thin, mat, seg, colour):
-    p.tube(line, [lerp(thick, thin, i / (len(line) - 1)) for i in range(len(line))], mat, seg, colour=colour, _smooth=True, caps=False)
+    radii = [lerp(thick, thin, i / (len(line) - 1)) for i in range(len(line))]
+    end = Vector(line[-1])
+    p.tube(list(line) + [end + (end - Vector(line[-2])).normalized() * thin * .7], radii + [thin * .3], mat, seg, colour=colour, _smooth=True, caps=False)
 
 
 wood = r.part("trunks", solid=True, lm=.4, smooth_angle=60)
-GREYBARK = lambda q: mix("#b3a596", "#7d7064", .5 + .9 * noise.noise(Vector((q.x * 6, q.y * 1.5, q.z * 6))))
+GREYBARK = lambda q: mix("#d6c9b8", "#9c8d7e", .5 + .9 * noise.noise(Vector((q.x * 6, q.y * 1.5, q.z * 6))))
 
 
 def tea_tree(x, z, high, wide, lean=(0, 0)):
@@ -577,32 +713,32 @@ def candle(p, at, tilt, old, k=1.0):
 def banksia_tree(x, z, high, ends=7):
     y = on(x, z)
     fork = Vector((x + rng.uniform(-.2, .2), y + high * .36, z + rng.uniform(-.2, .2)))
-    bark = lambda q: mix("#8d8274", "#5d5248", .5 + 1.1 * noise.noise(q * 5))
+    bark = lambda q: mix("#b9ad9c", "#7f7365", .5 + 1.1 * noise.noise(q * 5))
     stem(wood, stem_line((x, y - .15, z), fork, (rng.uniform(-.12, .12), 0, rng.uniform(-.12, .12))), .13, .085, "old_bark", 9, bark)
     tips = []
-    for k in range(3):
-        a = TAU * k / 3 + rng.uniform(-.4, .4)
+    for k in range(4):
+        a = TAU * k / 4 + rng.uniform(-.4, .4)
         out = Vector((math.sin(a), 0, math.cos(a)))
         elbow = fork + out * high * rng.uniform(.16, .26) + UP * high * rng.uniform(.14, .26)
         stem(wood, stem_line(fork, elbow, out.cross(UP) * rng.uniform(-.12, .12), 2), .075, .05, "old_bark", 7, bark)
-        for j in range(2 if k else ends - 4):
+        for j in range(3 if k else ends - 4):
             b_ = a + (j - .5) * 1.1 + rng.uniform(-.3, .3)
             end = elbow + Vector((math.sin(b_), 0, math.cos(b_))) * high * rng.uniform(.10, .20) + UP * high * rng.uniform(.10, .30)
             stem(wood, stem_line(elbow, end, (0, -.04, 0), 1), .045, .025, "old_bark", 5, bark)
             tips.append(end)
     for end in tips:
         about = end - UP * .25
-        for i in range(13):
-            a, up = i * 2.39996, 1 - i / 13 * 1.45
+        for i in range(10):
+            a, up = i * 2.39996, 1 - i / 10 * 1.35
             q = math.sqrt(max(0, 1 - up * up))
             d = Vector((math.sin(a) * q, up, math.cos(a) * q))
-            s = rng.uniform(.30, .43)
-            spray(HEATH, end - d * .05 - UP * .05, d + UP * .30, d + UP * .6 + Vector((rng.uniform(-.3, .3), 0, rng.uniform(-.3, .3))), s, s * .95, BANKSIA, "#5f6955", mix("#dfe3cc", "#a9b293", max(0, -up) + rng.random() * .3), .30, .6, 2, about=about)
+            s = rng.uniform(.40, .60)
+            spray(HEATH, end - d * .05 - UP * .05, d + UP * .30, d + UP * .6 + Vector((rng.uniform(-.3, .3), 0, rng.uniform(-.3, .3))), s, s, BANKSIA, "#77826a", mix("#ffffff", "#c3cbae", max(0, -up) + rng.random() * .3), .22, .6, 1, about=about)
         if rng.random() < .85:
             candle(SCRUB, end + UP * .10, (rng.uniform(-12, 12), 0, rng.uniform(-12, 12)), rng.random() < .35, 1.05)
 
 
-def tuft(p, x, z, size, colour="#a9a88a", tip="#fffbe6", cards=3):
+def tuft(p, x, z, size, colour="#b5b394", tip="#ffffff", cards=3):
     y = on(x, z) - .03
     a0 = rng.uniform(0, 180)
     for k in range(cards):
@@ -612,7 +748,7 @@ def tuft(p, x, z, size, colour="#a9a88a", tip="#fffbe6", cards=3):
         spray(p, (x, y, z), lean, n, size, size * 1.25, SPINIFEX, colour, tip, .10, 1.0, 1)
 
 
-def lay(cell, x, z, size, yaw, lift=.016, n=3, colour="#ffffff", long=None, mat="fallen"):
+def lay(cell, x, z, size, yaw, lift=.028, n=3, colour="#ffffff", long=None, mat="fallen"):
     """Something flat, over whatever the sand does there."""
     c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
 
@@ -620,10 +756,16 @@ def lay(cell, x, z, size, yaw, lift=.016, n=3, colour="#ffffff", long=None, mat=
         a, b_ = (u - .5) * size, (v - .5) * (long or size)
         q = (x + c * a + s * b_, z - s * a + c * b_)
         return q[0], on(*q) + lift, q[1]
-    lay.count = getattr(lay, "count", 0) + 1
-    lift += .004 * (lay.count % 4)                          # two that overlap must not be at one height
-    n = max(n, math.ceil(max(size, long or 0) / .17))      # often enough not to dip into the sand between
+    mine = max(size, long or 0) * .6                         # two that overlap must not be at one height
+    used = {k for a, b_, c_, k in lay.down if math.hypot(a - x, b_ - z) < mine + c_}
+    layer = next(k for k in range(99) if k not in used)
+    lay.down.append((x, z, mine, layer))
+    lift += .011 * layer + (.008 if z < -7 else 0)
+    n = max(n, math.ceil(max(size, long or 0) / .36))      # often enough not to dip into the sand between
     FLOOR.sheet(at, n, n, mat, uv_scale=cell[2:], uv_at=cell[:2], colour=colour)
+
+
+lay.down = []
 
 
 # The planting. Kept clear: the track, the clearing, the camp, the rocks, and the view down from the lookout.
@@ -677,7 +819,7 @@ for tries in range(6000):
     else:
         kind = "tea" if luck < .40 else "young" if luck < .54 else "wattle" if luck < .68 else "dark" if luck < .88 else "banksia"
         high = wide * (rng.uniform(.6, .75) if in_view else rng.uniform(.95, 1.45))
-    shrub(x, z, wide, high, kind, (20 if behind else 52 if kind == "cushion" else 38) + int(8 * wide))
+    shrub(x, z, wide, high, kind, (17 if behind else 40 if kind == "cushion" else 23 if not dune and off_track(x, z) > 2.6 else 31) + int(7 * wide))
 # Spinifex holds the front of the dune up, and pigface creeps out of it on to the sand.
 for k in range(400):
     x = rng.uniform(-12.5, 17.5)
@@ -703,12 +845,12 @@ litter = []
 
 def drop(x, z, size, tone="#ffffff"):
     """Leaves, where there are none already."""
-    if all(math.hypot(x - a, z - b_) > (size + c) * .56 for a, b_, c in litter):
+    if all(math.hypot(x - a, z - b_) > (size + c) * .60 for a, b_, c in litter):
         litter.append((x, z, size))
-        lay(FALLEN, x, z, size, rng.uniform(0, 360), .010 + .004 * (len(litter) % 3), 4, tone)
+        lay(*rng.choice(((LEAVES,), (LOOSE,), (LEAVES,))), x, z, size * 1.15, rng.uniform(0, 360), .016 + .004 * (len(litter) % 3), 4, tone)
 
 
-for k in range(150):
+for k in range(110):
     x, z, *_ = rng.choice(TREES)
     x, z = x + rng.gauss(0, 1.3), z + rng.gauss(0, 1.3)
     if abs(x) < 17 and z > -18 and not (abs(x - .8) < 3.2 and abs(z + 15.1) < 1.2):
@@ -716,13 +858,20 @@ for k in range(150):
 for k, q in enumerate(walk[4:-4:5]):
     if not -3.0 < q.x < 5.5:
         drop(q.x + rng.uniform(-.7, .7), q.z + rng.uniform(-.7, .7), rng.uniform(.8, 1.3), "#efe6d6")
+for k in range(1500):                    # and where the leaves give out, they do it raggedly
+    x, z = rng.uniform(-12, 14), rng.uniform(-18, -8)
+    if .35 < under_trees(Vector((x, on(x, z), z))) < .97 and off_track(x, z) < 2.2 and not (abs(x - .8) < 3.2 and abs(z + 15.1) < 1.2) and not any(math.hypot(x - t.at.x, z - t.at.z) < t.size for t in Tor.all):
+        drop(x, z, rng.uniform(1.0, 1.5), "#e2d3bc")
+for e in ground.bm.edges:                # and along the very line where they give out
+    if len({g.material_index for g in e.link_faces}) == 2 and e.verts[0].co.z < -7.5 and off_track(*(m_ := (e.verts[0].co + e.verts[1].co) / 2).xz) < 3 and not any(t.holds(m_, 1.05) for t in Tor.all) and not (abs(m_.x - .8) < 3.2 and abs(m_.z + 15.1) < 1.2):
+        drop(m_.x + rng.uniform(-.1, .1), m_.z + rng.uniform(-.1, .1), rng.uniform(.95, 1.35), "#e2d3bc")
 # Bracken, in the gully and wherever there is shade.
 for k in range(150):
     if k < 90:
         x, z = .6 + rng.gauss(0, 1.9), -15.2 + rng.gauss(0, 1.6)
     else:
         x, z = rng.uniform(-13, 8), rng.uniform(-18, -5)
-    if off_track(x, z) < .95 or any(math.hypot(x - t.at.x, z - t.at.z) < t.size for t in Tor.all) or any(math.hypot(x - a, z - b_) < .42 for a, b_, *_ in TREES) or math.hypot(x - GLADE[0], z - GLADE[1]) < 1.9 or any(math.hypot(x - a, z - b_) < c * .75 for a, b_, c in taken[20:]):
+    if off_track(x, z) < .95 or any(math.hypot(x - t.at.x, z - t.at.z) < t.size for t in Tor.all) or any(math.hypot(x - a, z - b_) < .42 for a, b_, *_ in TREES) or math.hypot(x - GLADE[0] + .5, z - GLADE[1] + .3) < 2.7 or any(math.hypot(x - a, z - b_) < c * .75 for a, b_, c in taken[20:]):
         continue
     take(x, z, .40)
     y, a0, tone = on(x, z), rng.uniform(0, TAU), rng.uniform(.75, 1)
@@ -730,27 +879,62 @@ for k in range(150):
         a = a0 + TAU * i / 7 + rng.uniform(-.3, .3)
         out = Vector((math.sin(a), 0, math.cos(a)))
         s = rng.uniform(.55, .92)
-        spray(SCRUB, (x, y - .04, z), out * .62 + UP * rng.uniform(.6, 1.2), UP * 1.0 - out * .3 + out.cross(UP) * rng.uniform(-.5, .5), s, s * .78, BRACKEN, mix("#000000", "#b3bc8a", tone), mix("#000000", "#ffffe0", tone), .42, 1.0, 2, "coast")
+        spray(CANOPY, (x, y - .04, z), out * .62 + UP * rng.uniform(.6, 1.2), UP * 1.0 - out * .3 + out.cross(UP) * rng.uniform(-.5, .5), s * 1.2, s * .80, BRACKEN, mix("#000000", "#a3ab8c", tone), mix("#000000", "#ffffff", tone), .42, .6, 2, "boughs")
 # The slopes beyond, that nobody walks on but everybody sees across: scrub that stands up.
-for k in range(430):
+TREELINE = r.part("far_trees", loose=True, thin=True)          # loose: their shade on a slope is only triangles
+
+
+slopes = BVHTree.FromBMesh(away.bm)
+
+
+def slope_at(x, z):
+    """As it is drawn, which is in rather large pieces."""
+    hit = slopes.ray_cast(Vector((x, 80, z)), Vector((0, -1, 0)))[0]
+    return hit.y if hit is not None else -99
+
+
+def crown(x, z, n, big, tint, k, sunk=.16):
+    side, cell = n.cross(UP), CROWNS[k % 2]
+    flip = k // 2 % 2
+    a, b_, y = slope_at(x + side.x * big * .42, z + side.z * big * .42), slope_at(x - side.x * big * .42, z - side.z * big * .42), slope_at(x, z)
+    rise = (a - b_) / (big * .84)                                # its foot goes along the slope
+    if abs(rise) > .75 or min(a, b_, y) < SEA + 1.3:
+        return
+    y = min(y, (a + b_) / 2) - sunk * big
+    TREELINE.sheet(lambda u, v: (x + side.x * (u - .5) * big, y + v * big * .52 + (u - .5) * big * rise, z + side.z * (u - .5) * big), 1, 1, "boughs", uv_scale=(cell[2] * (-1 if flip else 1), cell[3]), uv_at=(cell[0] + (cell[2] if flip else 0), cell[1]),
+                 colour=lambda p_: mix(mix("#a9b495", tint, .4), tint, (p_.y - y) / big * 2.2), sway=0, normal=lambda p_: UP + n * .5)
+
+
+for k in range(1500):
     a = math.radians(rng.uniform(40, 312))
     s, c = math.sin(a), math.cos(a)
     edge = min((20.5 - MID[0]) / s if s > .01 else 99, (17.5 + MID[0]) / -s if s < -.01 else 99, (17.2 + MID[1]) / -c if c < -.01 else 99)
-    q = edge + .5 + (46 * rng.random() ** 2.2 if k % 3 else rng.uniform(0, 1.6))
+    q = edge + .5 + (46 * rng.random() ** 2.8 if k % 3 else rng.uniform(0, 1.6))
     x, z = MID[0] + s * q, MID[1] + c * q
     # In front of the slope, where the slope is steep, or it would be buried to the ears.
     x, z = x - s * .7, z - c * .7
-    y = far(x, z)
-    if q < edge + 1.2:
-        y = min(y, level(x, z, 9)) - .05
-    if y < SEA + 1.3:
-        continue
     big = rng.uniform(2.2, 3.6) * (1 + q / 60) * (1 if q > edge + 2.2 else .62)
     n = Matrix.Rotation(rng.uniform(-.5, .5), 3, "Y") @ Vector((-s, 0, -c))
     side = n.cross(UP)
-    tint = mix(mix("#a8b48c", "#e2e8c0", rng.random()), AIR, min(.4, q * .006))
-    SCRUB.sheet(lambda u, v: (x + side.x * (u - .5) * big, y - .16 * big + v * big * .52, z + side.z * (u - .5) * big), 1, 1, "coast", uv_scale=(CLUMP[2] * (-1 if k % 2 else 1), CLUMP[3]), uv_at=(CLUMP[0] + (CLUMP[2] if k % 2 else 0), CLUMP[1]),
-                colour=lambda p_: mix(mix("#4e5a40", tint, .5), tint, (p_.y - y) / big * 2.2), sway=0, normal=lambda p_: UP + n * .5)
+    tint = mix(mix("#c3c9a6", "#fbf7d8", rng.random()), "#cfdfec", min(.3, q * .0045))
+    crown(x, z, n, big, tint, k)
+# More of it where the hill comes down to the sand, since that is as near as anybody gets.
+for k in range(420):
+    x, z = 20.4 + 13 * rng.random() ** 1.6, rng.uniform(-4, 27)
+    n = Matrix.Rotation(rng.uniform(-.7, .7), 3, "Y") @ Vector((-.92, 0, -.25))
+    crown(x, z, n, rng.uniform(1.5, 2.6) * (1 + (x - 20) / 26), mix("#b9c09a", "#f4f0cf", rng.random()), k, .20)
+# And the line where the hills meet the sky, which is trees.
+for k in range(200):
+    a = math.radians(26 + 294 * (k + rng.random() * .6) / 200)
+    s, c = math.sin(a), math.cos(a)
+    n = Matrix.Rotation(rng.uniform(-.4, .4), 3, "Y") @ Vector((-s, 0, -c))
+    best = max(((far(MID[0] + s * q, MID[1] + c * q) - 1.7) / q, q) for q in range(22, 100, 3))
+    if best[0] < .05:
+        continue
+    q = best[1]
+    x, z = MID[0] + s * q, MID[1] + c * q
+    big = rng.uniform(.050, .095) * q
+    crown(x, z, n, big, mix(mix("#b4bd98", "#e6e6c2", rng.random()), "#cfdfec", min(.32, q * .0045)), k)
 
 grasstrees = r.part("grass_trees", lm=0, thin=True)
 for x, z, h in GRASSTREES:
@@ -760,24 +944,23 @@ for x, z, h in GRASSTREES:
     head = Vector((x, y, z)) + lean * h
     rings = max(4, int(h * 9))
     grasstrees.loft([[tuple(foot.lerp(head, i / rings) + Vector((math.sin(TAU * k / 11), 0, math.cos(TAU * k / 11))) * (.135 + .022 * (i % 2) + .020 * noise.noise(Vector((k * 1.7, i * 1.3, x))))) for k in range(11)] for i in range(rings + 1)],
-                    "old_bark", colour=lambda q: mix("#5a4f47", "#94816f", .5 + noise.noise(q * 9)))       # it has been through fires
-    middle = head + UP * .1
-    for i in range(14):                 # the body of the crown
-        a, up = i * 2.39996, 1 - 1.15 * (i + .5) / 14
-        q = math.sqrt(max(0, 1 - up * up))
-        d = Vector((math.sin(a) * q, up, math.cos(a) * q))
-        spray(HEATH, head, d, d.cross(UP).cross(d) + UP * .1, rng.uniform(.66, .84), .62, SPINIFEX, "#6d7a48", "#c4cc8c", rng.uniform(.10, .30), .4, 2, about=middle, soft=.5)
-    for i in range(30):                 # and leaves that can be told apart, four-cornered and as fine as wire
-        a, up = i * 2.39996 + .7, 1 - 1.2 * (i + .5) / 30
-        q = math.sqrt(max(0, 1 - up * up))
-        d = Vector((math.sin(a) * q, up, math.cos(a) * q))
-        long = rng.uniform(.74, .96)
-        ends = [head + d * long * t - UP * .30 * long * t * t for t in (.05, .5, 1)]
-        grasstrees.tube(ends, [.0050, .0042, .0010], "needle", 3, caps=False, colour=mix("#5f7a3f", "#93a85c", rng.random()), sway=lambda q_: (q_ - head).length * .4)
-    for i in range(10):                 # last years' leaves, for a skirt
-        a = TAU * i / 10 + rng.uniform(-.2, .2)
+                    "old_bark", colour=lambda q: mix("#3b3532", "#6f645b", .5 + noise.noise(q * 9)))       # it has been through fires
+    middle = head + UP * .25
+    for i in range(6):                  # fans of leaves through the middle of it, all the way round
+        a = math.pi * i / 6 + rng.uniform(-.1, .1)
+        out = Vector((math.sin(a), 0, math.cos(a)))
+        s = rng.uniform(1.18, 1.36)
+        spray(SCRUB, head - UP * .03, UP + out.cross(UP) * rng.uniform(-.12, .12), out, s, s * 1.12, SPEARS, "#8f9a80", "#ffffff", rng.uniform(-.05, .05), .25, 2, "coast", middle, .7)
+    for i in range(8):                  # and more leaning out of it, that hang at the ends
+        a = TAU * i / 8 + rng.uniform(-.2, .2)
+        out = Vector((math.sin(a), 0, math.cos(a)))
+        s = rng.uniform(.92, 1.12)
+        spray(SCRUB, head + out * .07 - UP * .02, out * rng.uniform(.8, 1.3) + UP * .62, UP - out * .5, s, s, SPEARS, "#87927a", "#f6f3d2", .26, .3, 2, "coast", middle, .7)
+    for i in range(9):                  # last years' leaves, for a skirt
+        a = TAU * i / 9 + rng.uniform(-.2, .2)
         d = Vector((math.sin(a), 0, math.cos(a)))
-        spray(HEATH, head + d * .165 - UP * .02, d * .30 - UP, d, rng.uniform(.45, .62) * min(1, .55 + h), .34, SPINIFEX, "#8d7448", "#cdb27c", -.12, .2, 1, about=head)
+        spray(SCRUB, head + d * .15 - UP * .01, d * .42 - UP, d, rng.uniform(.52, .72) * min(1, .55 + h), .62, SPEARS, "#c79f68", "#f3d9a4", -.12, .15, 1, "coast", head)
+    grasstrees.lathe([(.150, -.07), (.176, -.03), (.170, .01), (.11, .05)], tuple(head), "old_bark", 12, caps=False, wobble=.12, colour="#a8875f")
     if h > .5:                          # a flower on a pole, in seed
         long = 1.25 + h * .5
         grasstrees.tube([head, head + Vector((lean.x * .5, long * .42, lean.z * .5))], .015, "feather", 7, colour="#9a8650")
@@ -787,44 +970,90 @@ for x, z, h in GRASSTREES:
 trunks = r.part("gums", solid=True, lm=.7, smooth_angle=60)
 
 
-def limb(a, way, long, thick, depth):
-    b_ = a + way * long
-    knee = a.lerp(b_, .5) + Vector((rng.uniform(-1, 1), 0, rng.uniform(-1, 1))) * long * .10
-    line, rr = through([a, knee, b_], [thick, thick * .82, thick * .66], 3 if depth < 2 else 1)
-    hue = lambda q: mix("#ffffff", "#d9c6b0", .5 + .9 * noise.noise(Vector((q.x * 2, q.y * .7, q.z * 2))))
-    trunks.tube(line, rr, "gum_bark", max(4, 10 - depth * 3), colour=hue, _smooth=True, caps=False)
-    if depth >= 3 or thick < .022:
-        # A crown you can see through: leaves in clumps at the ends of things, all of them hanging.
-        about = b_ - UP * .35
-        for i in range(9):
-            a_ = i * 2.39996 + rng.uniform(-.3, .3)
-            out = Vector((math.sin(a_), 0, math.cos(a_)))
-            s = rng.uniform(.80, 1.20)
-            tone = rng.random()
-            spray(HEATH, b_.lerp(a, rng.uniform(0, .5)) + out * .012, out * rng.uniform(.25, 1.0) + UP * rng.uniform(-1.0, .45), out + UP * .5, s, s * .95, GUM, mix("#6d7a62", "#8f9a78", tone), mix("#dfe6c2", "#f7e6bc", max(0, tone - .6) * 2), .28, 1.2, 1, about=about, soft=.6)
-        return
-    many = 3 if depth == 0 or rng.random() < .35 else 2
+def gum_skin(foot):
+    def hue(q):
+        c = mix("#ffffff", "#d8cbb9", ease(.5 + 1.0 * noise.noise(Vector((q.x * 1.6, q.y * .6, q.z * 1.6)))))
+        c = mix(c, "#e9c7a2", ease(noise.noise(Vector((q.x * 1.1, q.y * .35, q.z * 1.1 + 9))) * 3 - .5) * .8)                    # where it has just shed
+        return mix("#86735f", c, ease((q.y - foot.y - .35 - .5 * noise.noise(Vector((q.x * 6, 0, q.z * 6)))) / .5))              # it keeps the old bark at the foot
+    return hue
+
+
+def foliage(at, size):
+    """The end of a branch: leaves in a clump, every one of them hanging. Upright pictures, and two that lean, for whoever stands below."""
+    a0, tone, about = rng.uniform(0, TAU), rng.random(), at - UP * size * .10
+    for i in range(6):
+        a = a0 + math.pi * i / 4 + rng.uniform(-.25, .25)
+        out = Vector((math.sin(a), 0, math.cos(a)))
+        s = size * rng.uniform(.82, 1.12)
+        way = (UP + out * rng.uniform(-.25, .25) + out.cross(UP) * rng.uniform(-.2, .2) if i < 4 else UP * .55 + out).normalized()
+        spray(CANOPY, at - way * s * .30 + out * .02 * i, way, out if i < 4 else UP - out, s, s * 1.06, rng.choice(GUMS), mix("#7d8a78", "#a3ab8c", tone), mix("#eef3dc", "#fff2cc", max(0, tone - .6) * 2), .10, .8, 1, "boughs", about, .62)
+
+
+def limb(a, way, long, thick, depth, hue):
+    """A gum's limbs wander, and thicken where they part."""
+    pts, d = [a], way
+    for i in range(3):
+        d = (d + Vector((rng.uniform(-1, 1), rng.uniform(-.35, .55), rng.uniform(-1, 1))) * (.26 + .07 * depth) + UP * .07).normalized()
+        pts.append(pts[-1] + d * long / 3)
+    line, rr = through(pts, [thick, thick * .84, thick * .76, thick * .82], 3 if depth < 2 else 2 if depth < 3 else 1)
+    trunks.tube(line, rr, "gum_bark", (10, 8, 5, 3)[depth], colour=hue, _smooth=True, caps=False)
+    if depth >= 3:
+        return foliage(pts[-1], rng.uniform(1.25, 1.75))
+    if depth == 2 and rng.random() < .55:
+        foliage(pts[2] + UP * .25, rng.uniform(.95, 1.3))
     turn = rng.uniform(0, TAU)
+    many = 3 if rng.random() < (.30, .35, .15)[depth] else 2
     for i in range(many):
-        t = turn + TAU * i / many + rng.uniform(-.35, .35)
-        open_ = rng.uniform(.38, .78) if depth else rng.uniform(.28, .55)
-        side = Vector((math.sin(t), 0, math.cos(t)))
-        limb(b_ - way * thick * .3, (way * math.cos(open_) + side * math.sin(open_) + Vector((0, .16, 0))).normalized(), long * rng.uniform(.58, .76), thick * rng.uniform(.58, .70), depth + 1)
+        t = turn + TAU * i / many + rng.uniform(-.4, .4)
+        open_ = rng.uniform(.18, .42) if i == 0 else rng.uniform(.55, .95)
+        side = d.cross(Vector((math.sin(t), .2, math.cos(t)))).normalized()
+        limb(pts[-1] - d * thick * .5, (d * math.cos(open_) + side * math.sin(open_)).normalized(), long * rng.uniform(.62, .82), thick * (rng.uniform(.70, .80) if i == 0 else rng.uniform(.52, .66)), depth + 1, hue)
 
 
 for x, z, h, lean in TREES:
-    a = math.radians(rng.uniform(0, 360))
     foot = Vector((x, on(x, z) - .15, z))
-    way = Vector((math.sin(math.radians(lean)), 1, .10 * math.cos(a))).normalized()
-    trunks.lathe([(h * .036, 0), (h * .026, .20), (h * .021, .60)], tuple(foot), "gum_bark", 13, caps=False, wobble=.06, colour="#cdb9a2")
-    limb(foot + way * .1, way, h * .40, h * .0205, 0)
-    for k in range(6):                  # ribbons of bark, on their way down
-        q, up = rng.uniform(0, TAU), h * rng.uniform(.16, .42)
+    hue = gum_skin(foot)
+    side = Vector((math.sin(math.radians(rng.uniform(0, 360))), 0, 1)).normalized()
+    over = Vector((math.tan(math.radians(lean)), 1, rng.uniform(-.10, .10)))
+    r0 = h * .0205
+    # A swollen foot, and a trunk that has changed its mind once or twice on the way up.
+    path = [foot + over * h * f_ + side * h * w_ for f_, w_ in ((0, 0), (.035, .001), (.10, .010), (.20, .022), (.30, .010), (.40, -.012))]
+    line, rr = through(path, [r0 * 1.95, r0 * 1.42, r0 * 1.12, r0 * 1.02, r0 * .96, r0 * 1.04], 3)
+    trunks.tube(line, rr, "gum_bark", 14, colour=hue, _smooth=True, caps=False)
+    way = (path[-1] - path[-2]).normalized()
+    turn = rng.uniform(0, TAU)
+    for i in range(3 if h > 9.7 else 2):
+        t = turn + TAU * i / (3 if h > 9.7 else 2) + rng.uniform(-.3, .3)
+        open_ = rng.uniform(.15, .35) if i == 0 else rng.uniform(.45, .75)
+        limb(path[-1] - way * r0 * .6, (way * math.cos(open_) + Vector((math.sin(t), 0, math.cos(t))) * math.sin(open_)).normalized(), h * rng.uniform(.19, .25), r0 * (.80 if i == 0 else .64), 1, hue)
+    for k in range(7):                  # ribbons of bark, on their way down: they catch in the forks
+        q, up = rng.uniform(0, TAU), h * rng.uniform(.20, .40)
         out = Vector((math.sin(q), 0, math.cos(q)))
-        c = foot + way * up + out * h * .0165
-        long, wide = rng.uniform(.5, 1.5), rng.uniform(.03, .07)
-        side = out.cross(UP)
-        trunks.sheet(lambda u, v: c + side * (u - .5) * wide * (1 - .7 * v) - UP * long * v + out * (.03 + .16 * v * v * long) + side * .10 * math.sin(v * 3 + q), 2, 5, "gum_bark", both=True, uv_scale=(.12, .5), colour=lambda q_: "#b08a68")
+        i = min(range(len(line)), key=lambda i: abs(line[i].y - foot.y - up))
+        c = line[i] + out * rr[i] * .92
+        long, wide, sway_ = rng.uniform(.9, 2.1), rng.uniform(.20, .34), rng.uniform(-.25, .25)
+        SCRUB.sheet(lambda u, v: c - out.cross(UP) * ((u - .5) * wide + sway_ * v * v) - UP * long * v + out * (.02 + .16 * math.sin(v * 2.6) * long * .5), 1, 5, "coast", uv_scale=(STRIPS[2], -STRIPS[3]), uv_at=(STRIPS[0], STRIPS[1] + STRIPS[3]),
+                    colour=lambda q_: mix("#e8d5bd", "#a98c70", (c.y - q_.y) / long), sway=lambda q_: (c.y - q_.y) / long * .8, normal=lambda q_: out + UP * .2)
+
+# Tree ferns, down in the damp.
+for x, z, h in ((-.75, -13.35, 1.35), (2.35, -17.05, 1.75), (-.35, -17.2, 1.15)):
+    y = on(x, z)
+    head = Vector((x + rng.uniform(-.12, .12), y + h, z + rng.uniform(-.12, .12)))
+    line, rr = through([Vector((x, y - .15, z)), Vector((x, y + h * .45, z)).lerp(head, .4), head], [.17, .115, .135], 4)
+    wood.tube(line, rr, "old_bark", 10, colour=lambda q: mix("#4b3b2e", "#8a6f55", .5 + 1.1 * noise.noise(q * 11)), _smooth=True, caps=False)
+    for i in range(20):
+        old = i >= 15
+        a = TAU * i / (5 if old else 15) + rng.uniform(-.14, .14)
+        out = Vector((math.sin(a), 0, math.cos(a)))
+        long, lift, fall = rng.uniform(1.25, 1.65), rng.uniform(.50, .95), rng.uniform(.75, 1.05)
+        if old:                         # last year's, hanging against the stem
+            long, lift, fall = rng.uniform(.7, 1.0), -.25, .55
+
+        def leaf(u, v, out=out, long=long, lift=lift, fall=fall):
+            w = (.5 - u) * long * .50
+            return head + out * (.06 + long * v * (1 - .22 * v)) + UP * (long * (lift * v - fall * v * v) - abs(w) * .22) + out.cross(UP) * w
+        CANOPY.sheet(leaf, 2, 6, "boughs", uv_scale=FROND[2:], uv_at=FROND[:2], colour=lambda q, old=old, i=i: mix("#a5784a", "#c79a62", (q - head).length) if old else mix("#87947a", ("#ffffff", "#f1f5d8", "#dfe8c8")[i % 3], (q - head).length / long),
+                     sway=lambda q: (q - head).length * .5, normal=lambda q: UP + (q - head).normalized() * .5)
 
 # -- the track ------------------------------------------------------------------------------------------------------------------
 boards = r.part("boardwalk", solid=True, touch=dict(sounds=["wood_0", "wood_1"], volume=.35, tags=["Foot", "Hand", "Finger", "Projectile"], size=[5.8, .3, 1.6], at_local=[.6, level(3.6, -14.9) + .05, -15.05]))
@@ -1131,8 +1360,10 @@ pool = r.part("rock_shelf", solid=True, lm=1.2, smooth_angle=70)
 pool.sheet(lambda u, v: (lambda x, z: (x, shelf(x, z), z))(NX + (u - .5) * 3.7, NZ + (v - .5) * 3.7), 38, 38, "granite", colour=rock_pool)
 gone = [g for g in pool.bm.faces if all(v.co.y < on(v.co.x, v.co.z) - .03 or any(t.holds(v.co) for t in Tor.all) for v in g.verts)]
 bmesh.ops.delete(pool.bm, geom=gone, context="FACES")
+# It ends inside the lip, or it would hang out over the sand where that falls away.
+edge_of = lambda a: (basin(NX + math.sin(a) * .01, NZ + math.cos(a) * .01) + .20) / math.hypot(math.sin(a) * 1.12, math.cos(a))
 r.part("pool_water", (NX, WATER, NZ), water=dict(deep=.3, volume=.35, size=[1.7, .1, 1.8]), loose=True).sheet(
-    lambda u, v: (lambda a, k: (math.sin(a) * k, 0, math.cos(a) * k))(TAU * u, v * 1.36), 28, 2, "pool", uv_scale=(1, 1))
+    lambda u, v: (lambda a, k: (math.sin(a) * k, 0, math.cos(a) * k))(TAU * u, v * edge_of(TAU * u)), 36, 2, "pool", uv_scale=(1, 1))
 inside = lambda dx, dz: (NX + dx, shelf(NX + dx, NZ + dz), NZ + dz)
 
 
@@ -1360,13 +1591,16 @@ for k, (x, z) in enumerate(((.9, 3.4), (-1.7, 4.6), (6.6, 5.0), (10.4, 7.6), (4.
         s.sheet(lambda u, v: ((math.sin((u - .5) * 2.5) * .034 * v), .016 * math.sin(math.pi * v * .82) * (1 - 1.2 * (u - .5) ** 2) - .004, .046 * v * math.cos((u - .5) * 2.1) - .02), 12, 8, "shell", thick=.0022, colour=lambda q, c=c: mix(c, "#a5755c", .5 + .5 * math.sin(q.length * 900) if q.length > .012 else .4))
 
 # -- where the last tide got to -----------------------------------------------------------------------------------------------------------
-for part_, (d0, wide, seed, phase) in enumerate(((TIDE + .10, 1.0, 0, 0), (TIDE + 2.1, .62, 9, .4))):
-    def drift(u, v, d0=d0, wide=wide, seed=seed):
-        x = -7.0 + 30.0 * (1 - u)
-        d = d0 + .55 * noise.noise(Vector((x * .22, seed, 0))) + .22 * noise.noise(Vector((x * .8, seed, 0))) + (.5 - v) * wide
-        z = shore(x) - d
-        return x, on(x, z) + .024, z
-    FLOOR.sheet(drift, 150, 3, "fallen", uv_scale=(30.0 / (2.0 * wide), WRACK[3] * .98), uv_at=(phase, WRACK[1] + .005), colour="#ffffff" if not part_ else "#e9e2d4")
+for line_, (d0, many, big) in enumerate(((.55, 26, 1.0), (2.5, 13, .75))):
+    for k in range(many):
+        x = -6.5 + 29.0 * (k + rng.random()) / many
+        if noise.noise(Vector((x * .30, line_ * 5, 3))) < -.12:
+            continue                                                                          # it comes in heaps, with nothing between
+        z = shore(x) - tide(x) - d0 - .30 * noise.noise(Vector((x * .5, line_ * 9, 0)))
+        slope = (shore(x + .3) - tide(x + .3) - shore(x - .3) + tide(x - .3)) / .6
+        s = big * rng.uniform(.65, 1.35)
+        if not any(t.holds(Vector((x, on(x, z) + .05, z)), 1.05) for t in Tor.all):
+            lay(WRACK[k % 2], x, z, s, -math.degrees(math.atan(slope)) + rng.uniform(-16, 16), .018, 3, mix("#ffffff", "#b9a98c", rng.random()), long=s * rng.uniform(.42, .62))
 kelp = r.part("kelp", touch=dict(sounds=["splash_0"], volume=.2, size=[2.2, .3, 1.4], at_local=[8.6, on(8.6, shore(8.6) - 3.2) + .1, shore(8.6) - 3.2]), lm=0, smooth_angle=80)
 KX, KZ = 8.6, shore(8.6) - 3.2
 kelp.lathe([(.075, -.02), (.085, .02), (.05, .055), (0, .06)], (KX - .35, on(KX - .35, KZ), KZ), "shell", 12, wobble=.3, colour="#6b4a22")
@@ -1433,14 +1667,14 @@ f.home_mat(r, (2.45, on(2.45, .85) + .010, .85), -8, "velvet_green", "brass_dull
 
 # -- arriving, air and sound ------------------------------------------------------------------------------------------------------------------------
 r.spawn((0, on(0, 1.2) + .03, 1.2), 0)
-# The sun, low and behind whoever has just landed, over their left shoulder.
+# The sun, well up, behind whoever has just landed and over their left shoulder.
 # Far enough that both ends of the beach get as much of it.
-r.light((-47, 50, -39), "#ffe3bc", 6.4, 260, "spot", rot=(38, 45, 0), angle=62, bulb=.9, look=600)
+r.light((-39, 53, -32), "#fff0d4", 5.6, 260, "spot", rot=(46, 47, 0), angle=98, bulb=.5, look=600)
 r.light((NX, 3.4, NZ - .3), "#ffe7cc", 1.8, 6, bulb=1.2)          # what comes back off the rocks, into the pool
 r.light((10, 16, 26), "#bcd8ea", 2.0, 60, bulb=4)
-r.spot("sound", (2, 0, 15), clip="loop_sea", volume=.60, reach=46, near=9)
+r.spot("sound", (2, 0, 15), name="shore", clip="BigWalk/loop_shore", volume=.52, reach=46, near=9)
 r.spot("sound", (NX, .1, NZ), clip="loop_pour", volume=.05, reach=5, near=1)
-r.spot("sound", (0, 5, -12), clip="loop_leaves", volume=.32, reach=26, near=8)
+r.spot("sound", (0, 5, -12), name="bush", clip="BigWalk/loop_bush", volume=.28, reach=26, near=8)
 r.spot("sound", (6, 4, 4), clip="loop_wind", volume=.16, reach=40, near=14)
 r.spot("bits", (0, 5, -11), of="leaves", size=[18, 5, 10], rate=1.4)
 # The sand on these beaches squeaks.
@@ -1455,8 +1689,35 @@ for x in range(-16, 24, 4):
 r.collider((.4, 16, 44), (18.0, 6, 4))
 r.collider((.4, 16, 44), (-14.6, 6, 0))
 r.collider((36, 16, .4), (1, 7, -18.4))
-r.air(ambient="#8fa3ad", fog="#d5dfe0", density=.0065, bounds=((1.5, 4.5, 2.5), (45, 17, 44)))
+r.air(ambient="#8aa6bd", fog="#d3e1ea", density=.0072, bounds=((1.5, 4.5, 2.5), (45, 17, 44)))
 print("[kit] bushes", made, "heights", {k: round(top_of(*v), 2) for k, v in dict(top=TOP, glade=(-4.2, -10.6), half=(8.2, -7.0), tunnel=(-8.6, -6.8), gully=(3.4, -15.3), camp=(5, 4)).items()})
+# Two leaves that happen to lie in one plane would flicker, so one of them moves over.
+moved = 0
+for p, close, over in ((HEATH, .008, .021), (SCRUB, .008, .021), (CANOPY, .008, .021), (TREELINE, .04, .13)):
+    for go in range(8):
+        p.bm.normal_update()
+        faces, tree, shifted = p.bm.faces[:], BVHTree.FromBMesh(p.bm), set()
+        for f_ in faces:
+            mid = f_.calc_center_median()
+            for q in [mid] + [v.co.lerp(mid, .3) for v in f_.verts]:
+                if any(g != f_.index and abs(n.dot(f_.normal)) > .999 and not set(faces[g].verts) & set(f_.verts) and not set(faces[g].verts) & shifted for _, n, g, _ in tree.find_nearest_range(q, close)):
+                    card, todo = set(f_.verts), list(f_.verts)
+                    while todo:
+                        for e in todo.pop().link_edges:
+                            for v in e.verts:
+                                if v not in card:
+                                    card.add(v)
+                                    todo.append(v)
+                    if not card & shifted:
+                        push = f_.normal * over * rng.uniform(1, 1.6)
+                        for v in card:
+                            v.co += push
+                        shifted |= card
+                        moved += 1
+                    break
+        if not shifted:
+            break
+print("[kit] leaves moved over", moved)
 if "--count" in sys.argv:
     print("[kit]", sorted(((sum(len(f_.verts) - 2 for f_ in p.bm.faces), p.name) for p in r.parts), reverse=True)[:34])
 r.save()

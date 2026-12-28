@@ -25,7 +25,7 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _BakeBoost: 4
+    - _BakeBoost: 1.9
     - _CloudScale: 1.3
     - _CloudSpeed: 0.01
     - _Curve: 1.5

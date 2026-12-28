@@ -13,6 +13,7 @@ from kit import Room, mix, place
 
 import bmesh
 from mathutils import Matrix, Vector, noise
+from mathutils.bvhtree import BVHTree
 from usagi import bunny, star
 
 r = Room("Winter", seed=25)
@@ -467,6 +468,61 @@ def ornament(p, at, kind, rad, colour, along, seg, thick=.0045, far=False):
 KINDS = ("ball", "band", "drop", "ball", "star", "onion", "ball", "carrot", "band", "cane", "bell", "ball", "drop", "star")
 COL = (RED, GOLD, BLUE, CREAM, GREEN, PINK)
 hi = r.part("baubles", loose=True)
+# Each hangs where it was meant to, unless something is there already: then it moves along its bough or to another twig, to
+# wherever the fewest needles go through it. None comes within CLEAR of wood, ribbon, beads, lights or another ornament, nor
+# lower than HEADS, which is over the bows on the presents.
+CLEAR, APART, HEADS = .007, .045, .76
+mesh_of = lambda bm: BVHTree.FromBMesh(bm)
+solid_, needles, hung, moved, left_out = [mesh_of(b_) for b_ in (wood.bm, dress.bm, ff.bm)], mesh_of(t.bm), [], 0, 0
+
+
+def body(at, make):
+    """The points and faces of an ornament without its hook, which has to touch the twig."""
+    trial = type(hi)(r, "trial", (0, 0, 0), (0, 0, 0), {})
+    make(trial)
+    trial.bm.verts.index_update()
+    keep = [f_ for f_ in trial.bm.faces if max(v.co.y for v in f_.verts) < at.y - .034]
+    at_ = [v.co.copy() for v in trial.bm.verts]
+    shape = BVHTree.FromPolygons(at_, [[v.index for v in f_.verts] for f_ in keep])
+    pts = [at_[i] for i in {v.index for f_ in keep for v in f_.verts}]
+    trial.bm.free()
+    return pts, shape
+
+
+def clear(pts, shape):
+    if min(p.y for p in pts) < HEADS or any(shape.overlap(q) for q in solid_):
+        return False
+    if any(q.find_nearest(p, CLEAR)[0] is not None for q in solid_ for p in pts):
+        return False
+    lo, hi_ = (Vector(f_(p[k] for p in pts) for k in range(3)) for f_ in (min, max))
+    for a, b, q in hung:
+        if all(lo[k] - APART < b[k] and hi_[k] + APART > a[k] for k in range(3)) and (shape.overlap(q) or any(q.find_nearest(p, APART)[0] is not None for p in pts)):
+            return False
+    return True
+
+
+def find(b, s, j, make, first):
+    """Where on its bough it can hang, as the place, the way the twig runs there and how thick it is."""
+    global moved, left_out
+    ways = [first] + [(b.at(q), b.way(q), b.thick(q)) for q in ((.95, .89, .86, .82, .78, .74) if not j else ())]
+    for _, _, _, tip in sorted(b.twigs, key=lambda w: abs(w[0] - s + .06)):
+        ways += [(tip(q), (tip(q + .04) - tip(q - .06)).normalized(), .0032) for q in (.86, .95, .74)]
+    best = None
+    for n_, (p, along, thick) in enumerate(ways):
+        pts, shape = body(p, lambda q: make(q, p, along, thick))
+        if clear(pts, shape):
+            score = len({i for _, i in shape.overlap(needles)}) + (.6 * n_ if n_ else -2)
+            if best is None or score < best[0]:
+                best = score, n_, (p, along, thick), pts, shape
+    if best is None:
+        left_out += 1
+        return None
+    moved += best[1] > 0
+    pts = best[3]
+    hung.append((*(Vector(f_(p[k] for p in pts) for k in range(3)) for f_ in (min, max)), best[4]))
+    return best[2]
+
+
 n = near = 0
 for k, tier in enumerate(tiers[:-1]):
     f = k / len(tiers)
@@ -487,6 +543,10 @@ for k, tier in enumerate(tiers[:-1]):
                 near += 1
                 if near % 4 == 3:
                     # These hang on the tree's own part, so that whatever becomes of it becomes of them.
+                    where = find(b, s, j, lambda q, p, along, thick: q.ball(.095, tuple(p - UP * .172), "bauble_glass", seg=15), (p, along, thick))
+                    if where is None:
+                        continue
+                    p, along, thick = where
                     left = r.part("glass_bauble_broken", tuple(p), parent=t, loose=True)
                     g = r.part("glass_bauble", tuple(p), parent=t, shatter=dict(open=True, count=22, blow=.6, mends=30, broken=left.name))
                     end = hook(left, along, thick=thick, fine=False)
@@ -501,13 +561,24 @@ for k, tier in enumerate(tiers[:-1]):
                     y = cap(g, tuple(end), .095)
                     g.ball(.095, (0, y - .095, 0), "bauble_glass", seg=15)
                     continue
+                rad = {"ball": .080, "band": .080, "drop": .070, "onion": .078, "carrot": .060, "cane": .062, "bell": .058, "star": .080}[kind]
+                where = find(b, s, j, lambda q, p, along, thick: ornament(q, p, kind, rad, colour, along, 12, thick), (p, along, thick))
+                if where is None:
+                    continue
+                p, along, thick = where
                 g = r.part("bauble", tuple(p), swing=dict(sounds=[f"chime_{near % 6}", "tink_1"], volume=.3, stiffness=26, damping=1.1, push=40, limit=40, margin=.05), loose=True)
                 goes.append(g.name)
-                rad = {"ball": .080, "band": .080, "drop": .070, "onion": .078, "carrot": .060, "cane": .062, "bell": .058, "star": .080}[kind]
                 ornament(g, (0, 0, 0), kind, rad, colour, along, 16, thick)
             else:
                 rad = {"ball": .078, "band": .078, "drop": .066, "onion": .074, "carrot": .060, "cane": .062, "bell": .056, "star": .082}[kind] * lerp(1, .68, f) * big * rng.uniform(.88, 1.1)
-                ornament(hi, tuple(p), "band" if kind == "onion" and k > 4 else kind, rad, colour, along, 11 if k < 2 else 9 if k < 5 else 7, thick, k > 4)
+                kind = "band" if kind == "onion" and k > 4 else kind
+                seg = 11 if k < 2 else 9 if k < 5 else 7
+                where = find(b, s, j, lambda q, p, along, thick: ornament(q, p, kind, rad, colour, along, seg, thick, k > 4), (p, along, thick))
+                if where is None:
+                    continue
+                p, along, thick = where
+                ornament(hi, tuple(p), kind, rad, colour, along, seg, thick, k > 4)
+print(f"[kit] Winter: {len(hung)} ornaments hang clear of everything, {moved} of them not where they first would have, {left_out} had no room")
 
 # -- the tree again, after somebody has been careless with a match --------------------------------------------------------
 own = random.Random(7)

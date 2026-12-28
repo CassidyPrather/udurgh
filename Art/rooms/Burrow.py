@@ -22,7 +22,7 @@ from mathutils.bvhtree import BVHTree
 from mathutils.geometry import delaunay_2d_cdt
 from usagi import bunny
 
-r = Room("Burrow", seed=108, finest=.016, tidy=True)
+r = Room("Burrow", seed=108, finest=.020, tidy=True)
 
 
 def plainly():
@@ -171,7 +171,7 @@ def inside(q, ring):
     return hit
 
 
-def near(q, ring):
+def beside(q, ring):
     q, best = Vector(q), 9e9
     for a, b in zip(ring, ring[1:] + ring[:1]):
         a, b = Vector(a), Vector(b)
@@ -189,7 +189,7 @@ def cut(border, holes, inner=(), clear=.08):
         pts += [Vector(q) for q in ring]
         edges += [(n + i, n + (i + 1) % len(ring)) for i in range(len(ring))]
     for q in inner:
-        if inside(q, list(border)) and near(q, list(border)) > clear * .5 and not any(inside(q, list(h)) or near(q, list(h)) < clear for h in holes):
+        if inside(q, list(border)) and beside(q, list(border)) > clear * .5 and not any(inside(q, list(h)) or beside(q, list(h)) < clear for h in holes):
             pts.append(Vector(q))
     vs, _, fs, *_ = delaunay_2d_cdt(pts, edges, [], 0, 1e-5)
     out = []
@@ -228,8 +228,9 @@ def take(p, points, faces, mat, uvs, look, normals=None, **k):
     return p._take(b, mat, Matrix(), uv="keep", **k)
 
 
-def skin(p, hull, mat, box=(0, 0, 1, 1), holes=(), off=0, cell=.2, turn=False, **k):
-    """A piece of a hull from (s, v) to (s, v), with holes, which are rings of (s, v). off: how far in front of it."""
+def skin(p, hull, mat, box=(0, 0, 1, 1), holes=(), off=0, cell=.2, turn=False, but=None, **k):
+    """A piece of a hull from (s, v) to (s, v), with holes, which are rings of (s, v). off: how far in front of it.
+    but: another part, and which of the faces go into that one instead, by where their middles are."""
     L, W = hull.long, hull.round
     s0, v0, s1, v1 = box
     nu, nv = max(1, math.ceil((s1 - s0) * L / cell)), max(1, math.ceil((v1 - v0) * W / cell))
@@ -238,7 +239,10 @@ def skin(p, hull, mat, box=(0, 0, 1, 1), holes=(), off=0, cell=.2, turn=False, *
     vs, fs = cut(border, [[(a * L, c * W) for a, c in h] for h in holes], [(a, c) for a in S[1:-1] for c in V[1:-1]], cell * .45)
     sv = [(q.x / L, q.y / W) for q in vs]
     pts = [hull.at(a, c, off) for a, c in sv]
-    return take(p, pts, fs, mat, [(q.y, q.x) if turn else (q.x, q.y) for q in vs], lambda m: hull.frame(hull.back(m)[0])[0] + UP * .9 - m, [hull.normal(a, c) for a, c in sv], **k)
+    other = lambda q: but is not None and but[1](sum((pts[i] for i in q), Vector()) / len(q))
+    for part_, mine in ((p, [q for q in fs if not other(q)]), (but and but[0], [q for q in fs if other(q)])):
+        if mine:
+            take(part_, pts, mine, mat, [(q.y, q.x) if turn else (q.x, q.y) for q in vs], lambda m: hull.frame(hull.back(m)[0])[0] + UP * .9 - m, [hull.normal(a, c) for a, c in sv], **k)
 
 
 def flat(p, hull, s, mat, facing, holes=(), into=0, **k):
@@ -248,7 +252,7 @@ def flat(p, hull, s, mat, facing, holes=(), into=0, **k):
     border = []
     for i in range(65):
         q = hull.raw(s, i / 64)
-        border.append(((q - hull.frame(s)[0]).dot(n), q.y))
+        border.append(((q - hull.frame(s)[0]).dot(n) * 1.01, q.y * 1.01))  # a little into the hill: the skin has other corners
     vs, fs = cut(border, holes)
     return take(p, [c + n * q.x + UP * q.y for q in vs], fs, mat, [tuple(q) for q in vs], lambda m: t * facing, **k)
 
@@ -384,9 +388,15 @@ arch_hole_b = [GALLEY.back(q)[:2] for q in arch_b]
 BED = HALL.frame(.81)
 bed_way = -BED[2]
 bed_side = Vector((-bed_way.z, 0, bed_way.x))
-BED_L, BED_UP, BED_T, BED_DEEP = 1.0, 1.13, .70, HALL.wide(.81) + .98
+# Its foot is well up the wall and its mattress is not: whoever is in it is in it.
+BED_L, BED_UP, BED_T, BED_DEEP = 1.0, 1.185, .645, HALL.wide(.81) + 1.80
 bed_ring = [(math.copysign(abs(math.cos(a)) ** .55, math.cos(a)) * BED_L, BED_UP + math.copysign(abs(math.sin(a)) ** .55, math.sin(a)) * BED_T) for a in (2 * math.pi * i / 56 for i in range(56))]
 bed_a = [HALL.hit(BED[0] + bed_side * l + UP * y, bed_way) for l, y in bed_ring]
+# The wall does not stand quite square to it. How far out the inside of the rim is, for every place along the bed.
+far_at = lambda l: (HALL.hit(BED[0] + bed_side * l + UP * .3, bed_way) - BED[0]).dot(bed_way)
+LIP_K = (far_at(1.05) - far_at(-1.05)) / 2.1
+LIP_0 = max(far_at(l) - LIP_K * l for l in (-1.05, -.5, 0, .5, 1.05)) + .065
+lip_at = lambda l: LIP_0 + LIP_K * l
 bed_hole = [HALL.back(q)[:2] for q in bed_a]
 mouth_key = keyhole(1.10, 1.20, .86)
 # And a way that is on no plan, for a neighbour who does not knock.
@@ -400,7 +410,10 @@ dig_hole = [HALL.back(q)[:2] for q in dig_a]
 # -- the skin of it -----------------------------------------------------------------------------------------------------
 wf = r.wall_with_door(4.0, 4.1, "lime", left=2.0)
 shell_ = r.part("parlour", solid=True)
-skin(shell_, HALL, "lime", holes=[arch_hole_a, bed_hole, dig_hole], cell=.21)
+# What is round the bed and under it stops nobody: the wall below, the panelling, a stub of rib, the hoop.
+bed_front = r.part("bed_front")
+by_bed = lambda q: q.y < .95 and (q - BED[0]).dot(bed_way) > 0 and abs((q - BED[0]).dot(bed_side)) < BED_L + .02
+skin(shell_, HALL, "lime", holes=[arch_hole_a, bed_hole, dig_hole], cell=.21, but=(bed_front, by_bed))
 c0, t0, n0 = HALL.frame(0)
 flat(shell_, HALL, 0, "lime", 1, [mouth_key])
 flat(shell_, HALL, 1, "lime", -1, [circle(W_IN, W_UP)])
@@ -409,7 +422,7 @@ skin(kitchen, GALLEY, "lime_white", holes=[arch_hole_b], cell=.21)
 flat(kitchen, GALLEY, 0, "lime_white", 1)
 flat(kitchen, GALLEY, 1, "lime_white", -1, [circle(P_IN, P_UP, 36)])
 # The mouth is as it was dug, up as far as anybody could reach with a brush.
-mouth = r.part("mouth", solid=True)
+mouth = r.part("mouth", solid=True, thin=True)  # thin: what hangs on it was taken for being behind it, and not drawn
 dug = lambda co: mix("#f4e8d0", "#a98a68", smooth((co.y - 1.5 - .35 * noise.noise(co * 1.7)) * 1.3))
 skin(mouth, MOUTH, "b_earth", cell=.2, colour=dug)
 flat(mouth, MOUTH, 1, "b_earth", -1, [mouth_key], colour=dug)
@@ -432,13 +445,19 @@ rough = lambda ring, k, c: [q + (q - c).normalized() * k * noise.noise(q * 5) fo
 wm, pm = WC + UP * W_UP, PC + UP * P_UP
 tunnel(outer, [ring_at(WC, WN, WT, W_OUT + .02, W_UP, W_DEEP), rough(ring_at(WC, WN, WT, W_OUT + .05, W_UP, W_DEEP + .14), .05, wm), rough(ring_at(WC, WN, WT, W_OUT + .13, W_UP, W_DEEP + .27), .09, wm)], "b_earth", lambda q: wm + WT * .5, closed=True)
 tunnel(outer, [ring_at(PC, PN, PT, P_OUT + .015, P_UP, P_DEEP, 36), rough(ring_at(PC, PN, PT, P_OUT + .04, P_UP, P_DEEP + .10, 36), .04, pm), rough(ring_at(PC, PN, PT, P_OUT + .10, P_UP, P_DEEP + .2, 36), .07, pm)], "b_earth", lambda q: pm + PT * .5, closed=True)
-# The bed's own hole in the hill: boards all round.
-nest = r.part("bed_nest", solid=True)
-plane = lambda deep, k=1.0: [BED[0] + bed_side * l * k + UP * (BED_UP + (y - BED_UP) * k) + bed_way * deep for l, y in bed_ring]
+# The bed's own hole in the hill: boards all round, and as soon as it is past the wall it goes down.
+nest = r.part("bed_nest")
+BELLY, NEST_Y = 1.05, .045
+rim_ = [BED[0] + bed_side * l + UP * y + bed_way * lip_at(l) for l, y in bed_ring]
+bag_l = lambda a: math.copysign(abs(math.cos(a)) ** (.55 if math.sin(a) > 0 else .30), math.cos(a)) * BELLY * BED_L
+bag = lambda deep: [BED[0] + bed_side * bag_l(a) + bed_way * (deep or lip_at(bag_l(a)) + .035)
+                    + UP * (BED_UP + (abs(math.sin(a)) ** .55 * (BED_T + .03) if math.sin(a) > 0 else -abs(math.sin(a)) ** .30 * (BED_UP - NEST_Y))) for a in (2 * math.pi * i / 56 for i in range(56))]
 nest_mid = lambda q: BED[0] + UP * BED_UP + bed_way * (q - BED[0]).dot(bed_way)
-tunnel(nest, [bed_a, plane(BED_DEEP)], "b_oak", nest_mid, closed=True)
-back = plane(BED_DEEP)
-take(nest, back, [tuple(range(len(back)))], "b_oak", [(q[1], q[0]) for q in bed_ring], lambda q: -bed_way)
+tunnel(nest, [bed_a, rim_], "b_oak", nest_mid, closed=True)
+tunnel(nest, [rim_, bag(0)], "b_beam", lambda q: BED[0] + UP * .9 + bed_way * (LIP_0 + BED_DEEP) / 2, closed=True)
+tunnel(nest, [bag(0), bag(BED_DEEP)], "b_oak", nest_mid, closed=True)
+back = bag(BED_DEEP)
+take(nest, back, [tuple(range(len(back)))], "b_oak", [(q.y, (q - BED[0]).dot(bed_side)) for q in back], lambda q: -bed_way)
 
 # -- floors ------------------------------------------------------------------------------------------------------------------
 def floor(p, hull, mat, turn=False, over=.05):
@@ -477,7 +496,7 @@ def runs(hull, line, wide=.05):
     out, now = [], []
     for s, v in line:
         q = (s * L, v * W)
-        if any(inside(q, h) or near(q, h) < wide for h in rings):
+        if any(inside(q, h) or beside(q, h) < wide for h in rings):
             if len(now) > 1:
                 out.append(now)
             now = []
@@ -494,12 +513,20 @@ def on(p, hull, line, lo, hi, t, mat, wide=.05, off=0, **k):
 span = lambda a, b, n: [a + (b - a) * i / n for i in range(n + 1)]
 ribs = r.part("ribs", solid=True)
 RIBS = (.018, .165, .565, .665, .982)
+def up_to_it(s, n):
+    """The runs of a rib, each right up to what it stops at, under the hoop round that."""
+    return [[*q[:-1:10], q[-1]] for q in runs(HALL, [(s, v) for v in span(0, 1, n * 10)], .012)]
+
+
 for s in RIBS:
-    on(ribs, HALL, [(s, v) for v in span(0, 1, 30)], -.055, .055, .085, "b_beam", bevel=.012)
+    for piece in up_to_it(s, 30):
+        if not by_bed(HALL.at(*piece[0], 0)) or piece[-1][1] > .3:  # none stands under the bed holding up nothing
+            on(ribs, HALL, piece, -.055, .055, .085, "b_beam", 0, bevel=.012)
 for s in (.26, .37, .48):  # over the arch they stop at its top
     on(ribs, HALL, [(s, v) for v in span(0, 1, 34)], -.055, .055, .085, "b_beam", bevel=.012)
-for s in (.80,):
-    on(ribs, HALL, [(s, v) for v in span(0, 1, 34)], -.055, .055, .085, "b_beam", bevel=.012)
+for piece in up_to_it(.80, 34):
+    if piece[-1][1] > .2:
+        on(ribs, HALL, piece, -.055, .055, .085, "b_beam", 0, bevel=.012)
 on(ribs, HALL, [(s, .5) for s in span(0, 1, 16)], -.075, .075, .058, "b_beam", bevel=.012)
 galley_ribs = r.part("kitchen_ribs", solid=True)
 for s in (.02, .20, .40, .60, .80, .98):
@@ -510,22 +537,22 @@ on(galley_ribs, GALLEY, [(s, .5) for s in span(0, 1, 16)], -.065, .065, .048, "b
 panel = r.part("panelling", solid=True)
 hl, hr = [HALL.up_to(.92, right=k) for k in (False, True)]
 for v0, v1 in ((0, hl), (hr, 1)):
-    skin(panel, HALL, "b_oak", (0, v0, 1, v1), HOLES[id(HALL)], off=.008, cell=.24)
+    skin(panel, HALL, "b_oak", (0, v0, 1, v1), HOLES[id(HALL)], off=.008, cell=.24, but=(bed_front, by_bed))
 for right in (False, True):
     up = lambda y: HALL.up_to(y, right=right)
     for y, w, t in ((.075, .075, .030), (.845, .045, .024), (.905, .022, .046)):
         on(panel, HALL, [(s, up(y)) for s in span(0, 1, 32)], -w, w, t, "b_oak", wide=.0)
     n = 15
     for i in range(1, n):
-        if min(abs(i / n - q) for q in RIBS) > .02:
-            on(panel, HALL, [(i / n, up(y)) for y in span(.10, .84, 5)], -.035, .035, .020, "b_oak", wide=.03)
+        if by_bed(HALL.at(i / n, up(.3))) or min(abs(i / n - q) for q in RIBS) > .02:
+            on(bed_front if by_bed(HALL.at(i / n, up(.3))) else panel, HALL, [(i / n, up(y)) for y in span(.10, .84, 5)], -.035, .035, .020, "b_oak", wide=.03)
 
 # Round every way through, a ring of bent oak.
 rings = r.part("rings", solid=True)
 lath(rings, arch_a, [HALL.normal(*HALL.back(q)[:2]) for q in arch_a], -.02, .115, .105, "b_beam", away=arch_from + arch_way * HALL.wide(.37) + UP * 1.18, bevel=.014, sink=.03, back=True)
 lath(rings, arch_b, [GALLEY.normal(*GALLEY.back(q)[:2]) for q in arch_b], -.02, .10, .09, "b_oak", away=arch_from + arch_way * 3.5 + UP * 1.18, bevel=.014, sink=.03, back=True)
 lath(rings, m_in, [t0] * len(m_in), -.02, .12, .06, "b_beam", away=c0 + UP * 1.2, bevel=.014, sink=.03, back=True)
-lath(rings, bed_a, [HALL.normal(*HALL.back(q)[:2]) for q in bed_a], -.02, .09, .10, "b_beam", closed=True, away=BED[0] + bed_way * HALL.wide(.8) + UP * BED_UP, bevel=.014, sink=.03)
+lath(bed_front, bed_a, [HALL.normal(*HALL.back(q)[:2]) for q in bed_a], -.02, .09, .10, "b_beam", closed=True, away=BED[0] + bed_way * HALL.wide(.8) + UP * BED_UP, bevel=.014, sink=.03, back=True)
 lath(rings, ring_at(WC, WN, WT, W_IN, W_UP, 0), [-WT] * 48, -.02, .10, .055, "b_beam", closed=True, away=wm, bevel=.014, sink=.02)
 lath(rings, ring_at(PC, PN, PT, P_IN, P_UP, 0, 36), [-PT] * 36, -.015, .06, .04, "b_oak", closed=True, away=pm, bevel=.01, sink=.02)
 
@@ -534,12 +561,12 @@ yw, yp = yaw_of(WT), yaw_of(PT)
 frame = r.part("window_frame")
 g = wm + WT * (W_DEEP - .03)
 hoop = lambda p, prof, at, mat, seg, yaw: p.lathe([*prof, prof[0]][::-1], tuple(at), mat, seg, (90, yaw, 0), caps=False)
-hoop(frame, [(W_OUT - .075, -.03), (W_OUT - .075, .03), (W_OUT - .06, .045), (W_OUT + .02, .045), (W_OUT + .02, -.045), (W_OUT - .06, -.045)], g, "b_beam", 64, yw)
+hoop(frame, [(W_OUT - .075, -.03), (W_OUT - .075, .03), (W_OUT - .06, .045), (W_OUT + .02, .045), (W_OUT + .02, -.045), (W_OUT - .06, -.045)], g, "b_beam", 54, yw)
 hoop(frame, [(W_OUT - .088, -.012), (W_OUT - .088, .012), (W_OUT - .070, .016), (W_OUT - .070, -.016)], g, "brass", 64, yw)
 W_R = W_OUT - .08
 def bars(p, c, n, t, rad, mat, lines, w=.012):
     for line in lines:
-        p.tube([tuple(c + n * q.x * rad * .985 + UP * q.y * rad * .985) for q in through([(x, y, 0) for x, y in line], 0, 7)[0]], w, mat, seg=8, _smooth=True)
+        p.tube([tuple(c + n * q.x * rad * .985 + UP * q.y * rad * .985) for q in through([(x, y, 0) for x, y in line], 0, 5)[0]], w, mat, seg=8, _smooth=True)
 # Two long curves like a pair of ears, and a sill between them.
 BARS = [[(-.44, -.90), (-.26, -.30), (-.17, .30), (-.36, .94)], [(.44, -.90), (.26, -.30), (.17, .30), (.36, .94)], [(-1.0, .02), (-.6, -.08), (-.22, -.12), (.22, -.12), (.6, -.08), (1.0, .02)]]
 bars(frame, g, WN, WT, W_R, "b_beam", BARS, .014)
@@ -585,7 +612,7 @@ trees = random.Random(8)
 FIELDS = ("#7f9c48", "#9aa64e", "#688c44", "#b8a554", "#74984f")
 
 
-def downs(away, lean, foot, top, mist, fields, hedge, n=60):
+def downs(away, lean, foot, top, mist, fields, hedge, n=46):
     """A line of hills in three rows, cut into fields, with a hedge between one field and the next and trees in the hedges."""
     turn = [-88 + 176 * i / n for i in range(n + 1)]
     at = lambda a, k: Vector((math.sin(math.radians(a)) * (away + lean * k), foot + (top(a) - foot) * k ** .8, 8 + math.cos(math.radians(a)) * (away + lean * k)))
@@ -597,7 +624,7 @@ def downs(away, lean, foot, top, mist, fields, hedge, n=60):
     a = -84
     while a < 86:
         k0 = trees.choice((.35, .7, 1))
-        for i in range(trees.randint(2, 4)):
+        for i in range(trees.randint(1, 3)):
             b = a + i * hedge / away * 40
             q, w = at(b, k0), hedge * trees.uniform(.6, 1.1) * (1.9 if trees.random() < .2 else 1)
             far.crown((q.x, q.y + w * .35, q.z), (0, 1.5, 8), w, dark(1), horizon.blend(dark(1), "#d2d684", .42), lobes=2, leaves=4, squash=.85)
@@ -613,7 +640,7 @@ TREES = ((-4.6, 17.0, 2.1, 1.7), (8.8, 21.5, 2.6, 2.0), (-10.5, 25, 2.6, 2.2))
 for x, z, tall, k in TREES:
     y = hill(x, z) + tall
     for dx, dy, dz, w in ((-.55, .55, .3, .80), (.75, .50, .2, .78), (.15, 1.10, .1, .82), (.10, .45, -.45, .92)):
-        far.crown((x + .25 + dx * k, y + dy * k, z + dz * k), (-.2, 1.5, 7), k * w * 1.15, "#3f6a2c", "#b4c964", lobes=8, leaves=7, squash=.9)
+        far.crown((x + .25 + dx * k, y + dy * k, z + dz * k), (-.2, 1.5, 7), k * w * 1.15, "#3f6a2c", "#b4c964", lobes=7, leaves=6, squash=.9)
 # The next rooms stand 160 m off, and a sky gives light: so what is further than 48 m is drawn in along the line of sight to
 # within 66, with as much more of the air in it as it loses.
 eye = Vector((0, 1.6, 8))
@@ -639,7 +666,8 @@ r.mat("b_hide", "#8a5532", tex="cloth", tile=1.2, gloss=.4)
 
 
 class In:
-    """A part's own shapes, measured from somewhere else on it. at is always given; rot is always named."""
+    """A part's own shapes, measured from somewhere else on it."""
+    ROT = dict(lathe=4, box=3, ball=5, prism=4, plate=4)  # where each of them takes its rot
 
     def __init__(self, part, at=(0, 0, 0), rot=(0, 0, 0)):
         self.part, m = (part.part, part.m) if isinstance(part, In) else (part, Matrix())
@@ -661,6 +689,8 @@ class In:
 
         def go(*a, rot=(0, 0, 0), **k):
             a = list(a)
+            if len(a) > self.ROT.get(shape, 9):
+                rot = a.pop(self.ROT[shape])
             at = a[n] if len(a) > n else k.pop("at", (0, 0, 0))
             m = self.m @ place(at, rot)
             return make(*a[:n], tuple(m.translation), *a[n + 1:], rot=euler(m), **k)
@@ -694,7 +724,7 @@ def slab(p, pts, by_, mat, **k):
     p.mesh([*pts, *(q + by_ for q in pts)], [tuple(range(n)), tuple(range(n, 2 * n)), *((i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n))], mat, **k)
 
 
-def ear(p, foot, tip, out, wide, deep, mat, inner=None, n=10, seg=11, proud=.006):
+def ear(p, foot, tip, out, wide, deep, mat, inner=None, n=8, seg=10, proud=.006):
     """An ear, stuffed or carved: from its foot to its tip, wide at a third of the way up, opening towards out. inner lines it."""
     foot, tip, out = Vector(foot), Vector(tip), Vector(out)
     d = tip - foot
@@ -775,7 +805,7 @@ for s in (-1, 1):
     hearth.box((.125, .13, .098), (s * PX, .062 + .065, FRONT + .030), "b_beam", bevel=.01)
     hearth.lathe([(0, 0), (.010, .02), (.021, .16), (.026, .30), (.022, .335), (.010, .35), (0, .352)], (s * PX, .30, FRONT + .056), "b_oak", 14, scale=(1, 1, .7))
     for k in (-1, 0, 1):
-        ear(hearth, (s * PX + k * .006, .645, FRONT + .060), (s * PX + k * .036, .775 - abs(k) * .02, FRONT + .066), (0, 0, 1), .026, .018, "b_oak", n=8, seg=8)
+        ear(hearth, (s * PX + k * .006, .645, FRONT + .060), (s * PX + k * .036, .775 - abs(k) * .02, FRONT + .066), (0, 0, 1), .026, .018, "b_oak", n=6, seg=7)
 beam = [(-1.0, .885), (-.96, .87), (-.4, .868), (.3, .862), (.95, .872), (1.0, .885), (1.0, .985), (.97, 1.012), (.2, 1.018), (-.5, 1.012), (-.97, 1.014), (-1.0, .985)]
 hearth.plate(beam, .16, (0, 0, FRONT - .02), "b_beam", bevel=.014, uv_all=lambda c: (c.y + c.z, c.x))
 MANTEL = 1.062
@@ -862,13 +892,13 @@ PH_Y = 1.60
 board = r.part("photo_board", hat(0, PH_Y, FRONT - .035), (0, hyaw, 0), touch=dict(sounds=["wood_0"], volume=.25))
 board.box((1.06, .69, .050), (0, 0, .017), "b_oak", bevel=.010)
 for s in (-1, 1):
-    ear(board, (s * .045, .325, .018), (s * .125, .470, .022), (0, 0, 1), .070, .034, "b_oak", "b_beam", n=9, seg=10, proud=.004)
+    ear(board, (s * .045, .325, .018), (s * .125, .470, .022), (0, 0, 1), .070, .034, "b_oak", "b_beam", n=7, seg=8, proud=.004)
 r.spot("pictures", hat(0, PH_Y, FRONT + .008), (0, hyaw, 0), name="photo", size=[.85, .48])
 
 MQ = c0 - n0 * 1.70 + UP * 1.40 + t0 * .004
 over = r.part("moon_picture", tuple(MQ), (0, yaw_of(t0), 0), touch=dict(sounds=["wood_0"], volume=.25))
 RM = .29
-over.lathe([(RM - .035, 0), (RM - .035, .020), (RM - .022, .032), (RM - .004, .030), (RM + .012, .040), (RM + .030, .034), (RM + .038, .014), (RM + .036, 0), (RM - .035, 0)][::-1], (0, 0, 0), "b_beam", 56, (90, 0, 0), caps=False)
+over.lathe([(RM - .035, 0), (RM - .035, .020), (RM - .022, .032), (RM - .004, .030), (RM + .012, .040), (RM + .030, .034), (RM + .038, .014), (RM + .036, 0), (RM - .035, 0)][::-1], (0, 0, 0), "b_beam", 44, (90, 0, 0), caps=False)
 n = 56
 pts = [(0, 0, .010), *((math.cos(2 * math.pi * i / n) * (RM - .03), math.sin(2 * math.pi * i / n) * (RM - .03), .010) for i in range(n))]
 take(over, pts, [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)], "b_art", [(.25 - q[0] / (RM - .03) * .232, .75 + q[1] / (RM - .03) * .232) for q in pts], lambda q: Vector((0, 0, 1)))
@@ -877,7 +907,7 @@ over.lathe([(RM, 0), (RM, .006)], (0, 0, 0), "ink", 40, (90, 0, 0))
 shelf = r.part("mantel_things", hat(0, MANTEL + .0005, FRONT + .10), (0, hyaw, 0), touch=dict(sounds=["tink_0", "tink_1"], volume=.3))
 wicks = []
 for x, h in ((-.86, .20), (-.72, .15), (.88, .18)):
-    shelf.lathe([(.046, 0), (.048, .004), (.040, .012), (.018, .020), (.011, .034), (.015, .046), (.009, .060), (.009, h - .05), (.014, h - .038), (.011, h - .026), (.024, h - .010), (.026, h - .004), (.013, h), (.0115, h)], (x, 0, -.01 + .03 * (x < -.8)), "brass", 20)
+    shelf.lathe([(.046, 0), (.048, .004), (.040, .012), (.018, .020), (.011, .034), (.015, .046), (.009, .060), (.009, h - .05), (.014, h - .038), (.011, h - .026), (.024, h - .010), (.026, h - .004), (.013, h), (.0115, h)], (x, 0, -.01 + .03 * (x < -.8)), "brass", 12)
     wicks.append((x, h, -.01 + .03 * (x < -.8)))
     f.candle(shelf, (x, h - .004, -.01 + .03 * (x < -.8)), .0105, .11, "ivory")
 for i, (x, h, z) in enumerate(wicks):
@@ -1007,7 +1037,7 @@ bk_at = hat(1.28, .001, FRONT + .10)
 bk = r.part("log_basket", bk_at, (0, hyaw + 12, 0), solid=True, burn=dict(takes=18, burnt="log_basket_ash", flame=1.2))
 basket(bk, (0, 0, 0), .23, .17, .25)
 for s in (-1, 1):
-    bk.curve([(s * .245, .245, -.05), (s * .275, .32, -.03), (s * .280, .34, 0), (s * .275, .32, .03), (s * .245, .245, .05)], .0085, "b_straw", 7)
+    bk.curve([(s * .245, .245, -.05), (s * .275, .32, -.03), (s * .280, .34, 0), (s * .275, .32, .03), (s * .245, .245, .05)], .0085, "b_straw", 5)
 # The low ones are short, or they come through the basket. The three on top lie across the rim.
 for i, (x, z, y, t, lg) in enumerate(((-.105, 0, .05, 8, .055), (.0, 0, .05, -6, .085), (.105, 0, .05, 4, .055), (-.055, .01, .14, 12, .080), (.050, -.01, .14, -9, .085),
                                       (-.085, -.02, .28, -7, .15), (.080, .01, .28, 9, .15), (-.005, .01, .36, 3, .15))):
@@ -1019,7 +1049,7 @@ f.ash(r, bk_at, .26, 31, "log_basket_ash")
 # -- to sit in ----------------------------------------------------------------------------------------------------------------------------
 def pillow(p, at, size, mat, rot=(0, 0, 0), cord=None, thick=.42, seed=0):
     """Two squares of cloth sewn together and stuffed. It lies flat until rot stands it up."""
-    m, n = place(at, rot), 7
+    m, n = place(at, rot), 6
     w, d = size if isinstance(size, tuple) else (size, size)
     luck = random.Random(seed + round(w * 1000))
     a0, a1 = luck.uniform(0, 6), luck.uniform(0, 6)
@@ -1077,7 +1107,7 @@ def armchair(name, at, yaw, cloth, lining, wood="b_dark", seed=1):
     for i, (x, y) in enumerate(((-.13, .56), (.13, .56), (0, .66), (-.17, .74), (.17, .74))):
         p.ball(.0125, (x, y, back_z(y) + (.083 if y < .7 else .070)), lining, (1, 1, .5), 10)
     for s in (-1, 1):
-        ear(p, (s * .150, .735, back_z(.735) - .002), (s * .225, 1.165, back_z(1.165) + .075), (s * .10, 0, 1), .245, .095, cloth, lining, n=9, seg=10)
+        ear(p, (s * .150, .735, back_z(.735) - .002), (s * .225, 1.165, back_z(1.165) + .075), (s * .10, 0, 1), .245, .095, cloth, lining, n=8, seg=9)
     for sx in (-1, 1):
         for sz in (-1, 1):
             f._leg(p, (sx * (.262 + .02), 0, sz * .285 + .005), (sx * .250, .168, sz * .262 + .005), .013, .024, wood, 14)
@@ -1089,7 +1119,7 @@ armchair("fireside_chair", (-.62, 0, 4.98), -112, "b_moss", "b_carrot", seed=41)
 armchair("other_chair", (-.86, 0, 2.98), -52, "b_carrot", "linen", seed=42)
 
 
-def dish(p, at, rot, rad, colour, band=None, seg=22):
+def dish(p, at, rot, rad, colour, band=None, seg=21):
     d = In(p, at, rot)
     d.lathe([(rad * .66, .006), (rad * .985, .018), (rad * .985, .0215), (rad * .80, .0155), (rad * .62, .0095), (0, .007)], (0, 0, 0), "b_china", seg, caps=False, colour=lambda co: (band if band and rad * .79 < (d.m.inverted() @ co).xz.length else colour))
 
@@ -1097,8 +1127,8 @@ def dish(p, at, rot, rad, colour, band=None, seg=22):
 def ear_chair(name, at, yaw, seat="b_moss", wood="b_beam", h=.455, **k):
     """A plain chair with a back like the back of a hare's head."""
     p = r.part(name, at, (0, yaw, 0), solid=True, seat=dict(at_local=[0, h, .02]), touch=dict(sounds=["wood_0"], volume=.25), **k)
-    p.loft([oval((0, y, 0), (w, 0, 0), (0, 0, d), 22, .75) for y, w, d in ((h - .052, .190, .180), (h - .046, .205, .195), (h - .030, .212, .202), (h - .020, .208, .198))], wood)
-    p.loft([oval((0, y, .004), (w, 0, 0), (0, 0, d), 22, .75) for y, w, d in ((h - .021, .186, .176), (h - .008, .193, .183), (h + .008, .184, .174), (h + .016, .140, .132), (h + .017, .05, .05))], seat)
+    p.loft([oval((0, y, 0), (w, 0, 0), (0, 0, d), 18, .75) for y, w, d in ((h - .052, .190, .180), (h - .046, .205, .195), (h - .030, .212, .202), (h - .020, .208, .198))], wood)
+    p.loft([oval((0, y, .004), (w, 0, 0), (0, 0, d), 18, .75) for y, w, d in ((h - .021, .186, .176), (h - .008, .193, .183), (h + .008, .184, .174), (h + .016, .140, .132), (h + .017, .05, .05))], seat)
     feet = []
     for sx in (-1, 1):
         for sz in (-1, 1):
@@ -1110,7 +1140,7 @@ def ear_chair(name, at, yaw, seat="b_moss", wood="b_beam", h=.455, **k):
     p.tube([tuple((feet[0] + feet[1]) / 2), tuple((feet[2] + feet[3]) / 2)], .008, wood, 8)
     for s in (-1, 1):  # each ear is one stick, steamed and brought back to where it began
         ring = [(.030, h - .03, -.158), (.018, h + .16, -.188), (.028, h + .33, -.224), (.072, h + .47, -.262), (.118, h + .535, -.284), (.150, h + .50, -.280), (.156, h + .36, -.244), (.140, h + .18, -.204), (.118, h - .03, -.158)]
-        p.curve([(s * x, y, z) for x, y, z in ring], [.0125, .012, .0115, .011, .0105, .011, .0115, .012, .0125], wood, 6, 2)
+        p.curve([(s * x, y, z) for x, y, z in ring], [.0125, .012, .0115, .011, .0105, .011, .0115, .012, .0125], wood, 5, 2)
         mid = [(.074, h - .02, -.160), (.079, h + .17, -.194), (.092, h + .34, -.236), (.112, h + .505, -.276)]
         line, _ = through(mid, 0, 3)
         p.loft([oval((s * q.x, q.y, q.z), (s * w, 0, 0), (0, 0, .0045), 8, .7) for q, w in zip(line, [.015 + .021 * math.sin(math.pi * min(1, i / (len(line) - 1) * 1.02)) ** .8 for i in range(len(line))])], wood)
@@ -1212,7 +1242,7 @@ for i in range(0, 60, 5):
     big = True
     clock_.box((.0055 if big else .0018, .016 if big else .007, .0012), (math.sin(a) * (.106 - .005 * big), DY + math.cos(a) * (.106 - .005 * big), CZ + .0806), "ink", (0, 0, -i * 6), bevel=0)
 for s in (-1, 1):
-    ear(clock_, (s * .075, DY + .155, CZ + .01), (s * .145, DY + .405, CZ - .005), (0, 0, 1), .115, .050, "b_beam", "b_oak", n=12, seg=14, proud=.004)
+    ear(clock_, (s * .075, DY + .155, CZ + .01), (s * .145, DY + .405, CZ - .005), (0, 0, 1), .115, .050, "b_beam", "b_oak", n=9, seg=11, proud=.004)
 for name, z, ln, w, mat in (("clock_hour", .0835, .062, .0085, "ink"), ("clock_minute", .0875, .096, .0060, "ink"), ("clock_second", .0910, .098, .0016, "b_carrot")):
     h_ = r.part(name, kat(0, DY, CZ + z), (0, kyaw, 0), turned=True, loose=True, parent=clock_)
     h_.plate([(-w * .5, -.018), (w * .5, -.018), (w * .55, ln * .55), (w * 1.1, ln * .72), (0, ln), (-w * 1.1, ln * .72), (-w * .55, ln * .55)] if w > .002 else [(-w, -.024), (w, -.024), (w * .5, ln), (-w * .5, ln)], .0016, (0, 0, 0), mat)
@@ -1228,48 +1258,65 @@ bat = lambda x, y, z: tuple(bm_ @ Vector((x, y, z)))
 bed_yaw = yaw_of(-bed_way)
 FRONT_Z = 3.1 - HALL.wide(.81)
 BACK_Z = 3.1 - BED_DEEP
-low_at = lambda l: BED_UP - BED_T * max(0, 1 - min(1, abs(l) / BED_L) ** 3.64) ** .275
+low_at = lambda l: BED_UP - (BED_UP - NEST_Y) * max(0, 1 - min(1, abs(l) / BELLY) ** 6.67) ** .15
 bed = r.part("bed", bat(0, 0, 0), (0, bed_yaw, 0), touch=dict(sounds=["cloth_0", "cloth_1"], volume=.3), lm=0)
-ls = [-.965 + 1.93 * i / 24 for i in range(25)]
-prof = [(l, max(low_at(l) + .008, .44)) for l in ls] + [(l, .640 + .012 * math.cos(l * 1.6) - .05 * smooth((abs(l) - .90) / .08) * 0) for l in ls[::-1]]
-prof = [(l, min(y, .64) if i < 25 else max(y, low_at(l) + .012)) for i, (l, y) in enumerate(prof)]
-mid_y = .55
-bed.loft([[(l * k, mid_y + (y - mid_y) * k2, z) for l, y in prof] for z, k, k2 in ((BACK_Z + .012, .985, .8), (BACK_Z + .03, 1, .97), (0, 1, 1), (FRONT_Z - .04, 1, .97), (FRONT_Z - .012, .985, .8))], "linen")
+MT = .205
+front_at = lambda l: 3.1 - lip_at(l) - .042
+ls = [-1.0 + 2.0 * i / 20 for i in range(21)]
+prof = [(l, min(MT - .02, max(low_at(l) + .008, .055))) for l in ls] + [(l, max(MT, low_at(l) + .012)) for l in ls[::-1]]
+bed.loft([[(l, y, z(l)) for l, y in prof] for z in (lambda l: BACK_Z + .012, front_at)], "linen", soft=False)
+# A long roll at the back and another behind the rim, so that nobody lies against wood.
+ROLL = .080
+roll_z = (lambda l: BACK_Z + ROLL + .012, lambda l: front_at(l) - ROLL - .004)
+for k, z in enumerate(roll_z):
+    bed.tube([(-.985, MT + .10, z(-.985)), (-.955, MT + .040, z(-.955)), *((l, MT + .036 + .006 * math.sin(l * 9 + k * 5), z(l) + .004 * math.sin(l * 7)) for l in span(-.84, .84, 8)), (.955, MT + .040, z(.955)), (.985, MT + .10, z(.985))],
+             [.045, .070, *[ROLL] * 9, .070, .045], "b_moss", 12, _smooth=True)
+
+
+def over_rolls(l, z):
+    """How high something lies that is spread over the mattress and the two rolls."""
+    bump = max(math.sqrt(max(0, 1 - ((z - c(l)) / (ROLL + .014)) ** 2)) for c in roll_z)
+    return max(MT + .030, MT + .036 + (ROLL + .014) * bump)
 
 
 def quilt(u, v):
-    l, w = -.90 + 1.24 * u, v
-    z = BACK_Z + .03 + (FRONT_Z - BACK_Z - .015) * min(1, w / .90)
-    y = max(.668, low_at(l) + .034) + .013 * noise.noise(Vector((l * 4, z * 4, 1))) + .010 * abs(math.sin(l * math.pi / .2067)) * abs(math.sin(z * math.pi / .1633))
-    y += .05 * math.exp(-((l + .1 + .1 * z) / .16) ** 2) + .045 * math.exp(-((l + .42 - .12 * z) / .13) ** 2)
-    if w > .90:
-        k = (w - .90) / .10
-        z += .030 * math.sin(k * 1.57)
-        y -= .13 * k ** 1.3
+    l = -.955 + 1.30 * u
+    z = BACK_Z + .075 + (front_at(l) - BACK_Z - .15) * v
+    y = over_rolls(l, z) + .013 * noise.noise(Vector((l * 4, z * 4, 1))) + .012 * abs(math.sin(u * math.pi * 6)) * abs(math.sin(v * math.pi * 6))
+    fat = math.sin(math.pi * min(1, max(0, (v - .08) / .84)))
+    y += fat * (.055 * math.exp(-((l + .1 + .1 * z) / .16) ** 2) + .050 * math.exp(-((l + .42 - .12 * z) / .13) ** 2) + .016)
     if u > .93:  # turned back at the top
-        y += .022 * smooth((u - .93) / .03)
-    return l, y, z
+        y += .024 * smooth((u - .93) / .03)
+    return l, max(y, low_at(l) + .034), z
 
 
-nu, nv = 28, 16
+nu, nv = 26, 22
 qp = [quilt(i / nu, j / nv) for i in range(nu + 1) for j in range(nv + 1)]
-take(bed, qp, [(i * (nv + 1) + j, i * (nv + 1) + j + 1, (i + 1) * (nv + 1) + j + 1, (i + 1) * (nv + 1) + j) for i in range(nu) for j in range(nv)], "b_art", [(.503 + .494 * i / nu, .503 + .494 * j / nv) for i in range(nu + 1) for j in range(nv + 1)], lambda q: Vector((0, .8, .4)), soft_to=60)
-hem = [quilt(i / nu, 1) for i in range(nu + 1)]
-bed.tube([(x, y, z) for x, y, z in hem], .009, "b_carrot", 6, _smooth=True)
-head = [quilt(1, j / nv) for j in range(nv + 1)]
-bed.tube(head, .011, "b_carrot", 6, _smooth=True)
-pillow(bed, (.70, .775, -.12), (.40, .56), "linen", (0, 6, 50), None, .40)
-pillow(bed, (.62, .775, .06), (.38, .52), "linen", (4, -9, 44), None, .40, 3)
-pillow(bed, (.44, .805, .06), .30, "b_carrot", (0, 14, 56), "b_moss", .46)
-r.spot("seat", bat(.05, .70, .10), (0, bed_yaw, 0), name="bed_seat", lie=True, text="Lie down")
+take(bed, qp, [(i * (nv + 1) + j, i * (nv + 1) + j + 1, (i + 1) * (nv + 1) + j + 1, (i + 1) * (nv + 1) + j) for i in range(nu) for j in range(nv)], "b_art", [(.503 + .494 * i / nu, .503 + .494 * j / nv) for i in range(nu + 1) for j in range(nv + 1)], lambda q: UP, soft_to=60)
+for v in (0, 1):
+    bed.tube([quilt(i / nu, v) for i in range(nu + 1)], .009, "b_carrot", 4, _smooth=True)
+bed.tube([quilt(1, j / nv) for j in range(nv + 1)], .011, "b_carrot", 6, _smooth=True)
+MID_Z = sum(z(0) for z in roll_z) / 2
+pillow(bed, (.80, MT + .175, MID_Z - .33), (.42, .62), "linen", (0, 5, 48), None, .40)
+pillow(bed, (.80, MT + .175, MID_Z + .33), (.42, .62), "linen", (2, -6, 45), None, .40, 3)
+pillow(bed, (.60, MT + .165, MID_Z + .10), .32, "b_carrot", (0, 14, 54), "b_moss", .46)
+pillow(bed, (.62, MT + .150, MID_Z - .42), .27, "b_moss", (0, -18, 50), "b_carrot", .48, 7)
+# Two can lie in it, heads on the pillows.
+for z in (-.33, .33):
+    r.spot("seat", bat(-.04, MT + .055, MID_Z + z), (0, bed_yaw - 90, 0), name="bed_seat", lie=True, text="Lie down", size=[.6, .3, 1.7])
+# Nothing of the bed stops anybody, so there has to be a floor under it and an end behind it, or they would leave the hill.
+r.collider((2.5, .1, 2.0), bat(0, -.05, (BACK_Z + FRONT_Z) / 2 + .05), (0, bed_yaw, 0))
+r.collider((2.5, 2.6, .1), bat(0, 1.3, BACK_Z - .06), (0, bed_yaw, 0))
+for s in (-1, 1):
+    r.collider((.1, 2.6, 1.9), bat(s * 1.13, 1.3, (BACK_Z + FRONT_Z) / 2 - .02), (0, bed_yaw, 0))
 # A rod, and half a curtain on it. The other half was eaten.
 drape = r.part("curtain", bat(-.70, 1.655, FRONT_Z - .06), (0, bed_yaw, 0), touch=dict(sounds=["cloth_0"], volume=.35), lm=0)
 drape.tube([(-.165, 0, 0), (1.565, 0, 0)], .008, "brass", 10)
 fold = lambda u, v: (-.135 + .50 * u * (1 - .50 * math.sin(math.pi * min(1, v * 1.02)) ** 2), -.024 - .955 * v - .012 * math.cos(u * 6 * 2 * math.pi) * (v > .98), .030 * math.sin(u * 6.5 * 2 * math.pi) * (.6 + .4 * v))
-drape.sheet(lambda u, v: fold(u, v), 40, 7, "b_moss", thick=.004, soft_to=80)
+drape.sheet(lambda u, v: fold(u, v), 36, 7, "b_moss", thick=.004, soft_to=80)
 for i in range(7):
     x = -.128 + .079 * i
-    drape.tube([(x, math.cos(a) * .0135 - .003, math.sin(a) * .0135) for a in (2 * math.pi * k / 12 for k in range(13))], .0022, "brass", 5, _smooth=True)
+    drape.tube([(x, math.cos(a) * .0135 - .003, math.sin(a) * .0135) for a in (2 * math.pi * k / 8 for k in range(9))], .0022, "brass", 5, _smooth=True)
 drape.curve([(-.155, -.50, .02), (-.04, -.53, .066), (.10, -.51, .052), (.140, -.485, 0), (.03, -.50, -.055), (-.10, -.49, -.045), (-.155, -.50, .02)], .008, "b_carrot", 7)
 # Somewhere to put a book down, and a light that will not wake anybody.
 ledge = r.part("bed_shelf", bat(.18, 1.26, BACK_Z), (0, bed_yaw, 0))
@@ -1278,10 +1325,10 @@ for x in (-.27, .27):
     ledge.plate([(0, 0), (.09, 0), (.086, -.018), (.04, -.035), (.018, -.09), (0, -.10)], .018, (x + .009, -.011, .004), "b_beam", (0, -90, 0), bevel=.003)
 f.books(ledge, (-.18, .011, .070), .30, "b_book", rng, 0, h=.17, d=.11)
 r.mat("b_night", "#d9672b", glow="#ff7a2c", power=.8, gloss=.45)
-night = r.part("night_light", bat(.44, 1.272, BACK_Z + .070), (0, bed_yaw, 0), lamp=dict(bulb="b_night", light=dict(colour="#ff9a50", power=1.1, reach=2.4, at=[0, .10, .05])), loose=True)
+night = r.part("night_light", bat(.44, 1.272, BACK_Z + .070), (0, bed_yaw, 0), finest=.028, lamp=dict(bulb="b_night", light=dict(colour="#ff9a50", power=1.1, reach=2.4, at=[0, .10, .05])), loose=True)
 flora.mushroom(night, (0, 0, 0), .125, "b_night", "b_china", random.Random(2))
 flora.mushroom(night, (.062, 0, .018), .070, "b_night", "b_china", random.Random(7))
-r.light(bat(.40, 1.36, BACK_Z + .22), "#ffa862", .7, 2.6, bulb=.15)
+r.light(bat(.40, 1.40, BACK_Z + .26), "#ffa862", .95, 3.2, bulb=.15)
 
 # -- the window seat --------------------------------------------------------------------------------------------------------------------------------------
 sy = yaw_of(-WT)
@@ -1345,10 +1392,11 @@ for s in (-1, 1):
             read.sheet(lambda u, v, i=i, wide_=wide_: (lambda q: (q[0], q[1] + .0032, q[2]))(page(-1)(1 - (.10 + wide_ * u), .13 + .068 * i + .018 * v)), 3, 1, "b_book", colour="#7d7264")
     read.box((.146, .0032, .212), (s * .074, .0035, 0), "b_book", (0, 0, s * 1.2), bevel=.001, colour="#8a4130")
     read.box((.128, .010, .196), (s * .069, .0095, 0), "b_book", bevel=.002, colour="#e6dbc0")
-cup = r.part("table_cup", tuple(tm @ Vector((.22, 0, .02))), (0, 30, 0), touch=dict(sounds=["tink_0"], volume=.4), lm=0)
+cup = r.part("saucer", tuple(tm @ Vector((.22, 0, .02))), (0, 30, 0), touch=dict(sounds=["tink_0"], volume=.4), lm=0)
 dish(cup, (0, -.0056, 0), (0, 0, 0), .070, "#e9e2cf", "#7d9fb5")
 r.mat("b_tea", "#7a3d18", gloss=.8)
-f.mug(cup, (0, .0072, 0), "b_china", .058, .040, 60, "b_tea")
+for name, words, drink in (("table_cup", dict(edible=dict(drink=True, hot=True, stages=["table_cup_dry"], returns=25, name="Tea")), "b_tea"), ("table_cup_dry", dict(loose=True), None)):
+    f.mug(r.part(name, tuple(tm @ Vector((.22, .0072, .02))), (0, 90, 0), **words), (0, 0, 0), "b_china", .058, .040, 0, drink)
 
 # -- the tunnel, which nobody in here has ever mentioned -----------------------------------------------------------------------------------------------------
 r.mat("b_cotta", "#ffffff", tex="skim", tile=.4, gloss=.12)
@@ -1388,9 +1436,9 @@ for i in range(count):
     hole_way.box((.044, .068 + luck.uniform(-.006, .008), .050 + luck.uniform(-.006, .006)), tuple(q + o * .040 + n_ * (.018 + .004 * (i % 2))), "b_cotta", tuple(e + luck.uniform(-3, 3) for e in euler(m)), bevel=.005, colour=mix("#c4693f", "#8e5a3c", luck.random()))
 
 
-def root(p, pts, rad, mat="b_root", seg=5, k=1.0, **more):
+def root(p, pts, rad, mat="b_root", seg=5, k=1.0, fine=3, **more):
     """A root, thick to nothing, never straight."""
-    line, _ = through(pts, 0, 3)
+    line, _ = through(pts, 0, fine)
     n = len(line) - 1
     line = [q + Vector((noise.noise(q * 6), noise.noise(q * 6 + Vector((9, 0, 0))), noise.noise(q * 6 + Vector((0, 9, 0))))) * rad * 1.1 * min(1, i / 3) for i, q in enumerate(line)]
     p.tube(line, [max(.0012, rad * (1 - i / n) ** .8 * (1 + .18 * noise.noise(line[i] * 11))) for i in range(n + 1)], mat, seg, _smooth=True, **more)
@@ -1406,7 +1454,7 @@ for i in range(16):
 # -- the way in -----------------------------------------------------------------------------------------------------------------------------------------------------
 r.doorframe("b_beam", "brass_dull")
 f.home_mat(r, (0, 0, .62), 0, "velvet_green", "brass_dull", "brass_line")
-arch_ = r.part("brick_arch", solid=False)
+arch_ = r.part("brick_arch", solid=False, thin=True)
 run = [0]
 for a, b in zip(mouth_key, mouth_key[1:]):
     run.append(run[-1] + math.dist(a, b))
@@ -1425,9 +1473,12 @@ for i in range(count):
     long_b = .205 + luck.uniform(-.008, .010)
     turn_ = math.degrees(math.atan2(o.y, o.x)) - 90
     c = mc + mn * (q.x + o.x * (long_b / 2 + .003)) + UP * (q.y + o.y * (long_b / 2 + .003)) - mt * (.017 + .005 * (i % 2) + luck.uniform(0, .0015))
-    arch_.box((.0675, long_b, .085), tuple(c), "b_cotta", (0, yaw_of(mt), turn_), bevel=.007, colour=mix("#c06a42", "#8f5b40", luck.random() ** 1.3))
+    brick = In(arch_, tuple(c), (0, yaw_of(mt), turn_))  # its corners are worn on the side that shows
+    front_z = math.copysign(.0425, -(brick.m.to_3x3() @ Vector((0, 0, 1))).dot(mt))
+    ring = lambda k, z: [(x * (.03375 - k), y * (long_b / 2 - k), z) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))][::1 if front_z > 0 else -1]
+    brick.loft([ring(0, -front_z), ring(0, front_z * .84), ring(.007, front_z)], "b_cotta", soft=False, colour=mix("#c06a42", "#8f5b40", luck.random() ** 1.3))
 lath(arch_, m_out, [-mt] * len(m_out), .011, .185, .030, "limestone", away=mc + UP * 1.2, bevel=.004)
-roots = r.part("roots", loose=False, lm=0)
+roots = r.part("roots", loose=False, lm=0, thin=True)
 for s0, v0, steps, rad in ((.95, .30, 6, .040), (.98, .72, 7, .034), (.62, .43, 6, .030), (.40, .62, 7, .036), (.12, .50, 5, .026), (.75, .55, 6, .022), (.25, .36, 6, .024)):
     s, v, line = s0, v0, []
     for k in range(steps):
@@ -1438,7 +1489,7 @@ for s0, v0, steps, rad in ((.95, .30, 6, .040), (.98, .72, 7, .034), (.62, .43, 
     for k in range(1, steps - 1):  # and what comes off it
         q, sv = line[k], MOUTH.back(line[k])
         e = luck.choice((-1, 1))
-        root(roots, [q, MOUTH.at(max(0, min(.99, sv[0] + e * .06)), sv[1] + luck.uniform(-.02, .02), .008), MOUTH.at(max(0, min(.99, sv[0] + e * .13)), sv[1] + luck.uniform(-.05, .05), .004)], rad * .36, seg=5)
+        root(roots, [q, MOUTH.at(max(0, min(.99, sv[0] + e * .06)), sv[1] + luck.uniform(-.02, .02), .008), MOUTH.at(max(0, min(.99, sv[0] + e * .13)), sv[1] + luck.uniform(-.05, .05), .004)], rad * .36, seg=4, fine=2)
 threads = r.part("rootlets", touch=dict(sounds=["rustle_0", "rustle_1"], volume=.25), lm=0, loose=True)
 for i in range(11):  # hanging in the air, well over anybody's head
     s, v = luck.uniform(.15, .95), .5 + luck.uniform(-.16, .16)
@@ -1446,18 +1497,19 @@ for i in range(11):  # hanging in the air, well over anybody's head
     root(threads, [q, q - UP * n_ * .5 + Vector((luck.uniform(-.03, .03), 0, luck.uniform(-.03, .03))), q - UP * n_ + Vector((luck.uniform(-.06, .06), 0, luck.uniform(-.06, .06)))], .0045, seg=4)
 
 # Pegs: each is a pair of ears, and somebody's coat has holes in the hood to suit.
-pegs = r.part("peg_rail", solid=False)
+pegs = r.part("peg_rail", solid=False, thin=True)
 PV = MOUTH.up_to(1.58, right=False)
-lath(pegs, [MOUTH.at(s, PV) for s in span(.24, .93, 8)], [MOUTH.normal(s, PV) for s in span(.24, .93, 8)], -.042, .042, .024, "b_oak", bevel=.006)
+lath(pegs, [MOUTH.at(s, PV) for s in span(.17, .90, 8)], [MOUTH.normal(s, PV) for s in span(.17, .90, 8)], -.042, .042, .024, "b_oak", bevel=.006)
 peg_at = {}
-for i, s in enumerate((.32, .50, .68, .86)):
+# The hat has the most air round it: in the corner by the arch the game took it for hidden.
+for i, s in enumerate((.26, .505, .665, .82)):
     q, n_ = MOUTH.at(s, PV, .022), MOUTH.normal(s, PV)
     n_ = Vector((n_.x, 0, n_.z)).normalized()
     along_ = UP.cross(n_)
     pegs.tube([tuple(q), tuple(q + n_ * .045)], .010, "b_beam", 10)
     pegs.ball(.017, tuple(q + n_ * .052), "b_beam", (1, 1, 1), 12)
     for e in (-1, 1):
-        ear(pegs, tuple(q + n_ * .052 + along_ * e * .006), tuple(q + n_ * .082 + along_ * e * .026 + UP * .062), tuple(n_), .020, .012, "b_beam", n=7, seg=7)
+        ear(pegs, tuple(q + n_ * .052 + along_ * e * .006), tuple(q + n_ * .082 + along_ * e * .026 + UP * .062), tuple(n_), .020, .012, "b_beam", n=5, seg=6)
     peg_at[i] = (q + n_ * .046, yaw_of(n_), n_)
 
 
@@ -1469,13 +1521,13 @@ def garment(p, rings, mat, n=26, pleat=0, k=5):
     p.loft(out, mat)
 
 
-q, yw_, n_ = peg_at[1]
+q, yw_, n_ = peg_at[0]
 coat = r.part("coat", tuple(q), (0, yw_, 0), swing=dict(sounds=["cloth_0", "cloth_1"], volume=.3, stiffness=26, damping=1.5, push=30, limit=18), loose=True, turned=True, smooth_angle=60)
 garment(coat, [(-.005, 0, .012, .020, .018), (-.030, 0, .020, .060, .030), (-.075, 0, .024, .150, .046), (-.125, 0, .028, .196, .058), (-.22, 0, .032, .190, .066), (-.42, 0, .034, .200, .070), (-.66, .004, .036, .232, .078), (-.90, .008, .038, .262, .086), (-.915, .008, .038, .256, .080)], "b_moss", 20, .07)
 for e in (-1, 1):
     coat.tube([(e * .150, -.105, .030), (e * .222, -.25, .040), (e * .232, -.42, .055), (e * .222, -.585, .075)], [.052, .056, .050, .052], "b_moss", 12, _smooth=True)
     coat.lathe([(.053, -.018), (.0565, -.014), (.0565, .014), (.053, .018)], (e * .2215, -.575, .0735), "b_carrot", 14, (-6, 0, 0))
-    ear(coat, (e * .040, -.045, .055), (e * .085, -.245, .098), (0, .1, 1), .075, .030, "b_moss", "b_carrot", n=9, seg=10)
+    ear(coat, (e * .040, -.045, .055), (e * .085, -.245, .098), (0, .1, 1), .075, .030, "b_moss", "b_carrot", n=7, seg=8)
     coat.box((.105, .115, .012), (e * .118, -.565, .106), "b_moss", (-7, e * 12, 0), bevel=.005)
 for i in range(4):
     y = -.27 - i * .145
@@ -1491,11 +1543,55 @@ for e, long_s in ((-1, .74), (1, .60)):
     for i in range(8):
         x = e * .044 + (i - 3.5) * .0145
         scarf.tube([(x + .010 * math.sin(7 + e), -long_s + .004, .014), (x + .010 * math.sin(7 + e) + .003 * math.sin(i), -long_s - .055, .014)], [.0030, .0022], "b_wool", 4, colour="#d9672b" if i % 2 else "#e8dcbc")
-q, yw_, n_ = peg_at[3]
+q, yw_, n_ = peg_at[1]
 hat_ = r.part("straw_hat", tuple(q + n_ * .012 + UP * .03), (0, yw_, 0), grab=dict(name="Hat, with room for ears", mass=.15, sounds=["rustle_0"], volume=.3), loose=True, turned=True, smooth_angle=50)
-hat_.lathe([(.060, -.002), (.100, .001), (.176, -.002), (.182, .001), (.178, .004), (.108, .010), (.096, .018), (.090, .070), (.074, .098), (.040, .108), (0, .109)], (0, -.045, .010), "b_straw", 40, (78, 0, 0), caps=False)
-hat_.lathe([(.0985, .012), (.0965, .036), (.0940, .036), (.095, .012)], (0, -.045, .010), "b_carrot", 36, (78, 0, 0), caps=False)
-q, yw_, n_ = peg_at[0]
+
+
+def straw(p, m, seg=24, many=13):
+    """Braid, sewn round and round, a second skin inside it, and two holes for whoever needs them. m: where on p it is."""
+    edge = [(0, .114), (.030, .1135), (.058, .110), (.078, .100), (.090, .080), (.094, .056), (.097, .030), (.101, .015), (.114, .008), (.140, .0045), (.166, .005), (.186, .011)]
+    line, _ = through([(x, y, 0) for x, y in edge], 0, 5)
+    run = [0]
+    for a, b in zip(line, line[1:]):
+        run.append(run[-1] + (b - a).length)
+    long_, back_to = run[-1], m.inverted()
+    at = lambda t: Vector((float(np.interp(t, run, [q.x for q in line])), float(np.interp(t, run, [q.y for q in line]))))
+
+    def sewn(q, deep=0):
+        t = math.hypot(*q)
+        c, d = at(t), at(min(long_, t + .002)) - at(max(0, t - .002))
+        c = c + Vector((-d.y, d.x)).normalized() * (deep + .0012 * (round(t / long_ * many) % 2))
+        return m @ (Vector((c.x * q[0] / t, c.y, c.x * q[1] / t)) if t > 1e-6 else Vector((0, c.y, 0)))
+    ring_ = lambda t, n=seg: [(t * math.cos(2 * math.pi * i / n), t * math.sin(2 * math.pi * i / n)) for i in range(n)]
+    holes = [[(s * .068 + .018 * math.cos(a), .027 * math.sin(a)) for a in (2 * math.pi * i / 12 for i in range(12))] for s in (-1, 1)]
+    # The top is cut to go round the holes; from there down it is plain rings.
+    top_ = 7
+    vs, fs = cut(ring_(long_ * top_ / many), holes, [(1e-5, 0), *(q for j in range(1, top_) for q in ring_(long_ * j / many, (6, 12, 18)[j - 1] if j < 4 else seg))], .009)
+    vs = [Vector(q) for q in vs]
+    last = [min(range(len(vs)), key=lambda i: (vs[i] - Vector(q)).length) for q in ring_(long_ * top_ / many)]
+    for j in range(top_ + 1, many + 1):
+        now = list(range(len(vs), len(vs) + seg))
+        vs += [Vector(q) for q in ring_(long_ * j / many)]
+        fs += [(last[i], last[(i + 1) % seg], now[(i + 1) % seg], now[i]) for i in range(seg)]
+        last = now
+    key = lambda c: tuple(round(x, 4) for x in c)
+    for deep, way in ((0, 1), (-.0036, -1)):
+        pts = [sewn(q, deep) for q in vs]
+        tone = {key(q): ("#fffaea", "#dcb679")[round(v.length / long_ * many) % 2] if way > 0 else "#c29a5c" for q, v in zip(pts, vs)}
+
+        def out(q, way=way):
+            c = back_to @ q
+            return m.to_3x3() @ (UP if math.hypot(c.x, c.z) > .104 else c - Vector((0, .035, 0))) * way
+        take(p, pts, fs, "b_straw", [tuple(v) for v in vs], out, colour=lambda c, tone=tone: tone.get(key(c), "#dcb574"), soft_to=80)
+    for ring, mat, w, c in ((ring_(long_), "b_straw", .0036, "#e8c684"), (holes[0], "b_carrot", .0034, None), (holes[1], "b_carrot", .0034, None)):
+        ring = [tuple(sewn(q, -.0018)) for q in ring]
+        p.tube([*ring, ring[0]], w, mat, 5, _smooth=True, colour=c)
+
+
+hm_ = place((0, -.045, .014), (78, 0, 0))
+straw(hat_, hm_)
+In(hat_, (0, -.045, .014), (78, 0, 0)).lathe([(.1045, .0165), (.1030, .034), (.1000, .046), (.0950, .046), (.0960, .030), (.0995, .0165)], (0, 0, 0), "b_carrot", 28, caps=False)
+q, yw_, n_ = peg_at[3]
 lan = r.part("lantern", tuple(q), (0, yw_, 0), swing=dict(sounds=["metal_2"], volume=.25, stiffness=34, damping=1.2, push=40, limit=26), lamp=dict(bulb="bulb_warm", light=dict(colour="#ffd09a", power=1.8, reach=4.5, at=[0, -.24, .16])), loose=True, turned=True)
 lan.curve([(0, .004, .0), (-.052, -.05, .055), (-.062, -.12, .055), (-.054, -.150, .055)], .0028, "brass_dull", 6)
 lan.curve([(0, .004, .0), (.052, -.05, .055), (.062, -.12, .055), (.054, -.150, .055)], .0028, "brass_dull", 6)
@@ -1511,7 +1607,7 @@ r.light(tuple(q + n_ * .55 - UP * .02), "#ffd09a", 1.1, 4.6, bulb=.2)
 # Across from it: boots, and sticks for the hill.
 bx, byaw = by(MOUTH, .80, True, 0, .20)
 stand_ = r.part("stick_stand", tuple(bx), (0, byaw, 0), solid=True, touch=dict(sounds=["wood_1"], volume=.3))
-stand_.lathe([(0, .002), (.095, .002), (.100, 0), (.112, .010), (.128, .10), (.132, .22), (.122, .33), (.112, .39), (.118, .412), (.124, .420), (.118, .426), (.106, .418), (.104, .39), (.116, .32), (.124, .21), (.118, .10), (.098, .022), (0, .020)], (0, 0, 0), "b_china", 34, colour=lambda co: "#cfd9d6" if co.y < .30 else "#5f8190")
+stand_.lathe([(0, .002), (.095, .002), (.100, 0), (.112, .010), (.128, .10), (.132, .22), (.122, .33), (.112, .39), (.118, .412), (.124, .420), (.118, .426), (.106, .418), (.104, .39), (.116, .32), (.124, .21), (.118, .10), (.098, .022), (0, .020)], (0, 0, 0), "b_china", 22, colour=lambda co: "#cfd9d6" if co.y < .30 else "#5f8190")
 stand_.curve([(-.05, .021, .02), (-.075, .45, .03), (-.080, .80, .030), (-.080, .90, .03), (-.050, .955, .03), (-.005, .935, .03), (.002, .895, .03)], [.010, .011, .0115, .012, .0125, .012, .011], "b_beam", 9)
 stand_.curve([(.045, .021, -.02), (.070, .50, -.035), (.052, .75, -.030), (.075, 1.02, -.040)], [.011, .012, .013, .016], "bark", 9)
 stand_.tube([(.035, .09, .035), (.05, .25, .058), (.058, .45, .073), (.063, .66, .080)], [.010, .034, .030, .010], "b_carrot", 12, _smooth=True)
@@ -1549,6 +1645,10 @@ r.mat("b_wax", "#ffffff", gloss=.45)
 r.mat("b_cast", "#26272a", gloss=.42, metal=.55)
 r.mat("b_ice", "#e2f3f8", tex="snow", tile=.35, gloss=.93)
 r.mat("b_veg", tex="burrow_veg_x", gloss=.25, relief=False)
+r.mat("b_coffee", "#2a140a", gloss=.8)
+# What a pan does to food. True makes the cooked and the burnt looks as well, which start hidden, and gives the raw ones their
+# cook=...; False leaves all of it as it comes, to be carried about and in part eaten.
+COOK = True
 TOP = .90
 VEG = json.loads((pathlib.Path(__file__).resolve().parent / "Burrow/veg.json").read_text())
 
@@ -1566,7 +1666,36 @@ def veg(p, kind, at, rot=(0, 0, 0), s=1.0, colour=None):
             continue
         for l, c in zip(g.loops, uv):
             l[layer].uv = c
-    p._take(b, "b_veg", Matrix(), uv="keep", soft_to=75)
+    p._take(b, "b_veg", Matrix(), uv="keep", soft_to=75, colour=colour)
+
+
+def cooked(name, at, rot, raw, done, burnt, takes=12, burns=25, sound="loop_fry", edible=True, **words):
+    """A thing that changes over heat. raw, done and burnt each draw it on the part they are given, all three from the same spot."""
+    p = r.part(name, at, rot, loose=True, turned=True, **words)
+    raw(p)
+    if COOK:
+        looks = []
+        for tail, make in (("done", done), ("burnt", burnt)):
+            q = r.part(f"{p.name}_{tail}", at, rot, loose=True, turned=True, finest=r.finest / 3, **{k: v for k, v in words.items() if k == "smooth_angle"})
+            make(q)
+            looks.append(q.name)
+        p.rig["cook"] = dict(done=looks[0], burnt=looks[1], takes=takes, burns=burns, sound=sound, **(dict(edible=True) if edible else {}))
+    return p
+
+
+def seared(base, dark, much=.4, fine=38):
+    """A colour with another one on it in patches, as a pan leaves it."""
+    return lambda c: mix(base, dark, smooth(much + .95 * noise.noise(Vector(c) * fine)))
+
+
+def recentre(p):
+    """Puts a part's own origin in the middle of it, where a hand would have it."""
+    lo, hi = (Vector([k(v.co[i] for v in p.bm.verts) for i in range(3)]) for k in (min, max))
+    c = (lo + hi) / 2
+    for v in p.bm.verts:
+        v.co -= c
+    p.at = [round(q, 4) for q in place(p.at, p.rot) @ c]
+    return p
 
 
 def tops(p, at, rot, s=1.0, n=5, rng_=None):
@@ -1630,10 +1759,43 @@ counter = r.part("worktops", solid=True, touch=dict(sounds=["wood_0", "wood_1"],
 board_(counter, outline, [], TOP, .038, "b_block")
 AB = [by(GALLEY, s, True, .88, -.02)[0] for s in span(.300, .409, 3)] + [by(GALLEY, s, True, 0, DEEP)[0] for s in (.409, .300)]
 board_(counter, [xz(q) for q in AB], [], TOP, .038, "b_block")
-units = r.part("cupboards", solid=True, touch=dict(sounds=["Burrow/drawer_shut"], volume=.3, cooldown=1))
+units = r.part("cupboards", solid=True)
+stores = r.part("stores", finest=.036, touch=dict(sounds=["tink_0", "wood_0"], volume=.3), loose=True)  # what is in them and stays there
+RUNS = {}
+OPENS = dict(sound="wood_1", shuts="wood_0", seconds=.6)
 
 
-def run_of(a, b, doors, deep=.55, drawers=True, open_=()):
+def leaf(p, x, y, w, h, z, yaw, ks, name="cupboard_door", mat="b_green", up=.075, frame=.058, turn=94, **more):
+    """A door that opens, in the measure of p, where front() would have drawn it. ks: which side its knob is on."""
+    hung = x - ks * w / 2
+    d = r.part(name, p.q(hung, y, z + .020), (0, yaw, 0), hinge=dict(open=-turn * ks, axis="y", text="Open", **{**OPENS, **more}), turned=True, loose=True)
+    front(In(d), ks * w / 2, 0, w, h, -.020, mat, (ks * (w / 2 - .038), h - up) if up else None, frame)
+    return d
+
+
+def pull(p, x, y, w, h, z, yaw, deep, knobs=(0,), frame=.032, name="drawer"):
+    """A drawer, and an In of its inside: middle of the bottom at the front, z going back is less than 0."""
+    d = r.part(name, p.q(x, y + h / 2, z), (0, yaw, 0), hinge=dict(slide=[0, 0, round(.56 * deep, 3)], seconds=.5, text="Open", sound="Burrow/drawer_open", shuts="Burrow/drawer_shut"), turned=True, loose=True)
+    q = In(d, (0, -h / 2, 0))
+    front(q, 0, 0, w, h, 0, "b_green", None, frame)
+    for k in knobs:
+        knob(q, (k, h / 2, .012 if len(knobs) == 1 else .010), k=1.1)
+    in_ = w - .075
+    for s in (-1, 1):
+        q.box((.011, h - .050, deep), (s * in_ / 2, .016 + (h - .050) / 2, -deep / 2), "b_block", bevel=0)
+    q.box((in_, h - .055, .011), (0, .016 + (h - .055) / 2, -deep + .006), "b_block", bevel=0)
+    q.box((in_, .007, deep), (0, .020, -deep / 2), "b_block", bevel=0)
+    return In(q, (0, .0238, 0)), in_ - .014
+
+
+def seen_from(m):
+    """The world, measured from m: for parts that go with something and are not part of it."""
+    p = In(units)
+    p.m = m
+    return p
+
+
+def run_of(name, a, b, doors, deep=.55, opens=True):
     """Cupboards from a to b, both on the line of their fronts, facing left of the way from a to b."""
     w = (b - a).length
     way = (b - a).normalized()
@@ -1642,44 +1804,63 @@ def run_of(a, b, doors, deep=.55, drawers=True, open_=()):
         out = -out
     m = Matrix((UP.cross(out), UP, out)).transposed().to_4x4()
     m.translation = (a + b) / 2
-    p = In(units)
-    p.m = m
+    p, yaw = seen_from(m), yaw_of(out)
     p.box((w - .044, .10, .016), (0, .05, -.055), "b_dark", bevel=0)
-    p.box((w - .044, TOP - .038 - .10, .020), (0, (TOP - .038 + .10) / 2, -.012), "b_green_in", bevel=0)
     p.box((w - .044, .022, .055), (0, .111, -.028), "b_green_in", bevel=0)
     for s in (-1, 1):
         p.box((.020, TOP - .040, deep), (s * (w / 2 - .010), (TOP - .040) / 2, -deep / 2 - .002), "b_green", bevel=0)
     each = w / doors
-    for i in range(doors):
-        x = (i + .5) * each - w / 2
-        if drawers:
-            front(p, x, .700, each - .010, .150, -.002, "b_green", None, .032)
-            knob(p, (x, .775, .010), k=1.1)
-        h = .560 if drawers else .735
-        front(p, x, .125, each - .010, h, -.002, "b_green", ((each / 2 - .045) * (1 if i % 2 else -1), h - .075))
+    if not opens:
+        p.box((w - .044, TOP - .038 - .10, .020), (0, (TOP - .038 + .10) / 2, -.012), "b_green_in", bevel=0)
+        for i in range(doors):
+            front(p, (i + .5) * each - w / 2, .125, each - .010, .725, -.002, "b_green")
+        return m
+    # A bottom, a shelf, a back, and boards between, since they open.
+    for y, d0 in ((.120, .030), (.400, .150), (.690, .030)):
+        p.box((w - .044, .014, deep - d0 - .012), (0, y, -(deep + d0 - .012) / 2), "b_green_in", bevel=0)
+    p.box((w - .044, .740, .010), (0, .490, -deep + .012), "b_green_in", bevel=0)
+    for i in range(1, doors):
+        p.box((.020, .745, deep - .040), (i * each - w / 2, .4925, -deep / 2 - .008), "b_green_in", bevel=0)
+    xs = [(i + .5) * each - w / 2 for i in range(doors)]
+    into = []
+    for i, x in enumerate(xs):
+        into.append(pull(p, x, .700, each - .010, .150, -.002, yaw, deep - .10))
+        leaf(p, x, .125, each - .010, .560, -.002, yaw, 1 if i % 2 else -1)
+    RUNS[name] = p, xs, each, into
     return m
 
 
+def in_run(name, i, x, level, z):
+    """A place on the shelf of a cupboard: 0 is its bottom. x is from its middle, z how far in."""
+    p, xs, each, _ = RUNS[name]
+    return p.q(xs[i] + x, (.1275, .4075)[level], -z)
+
+
 inset = lambda q, d: q + d * .035
-run_of(inset(ef[0], (by(GALLEY, E0, True, 0, 0)[0] - ef[0]).normalized()), inset(corner, (by(GALLEY, .9, True, 0, 0)[0] - corner).normalized()), 3)
-run_of(end(SW + .012, 0, DEEP - .035), end(1.88, 0, DEEP - .035), 3)
-run_of(end(-SW - .012, 0, DEEP - .035), end((END.inverted() @ corner).x + .02, 0, DEEP - .035), 2)
+run_of("right", inset(ef[0], (by(GALLEY, E0, True, 0, 0)[0] - ef[0]).normalized()), inset(corner, (by(GALLEY, .9, True, 0, 0)[0] - corner).normalized()), 3)
+run_of("sink", end(SW + .012, 0, DEEP - .035), end(1.88, 0, DEEP - .035), 3)
+run_of("corner", end(-SW - .012, 0, DEEP - .035), end((END.inverted() @ corner).x + .02, 0, DEEP - .035), 2, opens=False)
 cx_ = (END.inverted() @ corner).x  # a post where the two runs meet
 units.box((.075, TOP - .04, .075), tuple(end(cx_ + .012, (TOP - .04) / 2, DEEP - .062)), "b_green", (0, yaw_of(-PT), 0), bevel=.004)
 a_, b_ = AB[5], AB[4]
-run_of(inset(a_, (AB[0] - a_).normalized()), inset(b_, (AB[3] - b_).normalized()), 1)
+run_of("left", inset(a_, (AB[0] - a_).normalized()), inset(b_, (AB[3] - b_).normalized()), 1)
 
-# A stone sink, deep enough to bath a leveret, and a brass tap that has never quite shut.
+# A stone sink, deep enough to bath a leveret, and a brass tap that has never quite shut. Turn it and it runs.
 sink = r.part("sink", tuple(PC), (0, yaw_of(-PT), 0), solid=True, touch=dict(sounds=["tink_0"], volume=.3))
 SY = TOP - .008
 rr_ = lambda w, z0, z1, y, e=.16: [(x, y, (z0 + z1) / 2 + z) for x, _, z in (tuple(q) for q in oval((0, 0, 0), (w, 0, 0), (0, 0, (z1 - z0) / 2), 32, e))]
 sink.loft([rr_(SW - .004, .112, .655, SY - .245), rr_(SW - .002, .110, .658, SY - .235), rr_(SW - .002, .110, .658, SY - .006), rr_(SW - .008, .116, .652, SY), rr_(SW - .034, .142, .626, SY), rr_(SW - .040, .148, .620, SY - .006), rr_(SW - .050, .160, .608, SY - .185), rr_(SW - .10, .21, .56, SY - .200, .3), rr_(.03, .37, .43, SY - .203, 1.0)], "b_enamel", soft=False)
 sink.lathe([(.030, 0), (.034, .003), (.024, .004), (.020, .001), (0, .001)], (0, SY - .2025, .40), "brass", 20)
-front(In(sink, (0, 0, 0)), -.158, .125, .306, .50, DEEP - .037, "b_green", (.10, .42), .05)
-front(In(sink, (0, 0, 0)), .158, .125, .306, .50, DEEP - .037, "b_green", (-.10, .42), .05)
 sink.box((2 * SW, .10, .016), (0, .05, DEEP - .09), "b_dark", bevel=0)
-sink.box((2 * SW, .56, .016), (0, .375, DEEP - .050), "b_green_in", bevel=0)
-taps = r.part("tap", tuple(end(0, TOP, .055)), (0, yaw_of(-PT), 0), touch=dict(sounds=["squeak"], volume=.35))
+sink.box((2 * SW - .03, .014, .45), (0, .117, DEEP - .27), "b_green_in", bevel=0)
+sink.box((2 * SW - .03, .53, .012), (0, .385, .115), "b_green_in", bevel=0)
+for s in (-1, 1):
+    sink.box((.014, .53, .45), (s * (SW - .010), .385, DEEP - .27), "b_green_in", bevel=0)
+    leaf(seen_from(END), s * .158, .125, .306, .50, DEEP - .037, yaw_of(-PT), -s, "sink_door", up=.08, frame=.05)
+# What it runs away by.
+sink.curve([(0, SY - .243, .40), (0, .50, .40), (0, .435, .385), (0, .405, .345), (0, .440, .305), (0, .490, .290), (0, .475, .22), (0, .455, .12)], .019, "brass_dull", 10, 3)
+sink.lathe([(.027, 0), (.027, .030), (.020, .034)], (0, SY - .280, .40), "brass_dull", 12)
+taps = r.part("tap", tuple(end(0, TOP, .055)), (0, yaw_of(-PT), 0), toggle=dict(shows=["tap_runs"], everyone=True, text="Turn the tap", sound="squeak"))
 taps.lathe([(.032, 0), (.034, .003), (.026, .010), (.017, .018), (.015, .05)], (0, 0, 0), "brass", 24)
 taps.curve([(0, .04, 0), (0, .20, 0), (0, .275, .03), (0, .300, .10), (0, .275, .165), (0, .225, .180)], [.014, .0125, .012, .0115, .0115, .012], "brass", 12)
 taps.lathe([(.013, -.012), (.0155, -.010), (.0155, .006), (.012, .010)], (0, .222, .180), "brass", 16)
@@ -1693,7 +1874,12 @@ for s in (-1, 1):
 r.part("sink_water", tuple(end(0, SY - .075, .384)), (0, yaw_of(-PT), 0), water=dict(deep=.12, sounds=["splash_0", "drip_0"]), freeze=dict(ice="sink_ice", thaws=90), loose=True).sheet(lambda u, v: ((u - .5) * .562, 0, (v - .5) * .444), 6, 5, "water_clear")
 ice = r.part("sink_ice", tuple(end(0, SY - .075, .384)), (0, yaw_of(-PT), 0), loose=True, solid=True)
 ice.loft([rr_(.279, -.220, .220, y, .22) for y in (-.05, .004)] + [[(x * .7, .009, z * .7) for x, _, z in rr_(.279, -.220, .220, 0, .22)]], "b_ice")
-r.spot("bits", tuple(end(0, TOP + .20, .235)), of="drip", size=[.004, .004, .004], rate=.6)
+FALL = TOP + .206 - (SY - .075)
+stream = r.part("tap_runs", tuple(end(0, SY - .075, .235)), (0, yaw_of(-PT), 0), loose=True, sender=dict(tags=["Water", "Wet"], size=[.06, FALL, .06], at_local=[0, FALL / 2, 0]),
+                sound=dict(clip="loop_pour", volume=.35, reach=6, near=.6), bits=dict(of="rain", size=[.03, .10, .03], rate=26))
+stream.lathe([(.0125, 0), (.0075, .012), (.0058, .05), (.0062, .16), (.0072, .25), (.0085, FALL)], (0, 0, 0), "glass_clear", 10, caps=False, wobble=.12)
+stream.lathe([(.046, .001), (.030, .004), (.014, .006)], (0, 0, 0), "glass_clear", 14, caps=False, wobble=.25)
+r.spot("bits", tuple(end(0, SY - .075 + FALL / 2, .235)), name="drip", of="rain", size=[.003, FALL, .003], rate=.6)
 
 # Tiles behind all of it: plain ones mostly, then a hare.
 back_ = r.part("splashback", touch=dict(sounds=["tink_1"], volume=.25))
@@ -1739,12 +1925,22 @@ rg = r.part("range", tuple(rq), (0, ryaw, 0), solid=True, touch=dict(sounds=["me
 zc, dd = (RD0 + RD1 - .05) / 2, RD1 - .05 - RD0
 rg.box((RW - .06, .09, dd - .08), (0, .045, zc - .02), "b_oven", bevel=.004)
 # The carcase is a frame round an oven that is really there.
-for x, w in ((-RW / 2 + .035, .07), (.055, .09), (RW / 2 - .02, .04)):
+for x, w in ((-RW / 2 + .035, .07), (.070, .12), (RW / 2 - .026, .052)):
     rg.box((w, .734, dd), (x, .09 + .367, zc), "b_enamel", bevel=.008)
 rg.box((RW - .018, .10, dd - .008), (0, .09 + .05, zc), "b_enamel", bevel=.006)
 rg.box((RW - .018, .19, dd - .008), (0, .735, zc), "b_enamel", bevel=.006)
 rg.box((RW - .03, .74, .012), (0, .46, RD0 + .02), "b_oven", bevel=0)
-rg.box((.36, .46, dd - .004), (.275, .42, zc), "b_enamel", bevel=0)
+# Two more doors on the right: the fire that keeps all of it hot, and somewhere to warm the plates.
+for y, h in ((.196, .012), (.398, .024), (.645, .010)):
+    rg.box((.312, h, dd - .010), (.275, y, zc), "b_oven", bevel=0)
+for x in (.107, .443):
+    rg.box((.024, .46, dd - .004), (x, .42, zc), "b_oven", bevel=0)
+rg.box((.32, .46, .010), (.275, .42, RD1 - .40), "b_oven", bevel=0)
+for i in range(11):
+    a = i * 2.4
+    rg.ball(.030 + .006 * (i % 3), (.275 + math.cos(a) * .030 * math.sqrt(i), .424 + .014 * (i % 2), RD1 - .20 + math.sin(a) * .028 * math.sqrt(i)), "b_ember", (1.2, .7, 1), 3, (0, 40 * i, 0), rough=.5, colour=("#ffffff", "#c86a50", "#5a2a20", "#ffd9b0")[i % 4])
+for i in range(3):
+    rg.lathe([(.060, 0), (.066, .003), (.108, .016), (.105, .018), (.062, .007), (0, .006)], (.275, .203 + .009 * i, RD1 - .19), "b_china", 18, caps=False, colour=("#e9e2cf", "#a9bda0", "#e9e2cf")[i])
 OX, OW, OY, OH = -.200, .40, .190, .450
 for y in (OY + .15, OY + .30):
     for k in range(9):
@@ -1763,7 +1959,7 @@ rg.box((RW, .30, .026), (0, HOB + .14, RD0 + .018), "b_enamel", bevel=.010)
 rg.box((RW + .03, .022, .15), (0, HOB + .295, RD0 + .072), "b_enamel", bevel=.007)
 RINGS = ((-.29, .44), (.04, .30), (.31, .46))
 for x, z in RINGS:
-    rg.lathe([(.108, 0), (.112, .004), (.100, .009), (.092, .006), (.070, .006), (.066, .012), (.050, .018), (.046, .022), (.020, .024), (0, .024)], (x, HOB, z), "iron", 30)
+    rg.lathe([(.108, 0), (.112, .004), (.100, .009), (.090, .006), (.070, .006), (.064, .013), (.048, .020), (0, .024)], (x, HOB, z), "iron", 26)
     for k in range(4):
         a = math.radians(45 + 90 * k)
         rg.box((.090, .014, .010), (x + math.cos(a) * .072, HOB + .030, z + math.sin(a) * .072), "iron", (0, -45 - 90 * k, 0), bevel=.003)
@@ -1774,21 +1970,30 @@ for x in (-RW / 2 + .07, RW / 2 - .07):
     rg.tube([(x, .79, RD1 + .035), (x, .79, RD1 - .055)], .0085, "brass", 9)
 for i, x in enumerate((-.12, .0, .12)):
     rg.lathe([(.024, 0), (.024, .004), (.017, .008), (.016, .024), (.012, .028), (0, .028)], (x * 1.6 + .02, .715, RD1 - .051), "b_china", 18, (90, 0, 0))
-front(In(rg), .280, .41, .31, .235, RD1 - .051, "b_enamel", None, .034, .022)
-front(In(rg), .280, .155, .31, .235, RD1 - .051, "b_enamel", None, .034, .022)
-for y in (.53, .27):
-    rg.tube([(.180, y + .06, RD1 - .012), (.180, y - .06, RD1 - .012)], .0065, "brass", 9, ends="round")
+for name, y, what in (("fire_door", .41, "Look at the fire"), ("warming_door", .155, "Open")):
+    d = r.part(name, at_range(.280 + .155, y, RD1 - .029), (0, ryaw, 0), hinge=dict(open=105, axis="y", seconds=.6, text=what, sound="metal_2", shuts="metal_0"), turned=True, loose=True)
+    d_ = In(d, (-.435, -y, -RD1 + .029))
+    front(d_, .280, y, .31, .235, RD1 - .051, "b_enamel", None, .034, .022)
+    y += .118
+    d_.tube([(.180, y + .06, RD1 - .012), (.180, y - .06, RD1 - .012)], .0065, "brass", 9, ends="round")
     for e in (-1, 1):
-        rg.tube([(.180, y + e * .045, RD1 - .012), (.180, y + e * .045, RD1 - .046)], .005, "brass", 7)
-ear(rg, (.272, .515, RD1 - .036), (.255, .600, RD1 - .036), (0, 0, 1), .032, .012, "brass_dull", n=8, seg=8)
-ear(rg, (.292, .515, RD1 - .036), (.309, .600, RD1 - .036), (0, 0, 1), .032, .012, "brass_dull", n=8, seg=8)
-rg.ball(.026, (.282, .500, RD1 - .038), "brass_dull", (1, .92, .4), 14)
+        d_.tube([(.180, y + e * .045, RD1 - .012), (.180, y + e * .045, RD1 - .046)], .005, "brass", 7)
+    if name == "fire_door":
+        ear(d_, (.272, .515, RD1 - .036), (.255, .600, RD1 - .036), (0, 0, 1), .032, .012, "brass", n=8, seg=8)
+        ear(d_, (.292, .515, RD1 - .036), (.309, .600, RD1 - .036), (0, 0, 1), .032, .012, "brass", n=8, seg=8)
+        d_.ball(.026, (.282, .500, RD1 - .038), "brass", (1, .92, .4), 14)
+r.spot("flame", at_range(.275, .432, RD1 - .20), (0, ryaw, 0), name="stove_fire", size=[.13, .15, .13], nouse=True, relights=20, light=dict(colour="#ff8a3a", power=.7, reach=1.4))
+r.spot("sender", at_range(OX, OY + .22, RD1 - .33), (0, ryaw, 0), name="oven_heat", tags=["Hot"], size=[OW - .06, .36, .34])
 # Its pipe goes up and out through the hill.
 rg.lathe([(.090, 0), (.092, .010), (.075, .022), (.066, .030), (.066, 1.10)], (.20, HOB + .30, RD0 + .075), "iron", 24)
 px_, pz_ = .20, RD0 + .075
 pipe_in = [GALLEY.hit(Vector(at_range(px_ + math.cos(a) * .067, HOB + .35, pz_ + math.sin(a) * .067)), UP) for a in (2 * math.pi * i / 24 for i in range(24))]
 back_m = rm.inverted()
-lath(rg, [back_m @ q for q in pipe_in], [back_m.to_3x3() @ GALLEY.normal(*GALLEY.back(q)[:2]) for q in pipe_in], -.004, .036, .012, "brass_dull", closed=True, away=back_m @ (sum(pipe_in, Vector()) / 24), bevel=.004)
+lath(rg, [back_m @ q for q in pipe_in], [back_m.to_3x3() @ GALLEY.normal(*GALLEY.back(q)[:2]) for q in pipe_in], -.004, .020, .016, "iron", closed=True, away=back_m @ (sum(pipe_in, Vector()) / 24), bevel=.006)
+for y, k in ((.42, 1), (.72, 1)):  # a joint, and a damper
+    rg.lathe([(.0655, 0), (.0715, .004), (.0715, .022), (.0655, .026)], (px_, HOB + y, pz_), "iron", 22, caps=False)
+rg.tube([(px_, HOB + .545, pz_ + .060), (px_, HOB + .545, pz_ + .092)], .0045, "brass", 6)
+rg.tube([(px_ - .022, HOB + .532, pz_ + .092), (px_ + .030, HOB + .562, pz_ + .092)], .0060, "brass", 7, ends="round")
 od = r.part("oven_door", at_range(OX - OW / 2 - .008, OY - .010, RD1 - .050), (0, ryaw, 0), hinge=dict(open=-100, axis="y", seconds=.8, text="Open", sound="metal_2"), turned=True, loose=True)
 front(In(od), OW / 2 + .008, 0, OW + .020, OH + .020, .002, "b_enamel", None, .045, .026)
 od.tube([(OW - .012, .30, .058), (OW - .012, .13, .058)], .0075, "brass", 10, ends="round")
@@ -1797,7 +2002,7 @@ for y in (.28, .15):
 for y in (.07, .39):
     od.tube([(-.002, y - .025, .022), (-.002, y + .025, .022)], .008, "brass", 9)
 for i, (x, z) in enumerate(RINGS):
-    r.spot("flame", at_range(x, HOB + .012, z), (0, ryaw, 0), name="burner", size=[.15, .035, .15], material="flame_blue", out=True if i == 0 else None)
+    r.spot("flame", at_range(x, HOB + .012, z), (0, ryaw, 0), name="burner", size=[.15, .035, .15], material="flame_blue", out=None if i == 2 else True)
 
 # On it: a soup that has been on since Tuesday, and the kettle.
 r.mat("b_soup", "#b8571d", gloss=.75)
@@ -1860,6 +2065,11 @@ def saucepan(p, rad, tall, long_, metal="copper"):
 
 for i, (s, rad, tall) in enumerate(((.455, .105, .095), (.515, .085, .080), (.570, .068, .066))):
     q, yy = pan_at(s)
+    if i == 0:  # the big one comes off its hook, and is as good as a hammer
+        hook(In(rail, tuple(q), (0, yy + 171, 0)))
+        p = r.part("big_copper_pan", tuple(q), (0, yy + 171, 0), grab=dict(name="Copper pan", mass=1.6, tags_out=["Weapon", "Damage", "DamageBlunt"], tip=[0, -.30, -.04], radius=.12, sounds=["plate_0", "plate_1"], volume=.5), loose=True, turned=True, smooth_angle=50)
+        saucepan(p, rad, tall, .16 + rad * .3)
+        continue
     p = r.part("copper_pan", tuple(q), (0, yy + 180 + (-9, 6, 12)[i], 0), swing=dict(sounds=["plate_0", "plate_1"], volume=.5, stiffness=30, damping=.8, push=50, limit=40, margin=.02), loose=True, turned=True, smooth_angle=50)
     hook(p)
     saucepan(p, rad, tall, .16 + rad * .3)
@@ -1917,7 +2127,7 @@ def jar_(p, at, fill, colour, lumps, k=1.0, lid="b_paper", dark=False):
     if dark:  # it lives behind a door
         j.lathe([(.043 * k, .001), (.048 * k, .012 * k), (.048 * k, .095 * k), (.038 * k, .117 * k)], (0, 0, 0), "b_wax", 12, caps=False, colour=colour)
     else:
-        j.lathe([(x * k, y * k) for x, y in JAR], (0, 0, 0), "glass_clear", 16, caps=False)
+        j.lathe([(x * k, y * k) for x, y in JAR], (0, 0, 0), "glass_clear", 14, caps=False)
         j.lathe([(0, .004 * k), (.0445 * k, .006 * k), (.0455 * k, fill * k), (0, (fill + .004) * k)], (0, 0, 0), "b_food", 14, colour=colour)
     j.lathe([(.053 * k, .108 * k), (.041 * k, .123 * k), (.0405 * k, .132 * k), (0, .138 * k)], (0, 0, 0), lid, 14, caps=False, wobble=.05, colour=lumps or "#e9dfc4")
     if not dark:
@@ -1942,19 +2152,21 @@ DC, DT, DN = GALLEY.frame(0)
 dy_ = yaw_of(DT)
 dm = place(DC - DN * .10, (0, dy_, 0))
 dat = lambda x, y, z: tuple(dm @ Vector((x, y, z)))
-dr = r.part("dresser", dat(0, 0, 0), (0, dy_, 0), solid=True, touch=dict(sounds=["Burrow/drawer_open", "Burrow/drawer_shut"], volume=.35, cooldown=1))
+dr = r.part("dresser", dat(0, 0, 0), (0, dy_, 0), solid=True)
 DW, DD, DH = 1.56, .46, .86
 dr.box((DW - .06, .08, DD - .10), (0, .04, DD / 2), "b_dark", bevel=0)
-dr.box((DW - .02, DH - .115, .02), (0, .08 + (DH - .115) / 2, DD - .022), "b_green_in", bevel=0)
+for y in (.090, .360, .655):
+    dr.box((DW - .08, .014, DD - .05 - .10 * (y == .360)), (0, y, (DD - .05 - .10 * (y == .360)) / 2 + .012), "b_green_in", bevel=0)
+dr.box((DW - .08, .745, .010), (0, .455, .012), "b_green_in", bevel=0)
+for s in (-1, 1):
+    dr.box((.022, .745, DD - .035), (s * .2435, .455, (DD - .035) / 2 + .010), "b_green_in", bevel=0)
 for s in (-1, 1):
     dr.box((.045, DH - .035, DD - .012), (s * (DW / 2 - .0225), (DH - .035) / 2, DD / 2), "b_green", bevel=.005)
 dr.box((DW + .05, .036, DD + .03), (0, DH - .018, DD / 2 + .010), "b_block", bevel=.008)
 for i in range(3):
     x = (i - 1) * .487
-    front(dr, x, .665, .478, .145, DD - .012, "b_green", None, .032)
-    for e in (-1, 1):
-        knob(dr, (x + e * .11, .737, DD - .002), k=1.0)
-    front(dr, x, .100, .478, .555, DD - .012, "b_green", ((.195, .185, -.195)[i], .44))
+    RUNS.setdefault("dresser", []).append(pull(seen_from(dm), x, .665, .478, .145, DD - .012, dy_, DD - .075, (-.11, .11)))
+    leaf(seen_from(dm), x, .100, .478, .555, DD - .012, dy_, (1, 1, -1)[i], "dresser_door", up=.115)
 RACK = (1.225, 1.560)
 RT, RD = 1.86, .205
 for s in (-1, 1):
@@ -1968,7 +2180,7 @@ for y in RACK:
 dr.box((DW + .06, .030, RD + .05), (0, RT + .012, RD / 2 + .015), "b_green", bevel=.008)
 dr.plate([(-DW / 2 + .02, 0), (DW / 2 - .02, 0), (DW / 2 - .02, -.045), *((x, -.050 - .032 * abs(math.sin(x * 2 * math.pi / .50))) for x in (DW / 2 - .02 - (DW - .04) * i / 36 for i in range(37))), (-DW / 2 + .02, -.045)], .014, (0, RT, RD - .010), "b_green", bevel=0)
 for s in (-1, 1):
-    ear(dr, (s * .05, RT + .020, RD - .02), (s * .135, RT + .185, RD - .03), (0, 0, 1), .075, .032, "b_green", "b_block", n=9, seg=10, proud=.004)
+    ear(dr, (s * .05, RT + .020, RD - .02), (s * .135, RT + .185, RD - .03), (0, 0, 1), .075, .032, "b_green", "b_block", n=7, seg=8, proud=.004)
 GLAZE = ("#e9e2cf", "#7d9fb5", "#d98a52", "#a9bda0")
 
 
@@ -1987,12 +2199,18 @@ for i, (j, x) in enumerate(((0, -1.5), (0, 1.5), (1, 2.5))):
     sherds("plate_bits", dat(x * .238, RACK[j], .30), (GLAZE[0], GLAZE[1 + i % 3]), .15, 8, 60 + i, .004)
 crock.lathe([(.055, 0), (.062, .003), (.098, .055), (.115, .095), (.118, .098), (.112, .098), (.094, .055), (.058, .010), (0, .008)], (-.52, DH + .001, .24), "b_china", 30, colour=GLAZE[1])
 crock.lathe([(.050, 0), (.056, .003), (.084, .045), (.099, .080), (.102, .083), (.096, .083), (.080, .045), (.052, .010), (0, .008)], (-.52, DH + .0135, .24), "b_china", 28, colour=GLAZE[0])
+def mug_(p, colour):
+    p.lathe([(.022, 0), (.026, .002), (.037, .020), (.040, .055), (.0385, .056), (.034, .020), (0, .006)], (0, -.028, 0), "b_china", 18, colour=colour)
+    p.curve([(0, .020, .036), (0, .024, .056), (0, .004, .062), (0, -.012, .036)], .0040, "b_china", 6, 3, colour=colour)
+
+
 for i, x in enumerate((-.62, -.44, .44, .62)):  # and cups on hooks, under the bottom shelf
     hk = In(crock, (x, RACK[0] - .011, RD - .055))
     hk.curve([(0, 0, 0), (0, -.012, .002), (0, -.022, .012), (0, -.016, .020)], .0022, "brass", 6, 3)
-    c = In(crock, (x, RACK[0] - .078, RD - .050), (0, 90 * (1 if i % 2 else -1), 62))
-    c.lathe([(.022, 0), (.026, .002), (.037, .020), (.040, .055), (.0385, .056), (.034, .020), (0, .006)], (0, -.028, 0), "b_china", 18, colour=GLAZE[(i + 1) % 4])
-    c.curve([(0, .020, .036), (0, .024, .056), (0, .004, .062), (0, -.012, .036)], .0040, "b_china", 6, 3, colour=GLAZE[(i + 1) % 4])
+    m = dm @ place((x, RACK[0] - .078, RD - .050), (0, 90 * (1 if i % 2 else -1), 62))
+    c = GLAZE[(i + 1) % 4]
+    mug_(r.part("mug", tuple(m.translation), euler(m), grab=dict(name="Mug", mass=.25, sounds=["tink_0"], volume=.4), shatter=dict(of="china", broken="mug_bits" + ("" if i == 0 else f"_{i + 1}"), mends=600, count=18), loose=True, turned=True), c)
+    sherds("mug_bits", dat(x, RACK[0], .30), (c, GLAZE[0]), .10, 6, 80 + i)
 
 # -- a drink ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 KX, KZ, KY = 5.62, 5.42, -7
@@ -2010,7 +2228,7 @@ for i, (x, z, c) in enumerate(((-.22, -.36, GLAZE[1]), (.24, .30, GLAZE[2]))):
     n_ = "tea_dry" + ("" if i == 0 else f"_{i + 1}")
     p = r.part("tea", on_table(x, z), (0, 40 + i * 110, 0), edible=dict(drink=True, hot=True, stages=[n_], returns=25, name="Tea"), smooth_angle=50)
     cuppa(p, c, "b_tea")
-    p = r.part("tea_dry", on_table(x, z), (0, 40 + i * 110, 0), loose=True, smooth_angle=50)
+    p = r.part("tea_dry", on_table(x, z), (0, 40 + i * 110, 0), finest=.016, loose=True, smooth_angle=50)
     cuppa(p, c, None)
 
 # The table: legs like a hare's hind ones, and room for four if two of them are small.
@@ -2020,7 +2238,7 @@ kt_.prism([(q.x, q.z) for q in oval((0, 0, 0), (TWX, 0, 0), (0, 0, TWZ), 36, .42
 kt_.loft([[(q.x, y, q.z) for q in oval((0, 0, 0), (TWX - .075, 0, 0), (0, 0, TWZ - .085), 28, .35)] for y in (TT - .115, TT - .030)], "b_green")
 for sx in (-1, 1):
     for sz in (-1, 1):
-        kt_.tube(through([(sx * (TWX - .115), TT - .05, sz * (TWZ - .135)), (sx * (TWX - .085), TT - .26, sz * (TWZ - .105)), (sx * (TWX - .125), .22, sz * (TWZ - .145)), (sx * (TWX - .080), .012, sz * (TWZ - .090))], [.034, .030, .019, .023], 3)[0], through([(0, 0, 0), (0, 1, 0), (0, 2, 0), (0, 3, 0)], [.034, .030, .019, .023], 3)[1], "b_green", 12, _smooth=True)
+        kt_.tube(through([(sx * (TWX - .115), TT - .05, sz * (TWZ - .135)), (sx * (TWX - .085), TT - .26, sz * (TWZ - .105)), (sx * (TWX - .125), .22, sz * (TWZ - .145)), (sx * (TWX - .080), .012, sz * (TWZ - .090))], [.034, .030, .019, .023], 3)[0], through([(0, 0, 0), (0, 1, 0), (0, 2, 0), (0, 3, 0)], [.034, .030, .019, .023], 3)[1], "b_green", 9, _smooth=True)
         kt_.lathe([(.022, 0), (.027, .004), (.025, .016), (.012, .022)], (sx * (TWX - .080), 0, sz * (TWZ - .090)), "b_green", 14)
 ear_chair("kitchen_chair", tuple(kt @ Vector((-.72, 0, -.22))), KY + 82, "b_carrot", "b_green")
 ear_chair("kitchen_chair", tuple(kt @ Vector((.10, 0, 1.00))), KY + 186, "b_moss", "b_block")
@@ -2032,13 +2250,33 @@ for k in range(3):
     st.tube([(0, .20, 0), (math.cos(a) * .155, .20, math.sin(a) * .155)], .008, "b_green", 8)
 
 # On the table: something half done in flour, bread, a pie that has been cut into, tea, and what is going to be soup.
-pin = r.part("rolling_pin", on_table(.13, -.46, .0225), (0, KY + 74, 0), grab=dict(name="Rolling pin", mass=.6, tags_out=["Weapon", "Damage", "DamageBlunt"], tip=[0, 0, .15], radius=.10, sounds=["wood_1"], volume=.4), loose=True, turned=True)
+pin = r.part("rolling_pin", on_table(.13, -.590, .0225), (0, KY + 74, 0), grab=dict(name="Rolling pin", mass=1.1, tags_out=["Weapon", "Damage", "DamageBlunt"], tip=[0, 0, .15], radius=.10, sounds=["wood_1"], volume=.4), loose=True, turned=True)
 pin.lathe([(.0, -.225), (.009, -.223), (.0135, -.214), (.0125, -.190), (.0105, -.165), (.013, -.148), (.0215, -.143), (.0225, -.138), (.0225, .138), (.0215, .143), (.013, .148), (.0105, .165), (.0125, .190), (.0135, .214), (.009, .223), (0, .225)], (0, 0, 0), "b_block", 20, (90, 0, 0), caps=False)
 dough = In(kt_, (.08, TT + .0008, -.40))
-dough.lathe([(.135, .0005), (.137, .005), (.125, .009), (.06, .0095), (0, .010)], (-.02, 0, .02), "b_food", 28, caps=False, wobble=.12, colour="#f0dfb8")
-for i in range(5):
-    a = i * 1.35 + .3
-    dough.lathe([(.026, .0005), (.026, .006), (.020, .0085), (0, .009)], (-.02 + math.cos(a) * .185, 0, .10 + math.sin(a) * .11), "b_food", 14, caps=False, wobble=.10, colour="#e9cf98")
+for x, z, w in ((-.19, .17, .034), (.10, .205, .050), (.235, -.165, .026)):  # flour
+    dough.lathe([(w, .0002), (w * .82, .0022), (0, .0028)], (x, 0, z), "b_wax", 13, caps=False, wobble=.45, colour="#f3e6cb")
+CARROT = [(0, -.036), (.0125, .004), (.016, .020), (.0100, .024), (.0085, .036), (0, .028), (-.0085, .036), (-.0100, .024), (-.016, .020), (-.0125, .004)]
+turned_ = lambda x, z, a, k=1.25: [(x + (p_ * math.cos(a) + q_ * math.sin(a)) * k, z + (-p_ * math.sin(a) + q_ * math.cos(a)) * k) for p_, q_ in CARROT]
+edge_ = [(-.02 + math.cos(a) * w, .02 + math.sin(a) * w) for a in (2 * math.pi * i / 30 for i in range(30)) for w in (.142 + .010 * math.sin(3 * a + 1) + .006 * math.sin(7 * a),)]
+gone_ = [turned_(-.085, .02, .4), turned_(-.030, .075, 2.0), turned_(-.030, -.035, 3.3), turned_(.035, .030, .9)]
+q2, f2 = cut(edge_, gone_, [(.075, -.04), (-.02, .13), (-.10, .08), (.06, .09), (-.02, .02)], .006)
+q2 = [tuple(q) for q in q2]
+at3 = lambda q, y: tuple(dough.m @ Vector((q[0], y, q[1])))
+take(kt_, [at3(q, .0095) for q in q2], f2, "b_food", q2, lambda q: UP, colour="#f2e0b4")
+for ring, s in ((edge_, 1), *((g_, -1) for g_ in gone_)):
+    n_, c_ = len(ring), Vector(at3((sum(q[0] for q in ring) / len(ring), sum(q[1] for q in ring) / len(ring)), 0))
+    low = [(q[0] * 1.02 - .0, q[1] * 1.02) if s > 0 else q for q in ring]
+    take(kt_, [at3(q, .0095) for q in ring] + [at3(q, .0) for q in low], [(i, (i + 1) % n_, n_ + (i + 1) % n_, n_ + i) for i in range(n_)], "b_food", [(0, 0)] * (2 * n_), lambda q: (Vector((q.x, 0, q.z)) - Vector((c_.x, 0, c_.z))) * s, colour="#e0c890")
+for x, z, a in ((.215, .010, .5), (.205, .100, -.4), (.150, .185, .2)):  # and what was cut out of it
+    dough.prism(turned_(x, z, a, 1.2), .0075, (0, .0006, 0), "b_food", colour="#f2e0b4")
+ring = turned_(.255, -.075, 1.1, 1.32)  # with this
+for k, s in ((1.0, 1), (.94, -1)):
+    c_ = Vector(at3((.255, -.075), 0))
+    rim = [(.255 + (q[0] - .255) * k, -.075 + (q[1] + .075) * k) for q in ring]
+    n_ = len(rim)
+    take(kt_, [at3(q, .0008) for q in rim] + [at3(q, .026) for q in rim], [(i, (i + 1) % n_, n_ + (i + 1) % n_, n_ + i) for i in range(n_)], "steel", [(0, 0)] * (2 * n_), lambda q: (Vector((q.x, 0, q.z)) - Vector((c_.x, 0, c_.z))) * s)
+rim = [(.255 + (q[0] - .255) * k, -.075 + (q[1] + .075) * k) for k in (1.0, .94) for q in ring]
+take(kt_, [at3(q, .026) for q in rim], [(i, (i + 1) % n_, n_ + (i + 1) % n_, n_ + i) for i in range(n_)], "steel", [(0, 0)] * (2 * n_), lambda q: UP)
 LX, LZ = -.16, .30
 kt_.prism([(q.x, q.z) for q in oval((0, 0, 0), (.125, 0, 0), (0, 0, .20), 24, .55)], .0175, (LX, TT + .0004, LZ), "b_oak", (0, 24, 0), bevel=.004)
 
@@ -2120,11 +2358,20 @@ def stub(p):
     tops(p, (0, 0, -.045), (0, 180, 0), .85, 4)
 
 
+def roast(p, k, colour):
+    co = VEG[k]["co"]
+    lo, hi = (e(c[2] for c in co) for e in (min, max))
+    rad = max(abs(c[0]) for c in co)
+    p.lathe([(rad * a, lo + (hi - lo) * t) for a, t in ((0, .006), (.62, .0), (.95, .045), (.98, .15), (.84, .36), (.66, .60), (.42, .83), (.16, .965), (0, 1))], (0, 0, 0), "b_food", 11, (90, 0, 0), wobble=.07, colour=colour)
+    p.lathe([(.007, -.004), (.006, .010), (0, .012)], (0, 0, min(c[2] for c in VEG[k]["co"]) + .004), "b_food", 7, (-90, 0, 0), colour="#5c5a2c" if not isinstance(colour, str) else "#15100d")
+
+
 for i, (x, z, yy, k) in enumerate(((-.27, .02, 62, "carrot"), (-.29, .10, 80, "carrot_b"), (.30, .47, -30, "carrot"))):
     n_ = "carrot_bit" + ("" if i == 0 else f"_{i + 1}")
-    p = r.part("carrot", on_table(x, z, .019), (0, yy, 0), edible=dict(stages=[n_], returns=30, name="Carrot", bite="Burrow/crunch", crumbcolour="#e8812c"), loose=True)
-    carrot(p, k)
-    stub(r.part("carrot_bit", on_table(x, z, .019), (0, yy, 0), loose=True))
+    eats = dict(grab=dict(name="Carrot", mass=.15, sounds=["rustle_1"], volume=.25)) if COOK else dict(edible=dict(stages=[n_], returns=30, name="Carrot", bite="Burrow/crunch", crumbcolour="#e8812c"))
+    cooked("carrot", on_table(x, z, .019), (0, yy, 0), lambda p: carrot(p, k), lambda p: roast(p, k, seared("#ffb27a", "#7a4524", .36, 60)), lambda p: roast(p, k, "#231914"), **eats)
+    if not COOK:  # what cooks is eaten in one go
+        stub(r.part("carrot_bit", on_table(x, z, .019), (0, yy, 0), loose=True, turned=True))
 
 # Over it, the one lamp in the place that hangs.
 top_at = GALLEY.at(float(GALLEY.back(Vector((KX, 1, KZ)))[0]), .5)
@@ -2157,23 +2404,22 @@ for e, q0, d in ((1, la, 1), (-1, lb, -1)):
     for y in (.10, 1.33):
         dl.tube([(0, y - .03, .026), (0, y + .03, .026)], .0065, "brass", 8)
 inl = lambda x, y, z: tuple(la + lway * x * lw + UP * (y + .0245) - lout * z)
-goods = r.part("larder_goods", touch=dict(sounds=["tink_1", "cloth_0"], volume=.3), loose=True)
+goods = r.part("larder_goods", finest=.026, touch=dict(sounds=["tink_1", "cloth_0"], volume=.3), loose=True)
 for i in range(4):
     jar_(goods, inl(.14 + .13 * i, LV[2], .16 + .05 * (i % 2)), .092, FILL[i][0], FILL[i][1], 1.05, dark=True)
-for i in range(5):
-    jar_(goods, inl(.13 + .175 * i, LV[3], .15 + .04 * (i % 2)), .080, FILL[(i * 2 + 1) % 7][0], FILL[(i * 2 + 1) % 7][1], .92, dark=True)
+for i in range(4):
+    jar_(goods, inl(.13 + .22 * i, LV[3], .15 + .04 * (i % 2)), .080, FILL[(i * 2 + 1) % 7][0], FILL[(i * 2 + 1) % 7][1], .92, dark=True)
 c = inl(.76, LV[2], .20)
 goods.lathe([(.105, 0), (.112, .006), (.112, .070), (.105, .076), (0, .077)], c, "b_wax", 30, colour="#d9672b")
-goods.prism([(0, 0), (.09, -.028), (.095, .0), (.09, .028)], .060, inl(.60, LV[2], .12), "b_food", (0, 40, 0), bevel=.004, colour="#efc75e")
-basket(goods, inl(.30, LV[1], .23), .14, .11, .085, seg=20)
-for i in range(5):
+goods.lathe([(.075, 0), (.082, .003), (.128, .066), (.136, .070), (.132, .075), (.120, .066), (.074, .010), (0, .009)], inl(.30, LV[1], .23), "b_oak", 20)
+for i in range(3):
     a = i * 2.4
     q = Vector(inl(.30, LV[1], .23)) + Vector((math.cos(a) * .030 * math.sqrt(i + .3), .034 + .010 * (i < 3), math.sin(a) * .030 * math.sqrt(i + .3)))
     goods.lathe([(0, -.028), (.013, -.024), (.0205, -.008), (.0195, .010), (.011, .024), (0, .028)], tuple(q), "b_wax", 12, (80, i * 71, 0), caps=False, colour=("#d9b58c", "#ead9be", "#c99a72")[i % 3])
 for i, (x, z, h) in enumerate(((.66, .20, .19), (.84, .22, .16))):  # flour, and oats
     q = Vector(inl(x, LV[1], z))
-    garment(In(goods, tuple(q)), [(.002, 0, 0, .060, .050), (.02, 0, 0, .078, .064), (h * .55, 0, 0, .080, .066), (h * .82, 0, 0, .066, .056), (h * .90, 0, 0, .030, .028), (h * .95, 0, 0, .036, .032), (h * 1.08, 0, 0, .052, .044)], "b_paper", 18, .05)
-for i in range(8):
+    garment(In(goods, tuple(q)), [(.002, 0, 0, .060, .050), (.02, 0, 0, .078, .064), (h * .55, 0, 0, .080, .066), (h * .82, 0, 0, .066, .056), (h * .90, 0, 0, .030, .028), (h * .95, 0, 0, .036, .032), (h * 1.08, 0, 0, .052, .044)], "b_paper", 14, .05)
+for i in range(4):
     a = i * 2.4
     q = Vector(inl(.27 + .05 * (i % 5), LV[0], .14 + .07 * (i % 3))) + UP * (.030 + .038 * (i > 4))
     settle(goods, lambda: veg(goods, "potato", tuple(q), (i * 40, i * 77, 0), .95 + .1 * (i % 3)), lard, lift=.12, tilt=30)
@@ -2234,13 +2480,18 @@ for s in (-1, 1):
 crate.box((GW - .03, .010, GD - .03), (0, .135, 0), "b_oak", bevel=0)
 heap = r.part("vegetables", tuple(gq), (0, gy + 9, 0), touch=dict(sounds=["rustle_0", "rustle_1"], volume=.3), loose=True, smooth_angle=60)
 heap.lathe([(.27, .140), (.22, .19), (.10, .215), (0, .22)], (0, 0, 0), "soil", 16, caps=False, scale=(1, 1, .66), wobble=.1)
-for i, (x, y, z, rx, ry) in enumerate(((-.20, .275, .06, 14, 20), (-.12, .285, .02, 10, 4), (-.05, .270, .08, 16, -8), (-.16, .315, -.05, 8, 32), (-.03, .320, -.02, 6, -22))):
+for i, (x, y, z, rx, ry) in enumerate(((-.20, .275, .06, 14, 20), (-.12, .285, .02, 10, 4), (-.05, .270, .08, 16, -8), (-.16, .315, -.05, 8, 32))):
     m = settle(heap, lambda: veg(heap, "carrot_b", (x, y - .012, z), (rx, ry, i * 60)), crate) @ place((x, y - .012, z), (rx, ry, 0))
     d = -(m.to_3x3() @ Vector((0, 0, 1)))
     tops(heap, tuple(m @ Vector((0, 0, -.092))), (8 - math.degrees(math.asin(d.y)), yaw_of(d), 0), 1.05, 4)
 settle(heap, lambda: veg(heap, "cabbage", (.14, .305, -.06), (-80, 20, 0), 1.0), crate)
+took = []
 for i, (k, x, y, z) in enumerate((("turnip", .10, .270, .115), ("turnip", .205, .268, .100), ("onion", .235, .262, .010), ("onion", .02, .262, .150))):
-    settle(heap, lambda: veg(heap, k, (x, y, z), (-70 + i * 20, i * 80, 0)), crate)
+    p = r.part(k, tuple(gq), (0, gy + 9, 0), grab=dict(name=k.title(), mass=.25, sounds=["rustle_0"], volume=.35), loose=True, turned=True, smooth_angle=60)
+    settle(p, lambda: veg(p, k, (x, y, z), (-70 + i * 20, i * 80, 0)), heap, crate, *took)
+    took.append(p)
+for p in took:
+    recentre(p)
 cab = r.part("cabbage", tuple(gm @ Vector((.44, .092, .10))), (-90, 30, 0), grab=dict(name="Cabbage", mass=.8, sounds=["rustle_1"], volume=.4), loose=True, turned=True, smooth_angle=60)
 veg(cab, "cabbage", (0, 0, 0))
 
@@ -2256,27 +2507,66 @@ for s in (.61, .90):
     pole.tube([tuple(q + Vector((0, math.cos(a) * .0155, 0)) + (q - w).normalized().cross(UP).cross(UP).normalized() * math.sin(a) * .0155) for a in (2 * math.pi * k / 12 for k in range(13))], .0033, "b_straw", 5)
 
 
+def apart(p, make, tries=60, near=.0025):
+    """Puts make(turn, lean) into p so that no face of it lies in one of what is there already. Leaves of one bunch cross as they
+    like; what they may not do is lie in each other. turn and lean are degrees away from how it was meant."""
+    polys = lambda fs: ([v.co.copy() for g in fs for v in g.verts], [tuple(range(a, a + n)) for a, n in runs_of([len(g.verts) for g in fs])])
+    spots = lambda fs: [(sum((v.co * w for v, w in zip(t, ws)), Vector()), g.normal.copy()) for g in fs for t in ((g.verts[0], g.verts[i], g.verts[i + 1]) for i in range(1, len(g.verts) - 1))
+                        for ws in ((.34, .33, .33), (.6, .2, .2), (.2, .6, .2), (.2, .2, .6), (.8, .1, .1), (.1, .8, .1), (.1, .1, .8))]
+    def lies_in(those, tree):
+        return sum(any(abs(n.dot(o)) > .975 for _, o, _, _ in tree.find_nearest_range(q, near)) for q, n in those)
+    old = p.bm.faces[:]
+    there, tree = spots(old), BVHTree.FromPolygons(*polys(old))
+    lot, best = random.Random(len(old)), None
+    for i in range(tries + 1):
+        turn, lean = (0, 0) if i == 0 else best[1] if i == tries else (lot.uniform(-1, 1) * (15 + i), lot.uniform(-1, 1) * (4 + i * .2))
+        had, had_f = set(p.bm.verts), set(p.bm.faces)
+        make(turn, lean)
+        mine = [g for g in p.bm.faces if g not in had_f]
+        p.bm.normal_update()
+        bad = lies_in(spots(mine), tree) + lies_in(there, BVHTree.FromPolygons(*polys(mine)))
+        if best is None or bad < best[0]:
+            best = bad, (turn, lean)
+        if bad == 0 or i == tries:
+            return
+        for v in [v for v in p.bm.verts if v not in had]:
+            p.bm.verts.remove(v)
+
+
+def runs_of(ns):
+    a = 0
+    for n in ns:
+        yield a, n
+        a += n
+
+
 def bunch(name, s, kind, colour, tip, **k):
     q = by(GALLEY, s, False, 0, .50)[0] + UP * (POLE - .010)
     p = r.part(name, tuple(q), (0, luck.uniform(0, 360), 0), swing=dict(sounds=["rustle_0", "rustle_1"], volume=.3, stiffness=22, damping=1.2, push=40, limit=30), loose=True, turned=True, lm=0)
     p.tube([(math.cos(a) * .013, .010 + math.sin(a) * .013, 0) for a in (2 * math.pi * i / 10 for i in range(11))], .0022, "b_straw", 5)
     p.tube([(0, -.002, 0), (0, -.050, 0)], .0020, "b_straw", 5)
     if kind == "herb":
+        # The stalks go through the string side by side, those that lean out furthest on the outside.
+        foot = lambda a, d: (math.sin(math.radians(a)) * .0125 * d / 24, -.052, math.cos(math.radians(a)) * .0125 * d / 24)
         p.lathe([(.013, -.066), (.0155, -.062), (.0155, -.050), (.013, -.046)], (0, 0, 0), "b_straw", 12)
         for i in range(11):
             a, d = i * 137.5, luck.uniform(8, 24)
             long_s = luck.uniform(.17, .25)
-            m = place((0, -.052, 0), (90 - d, a, 0))
+            m = place(foot(a, d), (90 - d, a, 0))
             flora._twig(p, [tuple(m @ Vector((0, 0, -.03))), tuple(m @ Vector((0, 0, long_s * .85)))], .0014, "b_leaf", mix(colour, "#6b5a3a", .5), 3)
             for j in range(3):
-                e = m @ place((0, 0, long_s * (.34 + .22 * j)), (0, 0, j * 110 + i * 30)) @ place((0, 0, 0), (-22, 0, 0))
-                flora.leaf(p, tuple(e.translation), euler(e), long_s * .42, long_s * .22, "b_leaf", colour, bend=.2, fold=.2, tip=tip, sway=.25, nu=2, nv=2, cell=flora.BROAD)
+                def one(turn, lean):
+                    e = m @ place((0, 0, long_s * (.34 + .22 * j)), (0, 0, j * 110 + i * 30 + turn)) @ place((0, 0, 0), (-24 + lean, 0, 0))
+                    flora.leaf(p, tuple(e.translation), euler(e), long_s * .42, long_s * .22, "b_leaf", colour, bend=.2, fold=.2, tip=tip, sway=.25, nu=2, nv=2, cell=flora.BROAD)
+                apart(p, one)
         if k.get("flower"):
             for i in range(9):
-                a, d = i * 137.5, 6 + 2.0 * i
-                m = place((0, -.052, 0), (90 - d, a, 0))
-                flora._twig(p, [tuple(m @ Vector((0, 0, -.02))), tuple(m @ Vector((0, 0, .236)))], .0014, "b_leaf", mix(colour, "#6b5a3a", .5), 3)
-                p.lathe([(0, -.006), (.012, 0), (.021, .006), (.012, .012), (0, .013)], tuple(m @ Vector((0, 0, .24))), "b_wax", 9, euler(m @ place((0, 0, 0), (90, 0, 0))), caps=False, colour=k["flower"])
+                a, d = i * 137.5 + 68, 6 + 2.0 * i  # between the leaves
+                def head(turn, lean):
+                    m = place(foot(a + turn * .3, d + lean * .5), (90 - d - lean * .5, a + turn * .3, 0))
+                    flora._twig(p, [tuple(m @ Vector((0, 0, -.02))), tuple(m @ Vector((0, 0, .236)))], .0014, "b_leaf", mix(colour, "#6b5a3a", .5), 3)
+                    p.lathe([(0, -.006), (.012, 0), (.021, .006), (.012, .012), (0, .013)], tuple(m @ Vector((0, 0, .24))), "b_wax", 7, euler(m @ place((0, 0, 0), (90, 0, 0))), caps=False, colour=k["flower"])
+                apart(p, head)
     else:
         n = k["n"]
         p.tube([(0, -.04, 0), (0, -.05 - n * k["gap"], 0)], .006, "b_straw", 7)
@@ -2315,6 +2605,452 @@ for i in range(5):
     m = (tip_ - foot_).normalized().to_track_quat("Y", "Z").to_matrix().to_4x4()
     sp.ball(.021, tuple(tip_ + (tip_ - foot_).normalized() * .020), "b_block" if i % 2 else "b_oak", (1, 1.45, .32), 12, euler(m))
 
+# -- what there is to cook -------------------------------------------------------------------------------------------------------------------------
+things = r.part("counter_things", finest=.026, touch=dict(sounds=["wood_0", "tink_1"], volume=.3), loose=True)
+
+
+def top_of(s, out):
+    """A place on the long worktop, that far from the wall, and which way the room is from there."""
+    q, yaw = by(GALLEY, s, True, 0, out)
+    return q + UP * (TOP + .0006), yaw
+
+
+def egg(p, colour):
+    p.lathe([(0, -.029), (.010, -.0265), (.0175, -.019), (.0215, -.006), (.0205, .008), (.0145, .021), (.0075, .0275), (0, .029)], (0, 0, 0), "b_wax", 14, (90, 0, 0), caps=False, colour=colour)
+
+
+def fried(p, white, rim, yolk):
+    p.lathe([(.050, .0004), (.055, .0022), (.050, .0046), (.036, .0050), (.024, .0062), (0, .0066)], (0, -.0213, 0), "b_wax", 16, wobble=.34, colour=lambda c: mix(white, rim, smooth((math.hypot(c.x, c.z) - .036) / .018)))
+    p.lathe([(.0205, .005), (.0195, .011), (.013, .0165), (0, .0185)], (.007, -.0213, .004), "b_wax", 14, caps=False, colour=yolk)
+
+
+# Two eggs for the pan, in a bowl with one that is hard already.
+q, yaw = top_of(.612, .36)
+bowl_at = place(q, (0, yaw, 0))
+In(things, tuple(q), (0, yaw, 0)).lathe([(.040, 0), (.046, .002), (.074, .026), (.088, .048), (.0885, .051), (.085, .050), (.070, .027), (.044, .008), (0, .007)], (0, 0, 0), "b_china", 24, colour=GLAZE[1])
+eg = In(things, tuple(bowl_at @ Vector((-.022, .0340, .030))), (0, yaw + 60, 0))
+egg(eg, "#dcb48c")
+for x, z, yy, c in ((.036, .008, 20, "#ead3b4"), (-.026, -.030, -40, "#d2a27a")):
+    cooked("egg", tuple(bowl_at @ Vector((x, .0345, z))), (0, yaw + yy, 0), lambda p: egg(p, c), lambda p: fried(p, "#fffdf4", "#d99c52", "#f5a21c"), lambda p: fried(p, "#5a4028", "#120d0a", "#3d2412"), smooth_angle=60, grab=dict(name="Egg", mass=.06, sounds=["tink_2"], volume=.2))
+
+
+def mushroom(p, cap, gill, stem, k=1.0):
+    p.lathe([(x * k, y * k) for x, y in ((.0095, 0), (.0105, .003), (.0085, .010), (.0090, .019), (.020, .0170), (.0275, .0185), (.0290, .0215), (.0280, .0275), (.0215, .0350), (.0110, .0385), (0, .0392))], (0, 0, 0), "b_food", 12, wobble=.05,
+            colour=lambda c: (stem if Vector((c.x, c.z)).length < .0122 * k and c.y < .0195 * k else gill if c.y < .0190 * k else cap(c) if callable(cap) else cap))
+
+
+def outline_carrot(k=1.0):
+    return [(x * k, z * k) for x, z in ((0, -.036), (.006, -.022), (.0125, .004), (.0135, .014), (.016, .028), (.0085, .022), (.0065, .036), (0, .025), (-.0065, .036), (-.0085, .022), (-.016, .028), (-.0135, .014), (-.0125, .004), (-.006, -.022))]
+
+
+# A board, a knife, and what has come in from under the trees.
+q, yaw = top_of(.664, .37)
+cb = place(q, (0, yaw + 4, 0))
+things.prism([(q_.x, q_.z) for q_ in oval((0, 0, 0), (.205, 0, 0), (0, 0, .125), 28, .5)], .018, tuple(q), "b_oak", (0, yaw + 4, 0), bevel=.004)
+for x, z, yy, k in ((-.115, -.045, 0, 1.0), (-.066, -.066, 100, .90)):
+    cooked("mushroom", tuple(cb @ Vector((x, .0185, z))), (0, yaw + yy, 0), lambda p: mushroom(p, "#efe3cc", "#94705a", "#f6efe0", k), lambda p: mushroom(p, seared("#b9793e", "#5b321a", .42, 70), "#4a2c1c", "#c69358", k * .90),
+           lambda p: mushroom(p, "#1c1512", "#0f0c0b", "#2b1f18", k * .80), smooth_angle=60, grab=dict(name="Mushroom", mass=.04, sounds=["rustle_1"], volume=.2))
+for i in range(4):  # and two of them already in slices
+    In(things, tuple(cb @ Vector((.010 + .024 * i, .0186, -.055 + .006 * (i % 2)))), (0, yaw + 80 + 9 * i, 0)).plate([(-.006, 0), (.006, 0), (.0065, .014), (.024, .016), (.022, .028), (.010, .035), (-.010, .035), (-.022, .028), (-.024, .016), (-.0065, .014)], .004, (0, .0042, 0), "b_food", (88, 0, 0), colour="#f1e6d2")
+ck = r.part("cooks_knife", tuple(cb @ Vector((.02, .0245, .055))), (0, yaw + 94, 90), grab=dict(name="Kitchen knife", mass=.25, tags_out=["Weapon", "Damage", "DamageSharp"], tip=[0, 0, .15], radius=.05, sounds=["metal_2"], volume=.35), loose=True, turned=True)
+ck.loft([oval((0, 0, z), (.0062, 0, 0), (0, h, 0), 10, .8) for z, h in ((-.115, .008), (-.108, .0135), (-.05, .0105), (-.008, .0125), (.002, .011))], "b_dark")
+ck.mesh([(-.0010, .013, 0), (.0010, .013, 0), (.0004, -.024, 0), (-.0004, -.024, 0), (-.0010, .012, .11), (.0010, .012, .11), (.0004, -.018, .12), (-.0004, -.018, .12), (0, .004, .185)], [(0, 1, 2, 3), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0), (4, 8, 5), (5, 8, 6), (6, 8, 7), (7, 8, 4)], "steel")
+q, yaw = top_of(.704, .33)
+ml = r.part("mallet", tuple(q + UP * .0325), (0, yaw + 28, 0), grab=dict(name="Mallet, for nuts", mass=1.2, tags_out=["Weapon", "Damage", "DamageBlunt"], tip=[0, 0, .11], radius=.07, sounds=["wood_0", "wood_1"], volume=.45), loose=True, turned=True)
+ml.lathe([(.026, -.052), (.0300, -.048), (.0325, -.030), (.0325, .030), (.0300, .048), (.026, .052)], (0, 0, .11), "b_beam", 18, (0, 0, 90))
+ml.tube([(0, -.012, -.15), (0, -.008, -.02), (0, 0, .11)], [.0125, .0095, .0110], "b_oak", 9, ends="round", _smooth=True)
+for x, y, z in ((-.05, .013, .10), (-.075, .013, .06), (.045, .013, .02)):  # nuts, some of them opened
+    m = place(q, (0, yaw + 28, 0))
+    things.ball(.0135, tuple(m @ Vector((x - .06, y, z))), "b_wax", (1, .95, 1.1), 6, colour="#9a6a3a")
+
+# Bread to be toasted, on the board with the loaf.
+CRUST = [(-.050, -.050), (.050, -.050), (.055, -.020), (.062, .005), (.055, .033), (.030, .048), (0, .051), (-.030, .048), (-.055, .033), (-.062, .005), (-.055, -.020)]
+
+
+def slice_(p, crust, face_c, ring=CRUST, t=.0125):
+    p.prism(ring, t, (0, 0, 0), "b_food", colour=crust)
+    for y, s in ((t + .0021, 1), (-.0021, -1)):
+        crumb(p, [(x * .93, y, z * .93) for x, z in ring], UP * s, face_c, .0035)
+
+
+lb = place(on_table(LX, LZ, .0186), (0, KY + 24, 0))
+half_ = [(x, z) for x, z in CRUST if z < .01] + [(-.036, -.004), (-.018, -.012), (.004, -.006), (.022, -.014), (.040, -.003)]
+half_ = CRUST[:4] + [(.040, -.003), (.022, -.014), (.004, -.006), (-.018, -.012), (-.036, -.004)] + CRUST[9:]
+for i, (x, y, z, yy) in enumerate(((.012, .0012, .135, 8), (-.006, .0186, .128, -13))):
+    at = tuple(lb @ Vector((x, y + .0009, z)))
+    n_ = "bread_bit" + ("" if i == 0 else f"_{i + 1}")
+    cooked("bread", at, (0, KY + 24 + yy, 0), lambda p: slice_(p, "#b9722f", "#f7ead0"), lambda p: slice_(p, "#8a4f20", seared("#d79a52", "#b06a2c", .4, 45)), lambda p: slice_(p, "#17100c", "#251a14"),
+           **(dict(grab=dict(name="A slice of bread", mass=.05, sounds=["cloth_1"], volume=.2)) if COOK else dict(edible=dict(stages=[n_], returns=40, name="A slice of bread", bite="bite", crumbcolour="#e8c890"))))
+    if not COOK:
+        slice_(r.part("bread_bit", at, (0, KY + 24 + yy, 0), loose=True, turned=True), "#b9722f", "#f7ead0", half_)
+
+# A small iron pan that lives on the middle ring, with batter in it. Light the ring.
+sk = r.part("skillet", at_range(RINGS[1][0], HOB + .0375, RINGS[1][1]), (0, ryaw + 12, 0), solid=True, touch=dict(sounds=["metal_1"], volume=.35), loose=True, smooth_angle=50)
+sk.lathe([(.082, 0), (.086, .003), (.099, .032), (.1045, .034), (.1045, .038), (.098, .037), (.084, .0075), (.074, .0055), (0, .0055)], (0, 0, 0), "b_cast", 24)
+sk.prism([(.019, .096), (.013, .120), (.012, .165), (.0165, .200), (.012, .214), (-.012, .214), (-.0165, .200), (-.012, .165), (-.013, .120), (-.019, .096)], .010, (0, .024, 0), "b_cast", (-6, 0, 0), bevel=.003)
+
+
+def pancake(p, mid, rim, fat=1.0):
+    p.lathe([(.066, .0004), (.0715, .0025 * fat), (.069, .0062 * fat), (.058, .0078 * fat), (.042, .0074 * fat), (.022, .0080 * fat), (0, .0076 * fat)], (0, 0, 0), "b_food", 18, wobble=.09,
+            colour=lambda c: mix(mid(c) if callable(mid) else mid, rim, smooth((math.hypot(c.x, c.z) - .050) / .016)))
+
+
+cooked("pancake", at_range(RINGS[1][0], HOB + .0375 + .0062, RINGS[1][1]), (0, ryaw, 0), lambda p: pancake(p, "#f6e8bd", "#f3e2b0", .8), lambda p: pancake(p, seared("#d08a3e", "#a55a22", .45, 55), "#f0cf8c", 1.15), lambda p: pancake(p, "#1f1612", "#0f0b09", .9),
+       smooth_angle=60, grab=dict(name="Pancake", mass=.08, sounds=["cloth_1"], volume=.2))
+
+
+def soup_pan(p, liquid, mat, coins, scum=None):
+    """A little copper pan with something in it."""
+    p.lathe([(.068, 0), (.075, .005), (.077, .068), (.0815, .071), (.0795, .0745), (.0740, .070), (.0725, .009), (0, .008)], (0, 0, 0), "copper", 19)
+    p.tube([(0, .055, .0815), (0, .066, .13), (0, .072, .215)], [.0085, .0068, .0085], "iron", 7, ends="round")
+    p.lathe([(.0738, .0500), (.0600, .0508), (.0300, .0506), (0, .0510)], (0, 0, 0), mat, 20, caps=False, colour=liquid)
+    for i, c in enumerate(coins):
+        a, q_ = i * 2.4, .023 * math.sqrt(i + .4)
+        p.lathe([(.0095, 0), (.0100, .003), (.0075, .0045), (0, .005)], (math.cos(a) * q_, .0492, math.sin(a) * q_), "b_wax", 8, (own.uniform(-12, 12), 0, own.uniform(-12, 12)), colour=c)
+    if scum:  # it has boiled over, and stuck
+        p.lathe([(.0742, .058), (.0700, .0535), (.0400, .0528), (0, .0560)], (0, 0, 0), "b_food", 18, caps=False, wobble=.10, colour=seared(scum, "#3a2418", .3, 60))
+        for i in range(5):
+            a = i * 1.3 + .4
+            p.tube([(math.cos(a) * .0815, .0745, math.sin(a) * .0815), (math.cos(a) * .0800, .050, math.sin(a) * .0800), (math.cos(a) * .0775, .030 - .012 * (i % 2), math.sin(a) * .0775)], [.007, .006, .004], "b_food", 5, colour=scum)
+
+
+q = AB[1].lerp(AB[4], .42).lerp(AB[2].lerp(AB[3], .42), .46)
+cooked("soup_pan", (q.x, TOP + .0006, q.z), (0, ryaw - 38, 0), lambda p: soup_pan(p, "#e6dcae", "b_wax", ("#f0913c", "#f4ead0", "#f0913c", "#a9b86a", "#f4ead0", "#f0913c")),
+       lambda p: soup_pan(p, "#ffffff", "b_soup", ("#d9702a", "#6f8c3a", "#d9702a", "#ead9a8", "#6f8c3a", "#d9702a")), lambda p: soup_pan(p, "#1a110d", "b_food", (), "#130d0a"),
+       takes=14, burns=30, sound="loop_simmer", edible=False, smooth_angle=50, grab=dict(name="A pan of soup", mass=.9, sounds=["metal_1"], volume=.35))
+
+
+def bowl_(p, colour, full):
+    p.lathe([(.030, 0), (.034, .0015), (.036, .006), (.060, .028), (.070, .050), (.0710, .0530), (.0680, .0525), (.057, .030), (.033, .010), (0, .0085)], (0, 0, 0), "b_china", 22, colour=colour)
+    if full:
+        p.lathe([(.0645, .0420), (.045, .0425), (0, .0428)], (0, 0, 0), "b_soup", 20, caps=False)
+        for i in range(4):
+            p.lathe([(.0105, 0), (.0110, .003), (.0080, .0045), (0, .005)], (math.cos(i * 2.1) * .028, .0410, math.sin(i * 2.1) * .028), "b_wax", 8, (6, 0, -5), colour=("#e8842e", "#c9cf86", "#e8842e", "#efe2b8")[i])
+
+
+for i, (s, out) in enumerate(((.606, .160),)):
+    q, yaw = top_of(s, out)
+    n_ = "soup_bowl_empty" + ("" if i == 0 else f"_{i + 1}")
+    bowl_(r.part("soup_bowl", tuple(q), (0, yaw, 0), edible=dict(drink=True, hot=True, stages=[n_], returns=30, name="Carrot soup"), smooth_angle=50), GLAZE[2 + i], True)
+    bowl_(r.part("soup_bowl_empty", tuple(q), (0, yaw, 0), finest=.012, loose=True, smooth_angle=50), GLAZE[2 + i], False)
+
+# -- a bread bin, tins with lids, and biscuits for whoever finds them ----------------------------------------------------------------------------------
+q, yaw = top_of(.7535, .055)  # between two of the ribs
+bn = place(q, (0, yaw, 0))
+binn = r.part("bread_bin", tuple(q), (0, yaw, 0), touch=dict(sounds=["metal_1"], volume=.25), loose=True, smooth_angle=60)
+arc_ = lambda a, k=1.0: (.030 + .236 * k * math.sin(a), .055 + .152 * k * math.cos(a))
+side_ = [(0, 0), (.262, 0), (.262, .055), *(arc_(math.radians(90 - 11.25 * i), .965) for i in range(9)), (0, .2015)]
+for x in (-.200, .212):
+    binn.plate(side_, .012, (x, 0, 0), "b_enamel", (0, -90, 0), bevel=.003)
+binn.box((.40, .010, .255), (0, .007, .130), "b_enamel", bevel=0)
+binn.box((.40, .200, .010), (0, .101, .006), "b_enamel", bevel=0)
+binn.box((.414, .056, .010), (0, .028, .262), "b_enamel", bevel=.003)
+binn.box((.414, .008, .036), (0, .2045, .015), "b_green", bevel=.002)
+lid_ = r.part("bread_bin_lid", tuple(bn @ Vector((0, .2060, .030))), (0, yaw, 0), hinge=dict(open=-82, axis="x", seconds=.6, text="Open", sound="metal_2", shuts="metal_1"), turned=True, loose=True, smooth_angle=60)
+lid_.sheet(lambda u, v: ((u - .5) * .432, arc_(v * math.pi / 2)[1] - .2060, arc_(v * math.pi / 2)[0] - .030), 1, 10, "b_enamel", thick=.0045, soft_to=60)
+for s in (-1, 1):
+    ear(lid_, (s * .006, -.092, .2150), (s * .030, -.038, .2050), (0, .5, 1), .030, .013, "b_green", n=6, seg=7)
+lid_.tube([(-.05, -.105, .228), (-.03, -.108, .243), (.03, -.108, .243), (.05, -.105, .228)], .0055, "b_green", 7, ends="round", _smooth=True)
+
+
+def bun(p, bitten=False):
+    p.lathe([(.034, 0), (.042, .006), (.045, .018), (.039, .034), (.022, .045), (0, .048)], (0, 0, 0), "b_food", 16, wobble=.10, colour=lambda c: mix("#e3b878", "#a9622a", smooth((c.y - .008) / .026)))
+    if bitten:
+        for v in p.bm.verts:
+            v.co.x = min(v.co.x, .010 + .010 * math.cos(v.co.z * 260))
+        crumb(p, [(.0212, y, z) for z, y in ((-.036, .004), (.036, .004), (.040, .016), (.030, .033), (.010, .044), (-.010, .044), (-.030, .033), (-.040, .016))], Vector((1, 0, 0)), "#f6e6c4", .006)
+
+
+for x, z, yy in ((-.115, .115, 0), (-.015, .075, 60)):
+    bun(In(things, tuple(bn @ Vector((x, .0124, z))), (0, yy, 0)))
+for i, (x, z) in enumerate(((.095, .100), (.005, .175))):
+    n_ = "bun_bit" + ("" if i == 0 else f"_{i + 1}")
+    at = tuple(bn @ Vector((x, .0124, z)))
+    bun(r.part("bun", at, (0, yaw, 0), edible=dict(stages=[n_], returns=40, name="A bun", bite="bite", crumbcolour="#d99a4e"), loose=True, turned=True, smooth_angle=60))
+    bun(r.part("bun_bit", at, (0, yaw, 0), loose=True, turned=True, smooth_angle=60), True)
+
+
+def topper_(name, at, yaw, rad, what, mat="b_block"):
+    """A lid with a knob, that comes off."""
+    p = r.part(name, at, (0, yaw, 0), grab=dict(name=what, mass=.1, sounds=["wood_0"], volume=.3), loose=True, turned=True)
+    p.lathe([(rad * .84, -.012), (rad * .86, 0), (rad * 1.05, .0005), (rad * 1.07, .006), (rad * .98, .011), (.013, .013), (.010, .020), (.0155, .028), (.012, .036), (0, .038)], (0, 0, 0), mat, 20)
+    return p
+
+
+# Tea, coffee, sugar.
+for i, (s, c, fill, h) in enumerate(((.846, "#4f6f62", "#33241a", .150), (.872, "#d9672b", "#2c170d", .135), (.898, "#e9e2cf", "#fdfaf2", .118))):
+    q, yaw = top_of(s, .150)
+    k = In(things, tuple(q))
+    k.lathe([(.046, 0), (.050, .003), (.052, .012), (.052, h - .016), (.048, h - .003), (.0475, h), (.0445, h), (.0450, h - .02), (.0450, h * .74), (0, h * .75)], (0, 0, 0), "b_china", 20, colour=lambda co, c=c, fill=fill, h=h, q=q: fill if co.y - q.y > h * .7 and (co - q).xz.length < .0452 and co.y - q.y < h * .8 else c)
+    k.lathe([(.0525, .030), (.0532, .032), (.0532, .040), (.0525, .042)], (0, 0, 0), "b_china", 20, caps=False, colour="#f3ecda" if i < 2 else "#4f6f62")
+    topper_("tin_lid", tuple(q + UP * (h + .0006)), yaw + 30 * i, .0520, "Lid")
+
+# Biscuits: a jar of them, and three that got out.
+q, yaw = top_of(.826, .330)
+k = In(things, tuple(q))
+k.lathe([(.054, .001), (.062, .004), (.068, .020), (.068, .095), (.058, .118), (.0555, .128), (.0585, .131)], (0, 0, 0), "glass_clear", 22, caps=False)
+k.lathe([(.0, .0065), (.060, .0065)][::-1], (0, 0, 0), "glass_clear", 18, caps=False)
+
+
+def biscuit(p, bitten=False, plain=False):
+    out = [c for c in outline_carrot() if c[1] < (.006 if bitten else 1)]
+    p.prism(out, .0085, (0, 0, 0), "b_food", bevel=0 if plain else .002, colour="#d9a458")
+    icing = [c for c in outline_carrot(.80) if c[1] < (.002 if bitten else .016)]
+    p.prism(icing, .0022, (0, .0083, 0), "b_wax", colour="#ee8a35")
+    if not (bitten or plain):
+        p.prism([(x * .8, z * .8) for x, z in ((-.0085, .022), (.0085, .022), (.016, .028), (.0065, .036), (0, .026), (-.0065, .036), (-.016, .028))], .0022, (0, .0083, 0), "b_wax", colour="#7f9c4a")
+
+
+for i in range(6):
+    a = i * 2.4
+    biscuit(In(k, (math.cos(a) * .026, .012 + .0098 * i, math.sin(a) * .026), (own.uniform(-10, 10), i * 77, own.uniform(-10, 10))), plain=True)
+topper_("biscuit_lid", tuple(q + UP * .1316), yaw, .0600, "Lid")
+q, yaw = top_of(.792, .420)
+dish(things, tuple(q - UP * .0050), (0, 0, 0), .085, GLAZE[0], GLAZE[3])
+for i, (x, z, yy) in enumerate(((-.022, .012, 20), (.024, -.006, 150), (.004, .034, 265))):
+    at = tuple(q + Vector((x, .0050 + .0088 * (i == 2), z)))
+    n_ = "biscuit_bit" + ("" if i == 0 else f"_{i + 1}")
+    biscuit(r.part("biscuit", at, (0, yy, 0), edible=dict(stages=[n_], returns=40, name="A carrot, more or less", bite="Burrow/crunch", crumbcolour="#d9a458"), loose=True, turned=True))
+    biscuit(r.part("biscuit_bit", at, (0, yy, 0), loose=True, turned=True), True)
+
+# -- coffee, on the other side of the sink -----------------------------------------------------------------------------------------------------------------------
+cw = lambda x, z, y=.0006: tuple(end(x, TOP + y, z))
+cy = yaw_of(-PT)
+cp = r.part("coffee_pot", cw(1.06, .27), (0, cy - 34, 0), grab=dict(name="Coffee pot", mass=.7, pour=dict(lip=[0, .158, .122], colour="#2b1408"), sounds=["metal_1"], volume=.35), loose=True, turned=True, smooth_angle=50)
+cp.lathe([(.062, 0), (.066, .003), (.065, .012), (.058, .070), (.050, .140), (.0475, .160), (.0505, .164), (.0495, .169), (.030, .180), (.010, .186), (0, .187)], (0, 0, 0), "b_china", 22, colour=lambda c: "#e9e2cf" if .1605 < c.y < .1695 else "#3f6579")
+cp.ball(.0115, (0, .196, 0), "b_oak", (1, .95, 1), 10)
+cp.curve([(0, .062, .052), (0, .078, .084), (0, .128, .102), (0, .162, .126)], [.0165, .0125, .0095, .0080], "b_china", 10, 4, colour="#3f6579")
+cp.curve([(0, .150, -.046), (0, .160, -.082), (0, .110, -.104), (0, .050, -.092), (0, .038, -.058)], [.0062, .0070, .0075, .0070, .0062], "b_china", 7, 4, colour="#3f6579")
+r.spot("bits", cw(1.06, .27, .24), of="steam", size=[.05, .08, .05], rate=2)
+for i, (x, z, c, yy) in enumerate(((.86, .34, GLAZE[3], 40), (.91, .20, "#d8c8a4", 160))):
+    n_ = "coffee_dry" + ("" if i == 0 else f"_{i + 1}")
+    cuppa(r.part("coffee", cw(x, z), (0, yy, 0), edible=dict(drink=True, hot=True, stages=[n_], returns=25, name="Coffee"), smooth_angle=50), c, "b_coffee")
+    cuppa(r.part("coffee_dry", cw(x, z), (0, yy, 0), finest=.016, loose=True, smooth_angle=50), c, None)
+# Plates, drying.
+rk = In(things, cw(1.47, .27), (0, cy, 0))
+for z in (-.075, .075):
+    rk.box((.34, .018, .020), (0, .022, z), "b_block", bevel=.003)
+    for i in range(7):
+        rk.tube([(-.138 + .046 * i, .028, z), (-.138 + .046 * i, .105, z * 1.12)], .0045, "b_block", 6)
+for x in (-.145, .145):
+    rk.box((.022, .013, .19), (x, .0065, 0), "b_block", bevel=.003)
+
+
+def plate_(p, rad, band, seg=22):
+    p.lathe([(rad * .52, 0), (rad * .58, 0), (rad * .66, .006), (rad * .97, .017), (rad, .020), (rad * .97, .0215), (rad * .66, .0115), (rad * .56, .0075), (0, .007)], (0, 0, 0), "b_china", seg, colour=lambda co: band if rad * .80 < co.xz.length < rad * .985 else GLAZE[0])
+
+
+for i, x in enumerate((-.069, .069)):
+    m = place(cw(1.47, .27), (0, cy, 0)) @ place((x, .031 + .096, 0), (0, 90, 0)) @ place((0, 0, 0), (82, 0, 0))
+    p = r.part("dry_plate", tuple(m.translation), euler(m), grab=dict(name="Plate", mass=.3, sounds=["tink_2"], volume=.4), shatter=dict(of="china", broken="dry_plate_bits" + ("" if i == 0 else f"_{i + 1}"), mends=600, count=24), loose=True, turned=True)
+    plate_(p, .096, GLAZE[1 + i])
+    sherds("dry_plate_bits", cw(1.47, .27), (GLAZE[0], GLAZE[1 + i]), .14, 7, 70 + i, .004)
+
+# -- a carrot cake, under glass, on the dresser ------------------------------------------------------------------------------------------------------------------
+CKX, CKZ, CKY = .10, .245, DH + .0008
+stand = r.part("cake_stand", dat(CKX, CKY, CKZ), (0, dy_, 0), touch=dict(sounds=["tink_2"], volume=.3), loose=True)
+stand.lathe([(.052, 0), (.056, .004), (.026, .012), (.013, .030), (.016, .052), (.040, .062), (.112, .068), (.122, .076), (.121, .080), (.112, .0755), (0, .0745)], (0, 0, 0), "b_china", 30, colour=lambda c: GLAZE[3] if c.xz.length > .1125 or c.y < .006 else GLAZE[0])
+
+
+def cake(p, left):
+    n = max(4, round(22 * left))
+    a_of = lambda i: .7 + 2 * math.pi * left * i / n
+    prof = [(0, 0), (.084, 0), (.0855, .004), (.0855, .064), (.080, .071), (.040, .0725), (0, .0730)]
+    m_ = len(prof)
+    pts = [(math.cos(a_of(i)) * x * (1 + .010 * math.sin(i * 2.2) * (2 <= k <= 4)), y, math.sin(a_of(i)) * x * (1 + .010 * math.sin(i * 2.2) * (2 <= k <= 4))) for i in range(n + 1) for k, (x, y) in enumerate(prof)]
+    ring_ = lambda i, k: (i * m_ + k, i * m_ + k + 1, (i + 1) * m_ + k + 1, (i + 1) * m_ + k)
+    take(p, pts, [ring_(i, k)[:3] if k == 0 else ring_(i, k)[:2] + ring_(i, k)[3:] if k == m_ - 2 else ring_(i, k) for i in range(n) for k in range(m_ - 1)], "b_wax", [(q[0], q[2]) for q in pts], lambda q: Vector((q.x, q.y - .036, q.z)), colour="#f8f0dc", soft_to=60)
+    for a, s in ((a_of(0), -1), (a_of(n), 1)):
+        t_ = Vector((-math.sin(a), 0, math.cos(a))) * s
+        d = Vector((math.cos(a), 0, math.sin(a)))
+        for y0, y1, x1, c in ((0, .0725, .0850, "#f8f0dc"), (.001, .031, .0815, "#b9692c"), (.0365, .0665, .0815, "#c27432")):
+            o = t_ * (0 if y0 == 0 else .0022)
+            face_ = [tuple(d * x + UP * y + o) for x, y in ((0, y0), (x1, y0), (x1, y1), (0, y1))]
+            (take if y0 == 0 else crumb)(p, face_, *(([(0, 1, 2, 3)], "b_wax", [(0, 0)] * 4, lambda q, t_=t_: t_) if y0 == 0 else (t_,)), **(dict(colour=c)))
+    for i in range(8):  # a carrot to each slice, in marzipan
+        a = .7 + 2 * math.pi * (i + .5) / 8
+        if (i + .72) / 8 < left:
+            c = Vector((math.cos(a) * .058, .0775, math.sin(a) * .058))
+            p.lathe([(0, -.014), (.0050, .006), (.0040, .010), (0, .011)], tuple(c), "b_wax", 7, (90, 90 - math.degrees(a) + 180, 0), caps=False, colour="#e8772a")
+            p.ball(.0042, tuple(c + Vector((math.cos(a), .2, math.sin(a))) * .013), "b_wax", (1, 1, 1), 3, colour="#6f9440")
+
+
+for name, left in (("cake", .875), ("cake_half", .5), ("cake_bit", .125)):
+    cake(r.part(name, dat(CKX, CKY + .0763, CKZ), (0, dy_ + 150, 0), smooth_angle=50, **(dict(edible=dict(stages=["cake_half", "cake_bit"], returns=60, name="Carrot cake", bite="bite", crumbcolour="#c98a4a")) if name == "cake" else dict(loose=True))), left)
+dome = r.part("cake_dome", dat(CKX, CKY + .0770, CKZ), (0, dy_, 0), grab=dict(name="Glass cover", mass=.5, sounds=["tink_1"], volume=.4), shatter=dict(of="glass", broken="cake_dome_bits", mends=600, count=34), loose=True, turned=True)
+dome.lathe([(.1045, 0), (.1060, .004), (.1045, .010), (.1035, .070), (.093, .098), (.066, .116), (.030, .124), (.009, .126)], (0, 0, 0), "glass_clear", 24, caps=False)
+dome.lathe([(.009, .125), (.007, .132), (.0145, .142), (.011, .151), (0, .153)], (0, 0, 0), "glass_clear", 14, caps=False)
+sherds("cake_dome_bits", dat(CKX, CKY, CKZ + .2), ("#dfeeee", "#eef6f4"), .15, 9, 91, .003)
+
+# -- behind the doors ---------------------------------------------------------------------------------------------------------------------------------------------------
+inside_ = lambda name, i, x, level, z, yaw=0: In(stores, in_run(name, i, x, level, z), (0, yaw_of(RUNS[name][0].m.to_3x3() @ Vector((0, 0, 1))) + yaw, 0))
+run_yaw = lambda name: yaw_of(RUNS[name][0].m.to_3x3() @ Vector((0, 0, 1)))
+JARL = [(.041, .001), (.048, .012), (.048, .095), (.038, .117)]
+# By the range: iron that takes two hands, and trays.
+kx_ = in_run("left", 0, .03, 0, .235)
+cs = r.part("casserole", kx_, (0, run_yaw("left"), 0), grab=dict(name="Iron casserole", mass=4, tags_out=["Weapon", "Damage", "DamageBlunt"], tip=[0, .06, 0], radius=.14, sounds=["metal_1", "bell_deep"], volume=.55), loose=True, turned=True, smooth_angle=50)
+cs.lathe([(.098, 0), (.108, .004), (.122, .040), (.125, .098), (.128, .102), (.121, .104), (.117, .098), (.114, .040), (.100, .011), (0, .010)], (0, 0, 0), "b_kettle", 24, colour=lambda c: "#ffffff" if c.xz.length > .1195 or c.y < .003 else "#fff0dc")
+for s in (-1, 1):
+    cs.tube([(s * .120, .082, -.034), (s * .152, .086, -.028), (s * .158, .087, 0), (s * .152, .086, .028), (s * .120, .082, .034)], .0070, "b_kettle", 7, _smooth=True)
+cl = r.part("casserole_lid", tuple(Vector(kx_) + UP * .1045), (0, run_yaw("left"), 0), grab=dict(name="Its lid", mass=1.6, tags_out=["Weapon", "Damage", "DamageBlunt"], tip=[0, 0, 0], radius=.12, sounds=["metal_1", "bell_deep"], volume=.5), loose=True, turned=True, smooth_angle=50)
+cl.lathe([(.116, -.006), (.118, 0), (.127, .0005), (.127, .006), (.100, .016), (.045, .024), (0, .026)], (0, 0, 0), "b_kettle", 28)
+cl.lathe([(.008, .024), (.008, .034), (.019, .040), (.019, .047), (0, .050)], (0, 0, 0), "brass", 14)
+for i in range(2):
+    t = inside_("left", 0, 0, 1, .29 - .004 * i)
+    t.box((.36, .004, .26), (0, .004 + .011 * i, 0), "steel", bevel=0)
+    for s in (-1, 1):
+        t.box((.36, .012, .004), (0, .010 + .011 * i, s * .130), "steel", bevel=0)
+tr = r.part("baking_tray", in_run("left", 0, .01, 1, .285), (0, run_yaw("left"), 0), grab=dict(name="Baking tray", mass=.5, tags_out=["Weapon", "Damage", "DamageBlunt"], radius=.12, sounds=["metal_0", "metal_1"], volume=.55), loose=True, turned=True)
+tr.box((.35, .0035, .25), (0, .030, 0), "b_cast", bevel=0)
+tr.sweep([(0, 0), (.004, 0), (.007, .016), (.003, .016)], [(-.175, .030, -.125), (.175, .030, -.125), (.175, .030, .125), (-.175, .030, .125)], "b_cast", closed=True)
+
+
+def tin_(p, colour, band, plain=False):
+    p.lathe([(.0355, 0), (.0370, .0015), (.0338, .004), (.0338, .099), (.0370, .1015), (.0360, .103), (.0340, .1000), (0, .1000)], (0, 0, 0), "steel", 16)
+    if plain:
+        p.lathe([(.0364, .0100), (.0364, .0925)], (0, 0, 0), "b_paper", 16, caps=False, colour=colour)
+        return
+    p.lathe([(.0358, .010), (.0364, .0105), (.0364, .0400), (.0364, .0402), (.0364, .0650), (.0364, .0652), (.0364, .0920), (.0358, .0925)], (0, 0, 0), "b_paper", 16, caps=False, colour=lambda c: band if .0401 < c.y - p.m.translation.y < .0651 else colour)
+
+
+LABEL = (("#d9672b", "#f4ead0"), ("#4f6f62", "#f4ead0"), ("#c6402f", "#f4dfa8"), ("#e0b04a", "#5b7a8c"), ("#d9672b", "#f4ead0"))
+for i, (x, z) in enumerate(((-.13, .20), (-.05, .24), (-.12, .29), (.04, .31))):
+    tin_(inside_("right", 0, x, 0, z), *LABEL[i], plain=True)
+for i, (x, z, y) in enumerate(((.05, .19, 0), (-.085, .245, .1036))):
+    at = Vector(in_run("right", 0, x, 0, z)) + UP * y
+    tin_(In(r.part("tin", tuple(at), (0, run_yaw("right") + 40 * i, 0), grab=dict(name=("Carrots, in syrup", "Peas")[i], mass=.8, tags_out=["Weapon", "Damage", "DamageBlunt"], radius=.055, sounds=["metal_0"], volume=.4), loose=True, turned=True)), *LABEL[(i * 2) % 5])
+for i, x in enumerate((-.10, .06)):
+    jar_(inside_("right", 0, x, 1, .24 + .04 * (i % 2)), (0, 0, 0), .09, FILL[i + 2][0], FILL[i][1], 1.0, dark=True)
+b0 = inside_("right", 1, -.02, 0, .24)  # bowls, one in another
+for i, (rad, c) in enumerate(((.140, GLAZE[0]), (.118, GLAZE[1]), (.096, GLAZE[2]))):
+    b0.lathe([*([(rad * .5, 0), (rad * .55, .003), (rad * .9, .05)] if i == 0 else [(rad * .94, .070 + .008 * i)]), (rad, .092 + .008 * i), (rad * .965, .093 + .008 * i), (rad * .85, .052 + .008 * i), (0, .012 + .006 * i)], (0, 0, 0), "b_china", 22, colour=c)
+garment(inside_("right", 2, -.03, 0, .25), [(.002, 0, 0, .095, .080), (.03, 0, 0, .118, .095), (.13, 0, 0, .120, .098), (.19, 0, 0, .108, .090), (.205, 0, 0, .112, .094), (.198, 0, 0, .098, .082), (.165, 0, 0, .09, .075)], "b_paper", 12, .04)
+for i in range(4):
+    In(stores, tuple(Vector(in_run("right", 2, -.075 + .032 * i, 0, .235 + .02 * (i % 2))) + UP * .10), (-6 + 4 * i, i * 50, 8 - 5 * i)).lathe([(.006, 0), (.0165, .115), (.013, .126), (0, .128)], (0, 0, 0), "b_wax", 9, colour="#e07a2e")
+for i, x in enumerate((-.09, .07)):
+    jar_(inside_("right", 2, x, 1, .26), (0, 0, 0), .09, FILL[6 - i][0], FILL[i + 1][1], .95, dark=True)
+
+# By the sink: something cold, cloths, plates.
+BB = [(.031, 0), (.035, .003), (.036, .012), (.036, .150), (.030, .176), (.0165, .205), (.0140, .250), (.0170, .252), (.0170, .262), (.0140, .262)]
+for name, words, full in (("elderflower", dict(edible=dict(drink=True, cold=True, stages=["elderflower_dry"], returns=30, name="Elderflower")), True), ("elderflower_dry", {}, False)):
+    p = r.part(name, in_run("sink", 0, .06, 0, .18), (0, 0, 0), loose=True, **words)
+    p.lathe(BB, (0, 0, 0), "glass_clear", 13, caps=False)
+    p.lathe([(.0368, .055), (.0368, .110)], (0, 0, 0), "b_paper", 16, caps=False, colour="#cfd9b0")
+    if full:
+        p.lathe([(0, .004), (.0325, .005), (.0335, .012), (.0335, .149), (.0275, .174), (.0140, .204), (0, .206)], (0, 0, 0), "b_wax", 14, colour="#dfe3a0")
+for i, x in enumerate((-.13, -.045, .04)):
+    s0 = inside_("sink", 0, x, 0, .27)
+    s0.lathe([BB[0], *BB[2:5], (.0165, .205), (.0150, .262), (0, .262)], (0, 0, 0), "b_wax", 12, colour=("#5b7a4a", "#6a4a34", "#c9cf8e")[i])
+folded = lambda I, cols, w=.24, d=.17, h=.026: [I.box((w - .008 * (i % 2), h, d), (0, h / 2 + (h + .0006) * i, 0), "b_paper", (0, 3 * (-1) ** i, 0), bevel=0 if h > .03 else .006, colour=c) for i, c in enumerate(cols)]
+folded(inside_("sink", 0, 0, 1, .27), ("#e9dfc8", "#d9672b", "#7d9fb5", "#e9dfc8"))
+p0 = inside_("sink", 1, 0, 1, .27)
+for i in range(4):
+    p0.lathe([(.060, 0), (.066, .003), (.108, .016), *([(.105, .018), (.062, .007), (0, .006)] if i == 3 else [(.095, .0135)])], (0, .0092 * i, 0), "b_china", 20, caps=False, colour=GLAZE[(0, 1, 0, 3)[i]])
+inside_("sink", 1, 0, 0, .27).lathe([(.085, 0), (.092, .004), (.142, .085), (.150, .088), (.147, .093), (.136, .088), (.085, .012), (0, .010)], (0, 0, 0), "b_block", 20, scale=(1, 1, .86))
+for i in range(4):
+    In(stores, tuple(Vector(in_run("sink", 1, -.055 + .036 * i, 0, .24 + .05 * (i % 2))) + UP * (.030 + .016 * (i % 2))), (12, i * 70, 9)).lathe([(.008, 0), (.030, .016), (.034, .032), (.020, .054), (.005, .066), (0, .080)], (0, 0, 0), "b_wax", 10, colour="#b8703a")
+j0 = inside_("sink", 2, .02, 0, .25)  # a crock of something that is not ready
+j0.lathe([(.085, 0), (.095, .008), (.115, .08), (.112, .17), (.085, .205), (.088, .215), (.0, .215)], (0, 0, 0), "b_china", 24, colour=lambda c: "#8a6a4a" if c.y - j0.m.translation.y > .115 else "#cdbb98")
+garment(In(j0, (0, .206, 0)), [(-.030, 0, 0, .118, .118), (-.004, 0, 0, .094, .094), (.012, 0, 0, .090, .090), (.018, 0, 0, .040, .040)], "b_paper", 12, .05)
+for i in range(2):
+    jar_(inside_("sink", 2, -.09 + .15 * i, 1, .26), (0, 0, 0), .09, FILL[(i * 3) % 7][0], FILL[i + 3][1], .98, dark=True)
+bk_ = r.part("bucket", tuple(end(-.13, .125, DEEP - .22)), (0, cy + 20, 0), grab=dict(name="Bucket", mass=.9, tags_out=["Weapon", "Damage", "DamageBlunt"], tip=[0, .08, 0], radius=.11, sounds=["metal_0", "metal_1"], volume=.5), loose=True, turned=True, smooth_angle=50)
+bk_.lathe([(.080, .004), (.083, 0), (.084, .006), (.106, .165), (.110, .168), (.108, .172), (.1035, .168), (.0815, .010), (0, .009)], (0, 0, 0), "steel", 20)
+bk_.curve([(-.108, .160, 0), (-.100, .176, .055), (0, .186, .108), (.100, .176, .055), (.108, .160, 0)], .0032, "iron", 5, 4)
+sb = In(stores, tuple(end(.16, .125, DEEP - .20)), (0, cy, 0))
+sb.box((.14, .020, .050), (0, .032, 0), "b_block", (0, 24, 0), bevel=.005)
+sb.box((.13, .022, .042), (0, .011, 0), "b_straw", (0, 24, 0), bevel=0)
+sb.box((.075, .028, .048), (.02, .014, -.10), "b_wax", (0, -12, 0), bevel=.008, colour="#b9cf9a")
+
+# The dresser: cloths, games for when it rains, glasses for afterwards.
+ds = lambda x, y, z: In(stores, dat(x, y, z), (0, dy_, 0))
+folded(ds(-.487, .3675, .20), ("#e9dfc8", "#4f6f62", "#e9dfc8", "#d9672b"), .30, .21, .024)
+folded(ds(-.487, .0975, .22), ("#8f5b40", "#e9dfc8", "#3d7a86"), .32, .26, .050)
+for i, (w, h, c) in enumerate(((.34, .045, "#4f6f62"), (.30, .038, "#b5442f"), (.32, .030, "#dcae52"))):
+    g = ds(0, .3675 + (0, .0455, .0840)[i], .20)
+    g.box((w, h, .24), (0, h / 2, 0), "b_paper", (0, (3, -5, 2)[i], 0), bevel=.003, colour=c)
+    g.box((w * .7, h * .6, .002), (0, h / 2, .1225), "b_paper", (0, (3, -5, 2)[i], 0), bevel=0, colour="#f1e8d2")
+for i in range(3):
+    ds(-.13 + .13 * i, .0975, .22).lathe([(.050, 0), (.054, .004), (.056, .11), (.030, .150), (.022, .175), (.026, .180), (0, .182)], (0, 0, 0), "b_china", 16, colour=("#8a6a4a", "#cdbb98", "#5f8190")[i])
+for i in range(2):
+    ds(.42 + .11 * i, .3675, .22 - .04 * (i % 2)).lathe([(.013, 0), (.0105, .02), (.004, .045), (.0045, .075), (.026, .095), (.030, .125), (.0275, .150), (.026, .150), (0, .098)], (0, 0, 0), "b_wax", 12, colour=("#cfe0dc", "#e6d3b4")[i % 2])
+garment(ds(.56, .0975, .22), [(.002, 0, 0, .070, .060), (.03, 0, 0, .085, .072), (.11, 0, 0, .086, .072), (.165, 0, 0, .050, .045), (.175, 0, 0, .030, .028), (.20, 0, 0, .046, .040)], "b_paper", 12, .06)
+
+
+# And in the drawers.
+def cutlery(I, w):
+    for x in (-w / 6, w / 6):
+        I.box((.006, .036, .30), (x, .018, -.22), "b_block", bevel=0)
+    for j in range(3):
+        for i in range(3):
+            x, z = (j - 1) * w / 3 + (i - 1) * .026, -.20 - .008 * (i % 2)
+            I.box((.009, .003, .13), (x, .0045, z - .02), "steel", (0, own.uniform(-3, 3), 0), bevel=0, taper=.7)
+            if j == 0:
+                I.ball(.013, (x, .006, z + .058), "steel", (1, .35, 1.5), 8)
+            elif j == 1:
+                for k in (-1, 0, 1):
+                    I.box((.0026, .003, .05), (x + k * .0055, .0045, z + .068), "steel", bevel=0)
+            else:
+                I.box((.016, .002, .08), (x, .0045, z + .080), "steel", bevel=0)
+
+
+def cloths(I, w, cols=("#e9dfc8", "#7d9fb5", "#d9672b")):
+    for i, c in enumerate(cols):
+        I.box((w / 3 - .014, .034, .20), ((i - 1) * w / 3, .018, -.17), "b_paper", (0, own.uniform(-3, 3), 0), bevel=.010, colour=c)
+        I.box((w / 3 - .008, .036, .018), ((i - 1) * w / 3, .0205, -.11), "b_paper", bevel=0, colour="#f6efe0" if i else "#d9672b")
+
+
+def packets(I, w):
+    """Seeds, in the order that they go in."""
+    for i in range(6):
+        I.box((.070, .096, .003), (-w / 2 + .055 + (i % 3) * (w - .11) / 2, .040, -.10 - .10 * (i // 3)), "b_paper", (58, own.uniform(-8, 8), 0), bevel=0, colour=("#d9672b", "#6f9440", "#c6402f", "#dcae52", "#8f86b8", "#4f6f62")[i])
+    I.ball(.028, (w / 2 - .06, .029, -.33), "b_straw", (1, 1, 1), 12)
+
+
+def spoons(I, w):
+    for i in range(4):
+        x, a = -w / 2 + .05 + i * .045, own.uniform(-5, 5)
+        I.tube([(x, .008, -.36), (x + .012, .009, -.14)], [.0045, .0055], "b_paper", 6, colour=("#7a4c2a", "#c9955c")[i % 2])
+        I.ball(.020, (x + .014, .010, -.105), "b_paper", (1, .36, 1.5), 10)
+    x = w / 2 - .07  # a whisk
+    I.tube([(x, .024, -.36), (x, .024, -.25)], .0075, "b_oak", 7, ends="round")
+    for k in range(2):
+        a = k * math.pi / 2
+        I.curve([(x, .024, -.25), (x + math.cos(a) * .024, .024 + math.sin(a) * .020, -.19), (x, .024, -.125), (x - math.cos(a) * .024, .024 - math.sin(a) * .020, -.19), (x, .024, -.25)], .0016, "steel", 4, 2)
+
+
+def candles(I, w):
+    for i in range(4):
+        I.tube([(-w / 2 + .05 + .026 * i, .012, -.30), (-w / 2 + .05 + .026 * i, .012, -.10)], .0095, "b_wax", 8, colour=("#f3ead2", "#d9672b", "#f3ead2")[i % 3])
+    I.box((.080, .026, .11), (w / 2 - .075, .0135, -.18), "b_paper", (0, 14, 0), bevel=.003, colour="#3d7a86")
+    I.lathe([(.022, 0), (.022, .030)], (w / 2 - .06, .0004, -.32), "b_straw", 12)
+
+
+for (name, i), fill in {("left", 0): cutlery, ("right", 0): spoons, ("right", 1): cloths, ("right", 2): packets, ("sink", 0): cloths, ("sink", 1): candles, ("sink", 2): packets}.items():
+    fill(*RUNS[name][3][i])
+for i, fill in enumerate((candles, cloths, lambda I, w: cloths(I, w, ("#4f6f62", "#e9dfc8", "#c6402f")))):
+    fill(*RUNS["dresser"][i])
+
+# The larder has things to take as well: eggs for throwing, cheese, potatoes.
+for i, (dx, dz, c) in enumerate(((.035, -.020, "#ead9be"), (-.012, .038, "#c99a72"))):
+    q = Vector(inl(.30, LV[1], .23)) + Vector((dx, .046, dz))
+    p = r.part("fresh_egg", tuple(q), (0, 50 + 80 * i, 0), grab=dict(name="Egg, fresh", mass=.06, sounds=["tink_2"], volume=.2), shatter=dict(of="china", broken="egg_mess" + ("" if i == 0 else f"_{i + 1}"), mends=300, count=10, shardcolour="#f3e3c8"), loose=True, turned=True)
+    egg(p, c)
+    p = r.part("egg_mess", tuple(q), loose=True, turned=True)
+    p.lathe([(.058, .0004), (.052, .002), (.020, .003), (0, .0032)], (0, 0, 0), "b_wax", 16, caps=False, wobble=.40, colour="#efe6c0")
+    p.lathe([(.022, .002), (.018, .009), (.008, .013), (0, .0135)], (.008, 0, -.006), "b_wax", 12, caps=False, wobble=.12, colour="#f2a01e")
+    for k in range(2):
+        a = k * 2.6 + i
+        p.lathe([(.0025, .004), (.012, .009), (.015, .017), (.0140, .0165), (.011, .0100), (0, .0055)], (math.cos(a) * .036, .001, math.sin(a) * .036), "b_wax", 7, (own.uniform(-50, 50), 0, own.uniform(-50, 50)), caps=False, colour=c)
+cz = inl(.60, LV[2], .20)
+wedge = [(0, 0), (.095, -.030), (.102, 0), (.095, .030)]
+for name, ring, words in (("cheese", wedge, dict(edible=dict(stages=["cheese_bit"], returns=40, name="Cheese", bite="bite", crumbcolour="#efc75e"))), ("cheese_bit", [(.040, -.0125), (.095, -.030), (.102, 0), (.095, .030), (.046, .0145), (.054, .004), (.046, -.004)], {})):
+    p = r.part(name, cz, (0, lyaw + 200, 0), loose=True, turned=True, **words)
+    p.prism(ring, .052, (0, .0004, 0), "b_wax", bevel=.0025, colour=lambda c: "#d9672b" if c.x > .0935 else "#f0cd6c")
+for i, (x, z) in enumerate(((.50, .12), (.42, .15))):
+    p = r.part("potato", tuple(Vector(inl(x, LV[0], z)) + UP * .028), (0, 40 + 90 * i, 0), grab=dict(name="Potato", mass=.3, sounds=["rustle_1"], volume=.3), loose=True, turned=True, smooth_angle=60)
+    veg(p, "potato", (0, 0, 0))
+
 # -- and what grows on it ----------------------------------------------------------------------------------------------------------------------
 wild = random.Random(21)
 r.mat("b_fur", "#94704a", tex="carpet", tile=.3, gloss=.05, wrap=.6)
@@ -2322,8 +3058,8 @@ grow = r.part("growing", loose=True, lm=0)
 here = lambda x, z: Vector((x, hill(x, z) - .02, z))
 
 
-def blade(q, tall, lean, c, tip, wide=.062, yaw=None):
-    flora.leaf(grow, tuple(q), (-lean, wild.uniform(0, 360) if yaw is None else yaw, 0), tall, tall * wide + .005, "b_leaf", c, bend=wild.uniform(.08, .5), fold=0, tip=tip, nu=1, nv=2, cell=None, sway=.6)
+def blade(q, tall, lean, c, tip, wide=.062, yaw=None, nv=2):
+    flora.leaf(grow, tuple(q), (-lean, wild.uniform(0, 360) if yaw is None else yaw, 0), tall, tall * wide + .005, "b_leaf", c, bend=wild.uniform(.08, .5), fold=0, tip=tip, nu=1, nv=nv, cell=None, sway=.6)
 
 
 def stalk(q, tall, c="#5d8a3c"):
@@ -2353,25 +3089,25 @@ def bloom(q, kind, k=1.0):
 
 # Right up to the glass, thick, and thinner as it goes away. Somebody has to be able to see over it, so it is tallest at the sides.
 GR = (("#4f8030", "#a9c65a"), ("#5f8f38", "#c3d06c"), ("#6f9440", "#d9cf86"))
-for i in range(225):
+for i in range(130):
     d = .10 + 4.2 * wild.random() ** 1.9
     x = WC.x + wild.uniform(-1, 1) * (1.05 + .62 * d)
     if d > 1.4 and abs(x - path_x(OUT + d)) < .42:
         continue
     q, tall = here(x, OUT + d), wild.uniform(.12, .24) + .10 * smooth(abs(x - WC.x) - .35)
     for _ in range(4 if d < 1.5 else 3):
-        blade(q + Vector((wild.uniform(-.05, .05), -.012, wild.uniform(-.05, .05))), tall * wild.uniform(.6, 1.15), wild.uniform(60, 86), *wild.choice(GR))
+        blade(q + Vector((wild.uniform(-.05, .05), -.012, wild.uniform(-.05, .05))), tall * wild.uniform(.6, 1.15), wild.uniform(60, 86), *wild.choice(GR), nv=2 if d < 1.6 else 1)
 for i in range(34):  # clover, four leaves only the once
     q = here(WC.x + wild.uniform(-1.0, 1.0), OUT + wild.uniform(.05, .55))
     up_ = wild.uniform(.035, .075)
     for k in range(4 if i == 17 else 3):
         flora.leaf(grow, tuple(q + UP * up_), (-12, i * 50 + k * (90 if i == 17 else 120), 0), .030, .032, "b_leaf", "#4d8a3a", bend=0, fold=.1, tip="#86b85a", nu=1, nv=1, sway=.3)
-for i in range(60):  # and by the little one
+for i in range(50):  # and by the little one
     q = here(PC.x + wild.uniform(-1.3, 1.1), OUT + .35 + 3.2 * wild.random() ** 1.5)
     for _ in range(3):
         blade(q + Vector((wild.uniform(-.06, .06), -.012, wild.uniform(-.06, .06))), wild.uniform(.16, .36), wild.uniform(60, 84), *wild.choice(GR))
 KINDS = ("daisy", "daisy", "buttercup", "clover", "cornflower", "daisy", "buttercup", "poppy")
-for i in range(74):
+for i in range(62):
     d = .16 + 3.4 * wild.random() ** 1.6
     x = WC.x + wild.uniform(-1, 1) * (1.0 + .6 * d)
     if d > 1.4 and abs(x - path_x(OUT + d)) < .4:
@@ -2389,12 +3125,12 @@ for i, (x, z, tall) in enumerate(((-.16, .80, 1.22), (.12, 1.0, 1.40), (.34, .75
     flora._twig(grow, [tuple(q), tuple(q.lerp(top_, .5) + Vector((.02, 0, 0))), tuple(top_)], .006, "b_leaf", "#6c8f4a", 4, .3)
     for k in range(6):
         flora.leaf(grow, tuple(q + UP * .06 * k), (-35 + 4 * k, k * 137, 0), .24 - .02 * k, .10, "b_leaf", "#4f7d3c", bend=.5, fold=.2, tip="#86a860", nu=2, nv=2, sway=.2)
-    for k in range(21):
-        t = k / 20
+    for k in range(17):
+        t = k / 16
         a = k * 137.5 + i * 40
         m = place(tuple(q.lerp(top_, .48 + .50 * t)), (112, a, 0))
         s = 1 - .72 * t
-        grow.lathe([(.008 * s, 0), (.028 * s, .034 * s), (.040 * s, .085 * s)], tuple(m.translation), "b_leaf", 7, (112, a, 0), caps=False, colour=mix("#d774ae", "#f3cfe2", t), uv_all=flora.solid(), sway=.3)
+        grow.lathe([(.008 * s, 0), (.028 * s, .034 * s), (.040 * s, .085 * s)], tuple(m.translation), "b_leaf", 6, (112, a, 0), caps=False, colour=mix("#d774ae", "#f3cfe2", t), uv_all=flora.solid(), sway=.3)
 for x, z, tall, k in TREES:
     q = here(x, z)
     top_ = q + Vector((.25, tall, -.1))
@@ -2428,7 +3164,7 @@ for k in range(3):
         q = here(x, z + .06 * math.sin(x * 2)) + UP * .11
         for j in range(4):
             flora.leaf(grow, tuple(q), (-wild.uniform(48, 74), j * 90 + wild.uniform(-20, 20), 0), wild.uniform(.22, .32), .15, "b_leaf", "#3f7a2e", bend=.35, fold=.1, tip="#8db84c", nu=1, nv=2, cell=flora.FERN, sway=.4)
-        yond.lathe([(.026, -.02), (.024, .02), (0, .03)], tuple(q - UP * .015), "b_carrot", 7)
+        yond.lathe([(.026, -.02), (.024, .02), (0, .03)], tuple(q - UP * .015), "b_carrot", 5)
 HM = here(-2.2, 24.6)
 yond.lathe([(4.3, -1.6), (3.9, -.6), (3.4, .5), (2.6, 1.45), (1.4, 2.05), (0, 2.25)], tuple(HM), "b_turf", 30, caps=False, wobble=.10, colour="#a9c46c")
 face_ = HM + Vector((.35, .72, -3.45))
@@ -2451,7 +3187,7 @@ hare(yond, tuple(here(-1.35, 13.6)), -75, 1.7, "b_fur")
 # Six tiles that were left over from the hearth, too good to throw away.
 fc, ft, fn = HALL.frame(0)
 spare = r.part("spare_tiles", tuple(fc + fn * 1.70 + UP * 1.46), (0, yaw_of(ft), 1.2), touch=dict(sounds=["tink_1"], volume=.3))
-spare.box((2 * TW + .012, 3 * TW + .012, .014), (0, 0, .009), "b_dark", bevel=0)
+spare.box((2 * TW + .032, 3 * TW + .032, .008), (0, 0, .0085), "b_dark", bevel=0)  # let into the frame
 for i in range(6):
     glaze(spare, (i % 2 - .5) * TW, (i // 2 - 1) * TW, .015, (2, 0, 1, 3, 0, 2)[i])
 fw, fh = TW + .006, 1.5 * TW + .006
@@ -2467,7 +3203,16 @@ apr.ball(.015, (0, .012, .052), "b_beam", seg=8)
 apr.curve([(-.085, -.20, .030), (-.05, -.06, .034), (0, .022, .040), (.05, -.06, .034), (.085, -.20, .030)], .005, "b_carrot", 6, 4)
 hang2 = lambda u, v: ((2 * u - 1) * (.095 + (.150 * smooth((v - .22) / .16))) * (1 - .10 * v), -.19 - .70 * v + .015 * math.cos((2 * u - 1) * 3), .030 + .016 * math.sin(u * 15 + v * 2) * (.3 + v))
 apr.sheet(lambda u, v: hang2(1 - u, v), 14, 9, "b_paper", thick=.003, colour="#e9dfc8")
-apr.sheet(lambda u, v: (lambda q: (q[0], q[1], q[2] + .0085))(hang2(.27 + .46 * (1 - u), .47 + .24 * v)), 6, 3, "b_paper", thick=.003, colour="#d9672b")
+on_apron = lambda u, v, out: (lambda q: (q[0], q[1], q[2] + out))(hang2(u, v))
+apr.sheet(lambda u, v: on_apron(.25 + .50 * (1 - u) - .025 * (1 - 2 * u) * v, .47 + .24 * v - .012 * abs(2 * u - 1) * v, .0085), 6, 4, "b_paper", thick=.003, colour="#d9672b")
+apr.sheet(lambda u, v: on_apron(.245 + .51 * (1 - u), .455 + .030 * v, .0125), 6, 1, "b_paper", thick=.003, colour="#f6ecd4")
+apr.sheet(lambda u, v: on_apron(1 - u, .945 + .035 * v, .0045), 14, 1, "b_paper", thick=.002, colour="#4f6f62")
+for ring, c in ((CARROT[:3] + CARROT[3:5] + CARROT[-2:], "#f3b25c"), ([(-.0085, .022), (-.0065, .036), (0, .025), (.0065, .036), (.0085, .022), (0, .018)], "#6f9440")):  # a carrot sewn on the pocket
+    pts = [on_apron(.5 + x * 1.75 * 2.0, .59 - z * 1.9, .0155) for x, z in ring]
+    take(apr, pts, [tuple(range(len(pts)))], "b_paper", [(0, 0)] * len(pts), lambda q: Vector((0, 0, 1)), colour=c)
+for s in (-1, 1):  # strings
+    a = on_apron(.5 + .49 * s, .36, .004)
+    apr.curve([a, (a[0] + s * .022, a[1] - .045, a[2] - .004), (a[0] + s * .012, a[1] - .16, a[2] + .008), (a[0] + s * .026, a[1] - .30 - .04 * s, a[2])], .0042, "b_carrot", 5, 3)
 broom = r.part("broom", dat(-1.36, 0, .27), (0, dy_, 0), grab=dict(name="Broom", mass=.8, sounds=["wood_1"], volume=.35), loose=True, turned=True, smooth_angle=60)
 br_ = In(broom, (0, -.020, 0), (-10, 0, 5))
 br_.tube([(0, .30, 0), (.006, .85, .003), (0, 1.36, 0)], [.0135, .0125, .0135], "b_oak", 9, _smooth=True)
@@ -2476,13 +3221,13 @@ for y, a, d in ((.225, .0855, .0365), (.262, .062, .034), (.30, .040, .031)):
     br_.tube([(math.cos(t) * a, y, math.sin(t) * d) for t in (2 * math.pi * i / 16 for i in range(17))], .0042, "b_carrot", 5, _smooth=True)
 
 # -- light and air ----------------------------------------------------------------------------------------------------------------
-r.sky(76, "sky_hill", .8, (0, -5.3, 8), segments=32).rig["lm"] = .02
+r.sky(76, "sky_hill", .8, (0, -5.3, 8), segments=24).rig["lm"] = .02
 r.light((10, 13, 30), "#ffe2ae", 34, 70, bulb=1.6, look=130)
 r.light((.1, 2.05, 4.6), "#ffe6c4", 2.2, 7, bulb=.4)
 r.light((-.1, 1.9, 7.0), "#f2ecdc", 1.9, 5, bulb=.4)
 r.light((5.75, 2.0, 4.0), "#fff0da", 1.3, 6, bulb=.35)
 r.light((5.5, 2.0, 6.9), "#f4eede", 1.3, 6, bulb=.35)
-r.air(ambient="#4a443a", fog=SKY, density=.0035, bounds=((2.6, 1.6, 4.35), (11.6, 4.4, 8.9)))
+r.air(ambient="#4a443a", fog=SKY, density=.0035, bounds=((1.8, 1.6, 4.35), (13.2, 4.4, 8.9)))
 r.spot("probe", (.08, 1.45, 5.1), size=[5.4, 2.8, 7.4], centre=[0, -.05, 0])
 r.spot("probe", (5.75, 1.45, 5.2), size=[4.6, 2.7, 6.6], centre=[0, -.1, 0])
 r.spot("bits", (.1, 1.4, 5.6), of="motes", size=[4, 1.8, 5], rate=4)
@@ -2491,17 +3236,102 @@ r.spot("bunny", (4.55, .01, 6.55), (0, 130, 0))
 r.spawn((.05, 0, 2.6), 0)
 
 
+# -- what nobody sees -----------------------------------------------------------------------------------------------------------------
+OUTSIDE = ("growing", "over_the_way", "far_hills", "turf")  # only ever looked at through the two windows
+
+
+def nobody_sees():
+    """kit leaves out the faces that a thing hides from itself. Here the things that never move do as much for each other: the back
+    of a rib on its wall, the foot of a book on its shelf. A face stays if there are 6 cm of air anywhere before it.
+    And a tree 40 m off that is looked at from two windows has no other side."""
+    still = {"solid", "thin", "loose", "touch", "lm", "seat", "idle", "smooth_angle", "clock"}
+    told = json.dumps([p.rig for p in r.parts if p.rig], default=str)
+    later = {p.name for p in r.parts if f'"{p.name}"' in told}  # what something else turns into: it is not there yet
+    kept = [p for p in r.parts if not set(p.rig) - still and not p.parent and p.name not in later and p.name != "window_cushions"]
+    walls = {"parlour", "kitchen", "mouth", "floor", "bed_front", "ways_through", "panelling", "wall_front"}  # what shows between two things on it is never missed
+    clear = lambda m, *more: any(r._spec(m).get(k) for k in ("alpha", "cutout", "sway", *more)) or r._spec(m).get("shader") not in (None, "Surface")
+    points, faces = [], []
+    for p in kept:
+        to = place(p.at, p.rot)
+        for g in p.bm.faces:
+            if not clear(p.slots[g.material_index]):
+                faces.append(range(len(points), len(points) + len(g.verts)))
+                points.extend(to @ v.co for v in g.verts)
+    tree = BVHTree.FromPolygons(points, [tuple(q) for q in faces])
+    # Every place a head could be, right up to the glass and leaning into it.
+    eyes = [Vector((x, y, z)) for x, zs in ((-1.7, (3.4, 5.0, 6.6, 7.8)), (0, (2.5, 4.5, 6.5, 8.0)), (1.7, (3.4, 5.0, 6.6, 7.8)), (4.4, (4.5, 6.0, 7.2)), (5.7, (3.6, 5.2, 6.6, 7.4)), (6.9, (4.5, 6.0, 7.2))) for z in zs for y in (.5, 1.2, 1.9)]
+    for c, t, n, rad, deep in ((wm, WT, WN, W_OUT, W_DEEP), (pm, PT, PN, P_OUT, P_DEEP)):
+        eyes += [c + t * d + (n * math.cos(a) + UP * math.sin(a)) * rad * k for d in (-.5, -.1, deep - .06) for k in (.45, .92) for a in (math.pi * i / 4 for i in range(8))]
+    rays = [(math.sqrt(1 - h * h), h, k * 2.39996) for k in range(18) for h in (.97 - .77 * k / 17,)]
+    P, unseen, lost = kit.Part, kit.Part._unseen, [0]
+
+    def through_a_window(q, n, both):
+        for e in eyes:
+            way = q - e
+            if not both and n.dot(way) >= 0:
+                continue
+            _, _, _, far = tree.ray_cast(e, way.normalized(), way.length - .03)
+            if far is None:
+                return True
+        return False
+
+    def in_the_air(q, n):
+        side = n.orthogonal().normalized()
+        up = n.cross(side)
+        for out, h, turn in rays:
+            d = side * (out * math.cos(turn)) + up * (out * math.sin(turn)) + n * h
+            hit, m, _, far = tree.ray_cast(q + n * .0006, d, 3)
+            if hit is None or far > .06 and m.dot(d) < 0:
+                return True
+        return False
+
+    def unseen_(self, bm):
+        gone = unseen(self, bm)
+        if self not in kept or self.name in walls:
+            return gone
+        had, to = set(gone), place(self.at, self.rot)
+        turn = to.to_3x3()
+        for g in bm.faces:
+            if g in had or self.name not in OUTSIDE and clear(self.slots[g.material_index], "twosided"):
+                continue
+            n, c = (turn @ g.normal), [to @ v.co for v in g.verts]
+            if n.length < .5:
+                continue
+            mid = sum(c, Vector()) / 3
+            long_ = max((a - b).length for a, b in zip(c, c[1:] + c[:1]))
+            if long_ > .30 and self.name not in OUTSIDE:
+                continue
+            k = max(2, math.ceil(long_ / .022))
+            spots = [mid, *(q.lerp(mid, .06) for q in c)]
+            if self.name in OUTSIDE:
+                spots += [c[i].lerp(c[i - 1], .5).lerp(mid, .1) for i in range(3)]
+                seen = any(through_a_window(q, n, r._spec(self.slots[g.material_index]).get("twosided")) for q in spots)
+            else:
+                spots += [(c[0] + (c[1] - c[0]) * ((i + .3) / (k + .1)) + (c[2] - c[0]) * ((j + .3) / (k + .1))) for i in range(k) for j in range(k - i)]
+                spots += [a.lerp(b, (i + .5) / k).lerp(mid, .04) for a, b in zip(c, c[1:] + c[:1]) for i in range(k)]
+                seen = any(in_the_air(q, n) for q in spots)
+            if not seen:
+                gone.append(g)
+        lost[0] += len(gone) - len(had)
+        return gone
+    P._unseen = unseen_
+    return lost
+
+
 # kit looks from places over a floor to see what needs an inside. Up between the ceiling and the hill is not one of them, though
 # the top of the chimney breast is a floor of a kind, so for as long as that takes there is a lid on it.
 look_round = r._line
 
 
 def with_a_lid():
+    global hidden
     lid = r.part("lid")
     take(lid, [(-6, 2.58, -1), (12, 2.58, -1), (12, 2.58, 8.9), (-6, 2.58, 8.9)], [(0, 1, 2, 3)], "lime", [(0, 0)] * 4, lambda q: -UP)
     look_round()
     r.parts.remove(lid)
+    hidden = nobody_sees()
 
 
 r._line = with_a_lid
 r.save()
+print(f"[kit] {r.id}: {hidden[0]} faces that nobody sees")

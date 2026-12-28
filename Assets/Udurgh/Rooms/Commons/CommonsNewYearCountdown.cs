@@ -17,6 +17,14 @@ public class CommonsNewYearCountdown : UdonSharpBehaviour
     public float ballBottom;
     public float dropSeconds = 60f;
 
+    [Header("What is heard of the fireworks, in the order it comes")]
+    public AudioSource voice;
+    public AudioClip[] bangs;
+    [Tooltip("Seconds after midnight")] public float[] bangAt;
+    public float[] bangLoud;
+
+    private int _nextBang;
+    private float _began = -1f;
     private DateTime _midnightUtc;
     private float _nextTextUpdate;
     private int _lastSecondsLeft = -1;
@@ -43,6 +51,18 @@ public class CommonsNewYearCountdown : UdonSharpBehaviour
         float elapsed = Time.unscaledTime;
         if (elapsed >= _nextTextUpdate) ReadClock(elapsed);
         MoveBall(elapsed);
+        if (_began >= 0f) Sound(elapsed - _began);
+    }
+
+    private void Sound(float since)
+    {
+        while (_nextBang < bangs.Length && since >= bangAt[_nextBang])
+        {
+            // Whoever was held up hears the rest on time, and not all of it at once.
+            if (since - bangAt[_nextBang] < 0.3f && bangs[_nextBang] != null) voice.PlayOneShot(bangs[_nextBang], bangLoud[_nextBang]);
+            _nextBang++;
+        }
+        if (_nextBang >= bangs.Length) _began = -1f;
     }
 
     /// <summary>Where the ball is follows from the time alone, so whoever comes in late sees it where everybody does.</summary>
@@ -73,6 +93,11 @@ public class CommonsNewYearCountdown : UdonSharpBehaviour
             if (fireworks != null)
                 foreach (ParticleSystem burst in fireworks)
                     if (burst != null) burst.Play();
+            if (voice != null && bangs != null)
+            {
+                _nextBang = 0;
+                _began = elapsed;
+            }
         }
         if (secondsLeft == _lastSecondsLeft) return;
         _lastSecondsLeft = secondsLeft;

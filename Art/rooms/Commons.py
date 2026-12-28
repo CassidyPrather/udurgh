@@ -6,6 +6,7 @@ and dist/commons-replace.json says which of them it takes the place of."""
 import itertools
 import math
 import pathlib
+import random
 import re
 import sys
 
@@ -15,7 +16,8 @@ import flora
 import furniture as f
 from kit import Room, mix, place
 from usagi import bunny, star
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, noise
+from mathutils.kdtree import KDTree
 
 r = Room("Commons", seed=9, finest=.022, tidy=True)
 r.rig["dressing"] = True
@@ -49,6 +51,7 @@ r.mat("backstage_glow", "#ffcf8a", glow="#ffb35c", power=.95)
 r.mat("crt", "#0b1020", gloss=.9)
 r.mat("rope", "#d6bd8e", tex="cloth", tile=.16, gloss=.06, wrap=.5)
 r.mat("ribbon_", "#c23343", gloss=.4, twosided=True)
+r.mat("loam", "#8a6a54", tex="forest", tile=.55, gloss=.04)
 
 NW, NE, SW, SE = (-1, 1), (1, 1), (-1, -1), (1, -1)
 CREAM, CORAL, SEA, CLAY, GREEN, BLUE, MINT, PINK, GOLD = "#fff0d0", "#ec6650", "#309488", "#c96a44", "#226958", "#477cea", "#66e8cd", "#fd66a2", "#eabc68"
@@ -212,10 +215,24 @@ def rim(p, w, h, at, wide, deep, mat, **kw):
     p.sweep([(0, c - d), (c, -d), (wide, -d), (wide, d), (c, d), (0, d - c)], [(-w / 2, h / 2, 0), (-w / 2, -h / 2, 0), (w / 2, -h / 2, 0), (w / 2, h / 2, 0)], mat, up=(0, 0, 1), closed=True, at=at, **kw)
 
 
-def tub(p, at, rad, h, mat, soil="soil", seg=32, **kw):
-    """A pot with some thickness to it, and earth that reaches its sides."""
+def earth(p, at, rad, y, mat="soil", heap=.03, seg=24):
+    """Earth in something round: up to y at its sides, heaped in the middle, and crumbly."""
+    rows = 2
+    seg = min(seg, 22)
+
+    def point(u, v):
+        a = 2 * math.pi * u
+        x, z = math.cos(a) * rad * (1 - v), math.sin(a) * rad * (1 - v)
+        lump = noise.noise(Vector((x * 11 + at[0], z * 11 + at[2], rad * 40)))
+        return at[0] + x, at[1] + y + heap * (1 - (1 - v) ** 2) + min(.012, rad * .05) * lump * (0 < v < 1), at[2] + z
+    # Round this way and inwards it faces up. The other way it is there and nobody sees it.
+    p.sheet(lambda u, v: point(u, v), seg, rows, mat, colour=lambda c: mix("#c9a98c", "#ffffff", .5 + .9 * noise.noise(c * 23)))
+
+
+def tub(p, at, rad, h, mat, soil="loam", seg=32, **kw):
+    """A pot with some thickness to it, and earth that reaches its sides, a finger below the rim."""
     p.lathe([(rad * .62, 0), (rad * .70, .012), (rad * .955, h * .84), (rad * 1.03, h * .86), (rad * 1.04, h), (rad * .95, h), (rad * .93, h * .84)], at, mat, seg, caps=False, **kw)
-    p.lathe([(rad * .938, h * .88), (0, h * .915)], at, soil, seg, caps=False)
+    earth(p, at, rad * .950, h - .024, soil, min(.045, rad * .09), seg)
     return lambda y: rad * (.70 + .255 * (y - .012) / (h * .84 - .012))    # how wide it is at a height
 
 
@@ -393,8 +410,8 @@ for name, (at, yaw) in DOORS.items():
 # -- where the halls end ---------------------------------------------------------------------------------
 # The building's skirting, cornice and brass stop two and a half metres short of the end walls, and the first gallery's
 # ceiling has a square missing in each corner. u is how far out along a hall, v how far to one side.
+he = r.part("hall_end")
 for hall, (along, way) in {"east": (0, 1), "west": (0, -1), "north": (1, 1), "south": (1, -1)}.items():
-    he = r.part("hall_end " + hall)
 
     def block(u, v, y, mat, side=1):
         size, mid = (u[1] - u[0], v[1] - v[0]), (way * (u[0] + u[1]) / 2, side * (v[0] + v[1]) / 2)
@@ -413,7 +430,7 @@ for hall, (along, way) in {"east": (0, 1), "west": (0, -1), "north": (1, 1), "so
             block((19.545 - out, 19.586 - out), (4.206 - out, 4.870), (low, 4.699), "ivory", side)
         block((19.58, 19.90), (4.2, 5.1), (9.155, 9.175), "ivory", side)
         for y0, wall in ((L1, 4.12), (L2, 3.32)):
-            block((19.88, 20), (wall, wall + .06), (y0, y0 + 4.2075), "limestone", side)
+            block((19.88, 20.003), (wall, wall + .06), (y0, y0 + 4.2075), "limestone", side)
             block((19.86, 19.89), (wall + .01, wall + .98), (y0, y0 + .270), "ink", side)
             block((19.86, 22.47), (wall - .02, wall + .01), (y0, y0 + .270), "ink", side)
         if along == 0:
@@ -583,7 +600,7 @@ for i in range(4):
             t.box((.70, .018, .012), tuple(m_ @ Vector((0, .17, .475))), "brass", (0, 90 * a, 0), bevel=0)
             for s in (-1, 1):
                 t.box((.018, .348, .012), tuple(m_ @ Vector((s * .341, .335, .475))), "brass", (0, 90 * a, 0), bevel=0)
-        t.sheet(lambda u, v: ((u - .5) * .92, .60 + .035 * math.sin(u * math.pi) * math.sin(v * math.pi), (v - .5) * .92), 4, 4, "soil")
+        t.sheet(lambda u, v: ((u - .5) * .92, .598 + (.045 + .02 * noise.noise(Vector((u * 9, v * 9, x)))) * math.sin(u * math.pi) * math.sin(v * math.pi), (v - .5) * .92), 5, 5, "loam", colour=lambda c: mix("#c9a98c", "#ffffff", .5 + .9 * noise.noise(c * 17)))
     into(t, place((0, 0, 0), (0, 45, 0)), tub4)
     g = r.part("ficus", (x, G + .6, z), thin=True, loose=True, floats=True)
     lean = rng.uniform(-.2, .2)
@@ -1613,8 +1630,9 @@ cl.box((.007, .045, .006), (.30, .385, .491), "ink", bevel=0)
 cl.lathe([(.016, 0), (.013, .010), (0, .012)], (.30, .29, .490), "brass", 10, (90, 0, 0), caps=False)
 cl.text("USAGI", .185, (0, 2.082, .487), "neon_pink", depth=.018)
 r.part("claw_pane", q(0, 1.378, .447), (0, -90, 0), shatter=dict(count=60, blow=2.4, mends=40)).box((1.035, 1.145, .010), (0, 0, 0), "glass_clear", bevel=0)
+cs = r.part("claw_side", q(0, 1.378, 0), (0, -90, 0), loose=True)
 for sx in (-1, 1):
-    r.part("claw_side", q(sx * .547, 1.378, 0), (0, -90, 0), loose=True).box((.010, 1.145, .835), (0, 0, 0), "glass_clear", bevel=0)
+    cs.box((.010, 1.145, .835), (sx * .547, 0, 0), "glass_clear", bevel=0)
     r.collider((.012, 1.145, .84), q(sx * .547, 1.378, 0), (0, -90, 0))
 PRIZES = ((.37, .22), (.11, .25), (-.12, .17), (.24, -.03), (-.03, -.07), (-.31, -.05), (.37, -.26), (.09, -.28))
 for i, (x, z) in enumerate(PRIZES):
@@ -2024,7 +2042,7 @@ r.light(q(0, 1.6, 1.3), "#ffe6c0", 1.6, 3.2, bulb=.15)
 f.paper_fan(r, (-19.10, G + .543, 6.35), (90, -110, 0), home_after=60)
 
 # -- the board that takes requests, and the way out --------------------------------------------------------------
-# On the bare end wall by the cafe: what people asked for, a slip to write on under it, and an arch where a portal stands.
+# On the bare end wall by the cafe: what people asked of this world, a slip to write on under it, and an arch where a portal stands.
 # WorldTools puts the words on it. Everything here is seen from the south, so x goes to the left.
 bx = 8.35, G + 1.72, WALL
 nb = r.part("notice_board", bx, (0, 180, 0), smooth_angle=40)
@@ -2033,11 +2051,17 @@ for s in (-1, 1):
     nb.box((.085, 1.50, .062), (s * .985, 0, .031), "brass", bevel=.010)
     nb.box((.024, 1.38, .066), (s * .985, 0, .045), "deco_blue_gloss", bevel=0)
     nb.box((2.06, .066, .052), (0, s * .655, .026), "brass", bevel=.008)
-for i, w in enumerate((2.04, 1.52, .94)):
-    nb.box((w, .072, .060 - .010 * i), (0, .735 + .071 * i, .030 - .005 * i), "deco_blue_gloss" if i % 2 == 0 else "brass", bevel=.008)
+# Over it, what it is for. Between brass ends, and plain in the middle, where the words go.
+nb.box((2.04, .196, .030), (0, .786, .015), "deco_blue_gloss", bevel=0)
+nb.box((2.08, .034, .056), (0, .900, .028), "brass", bevel=.008)
+for s in (-1, 1):
+    for k in range(3):
+        nb.box((.014, .196 - .040 * k, .042 - .003 * k), (s * (1.017 - .030 * k), .786, .021), "brass", bevel=0)
+for i, w in enumerate((1.52, .94)):
+    nb.box((w, .072, .050 - .010 * i), (0, .952 + .071 * i, .025 - .005 * i), "deco_blue_gloss" if i else "brass", bevel=.008)
 for i in range(5):
     a = math.radians(-46 + 23 * i)
-    nb.box((.022, .19, .014), (math.sin(a) * .15, .890 + math.cos(a) * .15, .008), "brass", (0, 0, -math.degrees(a)), bevel=0)
+    nb.box((.022, .19, .014), (math.sin(a) * .15, 1.036 + math.cos(a) * .15, .008), "brass", (0, 0, -math.degrees(a)), bevel=0)
 nb.box((1.98, .230, .018), (0, -.804, .009), "ink", bevel=0)
 nb.box((2.02, .030, .060), (0, -.934, .030), "brass", bevel=.006)
 nb.box((1.60, .150, .012), (.10, -.815, .024), "white", bevel=0)
@@ -2045,7 +2069,7 @@ nb.lathe([(.094, 0), (.094, .020), (.086, .032), (.074, .032), (.070, .026)], (-
 nb.lathe([(.072, .010), (.064, .036), (0, .040)], (-.83, -.815, .017), "deco_blue_gloss", 24, (90, 0, 0), caps=False)
 nr = r.part("board_ready", (bx[0], bx[1], bx[2] - .050), (0, 180, 0), loose=True)
 nr.plate([(-.83 + x, -.815 + y) for x, y in ((0, .046), (-.042, -.002), (-.016, -.002), (-.016, -.042), (.016, -.042), (.016, -.002), (.042, -.002))], .012, (0, 0, 0), "lamp_glass")
-r.spot("board", (bx[0], bx[1], bx[2] - .036), (0, 180, 0), name="board")
+r.spot("board", (bx[0], bx[1], bx[2] - .036), (0, 180, 0), name="board", areas=dict(title=[0, .786, 1.80, .150], list=[0, 0, 1.70, 1.12]))
 
 WX = 6.15
 arch_ = [(math.cos(math.pi * k / 14) * .74, 1.58 + math.sin(math.pi * k / 14) * .74) for k in range(15)]
@@ -2070,46 +2094,225 @@ r.light((7.5, G + 2.9, WALL - 1.3), "#ffe2b8", 1.6, 4.2, bulb=.2)
 
 # Where to next: the names of worlds, on flaps, as stations had them. Hung over the arch from two rods, leaning down a little for
 # whoever stands under it. SignBoards.cs sets the names; every row is a button. As above, x goes to the reader's left.
-DW, ROW, ROWS = 2.10, .115, 8
-da = (6.36, G + 3.440, 19.50)
+DW, ROW, ROWS = 2.10, .137, 8
+da = (6.36, G + 3.436, 19.50)
 db = r.part("departures_board", da, (8, 180, 0), turned=True, smooth_angle=40)
-db.box((2.30, 1.22, .110), (0, 0, -.060), "deco_blue", bevel=.012)
+HIGH = ROW * ROWS / 2 - .46          # how much taller half of it is than when its rows were 115 mm
+db.box((2.30, 1.22 + 2 * HIGH, .110), (0, 0, -.060), "deco_blue", bevel=.012)
 for s in (-1, 1):
-    db.box((.060, 1.26, .060), (s * 1.130, 0, .012), "brass", bevel=.010)
-    db.box((.018, 1.20, .066), (s * 1.086, 0, .012), "deco_blue_gloss", bevel=0)
-    db.box((2.312, .036, .054), (0, s * .608, .012), "brass", bevel=.008)
-db.box((2.156, .022, .040), (0, .486, .010), "brass", bevel=.004)
-db.box((2.156, .022, .040), (0, -.456, .010), "brass", bevel=.004)
+    db.box((.060, 1.26 + 2 * HIGH, .060), (s * 1.130, 0, .012), "brass", bevel=.010)
+    db.box((.018, 1.20 + 2 * HIGH, .066), (s * 1.086, 0, .012), "deco_blue_gloss", bevel=0)
+    db.box((2.312, .036, .054), (0, s * (.608 + HIGH), .012), "brass", bevel=.008)
+db.box((2.156, .022, .040), (0, .486 + HIGH, .010), "brass", bevel=.004)
+db.box((2.156, .022, .040), (0, -.456 - HIGH, .010), "brass", bevel=.004)
 for s in (-1, 1):           # wings, for speed, either side of a wheel
     for i in range(4):
         w = .62 - .13 * i
-        db.box((w, .008, .010), (s * (.075 + w / 2), .567 - .018 * i, .000), "brass", bevel=0)
-db.lathe([(.046, 0), (.046, .010), (.038, .014), (.034, .006), (.012, .006), (.010, .012), (0, .013)], (0, .540, -.004), "brass", 20, (90, 0, 0), caps=False)
+        db.box((w, .008, .010), (s * (.075 + w / 2), HIGH + .567 - .018 * i, .000), "brass", bevel=0)
+db.lathe([(.046, 0), (.046, .010), (.038, .014), (.034, .006), (.012, .006), (.010, .012), (0, .013)], (0, HIGH + .540, -.004), "brass", 20, (90, 0, 0), caps=False)
 for i in range(3):
-    db.box((.068, .006, .006), (0, .540, .005), "brass", (0, 0, 60 * i), bevel=0)
+    db.box((.068, .006, .006), (0, HIGH + .540, .005), "brass", (0, 0, 60 * i), bevel=0)
 top_ = .015 + ROW * ROWS / 2
 for i in range(ROWS):
     y = top_ - ROW * (i + .5)
     for x, w in ((DW / 2 - .105, .202), (-.105, DW - .218)):
         for s in (-1, 1):   # two flaps to a leaf, the upper one a little proud of the one it falls on
-            db.box((w, ROW / 2 - .006, .010), (x, y + s * (ROW / 4 - .001), .003 + .0015 * s), "ink", bevel=0)
+            db.box((w, ROW / 2 - .010, .010), (x, y + s * (ROW / 4 - .003), .003 + .0015 * s), "ink", bevel=0)
         for s in (-1, 1):
             db.box((.005, .022, .014), (x + s * (w / 2 - .001), y, .004), "steel", bevel=0)
 for s in (-1, 1):
-    db.box((.080, .012, .050), (s * .86, .634, -.060), "brass_dull", bevel=0)
-rods = r.part("departures_rods", (da[0], G, da[2]), smooth_angle=40)
-m = place((0, da[1] - G, 0), (8, 180, 0))
-for s in (-1, 1):
-    x, y, z = m @ Vector((s * .86, .634, -.060))
-    rods.tube([(x, y - .004, z), (x, ROOF - G - .010, z)], .009, "brass", seg=8, caps=False)
-    rods.lathe([(.045, 0), (.040, -.012), (.014, -.026)], (x, ROOF - G, z), "brass", 14, caps=False)
+    db.box((.080, .012, .050), (s * .86, .634 + HIGH, -.060), "brass_dull", bevel=0)
 m = place(da, (8, 180, 0))
-r.spot("departures", tuple(m @ Vector((0, 0, .013))), (8, 180, 0), size=[DW, 1.10], rows=ROWS, numbers=.1, areas=dict(rows=[0, .015, DW, ROW * ROWS], more=[0, -.528, 1.70, .090]))
+for s in (-1, 1):       # its rods are with the arch under it, which is upright too
+    x, y, z = place((WX, G, WALL), (0, 180, 0)).inverted() @ m @ Vector((s * .86, .634 + HIGH, -.060))
+    wf.tube([(x, y - .004, z), (x, ROOF - G - .010, z)], .009, "brass", seg=8, caps=False)
+    wf.lathe([(.045, 0), (.040, -.012), (.014, -.026)], (x, ROOF - G, z), "brass", 14, caps=False)
+r.spot("departures", tuple(m @ Vector((0, 0, .013))), (8, 180, 0), size=[DW, 1.10], rows=ROWS, numbers=.1, areas=dict(rows=[0, .015, DW, ROW * ROWS], more=[0, -.528 - HIGH, 1.70, .090]))
+
+# The enquiry desk of that station, beside the arch: here people write down a world they would like to go to together. The other
+# board is for this world. Its face leans back like a lectern's, and everything on it is measured on that face: x to the
+# reader's left, y up it, z out of it.
+HX, HZ, HYAW, LEAN = 5.47, 18.14, 105, -34
+hd = r.part("hop_desk", (HX, G, HZ), (0, HYAW, 0), solid=True, smooth_angle=40)
+hd.box((.74, .075, .36), (0, .0375, 0), "ink", bevel=0)
+hd.box((.78, .022, .40), (0, .086, 0), "brass", bevel=.006)
+# three steps to a side, as on a tower of 1930, with the tallest in the middle
+for w, top, deep in ((.70, .62, .24), (.56, .80, .29), (.42, 1.02, .34)):
+    hd.box((w, top - .095, deep), (0, (top + .095) / 2, 0), "deco_blue_gloss", bevel=.007)
+    hd.box((w + .012, .014, deep + .012), (0, top - .034, 0), "brass", bevel=0)
+for i in range(5):
+    x = -.128 + .064 * i
+    hd.tube([(x, .150, .170), (x, .90 - .055 * abs(i - 2), .170)], .013, "brass", seg=6, ends="round")
+FACE = place((0, 1.235, .075), (LEAN, 0, 0))
+on = lambda x, y, z=0: tuple(FACE @ Vector((x, y, z)))
+flat = (LEAN, 0, 0)
+FW, FH = .90, .50
+# The case under the face, deeper at its foot, so that from the side it is a wedge.
+slab(hd, [(-FW / 2 + .02, *on(0, -FH / 2 + .01, -.012)[1:]), (-FW / 2 + .02, *on(0, FH / 2 - .01, -.012)[1:]), (-FW / 2 + .02, on(0, FH / 2, 0)[1] - .070, on(0, FH / 2, -.05)[2]), (-FW / 2 + .02, 1.000, -.110), (-FW / 2 + .02, .965, .185)], (FW - .04, 0, 0), "deco_blue")
+hd.box((FW, FH, .024), on(0, 0, -.012), "deco_blue_gloss", flat, bevel=0)
+for s in (-1, 1):
+    hd.box((.030, FH + .030, .046), on(s * (FW / 2), 0, -.006), "brass", flat, bevel=.008)
+    hd.box((.010, FH - .050, .012), on(s * (FW / 2 - .034), 0, .000), "brass", flat, bevel=0)
+hd.box((FW, .026, .042), on(0, FH / 2 + .002, -.006), "brass", flat, bevel=.008)
+hd.box((.80, .006, .008), on(0, .118, .000), "brass", flat, bevel=0)
+# the slip, under two brass corners, and what sends it
+SLIP, SEND = (.070, -.058), (-.345, -.058)
+hd.box((.672, .124, .010), on(SLIP[0], SLIP[1], .001), "ink", flat, bevel=0)
+hd.box((.652, .104, .008), on(SLIP[0], SLIP[1], .005), "white", flat, bevel=0)
+hd.lathe([(.066, 0), (.066, .008), (.060, .016), (.052, .016), (.049, .010)], on(SEND[0], SEND[1], -.001), "brass", 24, (90 + LEAN, 0, 0), caps=False)
+hd.lathe([(.050, .004), (.044, .013), (0, .0145)], on(SEND[0], SEND[1], -.001), "deco_blue_gloss", 24, (90 + LEAN, 0, 0), caps=False)
+# A ledge along the foot of it, and a pencil on a cord, which somebody has tied back on.
+hd.box((FW + .030, .016, .070), on(0, -FH / 2 - .004, .022), "brass", flat, bevel=.005)
+hd.box((FW + .030, .018, .010), on(0, -FH / 2 + .001, .056), "brass", flat, bevel=.004)
+A, B = Vector((.135, -FH / 2 + .034, .0085)), Vector((-.052, -FH / 2 + .0225, .0085))
+way = (B - A).normalized()
+for a, b, rad, mat, c in ((0, .150, .0062, "lacquer", "#d8a02c"), (-.010, 0, .0066, "brass", None), (-.022, -.010, .0058, "lacquer", "#c96a5a")):
+    hd.tube([on(*(A + way * a)), on(*(A + way * b))], rad, mat, seg=6, colour=c or "#ffffff")
+hd.tube([on(*(A + way * .150)), on(*(A + way * .170)), on(*(A + way * .177))], [.0062, .0018, .0006], "bread", seg=6, colour="#e8c690")
+hd.curve([on(*(A - way * .006)), on(A.x + .06, -FH / 2 + .018, .020), on(.270, -FH / 2 + .010, .030), on(.345, -FH / 2 + .016, .058), (FW / 2 + .012, on(0, -FH / 2, .02)[1] - .060, on(0, -FH / 2, .05)[2] + .010), (FW / 2 + .016, on(0, -FH / 2, .02)[1] - .075, .200), (FW / 2 - .010, 1.030, .150)], .0024, "rope", seg=4, steps=5)
+hd.lathe([(.011, 0), (.011, .004), (.006, .008), (0, .009)], (FW / 2 - .020, 1.030, .150), "brass", 10, (0, 0, -90), caps=False)
+# What it belongs to: the wheel with wings of the board over the arch, in a stepped crest of its own.
+TOP_ = FH / 2 + .012
+hd.box((.44, .056, .026), on(0, TOP_ + .028, -.012), "deco_blue_gloss", flat, bevel=.006)
+hd.box((.26, .034, .024), on(0, TOP_ + .072, -.013), "brass", flat, bevel=.006)
+for s in (-1, 1):
+    for i in range(3):
+        w = .165 - .040 * i
+        hd.box((w, .007, .010), on(s * (.034 + w / 2), TOP_ + .044 - .014 * i, .002), "brass", flat, bevel=0)
+hd.lathe([(.026, 0), (.026, .008), (.021, .011), (.018, .004), (0, .004)], on(0, TOP_ + .030, .000), "brass", 16, (90 + LEAN, 0, 0), caps=False)
+for i in range(3):
+    hd.box((.038, .004, .004), on(0, TOP_ + .030, .006), "brass", (LEAN, 0, 60 * i), bevel=0)
+# A reading lamp: one arm up from behind and a trough of a shade, so that the light falls on the slip and in nobody's eyes.
+arm = [on(0, TOP_ - .04, -.040), on(0, TOP_ + .10, -.046), on(0, TOP_ + .215, -.010), on(0, TOP_ + .235, .075), on(0, TOP_ + .205, .130)]
+hd.curve(arm, .0085, "brass", seg=7, steps=3, caps=False)
+half_pipe = [(math.cos(math.radians(a)) * .046, math.sin(math.radians(a)) * .046) for a in range(0, 181, 30)]
+lamp_ = place(on(0, TOP_ + .180, .135), (LEAN + 42, 0, 0))
+slab(hd, [lamp_ @ Vector((-.17, y, z)) for z, y in half_pipe], lamp_.to_3x3() @ Vector((.34, 0, 0)), "brass")
+hd.box((.316, .010, .064), tuple(lamp_ @ Vector((0, -.001, 0))), "lamp_glass", (LEAN + 42, 0, 0), bevel=0)
+# Timetables for places nobody has been to, in a brass rack on its left cheek.
+rack = place((FW / 2 - .020, .900, -.010), (0, 90, 0))
+for k, (c, y) in enumerate((("#c96a44", .060), ("#efe0bd", .038), ("#1f6f73", .016))):
+    hd.box((.098, .200, .006), tuple(rack @ Vector((0, y, .014 + .011 * k))), "lacquer", (-5, 90, 0), bevel=0, colour=c)
+    hd.box((.060, .008, .0076), tuple(rack @ Vector((0, y + .070, .008 + .011 * k))), "lacquer", (-5, 90, 0), bevel=0, colour="#f6ecd4" if k != 1 else "#1f4d6f")
+hd.box((.124, .085, .008), tuple(rack @ Vector((0, -.045, .058))), "brass", (0, 90, 0), bevel=.003)
+hd.box((.124, .008, .060), tuple(rack @ Vector((0, -.088, .030))), "brass", (0, 90, 0), bevel=0)
+for s in (-1, 1):
+    hd.box((.006, .085, .056), tuple(rack @ Vector((s * .059, -.045, .030))), "brass", (0, 90, 0), bevel=0)
+desk = place((HX, G, HZ), (0, HYAW, 0)) @ FACE
+hr = r.part("hop_ready", tuple(desk @ Vector((SEND[0], SEND[1], .0140))), (LEAN, HYAW, 0), loose=True)
+hr.plate([(x * .66, y * .66) for x, y in ((0, .046), (-.042, -.002), (-.016, -.002), (-.016, -.042), (.016, -.042), (.016, -.002), (.042, -.002))], .0042, (0, 0, 0), "lamp_glass")
+r.spot("hop_board", tuple(desk @ Vector((0, 0, .010))), (LEAN, HYAW, 0), name="hop_board", areas=dict(
+    slip=[-SLIP[0], SLIP[1], .640, .100], send=[-SEND[0], SEND[1], .130, .130], title=[0, .178, .80, .090], note=[0, .062, .80, .090]))
+r.light(tuple(desk @ Vector((0, .10, .60))), "#ffe2b8", .3, 1.8, bulb=.1)
 
 # -- odds and ends ------------------------------------------------------------------------------------------------------------------
 f.home_mat(r, (-14.6, G + .002, -3.6), 90, "velvet_blue", "brass_dull")
 f.mouse_hole(r, "kitchen", (18.95, G, 9.9), 180)
 f.mouse_hole(r, "hall", (-19.0, G, -4.88), 0)
+
+# Under the stairs at the quiet end of the hall there is a cupboard two metres wide and six long, and Pixel left no door to it. A
+# mouse has: the hole is at the foot of the wall that the hares run over, with a leaf or two outside. Somebody's old front door
+# leans on the far wall in there, with an evening behind its glass, and the way to where it came from stands before it.
+f.mouse_hole(r, "september", (1.42, G, -22.598), 0, out=1.1)
+f.mouse_hole(r, "september", (1.20, G, -28.858), 0)
+se = r.part("september", (0, G, 0), smooth_angle=40)
+own = random.Random(9)
+X0, X1, Z0, DX = .108, 2.300, -23.70, 1.20            # the cupboard, the wall that the door is in, and the middle of the door
+CREAMY = dict(colour="#e9dcc0")
+se.box((X1 - X0, 3.74, .05), ((X0 + X1) / 2, 1.87, Z0), "ecru", bevel=0)
+se.box((.05, 2.20, 2.40), (X0 - .025, 1.10, -27.69), "ecru", bevel=0)           # and what is under the landing beyond it
+for a, b in ((X0, DX - .60), (DX + .60, X1)):
+    se.box((b - a, .150, .022), ((a + b) / 2, .075, Z0 - .034), "walnut", bevel=0)
+for x, s in ((X0, 1), (X1, -1)):
+    se.box((.022, .154, 28.858 + Z0 - .03), (x + s * .011, .077, (Z0 - .03 - 28.858) / 2), "walnut", bevel=0)
+for s in (-1, 1):
+    se.box((.095, 2.30, .050), (DX + s * .545, 1.15, Z0 - .048), "paint_gloss", **CREAMY)
+    se.box((.110, .20, .058), (DX + s * .545, .10, Z0 - .050), "paint_gloss", bevel=.006, **CREAMY)
+se.box((1.24, .110, .054), (DX, 2.345, Z0 - .050), "paint_gloss", **CREAMY)
+se.box((1.30, .028, .078), (DX, 2.412, Z0 - .060), "paint_gloss", bevel=.006, **CREAMY)
+se.box((.995, .020, .110), (DX, .010, Z0 - .070), "brass_dull", bevel=.004)
+# The door: green once, two panels at the bottom, six panes of ribbed glass above, and a letterbox.
+LEAF_ = dict(colour="#3d6a58")
+zd = Z0 - .036
+for s in (-1, 1):
+    se.box((.115, 2.255, .040), (DX + s * .4375, 1.150, zd), "paint_gloss", bevel=.004, **LEAF_)
+for y, h_ in ((.140, .230), (.960, .150), (2.215, .125)):
+    se.box((.765, h_, .036), (DX, y, zd), "paint_gloss", bevel=.004, **LEAF_)
+se.box((.080, .64, .036), (DX, .570, zd), "paint_gloss", bevel=.004, **LEAF_)
+for s in (-1, 1):
+    se.box((.345, .64, .016), (DX + s * .212, .570, zd + .004), "paint_gloss", bevel=0, colour="#335a4a")
+    se.box((.260, .54, .012), (DX + s * .212, .570, zd - .008), "paint_gloss", bevel=.005, **LEAF_)
+se.card(.77, 1.13, (DX, 1.594, zd + .004), "backstage_glow", (0, 180, 0), colour="#dc9058")
+se.box((.026, 1.13, .032), (DX, 1.594, zd), "paint_gloss", bevel=0, **LEAF_)
+for y in (1.40, 1.78):
+    se.box((.765, .026, .026), (DX, y, zd), "paint_gloss", bevel=0, **LEAF_)
+# a branch with its last leaves, on the other side of the glass
+twig = lambda pts, rad: se.tube([(DX + x, y, zd + .001) for x, y in pts], rad, "backstage", seg=3, caps=False)
+twig([(-.40, 2.02), (-.18, 1.90), (.08, 1.83), (.36, 1.68)], [.014, .011, .008, .004])
+twig([(-.18, 1.90), (-.06, 1.70), (.02, 1.52)], [.008, .006, .003])
+twig([(.08, 1.83), (.18, 1.95), (.30, 2.02)], [.007, .005, .003])
+twig([(-.06, 1.70), (-.20, 1.58), (-.27, 1.44)], [.005, .004, .002])
+
+
+def fallen(p, at, size, yaw, colour, tilt=(0, 0), curl=.10):
+    """A maple leaf, right side up."""
+    half = [(0, 1.0), (.16, .62), (.46, .74), (.40, .46), (.86, .42), (.62, .16), (.74, -.10), (.22, -.12), (.05, -.20)]
+    line = half + [(-x, y) for x, y in half[:0:-1]]
+    m = place(at, (tilt[0], yaw, tilt[1]), size)
+    pts = [m @ Vector((x, curl * (x * x + .6 * y * y), y - .3)) for x, y in line]
+    mid = m @ Vector((0, .015, -.18))
+    m = Matrix.Translation((0, at[1] - min(q.y for q in (mid, *pts)), 0)) @ m       # its lowest point on the floor
+    pts, mid = [m @ Vector((x, curl * (x * x + .6 * y * y), y - .3)) for x, y in line], m @ Vector((0, .015, -.18))
+    p.mesh([mid, *pts], [(0, 1 + i, 1 + (i + 1) % len(line)) for i in range(len(line))], "soft", closed=False, colour=lambda c: mix(colour, "#5a2a12", .45 * max(0, 1 - (c - mid).length / (.45 * size))))
+    p.tube([mid, m @ Vector((.06, .03, -.78))], size * .018, "soft", seg=3, caps=False, colour="#6b3a1c")
+
+
+FALL = ("#e0701e", "#c93a20", "#efae34", "#a8561f", "#e09a28", "#c4501c")
+for x, z, size, yaw, c in ((1.16, -22.36, .100, 200, 0), (1.72, -22.22, .080, 20, 2)):
+    fallen(se, (x, .004, z), size, yaw, FALL[c])
+for i in range(24):
+    # most of them have blown up against the door
+    k = own.random() ** 1.6
+    x, z = own.uniform(X0 + .15, X1 - .15), Z0 - .14 - k * 4.2
+    fallen(se, (x, .003 + .002 * (i % 3), z), own.uniform(.075, .115), own.uniform(0, 360), own.choice(FALL), (own.uniform(-7, 7), own.uniform(-7, 7)), own.uniform(.05, .22))
+# A calendar that nobody has turned since. The nineteenth is the last day crossed off.
+cal = place((X1, 1.50, -26.05), (0, -90, 0))
+put = lambda x, y, z=0: tuple(cal @ Vector((x, y, z)))
+wall_ = (0, -90, 0)
+se.box((.300, .440, .008), put(0, 0, .005), "lacquer", wall_, bevel=0, colour="#f3ead2")
+se.box((.306, .020, .014), put(0, .216, .008), "brass_dull", wall_, bevel=0)
+se.tube([put(-.06, .222, .008), put(0, .262, .006), put(.06, .222, .008)], .0014, "iron", seg=3, caps=False)
+se.card(.270, .165, put(0, .112, .0112), "lacquer", wall_, colour="#e9a54a")
+sun = [(math.cos(math.radians(a)) * .050 - .035, .100 + math.sin(math.radians(a)) * .050) for a in range(0, 360, 24)]
+se.mesh([put(x, y, .0134) for x, y in sun], [range(len(sun))[::-1]], "lacquer", closed=False, colour="#f7e3b0")
+for hill_, c, z in (([(-.135, .090), (-.06, .118), (.03, .088), (.09, .108), (.135, .098)], "#a8562c", .0156), ([(-.135, .058), (-.03, .082), (.06, .066), (.135, .086)], "#5c3a2a", .0178)):
+    se.mesh([put(x, y, z) for x, y in [(-.135, .0295), *hill_, (.135, .0295)]], [range(len(hill_) + 2)], "lacquer", closed=False, colour=c)
+se.text("SEPTEMBER", .034, put(0, .004, .0112), "ink", wall_, depth=0)
+for day in range(1, 31):
+    k = day + 1                                          # that year it began on a Tuesday
+    x, y = .114 - .038 * (k % 7), -.034 - .034 * (k // 7)
+    se.card(.030, .026, put(x, y, .0112), "lacquer", wall_, colour="#e3d6b6" if k % 7 else "#e2b9a0")
+    if day < 20:
+        for s in (-1, 1):
+            se.card(.026, .0026, put(x, y, .0138 + .0005 * s), "lacquer", (0, -90, s * 40), colour="#9c2f28")
+# What did not go in the van: two boxes, and a lamp that was left on.
+for x, y, z, size, yaw in ((1.985, 0, -25.02, (.44, .33, .38), 6), (2.020, .331, -25.03, (.34, .24, .30), -11)):
+    m = place((x, y, z), (0, yaw, 0))
+    se.box(size, tuple(m @ Vector((0, size[1] / 2, 0))), "soft", (0, yaw, 0), bevel=.004, colour="#b58a5a")
+    se.box((.052, size[1] * .5, size[2] + .004), tuple(m @ Vector((0, size[1] * .75 + .0025, 0))), "lacquer", (0, yaw, 0), bevel=0, colour="#d8b98a")
+    for s in (-1, 1):
+        se.box((.075, .026, .003), tuple(m @ Vector((s * size[0] * .27, size[1] * .62, -size[2] / 2 - .001))), "ink", (0, yaw, 0), bevel=0)
+f.standing_lamp(se, (.46, 0, -24.98), 1.52, .19)
+r.light((.52, G + 1.30, -25.02), "#ffbe74", 1.0, 5.0, bulb=.16)
+r.light((DX, G + 1.6, Z0 - .45), "#ff9a3e", .8, 3.0, bulb=.3)
+r.light((DX, G + 1.75, -27.3), "#ffd2a0", .55, 3.2, bulb=.2)
+r.spot("touch", (DX, G + .06, -24.7), name="leaves", size=[1.9, .16, 1.9], tags=["Foot", "Hand", "Finger"], sounds=["rustle_0", "rustle_1"], burst="leaves", count=4, volume=.3, cooldown=.5)
+r.spot("touch", (DX, G + 1.2, Z0 - .05), name="september_door", size=[.9, 2.1, .10], sounds=["wood_0", "wood_1"], volume=.5, cooldown=.2)
+r.collider((X1 - X0, .10, 6.2), ((X0 + X1) / 2, G - .051, -25.8))
+r.collider((X1 - X0, 3.6, .06), ((X0 + X1) / 2, G + 1.8, Z0))
+r.collider((.05, 3.6, 5.2), (X0 - .025, G + 1.8, -26.28))
+r.spot("portal", (DX, G, -24.24), (0, 180, 0), name="september", world="wrld_6d4d49e1-07ca-4cd1-9f99-a53dc61ab384")
+
 rn = r.part("runner", (-13.2, G, 0))
 rn.box((8.6, .016, 2.3), (0, 0, 0), "brass_dull", bevel=.003)
 rn.box((8.5, .016, 2.2), (0, .0032, 0), "velvet_blue", bevel=.002)
@@ -2136,8 +2339,7 @@ r.air(ambient="#3a4048", bounds=((0, 11, 0), (46, 24, 60)))
 
 # -- brass on the blank walls --------------------------------------------------------------------------------
 # A peacock either side of the lift, and one over the art. They are the same drawing and never the same bird.
-def peacock(name, at, yaw, R_, seed, feathers=11):
-    p = r.part(name, at, (0, yaw, 0))
+def peacock(p, R_, seed, feathers=11):
     w = lambda k: math.sin(seed * 3.7 + k * 2.3)
     for k in range(feathers):
         a = math.radians(-74 + 148 * k / (feathers - 1) + 2.5 * w(k))
@@ -2158,11 +2360,11 @@ def peacock(name, at, yaw, R_, seed, feathers=11):
             p.tube([tuple(e_ * t + Vector((0, 0, .012))) for t in (.25, 1)], .005, "brass_dull", seg=5, caps=False)
             p.lathe([(.032 * R_, 0), (0, .022)], (e_.x, e_.y, 0), "brass", 10, (90, 0, 0), caps=False)
     p.lathe([(.17 * R_, 0), (.165 * R_, .022), (.10 * R_, .045), (0, .055)], (0, 0, 0), "brass", 22, (90, 0, 0), caps=False)
-    return p
 
 
+pk = r.part("peacock", (22.458, G + 1.55, 0), (0, -90, 0))
 for z, R_, sd in ((3.62, .98, 1), (-3.58, 1.04, 2)):
-    peacock("peacock", (22.458, G + 1.55, z), -90, R_, sd)
+    into(pk, Matrix.Translation(place((0, 0, 0), (0, 90, 0)) @ Vector((0, 0, z))), lambda p: peacock(p, R_, sd))
 
 
 # -- the two halls with the stairs -------------------------------------------------------------------------------
@@ -2232,25 +2434,26 @@ for name, yaw, lay in (("up", 0, ((-4.36, .42, 1.42, 8, 0, "brass"), (-3.02, 1.0
         p.mesh([(x + .1 * (yaw > 0), y, z_ - .020), *tips], [(0, 1 + k, 1 + (k + 1) % 10) for k in range(10)], "brass", closed=False, smooth=False)
 
 
-def medallion(at, yaw, rad, points, one, two):
+md = r.part("medallion", (0, G, 0))
+
+
+def medallion(p, rad, points, one, two):
     """Let into the floor, brass between the colours."""
-    p = r.part("medallion", (at[0], G, at[1]), (0, yaw, 0))
     ring = lambda a, b, mat, y, seg=72: p.lathe([(a, 0), (a, y), (b, y), (b, 0), (a, 0)], (0, 0, 0), mat, seg, caps=False)
-    ring(rad, rad - .04, "brass_dull", .0060)
-    ring(rad - .04, rad - .26, one, .0030)
-    ring(rad - .26, rad - .285, "brass_dull", .0060)
+    ring(rad, rad - .04, "brass_dull", .0100)           # the colours 6 mm over the terrazzo, or from across the hall the two flicker
+    ring(rad - .04, rad - .26, one, .0060)
+    ring(rad - .26, rad - .285, "brass_dull", .0100)
     for i in range(points):
-        for long, wide, mat, turn_, y in ((rad - .30, .50, two, .5, .0030), (rad - .30, .62, one, 0, .0060)):
+        for long, wide, mat, turn_, y in ((rad - .30, .50, two, .5, .0060), (rad - .30, .62, one, 0, .0110)):
             a, half = 2 * math.pi * (i + turn_) / points, math.pi / points * wide
             tip = [(math.sin(a + d) * q, y, math.cos(a + d) * q) for d, q in ((0, long), (half, long * .56), (0, long * .34), (-half, long * .56))]
             for s in (0, 2):                    # each point is two halves, one of them brass
                 trio = [tip[0], tip[1 + s], tip[2]]
                 p.mesh(trio, [(0, 1, 2) if s == 0 else (0, 2, 1)], mat if s == 0 else "brass_dull")
-    return p
 
 
-medallion((.3, 16.75), 9, 2.35, 9, "velvet_blue", "verdigris_gloss")
-medallion((-.35, -16.6), 0, 2.30, 11, "verdigris_gloss", "velvet_blue")
+into(md, place((.3, 0, 16.75), (0, 9, 0)), lambda p: medallion(p, 2.35, 9, "velvet_blue", "verdigris_gloss"))
+into(md, place((-.35, 0, -16.6)), lambda p: medallion(p, 2.30, 11, "verdigris_gloss", "velvet_blue"))
 
 # North: a settee that goes all the way round, with a palm in the middle of it.
 bx, bz = .3, 16.75
@@ -2295,7 +2498,7 @@ for i in range(18):
     a = 2 * math.pi * i / 18
     s_.lathe([(.015, 0), (0, .010)], (math.sin(a) * .537, .66, math.cos(a) * .537), "brass", 8, (78, math.degrees(a), 0), caps=False)
 s_.lathe([(.392, .87), (.396, .915), (.365, .930), (.348, .890)], (0, 0, 0), "brass", 40, caps=False)
-s_.sheet(lambda u, v: (math.sin(2 * math.pi * u) * .35 * (1 - v), .895 + .03 * v, math.cos(2 * math.pi * u) * .35 * (1 - v)), 24, 2, "soil")
+earth(s_, (0, 0, 0), .366, .905, "loam", .035)
 g = r.part("plant", (bx, G + .91, bz), swing=dict(stands=True, sounds=["rustle_0", "rustle_1"], volume=.35, stiffness=16, damping=2, push=9, limit=7), loose=True)
 flora.palm(g, (0, 0, 0), 1.75, foliage, fronds=11)
 for a in range(5):
@@ -2314,7 +2517,7 @@ for y in (.16, .47):
 from usagi import _skin
 pts, faces = _skin(700)
 pts = [Vector((v.x * (1 + .25 * max(0, v.y - .98)), v.y + max(0, v.y - .98) * .30, v.z)) for v in pts]
-hill = Matrix.Translation((0, .585, 0)) @ Matrix.Rotation(math.radians(24), 4, "Y") @ Matrix.Scale(TALL, 4)
+hill = Matrix.Translation((0, .610, 0)) @ Matrix.Rotation(math.radians(24), 4, "Y") @ Matrix.Scale(TALL, 4)
 b_ = r.part("topiary", (tx, G, tz), thin=True, loose=True, floats=True)
 b_.mesh([hill @ (v * .985) for v in pts], faces, "plush", colour="#3a7c42", _round=True)
 areas, total = [], 0
@@ -2332,7 +2535,7 @@ for i in range(LEAVES):
         u, v = 1 - u, 1 - v
     n = (b - a).cross(c - a).normalized()
     at = a + (b - a) * u + (c - a) * v - n * .012
-    if at.y < .62 and n.y < -.2:
+    if at.y < .645 and n.y < -.2:
         continue
     # Clipped close: they lie along it, and hardly stand out.
     flat = Vector((rng.uniform(-1, 1), rng.uniform(-.6, 1), rng.uniform(-1, 1)))
@@ -3045,7 +3248,8 @@ def flower_box(p, g, long, trail, k):
     p.box((long + .024, .022, .020), (0, y0 + .165, front + .002), "brass", bevel=0)
     for s in (-1, 1):
         slab(p, [(s * long * .36 - .014, y0, .131), (s * long * .36 - .014, y0, front - .05), (s * long * .36 - .014, y0 - .16, .131)], (.028, 0, 0), "brass_dull")
-    p.card(long - .02, front - back - .02, (0, y0 + .197, (front + back) / 2), "soil", (-90, 0, 0))
+    # The box is a block with a lid. The earth comes up through it, all but a finger's breadth round the edge.
+    p.sheet(lambda u, v: (((0, .03, .97, 1)[round(u * 3)] - .5) * (long - .012), y0 + (.221 if 0 < u < 1 and 0 < v < 1 else .1975), (front + back) / 2 + (v - .5) * (front - back - .012)), 3, 2, "loam", colour=lambda c: mix("#c9a98c", "#ffffff", .5 + .9 * noise.noise(c * 17)))
     lip = y0 + .19
     petals = BLOOMS[k % 5]
     n = round(long * 6.8)
@@ -3085,7 +3289,8 @@ AIRED = {(0, NW, "cut", 2): 1, (0, SW, "cut", 1): -1, (1, NE, "cut", 2): 1, (1, 
 
 def pane(m, x, y, w, h, on=None):
     """A sheet of glass whose middle is at x and y of the bay that m puts in its place. on: the sash it is in."""
-    at, out = m @ Vector((x, y, -MID)), m.to_3x3() @ Vector((0, 0, 1))
+    # 6 mm in front of the middle: there the last post of each run ends exactly, and the glass that reaches into it flickered on its end.
+    at, out = m @ Vector((x, y, -MID + .006)), m.to_3x3() @ Vector((0, 0, 1))
     PANES.append(dict(at=[round(v, 4) for v in at], yaw=round(math.degrees(math.atan2(out.x, out.z)), 2), size=[round(w, 4), round(h, 4)], on=on))
 
 
@@ -3179,9 +3384,9 @@ def reached(q, side, i, m):
 count = 0
 for floor, (y, glass, away, posts, mat, ends) in enumerate(FLOORS):
     bars = r.part("window_bars", (0, y, 0), thin=True, lm=0)
+    p = r.part("flower_boxes", (0, y, 0), smooth_angle=30, lm=0, thin=True, floats=True)
+    g = r.part("flowers", (0, y, 0), loose=True, thin=True, floats=True)
     for half in ((NW, SE), (NE, SW)):
-        p = r.part("flower_boxes", (0, y, 0), smooth_angle=30, lm=0, thin=True, floats=True)
-        g = r.part("flowers", (0, y, 0), loose=True, thin=True, floats=True)
         for q in half:
             # The short bays at either end of a run, and of a cut corner, get the rail and no bars.
             stub = []
@@ -3227,19 +3432,26 @@ for floor, (y, glass, away, posts, mat, ends) in enumerate(FLOORS):
 
 # -- a cove where the walls upstairs stand ------------------------------------------------------------------------------------------
 # Their base hangs 45 mm out of the ceiling below, and showed as a black line with no reason. w: how far the line of it is
-# from the middle of an arm, c: from the middle of the hall, where the line turns.
+# from the middle of an arm, c: from the middle of the hall, where the line turns. It leaves the base and meets the ceiling at an
+# angle: where it came in level with the ceiling the two flickered, all the way round both galleries.
 co = r.part("cove", (0, 0, 0))
-for w, c, low, top in ((2.260, 9.396, 4.6545, 4.7005), (1.460, 8.596, 9.1545, 9.2005)):
+for w, c, low in ((2.260, 9.396, 4.660), (1.460, 8.596, 9.160)):
     for qx, qz in (NW, NE, SE, SW):
         def edge(i, d):
             return ((20, w + d), (c + .4142 * d, w + d), (w + d, c + .4142 * d), (w + d, 20))[i]
         for i in range(3):
             def strip(u, v, i=i):
-                d, y = .062 * (1 - math.cos(v * math.pi / 2)), low + (top - low) * math.sin(v * math.pi / 2)
+                t = math.radians(25 + 25 * v)
+                d, y = .10 * (math.cos(math.radians(25)) - math.cos(t)) - .002, low + .1223 * (math.sin(t) - math.sin(math.radians(25)))
                 u = u if qx * qz > 0 else 1 - u
-                (ax, az), (bx, bz) = edge(i, d - .001), edge(i + 1, d - .001)
+                (ax, az), (bx, bz) = edge(i, d), edge(i + 1, d)
                 return qx * (ax + (bx - ax) * u), y, qz * (az + (bz - az) * u)
-            co.sheet(strip, 1, 3, "ivory")
+            co.sheet(strip, 1, 2, "ivory")
+# Pixel's first gallery has two ceilings in one place where its corners stand, over the ground floor. This covers both.
+for qx, qz in (NW, NE, SE, SW):
+    for swap in (False, True):
+        patch = [(4.160, 10.160), (4.160, 10.650), (5.046, 11.016), (5.690, 10.372), (4.490, 9.852)]
+        co.prism([(z * qx, x * qz) if swap else (x * qx, z * qz) for x, z in patch], .024, (0, 4.682, 0), "ivory", bevel=0)
 
 # -- pictures between the front doors ----------------------------------------------------------------------------------------------
 r.mat("prints", "#ffffff", tex="prints_x", relief=False, gloss=.35)
@@ -3275,13 +3487,14 @@ for n, y0 in (("1", L1), ("2", L2)):
 # -- the stairs ----------------------------------------------------------------------------------------------------------------------
 # They climb at x > 0, turn on a landing in front of a wall that had nothing on it, and come back at x < 0, round a wall that
 # was nearly black. At the other end of the hall the same, turned about. Half a moon shows from below, and all of it halfway.
-for yaw in (0, 180):
-    for floor in (G, L1):
+for floor in (G, L1):
+    st = r.part("stairs", (0, floor, 0), thin=True, smooth_angle=40)
+    br_ = r.part("stair_rail", (0, floor, 0), thin=True, smooth_angle=40, lm=0)     # brass is only what it mirrors
+    for yaw in (0, 180):
         half, climb = floor + 2.25, .1875 / .33
-        st = r.part("stairs", (0, floor, 0), (0, yaw, 0), thin=True, smooth_angle=40)
+        before = [(p, len(p.bm.verts)) for p in (st, br_)]
         for s in (-1, 1):
             st.box((.012, 4.30 if floor < L1 else 4.42, 3.80), (s * .102, 2.16 if floor < L1 else 2.22, 24.62), "board", bevel=0, colour="#e2d6c2")
-        br_ = r.part("stair_rail", (0, floor, 0), (0, yaw, 0), thin=True, smooth_angle=40, lm=0)     # brass is only what it mirrors
         up = lambda z: .1875 + climb * (z - 22.6) + .90                     # over the noses of the steps, going up to the landing
         back = lambda z: 2.25 + .1875 + climb * (26.56 - z) + .90
         rail = [(.185, up(22.72), 22.72), (.185, up(26.44), 26.44), (.185, up(26.50), 26.62), (.12, up(26.52), 26.72), (-.12, up(26.52), 26.72), (-.185, up(26.54), 26.62), (-.185, back(26.40), 26.40), (-.185, back(22.72), 22.72)]
@@ -3300,6 +3513,9 @@ for yaw in (0, 180):
             q = .055 + .030 * (i * 7 % 3)
             tips = [(x + math.sin(a) * q * (1, .44)[k % 2], y + math.cos(a) * q * (1, .44)[k % 2], 28.858) for k in range(10) for a in (math.radians(36 * k + 11 * i),)]
             br_.mesh([(x, y, 28.838), *tips], [(0, 1 + k, 1 + (k + 1) % 10) for k in range(10)], "brass", closed=False, smooth=False)
+        for p, n in before:
+            for v in itertools.islice(p.bm.verts, n, None):
+                v.co = place((0, 0, 0), (0, yaw, 0)) @ v.co
 
 # -- somebody's washing --------------------------------------------------------------------------------------------------------
 # On a line that goes round a pulley at either end, from post to post across the halls, over everybody's heads and within reach
@@ -3561,7 +3777,7 @@ def steps_up(p, floor, q, i, tread, riser):
         for k, (top, back) in enumerate(((.315, -.242), (.158, -.532))):
             p.box((1.50, top - .024, .290 if k else .286), (0, (top - .024) / 2 + .001, back - .145), riser, bevel=0)
             p.box((1.54, .024, .306), (0, top - .012, back - .149 if k else back - .150), tread, bevel=.006)
-            p.box((1.542, .010, .008), (0, top - .013, back - .304), "brass", bevel=0)
+            p.box((1.542, .010, .016), (0, top - .013, back - .304), "brass", bevel=0)
     into(p, Matrix.Translation((0, -y, 0)) @ m, make)
     return Matrix.Translation((0, -y, 0)) @ m
 
@@ -3601,7 +3817,7 @@ def bridge(p):
             for dx, dz in ((-.035, -.12), (.040, -.09), (-.030, .31), (.036, .33)):
                 p.lathe([(.007, 0), (.005, .003), (0, .004)], tuple(k @ Vector((dx, .0350, dz))), "steel", 6, rot, caps=False)
         for z in (U0 + .17, U1 - .17):      # each is lashed to both of the ropes under it
-            p.box((.024, .064, .058), (x, dip(x) - .025, z), "rope", (0, 0, slope), bevel=0)
+            p.box((.024, .078, .058), (x, dip(x) - .023, z), "rope", (0, 0, slope), bevel=0)
     xs = [-E + 2 * E * i / 16 for i in range(17)]
     for z in (U0 + .17, U1 - .17):
         rope(p, [(x, dip(x) - .056, z) for x in xs], .022)
@@ -3648,7 +3864,7 @@ def landing(p, boards, rim_):
         for a, b in zip(poly, poly[1:]):        # a beam under the edge
             way = Vector((b[0] - a[0], 0, b[1] - a[1]))
             into_ = Vector((nx, 0, nz)) * .001
-            p.box((way.length, .120, .060), ((a[0] + b[0]) / 2 + into_.x, DECK_ - .099, (a[1] + b[1]) / 2 + into_.z), rim_, (0, math.degrees(math.atan2(-way.z, way.x)), 0), bevel=0)
+            p.box((way.length, .120, .060), ((a[0] + b[0]) / 2 + into_.x, DECK_ - .095, (a[1] + b[1]) / 2 + into_.z), rim_, (0, math.degrees(math.atan2(-way.z, way.x)), 0), bevel=0)
 
 
 def props_(p, m, mat, far):
@@ -3706,21 +3922,24 @@ K0, K1, F_ = 4.70, 5.60, 3.10
 CAT = [(4.69, 4.77), (4.50, 4.61), (F_, 4.61), (F_, 5.69), (3.33, 6.13)]
 cw = r.part("catwalk", (0, L2, 0), solid=True, floats=True, thin=True, smooth_angle=40)
 arc = lambda x: .245 - .46 * (x / F_) ** 2
-cw.box((2 * F_ + .02, .030, K1 - K0 + .02), (0, DECK_ - .017, (K0 + K1) / 2), "iron", bevel=0)
+cw.box((2 * F_ - .002, .030, K1 - K0 + .02), (0, DECK_ - .017, (K0 + K1) / 2), "iron", bevel=0)
 cw.box((2 * F_ + .30, .010, .600), (0, DECK_ + .003, (K0 + K1) / 2), "velvet_blue", bevel=0)
 for z in (-1, 1):
     zc = (K0 + K1) / 2 + z * .306
-    cw.box((2 * F_ + .30, .012, .016), (0, DECK_ + .006, zc), "brass", bevel=0)
+    cw.box((2 * F_ + .30, .014, .016), (0, DECK_ + .0085, zc), "brass", bevel=0)
     zc = (K0 + K1) / 2 + z * (K1 - K0) / 2
-    cw.box((2 * F_ + .008, .150, .050), (0, DECK_ - .108, zc - z * .025), "iron", bevel=0)
+    cw.box((2 * F_ + .008, .150, .050), (0, DECK_ - .104, zc - z * .025), "iron", bevel=0)
     for y in (-.036, -.180):
         cw.box((2 * F_, .012, .012), (0, DECK_ + y, zc + z * .010), "brass", bevel=0)
     xs = [-F_ + 2 * F_ * i / 16 for i in range(17)]
     cw.tube([(x, arc(x), zc - z * .03) for x in xs], .020, "iron", seg=6, _smooth=True)
+    for x in (-F_, F_):         # where the arch ends it is hung from the landing, and has a foot
+        cw.box((.036, DECK_ - .10 - arc(F_) + .03, .036), (x, (DECK_ - .10 + arc(F_) - .03) / 2, zc - z * .03), "iron", bevel=0)
+        cw.ball(.032, (x, arc(F_) - .035, zc - z * .03), "brass", seg=8)
     for i in range(1, 16):
         cw.box((.016, DECK_ - .18 - arc(xs[i]) + .012, .016), (xs[i], (DECK_ - .18 + arc(xs[i])) / 2, zc - z * .03), "brass" if i % 2 else "iron", bevel=0)
 for i in range(9):              # what holds the two sides together
-    cw.box((.040, .060, K1 - K0 - .10), (-F_ + .2 + (2 * F_ - .4) * i / 8, DECK_ - .070, (K0 + K1) / 2), "iron", bevel=0)
+    cw.box((.040, .076, K1 - K0 - .06), (-F_ + .2 + (2 * F_ - .4) * i / 8, DECK_ - .066, (K0 + K1) / 2), "iron", bevel=0)
 for s in (-1, 1):
     poly = [(s * x, z) for x, z in CAT]
     cw.prism(poly, .030, (0, DECK_ - .034, 0), "iron", bevel=0)
@@ -3743,7 +3962,7 @@ def railing(p, a, b, n, down=0):
             p.box((way.length, .014, .014), (way.length / 2, y, 0), "iron", bevel=0)
         for i in range(1 if down else 0, n + 1):
             p.box((.028, 1.010, .028), (w * i, .505, 0), "iron", bevel=0)
-            p.box((.040, .050, .040), (w * i, .900, 0), "brass", bevel=.004)
+            p.box((.046, .050, .046), (w * i, .900, 0), "brass", bevel=.004)
         for i in range(n):
             c = w * (i + .5)
             p.lathe([(0, -.010), (.052, -.009), (.052, .009), (0, .010)], (c, .098, 0), "brass", 10, (90, 0, 0), caps=False)
@@ -3894,6 +4113,59 @@ for side in range(4):
         at += w
 
 
+# -- things with some weight to them ---------------------------------------------------------------------------------------------
+# A fist does not go through glass any more. These do, and each is somewhere that such a thing would be.
+BLUNT = ["Weapon", "Damage", "DamageBlunt"]
+ASH, SHAFT = "#d9b98c", dict(uv="keep")
+# A croquet mallet, in with the umbrella: 97 cm of ash, and a head of lignum vitae with a brass ring at either end.
+ml = r.part("mallet", (-19.55 + UX + .044, G + .640, -4.897 + UZ + .040), (3, 0, -7), grab=dict(name="Croquet mallet", mass=1.3, lands="wood", tags_out=BLUNT, tip=[0, .620, 0], radius=.10, sounds=["wood_1", "thud_0"], volume=.5), loose=True, turned=True, smooth_angle=50)
+ml.lathe([(0, -.300), (.0125, -.298), (.0145, -.285), (.0135, -.06), (.0115, .10), (.0120, .585)], (0, 0, 0), "oak", 10, caps=False)
+ml.lathe([(.0150, -.292), (.0162, -.286), (.0162, -.075), (.0145, -.068)], (0, 0, 0), "leather", 10, caps=False)
+ml.lathe([(0, 0), (.031, 0), (.0345, .004), (.0345, .236), (.031, .240), (0, .240)], (.120, .620, 0), "walnut", 16, (0, 0, 90), caps=False)
+for x in (-.098, .098):
+    ml.lathe([(.0340, -.009), (.0362, -.008), (.0362, .008), (.0340, .009)], (x, .620, 0), "brass", 16, (0, 0, 90), caps=False)
+for x in (-.0405, .0405):
+    ml.lathe([(.0340, -.004), (.0353, 0), (.0340, .004)], (x, .620, 0), "enamel", 16, (0, 0, 90), caps=False, colour="#2f7fa3")
+ml.lathe([(.0165, 0), (.0125, .010), (0, .012)], (0, .6515, 0), "oak", 10, caps=False)
+
+# A skittle that got away, in the corner past the darts. The mended crack is from the last time.
+sk_ = r.part("skittle", (-5.62, G + .235, 19.52), (0, 25, 0), grab=dict(name="Skittle", mass=1.4, lands="wood", tags_out=BLUNT, tip=[0, -.10, 0], radius=.09, sounds=["wood_0", "wood_1"], volume=.55), loose=True, turned=True, smooth_angle=60)
+PIN = [(0, -.235), (.0262, -.235), (.0290, -.228), (.0455, -.168), (.0565, -.110), (.0590, -.075), (.0530, -.020), (.0370, .040), (.0255, .078), (.0232, .096), (.0268, .118), (.0318, .142), (.0300, .163), (.0190, .182), (0, .189)]
+sk_.lathe(PIN, (0, 0, 0), "enamel", 14, caps=False, colour="#f1e4c8")
+for y0, y1, a, b in ((.066, .080, .0298, .0258), (.088, .102, .0243, .0245)):
+    sk_.lathe([(a - .002, y0), (a + .0010, y0 + .001), (b + .0010, y1 - .001), (b - .002, y1)], (0, 0, 0), "enamel", 14, caps=False, colour="#a83a2e")
+sk_.lathe([(.0400, -.233), (.0305, -.2352), (.0290, -.2295)], (0, 0, 0), "ink", 16, caps=False)
+
+# First gallery: a cast iron hare that keeps the glass door by the rope bridge from slamming.
+m = [m for side, m, _ in bays_of(SE, 0) if side == "cut"][2] @ place((1.06, 0, -.50), (0, 200, 0))
+hs = r.part("doorstop", tuple(m @ Vector((0, .150, 0))), (0, math.degrees(math.atan2((m.to_3x3() @ Vector((0, 0, 1))).x, (m.to_3x3() @ Vector((0, 0, 1))).z)), 0), grab=dict(name="Iron hare", mass=3.4, tags_out=BLUNT, tip=[0, -.02, 0], radius=.12, sounds=["metal_1", "thud_0"], volume=.6), loose=True, turned=True, smooth_angle=60)
+pts, faces = _skin(350)
+pts = [Vector((v.x * (1 + .25 * max(0, v.y - .98)), v.y + max(0, v.y - .98) * .22, v.z)) * .196 + Vector((0, -.130, 0)) for v in pts]
+hs.mesh(pts, faces, "steel", _round=True, colour=lambda c: mix("#6d727c", "#a39d92", max(0, min(1, 7 * (c.y - .02)))))      # worn bright where it is held
+hs.lathe([(0, 0), (.072, 0), (.076, .004), (.076, .016), (.070, .024), (0, .024)], (0, -.150, 0), "iron", 20, caps=False, scale=(1, 1, 1.12))
+for s in (-1, 1):
+    eye = BVHTree.FromPolygons(pts, faces).ray_cast(Vector((s * .0215, .034, .3)), Vector((0, 0, -1)))[0]
+    hs.ball(.0062, (eye.x, eye.y, eye.z - .0030), "brass", seg=6)
+
+# Second gallery, at the end of the hall people arrive in: a fireman's hammer on its board.
+fh_ = place((-22.462, 0, -2.45), (0, 90, 0))
+def fire_point(p):
+    p.box((.300, .620, .020), (0, 1.38, .010), "walnut", bevel=.006)
+    p.box((.262, .582, .008), (0, 1.38, .023), "lacquer", bevel=.003, colour="#8f2f28")
+    for s in (-1, 1):       # a brass flame, in three tongues
+        p.plate([(s * x, y) for x, y in ((0, .01), (.024, .018), (.032, .038), (.021, .061), (.017, .046), (.008, .058), (0, .080))], .006, (0, 1.093, .026), "brass")
+    for y in (1.330, 1.560):
+        for s in (-1, 1):
+            p.tube([(s * .030, y, .026), (s * .030, y, .072), (s * .024, y + .014, .080)], .0055, "brass", seg=6)
+            p.lathe([(.014, 0), (.012, .005), (0, .007)], (s * .030, y, .026), "brass", 10, (90, 0, 0), caps=False)
+into(next(p for p in r.parts if p.name == "prints_2"), fh_, fire_point)
+fh = r.part("fire_hammer", tuple(fh_ @ Vector((0, L2 + 1.42, .056))), (0, 90, 0), grab=dict(name="Hammer", mass=1.8, lands="metal", tags_out=BLUNT, tip=[0, .175, 0], radius=.09, sounds=["metal_1", "metal_0"], volume=.55), loose=True, turned=True, smooth_angle=45)
+fh.lathe([(0, -.250), (.0150, -.248), (.0185, -.236), (.0160, -.200), (.0140, -.120), (.0160, -.040), (.0135, .080), (.0130, .145)], (0, 0, 0), "oak", 10, caps=False, scale=(1, 1, 1.25))
+fh.lathe([(.0148, -.030), (.0172, -.026), (.0150, .060), (.0138, .064)], (0, 0, 0), "lacquer", 10, caps=False, scale=(1, 1, 1.25), colour="#a8382e")
+fh.lathe([(0, 0), (.0235, 0), (.0270, .005), (.0270, .030), (.0205, .040), (.0205, .092), (.0270, .102), (.0270, .127), (.0235, .132), (0, .132)], (.066, .175, 0), "steel", 14, (0, 0, 90), caps=False)
+fh.box((.042, .046, .046), (0, .175, 0), "steel", bevel=.005)
+fh.lathe([(.0150, 0), (.0135, .006), (0, .008)], (0, .1975, 0), "oak", 10, caps=False)
+
 # -- what nobody can get behind ------------------------------------------------------------------------------------------------
 # The kit gives an inside to whatever is open and could be looked into. It has never seen Pixel's walls and floors, so it lined the
 # backs of brass hares and the bottoms of stools as well: a tenth of the hall was spent on them. These are shut by a wall, by
@@ -3902,6 +4174,84 @@ SHUT = {"round_settee", "hares_up", "hares_down", "sofa", "armchair", "nook", "p
         "cafe_tables", "coffee_tables", "game_tables", "kitchen", "cafe_counter", "crockery", "big_tub", "planter", "prints", "stairs", "medallion", "chandelier", "coat_pegs", "sconce",
         "cafe_stools", "arcade_stools", "games_stools", "lounge_stools", "rope_bridge", "catwalk", "cat_shelves", "washing", "window_bars", "departures_rods"}
 lined = r._line
+# These stand against something, or are stood close together, and a sixth of them faces where nobody can put an eye.
+BACKED = {"lift", "prize_wall", "crockery", "peacock", "kitchen", "hood", "hearth", "fireside", "cafe_counter", "cabinets", "bookcase", "pool_table", "coat_pegs", "dartboard", "nook", "claw_machine",
+          "espresso_machine", "sofa", "armchair", "letterboxes", "hop_desk", "september", "hall_end", "medallion", "way_frame", "luggage_trolley", "mirror_frame", "homeworld_board", "hares_up",
+          "hares_down", "flower_boxes", "stair_rail", "window_bars", "bowl", "sconce", "directory", "intercom", "licence_plaque", "plates", "collector", "mantel_candle", "backstage", "chandelier", "pendants", "planter", "big_tub", "topiary_tub", "neon_usagi",
+          "neon_leek", "group_art", "dart_rack", "mirror_lamp", "mouse_hole", "cafe_stools", "arcade_stools", "games_stools", "lounge_stools", "game_tables", "cue_rack", "bread_board", "stock_pot", "notice_board", "departures_board", "prints", "comforts", "floor_mark", "bicycle", "coffee_tables", "cafe_tables", "chalkboard", "round_settee", "cat_shelves", "catwalk"}
+
+
+def overlooked():
+    """Leaves out of those what cannot be seen from any of a great many places that a head can be in."""
+    own = random.Random(3)
+    eyes = []
+    for floor, low, high in ((G, .15, 2.5), (L1, .15, 2.9), (L2, .15, 2.9)):
+        for i, k, _ in itertools.product(range(-56, 56), range(-56, 56), range(4)):
+            x, z = (i + own.random()) * .4, (k + own.random()) * .4
+            if max(abs(x), abs(z)) < 19.86 or min(abs(x), abs(z)) < 4.85 and max(abs(x), abs(z)) < 22.42:
+                eyes.append(Vector((x, floor + own.uniform(low, high), z)))
+    eyes += [Vector((own.uniform(-2.25, 2.25), own.uniform(G + .2, L2 + 2.7), s * own.uniform(22.45, 28.8))) for s in (-1, 1) for _ in range(5000)]       # the stairs
+    eyes += [Vector((own.uniform(X0 + .04, X1 - .04), G + own.uniform(.1, 2.6), own.uniform(-28.8, Z0 - .12))) for _ in range(900)]
+    near = KDTree(len(eyes))
+    for i, e in enumerate(eyes):
+        near.insert(e, i)
+    near.balance()
+    points, asked = [], []
+    for p in r.parts:
+        if any(p.rig.get(k) for k in ("loose", "grab", "swing", "edible")):     # these can be taken away
+            continue
+        to = Matrix.Translation(p.at) @ place((0, 0, 0), p.rot)
+        p.bm.normal_update()
+        backed, last = re.sub(r"_\d+$", "", p.name) in BACKED, None
+        for three in p.bm.calc_loop_triangles():        # a bent face hides behind itself, unless it is asked about as it is cut
+            f_ = three[0].face
+            spec = r._spec(p.slots[f_.material_index])
+            if spec.get("shader") not in (None, "Surface") or any(spec.get(k) for k in ("alpha", "cutout", "sway")):
+                continue
+            at = [to @ q.vert.co for q in three]
+            points.extend(at)
+            if backed and not spec.get("twosided"):
+                if f_ is not last:
+                    asked.append((p, f_, []))
+                asked[-1][2].append(at)
+                last = f_
+    tree = BVHTree.FromPolygons(points, [(i, i + 1, i + 2) for i in range(0, len(points), 3)])
+    around, gone, tris = {}, {}, 0
+
+    def seen(at):
+        mid = sum(at, Vector()) / 3
+        n = (at[1] - at[0]).cross(at[2] - at[0])
+        if n.length < 1e-9:
+            return False
+        n.normalize()
+        # All over it, no more than a hand apart, and all along its edges: of the board under a row of cushions only a strip shows.
+        spots = [mid]
+        for a, b in zip(at, at[1:] + at[:1]):
+            many = max(1, min(40, math.ceil((b - a).length / .06)))
+            for v in [a.lerp(b, (i + .5) / many) for i in range(many)] + [a]:
+                long = (mid - v).length
+                spots += [v.lerp(mid, min(.2, .004 / max(1e-6, long)))] + [v.lerp(mid, (i + .5) / math.ceil(long / .09)) for i in range(1, min(12, math.ceil(long / .09)))]
+        own.shuffle(spots)
+        cell = tuple(round(v / 1.5) for v in mid)
+        if cell not in around:
+            around[cell] = [i for _, i, _ in near.find_n(Vector(cell) * 1.5, 1400)]
+        tried = 0
+        for i in itertools.chain((own.choice(around[cell]) for _ in range(max(900, 24 * len(spots)))), (own.randrange(len(eyes)) for _ in range(400))):
+            q = spots[tried % len(spots)] + n * .0008
+            way = eyes[i] - q
+            if way.dot(n) <= 0:
+                continue
+            tried += 1
+            if tree.ray_cast(q, way.normalized(), way.length)[0] is None:
+                return True
+        return False
+    for p, f_, cut in asked:
+        if not any(seen(at) for at in cut):
+            gone.setdefault(p, []).append(f_)
+            tris += len(cut)
+    for p, faces in gone.items():
+        bmesh.ops.delete(p.bm, geom=faces, context="FACES")
+    print(f"[kit] Commons: {tris} triangles that nobody could see left out")
 
 
 def line_():
@@ -3929,7 +4279,15 @@ def line_():
         count += len(gone)
         bmesh.ops.delete(p.bm, geom=gone, context="FACES")
     print(f"[kit] Commons: {count} faces against floors and walls left out")
+    overlooked()
 
 
 r._line = line_
+
+# Furniture has no collider for somebody who walks, so people stand in it, and whoever stood in the tables beside the notice board saw
+# the hall go out: anything big and still hides what is behind it, and these are one mesh from corner to corner with air in between.
+# Pixel's walls are enough to hide things behind. Nothing of ours is.
+for p in r.parts:
+    if not p.rig.get("loose"):
+        p.rig["thin"] = True
 r.save()

@@ -26,9 +26,9 @@
   "boards_old": {
    "tex": "planks",
    "tile": 2.1,
-   "gloss": 0.3,
+   "gloss": 0.22,
    "relief": 1.2,
-   "colour": "#a98660"
+   "colour": "#f2e4cc"
   },
   "book": {
    "tex": "cloth",
@@ -58,6 +58,16 @@
    "glow": "#ffffff",
    "power": 0.82,
    "twosided": true,
+   "colour": "#000000"
+  },
+  "far_spray": {
+   "tex": "leafage_cut",
+   "cutout": 0.45,
+   "gloss": 0,
+   "glow": "#ffffff",
+   "power": 1.7,
+   "twosided": true,
+   "relief": false,
    "colour": "#000000"
   },
   "feather": {
@@ -122,10 +132,42 @@
    "wrap": 0.8,
    "colour": "#ffffff"
   },
+  "ivy": {
+   "tex": "litter_cut",
+   "cutout": 0.45,
+   "gloss": 0.3,
+   "wrap": 0.8,
+   "sway": 0.02,
+   "twosided": true,
+   "relief": false,
+   "colour": "#ffffff"
+  },
+  "laid": {
+   "tex": "laid",
+   "tile": 1,
+   "gloss": 0.08,
+   "colour": "#ffffff"
+  },
+  "litter": {
+   "tex": "litter_cut",
+   "cutout": 0.45,
+   "gloss": 0.2,
+   "wrap": 0.5,
+   "twosided": true,
+   "relief": false,
+   "colour": "#ffffff"
+  },
   "map": {
    "tex": "treemap_x",
    "gloss": 0.12,
    "twosided": true,
+   "colour": "#ffffff"
+  },
+  "old_oak": {
+   "tex": "oak_big",
+   "tile": 3.9,
+   "gloss": 0.12,
+   "relief": 1.35,
    "colour": "#ffffff"
   },
   "paper": {
@@ -137,6 +179,14 @@
    "tile": 1.4,
    "gloss": 0.3,
    "colour": "#c39a6c"
+  },
+  "plume": {
+   "tex": "plumes_x",
+   "gloss": 0.32,
+   "wrap": 0.7,
+   "twosided": true,
+   "relief": false,
+   "colour": "#ffffff"
   },
   "rope": {
    "tex": "cloth",
@@ -153,22 +203,42 @@
   },
   "shingle": {
    "tex": "planks_dark",
-   "tile": 1.4,
-   "gloss": 0.15,
-   "colour": "#b39c74"
+   "tile": 1.8,
+   "gloss": 0.12,
+   "colour": "#e2cda6"
   },
   "sky_canopy": {
    "shader": "Sky",
    "props": {
-    "_Top": "#5f9fae*1.0",
-    "_Middle": "#a9cfae*1.1",
-    "_Low": "#dddaa2*0.95",
+    "_Top": "#5b98b4*1.0",
+    "_Middle": "#aecdc0*1.1",
+    "_Low": "#e0d9b0*0.95",
     "_Curve": 1.2,
     "_BakeBoost": 1.1,
     "_Clouds": "#fff8dc*1.0@0.6",
     "_CloudScale": 1.6,
-    "_CloudSpeed": 0.012
+    "_CloudSpeed": 0.012,
+    "_Moon": "#fff0c8*0.45",
+    "_MoonAt": [-0.4749431014060974, 0.31419315934181213, 0.8220169544219971, 0.055]
    },
+   "colour": "#ffffff"
+  },
+  "spray": {
+   "tex": "leafage_cut",
+   "cutout": 0.45,
+   "gloss": 0,
+   "wrap": 0.8,
+   "sway": 0.05,
+   "twosided": true,
+   "relief": false,
+   "colour": "#ffffff"
+  },
+  "textile": {
+   "tex": "textiles_big",
+   "tile": 1,
+   "gloss": 0.06,
+   "wrap": 0.6,
+   "relief": 0.8,
    "colour": "#ffffff"
   },
   "trunk": {
@@ -195,6 +265,12 @@
    "tile": 5,
    "gloss": 0.05,
    "colour": "#76a052"
+  },
+  "withy": {
+   "tex": "withy",
+   "tile": 0.24,
+   "gloss": 0.16,
+   "colour": "#ffffff"
   }
  },
  "nodes": [
@@ -203,15 +279,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["boards_old"],
-   "tris": 632,
-   "solid": true
-  },
-  {
-   "name": "floor",
-   "at": [0.0, 0.0, 0.0],
-   "rot": [0.0, 0.0, 0.0],
-   "mats": ["boards_old"],
-   "tris": 40,
+   "tris": 4166,
    "solid": true
   },
   {
@@ -222,26 +290,34 @@
    "tris": 1776
   },
   {
+   "name": "floor",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["twig", "boards_old", "iron"],
+   "tris": 9614,
+   "solid": true
+  },
+  {
    "name": "roof",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["shingle"],
-   "tris": 3836
+   "tris": 9006
   },
   {
    "name": "branches",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["trunk", "twig_pale", "twig", "plank"],
-   "tris": 9333,
+   "tris": 9433,
    "solid": true
   },
   {
    "name": "old_tree",
    "at": [2.1, 0.0, 5.3],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["trunk", "brass", "cherry", "copper", "twig_pale"],
-   "tris": 6858,
+   "mats": ["old_oak", "trunk", "brass", "cherry", "copper", "twig_pale"],
+   "tris": 8256,
    "solid": true
   },
   {
@@ -249,15 +325,15 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["moss", "trunk"],
-   "tris": 1022,
+   "tris": 2274,
    "lm": 0.4
   },
   {
    "name": "nest",
    "at": [-1.95, 0.0, 5.35],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["twig", "twig_pale", "trunk", "fleece", "cloth_"],
-   "tris": 11776,
+   "mats": ["withy", "fleece", "textile", "cloth_", "feather", "moss", "book", "steel", "plume"],
+   "tris": 24780,
    "solid": true,
    "lm": 0
   },
@@ -265,15 +341,15 @@
    "name": "shed_feathers",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["feather"],
-   "tris": 1830
+   "mats": ["plume", "feather"],
+   "tris": 2520
   },
   {
    "name": "quill",
    "at": [-1.7, 0.453, 4.93],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["feather"],
-   "tris": 122,
+   "mats": ["plume", "feather"],
+   "tris": 168,
    "grab": {
     "name": "A very large feather",
     "mass": 0.1,
@@ -289,8 +365,8 @@
    "name": "quill_2",
    "at": [-1.5, 0.453, 5.47],
    "rot": [0.0, 40.0, 0.0],
-   "mats": ["feather"],
-   "tris": 122,
+   "mats": ["plume", "feather"],
+   "tris": 168,
    "grab": {
     "name": "A very large feather",
     "mass": 0.1,
@@ -306,8 +382,8 @@
    "name": "quill_3",
    "at": [-1.85, 0.453, 5.65],
    "rot": [0.0, 80.0, 0.0],
-   "mats": ["feather"],
-   "tris": 122,
+   "mats": ["plume", "feather"],
+   "tris": 168,
    "grab": {
     "name": "A very large feather",
     "mass": 0.1,
@@ -388,8 +464,8 @@
    "name": "gourd",
    "at": [1.55, 3.35, 7.55],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["rope", "gourd_skin", "twig", "gourd_in"],
-   "tris": 3858,
+   "mats": ["laid", "gourd_skin", "rope", "twig", "gourd_in"],
+   "tris": 4128,
    "swing": {
     "sounds": ["wood_0", "wood_1"],
     "volume": 0.4,
@@ -447,14 +523,14 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["book", "paper", "brass_dull", "twig", "twig_pale", "shell_egg", "glass_amber", "glass_blue", "brass", "brass_line", "copper"],
-   "tris": 7050
+   "tris": 7198
   },
   {
    "name": "trinket",
    "at": [-4.4884, 1.0154, 4.4641],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "brass_dull"],
-   "tris": 1118,
+   "tris": 1064,
    "grab": {
     "name": "Something shiny",
     "mass": 0.1,
@@ -572,15 +648,15 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["boards_old", "trunk", "rope", "twig"],
-   "tris": 8684,
+   "tris": 10342,
    "solid": true
   },
   {
    "name": "hanging_perch",
    "at": [-1.6, 3.3, 8.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["rope", "trunk"],
-   "tris": 3134,
+   "mats": ["rope", "trunk", "laid"],
+   "tris": 1595,
    "swing": {
     "sounds": ["creak_0", "creak_1"],
     "volume": 0.3,
@@ -596,8 +672,8 @@
    "name": "bone_chime",
    "at": [2.35, 3.0, 8.35],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["twig", "rope", "ivory", "feather", "glass_blue", "shell_egg", "copper"],
-   "tris": 3017,
+   "mats": ["twig", "rope", "ivory", "plume", "feather", "glass_blue", "shell_egg", "copper"],
+   "tris": 3109,
    "swing": {
     "sounds": ["wood_0", "wood_1", "tink_0"],
     "volume": 0.5,
@@ -612,8 +688,8 @@
    "name": "lantern",
    "at": [-0.35, 4.6, 3.35],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["rope", "twig", "twig_pale", "amber_lamp"],
-   "tris": 3536,
+   "mats": ["laid", "twig", "twig_pale", "amber_lamp"],
+   "tris": 3075,
    "swing": {
     "sounds": ["wood_0"],
     "volume": 0.3,
@@ -633,8 +709,8 @@
    "name": "overgrowth",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["twig", "foliage", "ivory", "paper", "gourd", "shell_egg"],
-   "tris": 11488,
+   "mats": ["twig", "ivy", "foliage", "ivory", "paper", "gourd", "shell_egg"],
+   "tris": 14200,
    "lm": 0
   },
   {
@@ -684,19 +760,35 @@
    }
   },
   {
+   "name": "fallen_leaves",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["litter"],
+   "tris": 1088,
+   "lm": 0
+  },
+  {
    "name": "canopy",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["heart", "foliage", "trunk"],
-   "tris": 13246,
+   "mats": ["heart", "trunk"],
+   "tris": 9586,
    "lm": 0.1
+  },
+  {
+   "name": "leafage",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["spray"],
+   "tris": 10620,
+   "lm": 0
   },
   {
    "name": "valley",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["valley"],
-   "tris": 458,
+   "tris": 482,
    "lm": 0.1
   },
   {
@@ -704,7 +796,16 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["far_canopy"],
-   "tris": 8396,
+   "tris": 1396,
+   "loose": true,
+   "thin": true
+  },
+  {
+   "name": "far_trees",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["far_spray"],
+   "tris": 888,
    "loose": true,
    "thin": true
   },
@@ -742,7 +843,7 @@
    "at": [-1.4, 0.0, -0.5],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["book", "paper", "brass_dull"],
-   "tris": 420,
+   "tris": 456,
    "porch": true,
    "solid": true
   },
@@ -750,7 +851,7 @@
    "name": "porch_nest",
    "at": [-1.4, 0.2474, -0.5],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["twig", "twig_pale", "shell_egg"],
+   "mats": ["twig", "withy", "shell_egg"],
    "tris": 3044,
    "porch": true
   }
@@ -768,48 +869,49 @@
    "bulb": 0.12
   },
   {
-   "at": [-14, 17, 26],
-   "colour": [1.0, 0.7454042095403874, 0.35153259950043936],
-   "power": 26,
-   "reach": 60,
+   "at": [-21.372440338134766, 14.138691902160645, 42.99076461791992],
+   "colour": [1.0, 0.7156935005064807, 0.33245153634617935],
+   "power": 13.5,
+   "reach": 96,
    "kind": "point",
    "rot": [90, 0, 0],
    "size": [1, 1],
    "angle": 70,
-   "bulb": 1.4
+   "bulb": 1.4,
+   "look": 880
   },
   {
    "at": [-0.3, 3.2, 3.4],
-   "colour": [1.0, 0.6444796819705821, 0.32314320911295075],
-   "power": 5.5,
-   "reach": 10,
+   "colour": [1.0, 0.6938717612919899, 0.41254261348390375],
+   "power": 9,
+   "reach": 11,
    "kind": "point",
    "rot": [90, 0, 0],
    "size": [1, 1],
    "angle": 70,
-   "bulb": 0.5
+   "bulb": 0.7
   },
   {
-   "at": [-1.6, 2.6, 6.6],
-   "colour": [1.0, 0.8713671191987972, 0.5520114015120001],
-   "power": 5,
+   "at": [-1.2, 2.6, 7.2],
+   "colour": [0.6514056374198242, 0.8069522576692516, 0.7605245046752924],
+   "power": 5.5,
+   "reach": 9,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 0.9
+  },
+  {
+   "at": [2.6, 2.4, 2.4],
+   "colour": [1.0, 0.6724431569576875, 0.39157247774972326],
+   "power": 5.5,
    "reach": 8,
    "kind": "point",
    "rot": [90, 0, 0],
    "size": [1, 1],
    "angle": 70,
-   "bulb": 0.6
-  },
-  {
-   "at": [2.6, 2.4, 2.4],
-   "colour": [1.0, 0.6444796819705821, 0.32314320911295075],
-   "power": 4,
-   "reach": 7,
-   "kind": "point",
-   "rot": [90, 0, 0],
-   "size": [1, 1],
-   "angle": 70,
-   "bulb": 0.4
+   "bulb": 0.5
   }
  ],
  "colliders": [
@@ -949,17 +1051,17 @@
    "at": [0, 4, 9],
    "rot": [0, 0, 0],
    "clip": "loop_leaves",
-   "volume": 0.5,
+   "volume": 0.35,
    "reach": 26,
    "near": 8
   },
   {
    "kind": "sound",
-   "name": "sound",
+   "name": "boughs",
    "at": [0, 3, 13],
    "rot": [0, 0, 0],
-   "clip": "loop_wind",
-   "volume": 0.22,
+   "clip": "CorsNest/loop_boughs",
+   "volume": 0.32,
    "reach": 30,
    "near": 8
   },
@@ -986,13 +1088,13 @@
   }
  ],
  "air": {
-  "ambient": [0.21223075741405523, 0.25415209433082675, 0.12213877222960187],
-  "fog": [0.6869023724758708, 0.6660467973363244, 0.343241440794334],
-  "density": 0.0165,
+  "ambient": [0.27467731206038465, 0.31398871337571754, 0.23074004852434915],
+  "fog": [0.708133999063368, 0.6591781732273904, 0.4124459543660115],
+  "density": 0.02,
   "bounds": [
    [0, 2, 6],
    [11, 9, 14]
   ]
  },
- "triangles": 137432
+ "triangles": 177114
 }

@@ -53,7 +53,7 @@ def part(name, at=(0, 0, 0), rot=(0, 0, 0), **more):
 
 def bar(p, m, long, wide, lift, tone, mat="step_gilt"):
     """A strip of beading on whatever m lies on, along its x: three faces, since nobody will see its back."""
-    pts = [m @ Vector((x, y, z)) for x in (-long / 2, long / 2) for y, z in ((-wide / 2, 0), (-wide / 2, lift), (wide / 2, lift), (wide / 2, 0))]
+    pts = [m @ Vector((x, y, z)) for x in (-long / 2, long / 2) for y, z in ((-wide / 2, -.002), (-wide / 2, lift), (wide / 2, lift), (wide / 2, -.002))]
     under = m @ Vector((0, 0, -lift))
     for f in ((0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3)):
         c = sum((pts[i] for i in f), Vector()) / 4
@@ -337,15 +337,15 @@ for k in range(1, 18):
         c = Vector((0, 2.10)) + d * (t0 + t1) / 2
         bar(frame_, place((c.x, c.y, .010), (0, 0, math.degrees(a))), t1 - t0, .011, .016, GILT)
 for i, (w_, y, tall) in enumerate(((1.42, 2.590, .062), (1.10, 2.648, .056), (.76, 2.700, .050), (.40, 2.746, .044))):
-    frame_.box((w_, tall, .130 - .012 * i), (0, y, .060 - .006 * i), "step_paint", bevel=.008, colour=INK if i % 2 == 0 else GREEN)
-    frame_.box((w_ + .006, .010, .136 - .012 * i), (0, y + tall / 2 - .006, .063 - .006 * i), "step_gilt", bevel=0, colour=GILT)
+    frame_.box((w_, tall, .138 - .012 * i), (0, y, .064 - .006 * i), "step_paint", bevel=.008, colour=INK if i % 2 == 0 else GREEN)
+    frame_.box((w_ + .006, .010, .144 - .012 * i), (0, y + tall / 2 - .006, .067 - .006 * i), "step_gilt", bevel=0, colour=GILT)
 frame_.box((1.21, .018, .16), (0, .004, .066), "step_gilt", bevel=.006, colour="#b98a43")                       # the sill
 # Frosted glass beside it, that somebody's plant is standing against.
 sx, sw = .848, .300
 for x in (sx - sw / 2, sx + sw / 2):
     frame_.box((.030, 2.13, .070), (x, 1.17, .032), "step_paint", bevel=.007, colour=INK)
 for y in (.115, 2.225):
-    frame_.box((sw + .03, .040, .076), (sx, y, .034), "step_paint", bevel=.007, colour=INK)
+    frame_.box((sw + .036, .040, .076), (sx, y, .034), "step_paint", bevel=.007, colour=INK)
 
 
 def beside(q):
@@ -435,7 +435,7 @@ for s in (-1, 1):
     glass.box((.050, GH + .10, .060), (s * (GW / 2 + .024), GUP + GH / 2, .030), "step_paint", bevel=.008, colour=INK)
     glass.box((.014, GH + .04, .068), (s * (GW / 2 + .012), GUP + GH / 2, .034), "step_gilt", bevel=0, colour=GILT)
 glass.box((GW + .16, .110, .075), (0, .060, .037), "step_paint", bevel=.010, colour=INK)
-glass.box((GW + .10, .014, .083), (0, .113, .041), "step_gilt", bevel=0, colour=GILT)
+glass.box((GW + .106, .014, .083), (0, .113, .041), "step_gilt", bevel=0, colour=GILT)
 for i, (w_, tall) in enumerate(((GW + .13, .058), (.86, .054), (.56, .050), (.28, .046))):
     y = GUP + GH + .028 + .054 * i
     glass.box((w_, tall, .074 - .008 * i), (0, y, .037 - .004 * i), "step_paint", bevel=.007, colour=INK if i % 2 == 0 else GREEN)
@@ -489,9 +489,9 @@ win.bm.normal_update()
 if next(iter(win.bm.faces)).normal.z < 0:
     __import__("bmesh").ops.reverse_faces(win.bm, faces=win.bm.faces[:])
 for s in (-1, 1):
-    win.box((.055, W1 - W0 + .10, .075), (s * (WW / 2 + .020), (W0 + W1) / 2, .034), "step_paint", bevel=.008, colour=INK)
+    win.box((.055, W1 - W0 + .04, .075), (s * (WW / 2 + .020), (W0 + W1) / 2 + .01, .034), "step_paint", bevel=.008, colour=INK)
     win.box((.016, W1 - W0, .055), (s * WW / 6, (W0 + W1) / 2, .028), "step_gilt", bevel=0, colour=GILT)
-win.box((WW + .10, .055, .080), (0, W1 + .020, .036), "step_paint", bevel=.008, colour=INK)
+win.box((WW + .11, .055, .080), (0, W1 + .020, .036), "step_paint", bevel=.008, colour=INK)
 win.box((WW + .24, .040, .175), (0, W0 - .012, .080), "step_plaster", bevel=.010, colour=IVORY)
 for k in range(1, 8):                                          # its own half a sun, let into the top of it
     a = math.pi + math.pi * k / 8
@@ -499,8 +499,8 @@ for k in range(1, 8):                                          # its own half a 
     t1 = min((WW / 2) / max(1e-6, abs(d.x)), .52)
     c = Vector((0, W1)) + d * (.13 + t1) / 2
     bar(win, place((c.x, c.y, .010), (0, 0, math.degrees(a))), t1 - .13, .010, .022, GILT)
-win.tube([(math.cos(math.pi + math.pi * k / 12) * .13, W1 + math.sin(math.pi + math.pi * k / 12) * .13, .023) for k in range(13)], .0075, "step_gilt", 5, colour=GILT)
-win.tube([(math.cos(math.pi + math.pi * k / 20) * .52, W1 + math.sin(math.pi + math.pi * k / 20) * .52, .023) for k in range(21)], .0075, "step_gilt", 5, colour=GILT)
+win.tube([(math.cos(math.pi + math.pi * k / 12) * .13, W1 + math.sin(math.pi + math.pi * k / 12) * .13, .0185) for k in range(13)], .0075, "step_gilt", 5, colour=GILT)
+win.tube([(math.cos(math.pi + math.pi * k / 20) * .52, W1 + math.sin(math.pi + math.pi * k / 20) * .52, .0185) for k in range(21)], .0075, "step_gilt", 5, colour=GILT)
 win.tube([(-.92, 2.625, .115), (.92, 2.625, .115)], .014, "step_gilt", 12, colour=GILT, ends="round")
 for s in (-1, 1):
     win.ball(.027, (s * .935, 2.625, .115), "step_gilt", seg=9, colour=GILT)
@@ -582,7 +582,7 @@ rows = [[felt(k, i) for i in range(24)] for k in range(9)] + [[felt(9, 0)]]
 hat.mesh([tuple(q) for row in rows for q in row], [(k * 24 + i, k * 24 + (i + 1) % 24, (k + 1) * 24 + (i + 1) % 24, (k + 1) * 24 + i) for k in range(8) for i in range(24)] + [(192 + i, 192 + (i + 1) % 24, 216) for i in range(24)],
          "step_cloth", closed=False, _round=True, colour="#5d5348")
 hat.mesh([tuple(hm_ @ (hm_.inverted() @ q * 1.0 + Vector((0, -.004, 0)))) for row in rows[:4] for q in row], [((k + 1) * 24 + i, (k + 1) * 24 + (i + 1) % 24, k * 24 + (i + 1) % 24, k * 24 + i) for k in range(3) for i in range(24)], "step_cloth", closed=False, _round=True, colour="#493f36")
-hat.mesh([tuple(hm_ @ Vector((math.sin(TAU * i / 24) * .0910 * .88, y, math.cos(TAU * i / 24) * .0910 * 1.08))) for y in (.003, .027) for i in range(24)], [(i, (i + 1) % 24, 24 + (i + 1) % 24, 24 + i) for i in range(24)], "step_paint", closed=False, _round=True, colour=NAVY)
+hat.mesh([tuple(hm_ @ Vector((math.sin(TAU * i / 24) * .0920 * .88, y, math.cos(TAU * i / 24) * .0920 * 1.08))) for y in (.003, .027) for i in range(24)], [(i, (i + 1) % 24, 24 + (i + 1) % 24, 24 + i) for i in range(24)], "step_paint", closed=False, _round=True, colour=NAVY)
 hat.bm.normal_update()
 middle = hm_ @ Vector((0, .045, 0))
 

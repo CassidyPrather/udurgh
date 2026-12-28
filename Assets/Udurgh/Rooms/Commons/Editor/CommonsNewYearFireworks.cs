@@ -35,6 +35,25 @@ namespace Udurgh.Editor
             };
         }
 
+        /// <summary>A whoosh as each shell leaves and a bang as it opens; then the willow, and its crackle.</summary>
+        private static void Bangs(Transform visual, CommonsNewYearCountdown timer)
+        {
+            var score = new System.Collections.Generic.List<(float at, string clip, float loud)> { (0, "firework_burst_0", .55f) };
+            for (int i = 0; i < Shells.Length; i++)
+            {
+                score.Add((Shells[i].at, "firework_rise_" + i % 2, .35f));
+                score.Add((Shells[i].at + Shells[i].climbs, "firework_burst_" + (i + 1) % 4, .6f + .05f * (i % 3)));
+            }
+            score.Add((8.3f, "firework_burst_1", 1));
+            score.Add((9.2f, "firework_crackle_0", .6f));
+            score.Add((10.3f, "firework_crackle_1", .7f));
+            score.Sort((a, b) => a.at.CompareTo(b.at));
+            timer.voice = RoomRig.Voice(Child(visual, "Midnight sound", new Vector3(0, 9, 0)).gameObject, .9f, 45, 12);
+            timer.bangs = score.Select(s => RoomRig.Clip(s.clip)).ToArray();
+            timer.bangAt = score.Select(s => s.at).ToArray();
+            timer.bangLoud = score.Select(s => s.loud).ToArray();
+        }
+
         /// <summary>The stroke of midnight: a ring that opens around whatever came down the pole.</summary>
         private static ParticleSystem Ring(Transform visual, Material sparks)
         {

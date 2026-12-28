@@ -504,17 +504,24 @@ def paper_fan(room, at, rot=(0, 0, 0), paper="paint", stick="cedar_wood", colour
     """An uchiwa. Waved at things, it is wind: lanterns swing and candles go out."""
     p = room.part("paper_fan", at, rot, grab=dict(name="Fan", mass=.08, tags_out=["Wind"], tip=[0, .24, .06], radius=.16, sounds=["cloth_1"], volume=.3, **grab), loose=True, turned=True)
     rim = [(math.cos(a) * .125 * (1 - .05 * math.cos(2 * a)), .245 + math.sin(a) * .115) for a in (math.radians(k * 10) for k in range(36))]
-    p.plate(rim, .0016, (0, 0, -.0008), paper, colour=colour)
+    # The mark is let into the paper, so that neither lies on the other.
+    disc = [(.03 + .045 * math.cos(a), .26 + .045 * math.sin(a)) for a in (math.radians(k * 10) for k in range(36))]
     for s in (-1, 1):
-        p.lathe([(.045, 0), (.0445, .0014)], (.03, .26, s * .0007), paper, 24, (s * 90, 0, 0), colour=mark)
+        flat = [(x, y, s * .0008) for x, y in [*rim, *disc]]
+        p.mesh(flat, [(k, (k + 1) % 36, 36 + (k + 1) % 36, 36 + k)[::s] for k in range(36)], paper, closed=False, colour=colour)
+        p.mesh(flat[36:], [tuple(range(36))[::s]], paper, closed=False, colour=mark)
     # The bound edge, the ribs that the one cane is split into, the bow that spreads them, and the rest of the cane.
-    p.tube([(x, y, 0) for x, y in [*rim, rim[0]]], .0021, stick, seg=4, _smooth=True)
+    p.tube([(x, y, 0) for x, y in [*rim, rim[0]]], .0026, stick, seg=4, _smooth=True)
     for k in range(-5, 6):
         a = k * .155
         end = max(((x, y) for x, y in rim), key=lambda q: (q[0] * math.sin(a) + (q[1] - .135) * math.cos(a)) / math.hypot(q[0], q[1] - .135))
-        p.tube([(0, .11, 0), (end[0] * .22, .142, 0), (end[0], end[1], 0)], [.0014, .0012, .0009], stick, seg=4, _smooth=True)
-    p.curve([(-.062, .152, 0), (0, .128, .001), (.062, .152, 0)], .0019, stick, seg=6, steps=4)
-    p.lathe([(.0075, -.012), (.0095, -.008), (.0095, .02), (.0085, .10), (.0095, .118), (.007, .135), (.002, .15)], (0, 0, 0), stick, 12, scale=(1, 1, .42))
+        far = math.hypot(end[0], end[1] - .11)
+        sx, sy = (end[1] - .11) / far, -end[0] / far
+        # Narrow, and with a ridge that stands clear of the paper on both sides.
+        split = [(x + sx * w * u, y + sy * w * u, h * v) for x, y, w, h in ((0, .11, .0009, .0018), (end[0] * .22, .142, .0007, .0030), (end[0] + sy * .0015, end[1] - sx * .0015, .0006, .0028)) for u, v in ((1, 0), (0, 1), (-1, 0), (0, -1))]
+        p.mesh(split, [(i * 4 + j, i * 4 + 4 + j, i * 4 + 4 + (j + 1) % 4, i * 4 + (j + 1) % 4) for i in range(2) for j in range(4)], stick, closed=False)
+    p.curve([(-.062, .152, 0), (0, .128, .001), (.062, .152, 0)], .0032, stick, seg=6, steps=4)
+    p.lathe([(.0075, -.012), (.0095, -.008), (.0095, .02), (.0085, .10), (.0095, .118), (.0072, .135), (.0068, .143)], (0, 0, 0), stick, 12, scale=(1, 1, .42))
     return p
 
 

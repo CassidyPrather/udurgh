@@ -2,7 +2,7 @@ using UdonSharp;
 using UnityEngine;
 using VRC.SDKBase;
 
-/// <summary>A sash, a cupboard door, a lid: it swings open and shut for everybody, at a use or the touch of a finger.</summary>
+/// <summary>A sash, a cupboard door, a lid: it swings open and shut for everybody, at a use or the touch of a finger. A drawer slides.</summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
 public class Hinge : UdonSharpBehaviour
 {
@@ -10,6 +10,7 @@ public class Hinge : UdonSharpBehaviour
     [Tooltip("About its own pivot, in its own space, this many degrees.")]
     public Vector3 axis = Vector3.up;
     public float open = 75f;
+    [Tooltip("For a drawer: metres it comes out, in its own space, and it does not turn")] public Vector3 slide;
     public float seconds = 0.7f;
     [Tooltip("Off while it moves, so that it shuts nobody in a wall.")]
     public Collider[] solids;
@@ -19,6 +20,7 @@ public class Hinge : UdonSharpBehaviour
 
     [UdonSynced] private bool _open;
     private Quaternion _rest;
+    private Vector3 _restAt;
     private bool _started;
     private bool _moving;
     private bool _shown;
@@ -34,6 +36,7 @@ public class Hinge : UdonSharpBehaviour
         if (_started) return;
         _started = true;
         _rest = transform.localRotation;
+        _restAt = transform.localPosition;
     }
 
     public override void Interact()
@@ -89,6 +92,8 @@ public class Hinge : UdonSharpBehaviour
 
     private void Turn()
     {
-        transform.localRotation = _rest * Quaternion.AngleAxis(open * Mathf.SmoothStep(0f, 1f, _at), axis);
+        float by = Mathf.SmoothStep(0f, 1f, _at);
+        if (slide != Vector3.zero) transform.localPosition = _restAt + _rest * slide * by;
+        else transform.localRotation = _rest * Quaternion.AngleAxis(open * by, axis);
     }
 }

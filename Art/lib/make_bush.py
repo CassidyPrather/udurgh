@@ -1,4 +1,5 @@
-"""What grows, stands, breaks and washes up at the beach in BigWalk/Textures. Nothing here is a photograph: every leaf is
+"""What grows, stands, breaks and washes up at a beach. The big walk wears only `ripple` of these now, and
+Art/rooms/BigWalk/make_textures.py builds on the rest of this file. Nothing here is a photograph: every leaf is
 modelled, laid out flat under a soft light and looked at from straight above. Photographs of the real ones were to hand.
 
     bush_cut.png     tea-tree in flower | gum, to hang from its stalk        stalks at the bottom of each square
