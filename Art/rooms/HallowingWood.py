@@ -257,7 +257,7 @@ def spend(n):
 
 
 x, z = 3.75, .15
-block = r.part("chopping_block", (x, level(x, z) - .05, z), solid=True)
+block = r.part("chopping_block", (x, level(x, z) - .05, z), solid=True, touch=dict(sounds=["wood_2", "wood_3"], volume=.35))
 # A round sawn off something thick, level enough to stand a log on.
 RIM = [(.246, 0), (.232, .05), (.222, .20), (.224, .395), (.217, .424)]
 block.lathe(RIM, (0, 0, 0), "hw_bark", 28, wobble=.09, caps=False)
@@ -520,7 +520,7 @@ for x, z, high in ((-8.9, 4.9, 1.7), (-7.9, 1.5, 1.1), (5.3, .0, 1.25), (8.9, 3.
 
 # A nurse log: it came down before anybody camped here, and ferns and a hemlock have made their beds on it.
 NURSE = [Vector((-11.7, 0, 3.9)), Vector((-10.2, 0, 3.05)), Vector((-8.7, 0, 2.3)), Vector((-7.3, 0, 1.75))]
-log_ = r.part("nurse_log", solid=True)
+log_ = r.part("nurse_log", solid=True, touch=dict(sounds=["wood_2", "wood_3"], volume=.35))
 rings, uvs, n = [], [], 18
 for j in range(13):
     t = j / 12
@@ -562,7 +562,7 @@ sapling(young, *NURSE[0].lerp(NURSE[3], .42).xz, .95, lift=.58)
 
 # Older still: cut by hand, by the look of it.
 x, z = STUMP
-old = r.part("old_stump", (x, level(x, z) - .10, z), (0, 40, 0), solid=True)
+old = r.part("old_stump", (x, level(x, z) - .10, z), (0, 40, 0), solid=True, touch=dict(sounds=["wood_2", "wood_3"], volume=.35))
 camp.stump(old, level, made)
 
 # What has come down since. Thin things lie on the ground as it slopes; none is flat enough to flicker.
@@ -662,7 +662,7 @@ for i, (x, z) in enumerate([(-4.6, 4.6), (-4.2, 5.0), (-4.75, 5.2), (2.2, 4.3), 
 
 # The fire, in a ring of stones on scorched ground.
 fx, fz = FIRE
-hearth = r.part("fire_stones", (fx, 0, fz), solid=True, lm=2)
+hearth = r.part("fire_stones", (fx, 0, fz), solid=True, lm=2, touch=dict(sounds=["stone_0", "stone_1", "stone_2"], volume=.4))
 pit = r.part("fire_pit", (fx, 0, fz), solid=True, lm=0)
 # Black where the fire licks them, grey behind.
 SOOT = lambda c: mix("#241f1c", "#9a958c", max(0, min(1, (math.hypot(c.x, c.z) - .575 + .11 * noise.noise(c * 7)) * 5.5)))
@@ -897,7 +897,7 @@ for i in range(3):
     e = r.part("cocoa_empty", where, (0, turn, 0), loose=True)
     camp.mug(m, i, True, small)
     camp.mug(e, i, False, small)
-rain = r.part("tarp", at(0, 0, 0), (0, kyaw, 0), touch=dict(sounds=["cloth_0", "cloth_1"], burst="drops", count=14, volume=.5))
+rain = r.part("tarp", at(0, 0, 0), (0, kyaw, 0), touch=dict(sounds=["cloth_0", "cloth_1"], burst="drops", count=14, volume=.5, size=[4.1, .6, 2.9], at_local=[0, 2.25, 0]))
 W, D = 4.1, 2.9
 ropes = r.part("tarp_ropes", at(0, 0, 0), (0, kyaw, 0), lm=0)
 for gx, gy, gz, u, v in camp.tarp(rain, ropes, W, D, lambda u, v: 2.42 - .42 * (1 - v) + .07 * u, lambda a, b: level(*at(a, 0, b)[::2]) - ky, made):

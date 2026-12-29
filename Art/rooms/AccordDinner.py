@@ -3033,7 +3033,7 @@ for s in (-1, 1):
         r.spot("seat", (at_[0], .49, z), (0, -s * (90 + lean), 0), name="chair")
 
 # A lamp for the guest: a bar as long as a table for billiards has, with three bowls of the same alabaster as the walls'.
-gl = r.part("guest_lamp", (0, 0, 0))
+gl = r.part("guest_lamp", (0, 0, 0), touch=dict(sounds=["metal_0", "metal_2"], volume=.35))
 GY, GZ0 = 2.86, ZC - .75
 gl.tube([(-1.25, GY + .34, GZ0), (1.25, GY + .34, GZ0)], .020, "brass", seg=12)
 for s in (-1, 1):

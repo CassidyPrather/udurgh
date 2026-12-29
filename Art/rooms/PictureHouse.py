@@ -1177,7 +1177,7 @@ for e, s, wide, spring, rise, kind in BAYS:
         turn_ = place(q(0, SILL + .312, .02), (0, yaw_of(e) + 14, 0), .62)
         pts, tris = usagi._skin(1500)
         # Not in the lightmap, where a thing this round and this small is one even brown.
-        hare = r.part("niche_hare", lm=0).mesh([turn_ @ v for v in pts], tris, "stucco", _round=True, colour="#fff6e8")
+        hare = r.part("niche_hare", lm=0, touch=dict(sounds=["stone_0", "stone_1", "stone_2"], volume=.4)).mesh([turn_ @ v for v in pts], tris, "stucco", _round=True, colour="#fff6e8")
         # The walls have cracks and it has none: it is of a better place in the plaster.
         on_ = hare.bm.loops.layers.uv.active
         for part_ in hare.bm.faces:
@@ -1720,7 +1720,7 @@ for s, path in ((-1, [(-6.82, 5.9), (-1.75, 5.6), (-2.1, 3.9), (-6.47, 3.3)]), (
 
 def settee(at, yaw, cloth, piping):
     """Three seats, a back in eleven upright rolls, arms rolled over and pleated in front, and a fringe down to the floor."""
-    p = r.part("sofa", at, (0, yaw, 0), solid=True, lm=0)
+    p = r.part("sofa", at, (0, yaw, 0), solid=True, lm=0, touch=dict(sounds=["cloth_1", "cloth_2"], volume=.35))
 
     def worn(c):
         """Bald where people sit, lean and put their hands; darker low down, and in where nobody reaches."""
@@ -2321,7 +2321,7 @@ strewn(go, [(-.56 - abs(fate.gauss(0, .1)), 0, fate.uniform(-.3, .3)) for _ in r
 r.spot("bits", tuple(ct @ Vector((0, 1.30, 0))), of="snow", size=[.5, .5, .25], rate=.10)
 r.spot("sender", tuple(ct @ Vector((0, 1.1, 0))), tags=["Hot"], radius=.25)
 r.light(tuple(ct @ Vector((0, 1.5, 0))), "#ffc774", 1.5, 3.6, bulb=.08)
-sh_ = r.part("shelf", *CART, solid=True)
+sh_ = r.part("shelf", *CART, solid=True, touch=dict(sounds=["wood_0", "wood_1"], volume=.35))
 bar(sh_, (.86, .016, .170), (0, .872, .395), "steel", bevel=.004)
 for x in (-.36, .36):
     bar(sh_, (.018, .010, .165), (x, .859, .392), "brass", bevel=.002)

@@ -1239,7 +1239,7 @@ rng.seed(1812)
 # -- the rug ------------------------------------------------------------------------------------------------------------
 RX, RZ, RYAW, RW, RD, RT = 1.55, 5.18, -5.0, 6.3, 5.0, .030
 rm = place((RX, 0, RZ), (0, RYAW, 0))
-rug = r.part("rug", (RX, 0, RZ), (0, RYAW, 0), lm=1.5)
+rug = r.part("rug", (RX, 0, RZ), (0, RYAW, 0), lm=1.5, touch=dict(sounds=["cloth_1", "cloth_2"], volume=.35))
 
 
 def flat(shape, colour):
@@ -1333,7 +1333,7 @@ for x, y in ((-.75, 4), (.75, -5)):
     r.spot("seat", tuple(sm @ V((x, SEAT + .03, .75))), (0, syaw + y, 0), name="sofa_seat", text="Sit on the furniture anyway")
 
 # A blanket somebody knitted, over the arm that faces the door.
-th = r.part("throw", (sx, 0, sz), (0, syaw, 0), lm=0, smooth_angle=70)
+th = r.part("throw", (sx, 0, sz), (0, syaw, 0), lm=0, smooth_angle=70, touch=dict(sounds=["cloth_1", "cloth_2"], volume=.35))
 over = through([(2.30, SEAT + .075, 0), (2.62, SEAT + .10, 0), (2.80, SEAT + .36, 0), (3.02, ARM + .00, 0), (3.35, ARM + .058, 0), (3.68, ARM + .00, 0), (3.850, ARM - .26, 0), (3.90, 1.75, 0), (3.93, 1.05, 0), (3.97, .82, 0)], 0, 4)[0]
 run = [0]
 for a, b in zip(over, over[1:]):
@@ -2231,7 +2231,7 @@ for name, long, wide, z, c in (("clock_hour", .37, .036, .076, "ink"), ("clock_m
 # A shelf with a plant that has come most of the way down to be chewed.
 sq, sy = on(BACK, 6.70, 5.10, 0)
 hm = place(sq, (0, sy, 0))
-sh_ = r.part("shelf", lm=.4)
+sh_ = r.part("shelf", lm=.4, touch=dict(sounds=["wood_0", "wood_1"], volume=.35))
 into(sh_, hm, lambda: sh_.prism([(-.98, .002), (.98, .002), (.98, .78), (.90, .86), (-.90, .86), (-.98, .78)], .095, (0, 0, 0), "walnut", bevel=.016))
 for x in (-.62, .62):
     into(sh_, hm, lambda: sh_.sweep([(-.030, -.020), (.030, -.020), (.030, .020), (-.030, .020)], [(x, -.55, .025), (x, -.30, .07), (x, -.13, .26), (x, -.055, .60)], "walnut"))

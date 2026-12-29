@@ -614,7 +614,7 @@ lever.ball(.0125, (0, .0625, .0285), "step_paint", (1, 1, 1), 16, colour=NAVY)
 gm, glong = wall_at(GLASS)
 gy = yaw_of(GLASS)
 GW, GH, GUP = 1.10, 2.16, .115
-glass = part("looking_glass", tuple(gm @ Vector((0, 0, 0))), (0, gy, 0), solid=True, smooth_angle=40)
+glass = part("looking_glass", tuple(gm @ Vector((0, 0, 0))), (0, gy, 0), solid=True, smooth_angle=40, touch=dict(sounds=["tink_0", "tink_1"], volume=.3))
 glass.box((GW + .06, GH + .06, .009), (0, GUP + GH / 2, .0085), "step_paint", bevel=0, colour=INK)
 
 
@@ -798,7 +798,7 @@ for k in range(13):
 # -- by the hooks -------------------------------------------------------------------------------------------------------------------------------------
 hm, hlong = wall_at(HOOKS)
 hy = yaw_of(HOOKS)
-hooks = part("coat_hooks", tuple(hm @ Vector((0, 0, 0))), (0, hy, 0), solid=True, smooth_angle=40)
+hooks = part("coat_hooks", tuple(hm @ Vector((0, 0, 0))), (0, hy, 0), solid=True, smooth_angle=40, touch=dict(sounds=["metal_0", "metal_2"], volume=.35))
 plank(hooks, (1.02, .120, .020), (0, 1.76, .010), bevel=.005)
 plank(hooks, (.985, .086, .008), (0, 1.758, .0215), mix(WALNUT, "#c9b3a6", .10), bevel=.003)
 hooks.box((1.04, .012, .032), (0, 1.823, .016), "step_gilt", bevel=.0035, segments=2, colour=GILT)
@@ -1481,6 +1481,7 @@ remembered(glass)
 
 r.spawn((.02, .03, 1.15), 0)
 # Bright enough by itself for somebody to see what they are wearing: avatars have only this to be lit by.
+r.spot("sound", tuple(wm @ Vector((0, 1.7, 0))), name="the evening", clip="loop_evening", volume=.16, reach=9, near=1.2)
 r.air(ambient="#aa9e92", bounds=((.02, 1.5, 1.6), (4.2, 3.6, 4.0)))
 if "--count" in sys.argv:
     print("[kit]", sorted(((sum(len(f_.verts) - 2 for f_ in p.bm.faces), p.name) for p in r.parts), reverse=True))

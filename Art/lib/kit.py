@@ -430,6 +430,11 @@ class Room:
             if p.parent:
                 node["parent"] = p.parent.name
             self.rig["nodes"].append(node)
+            word = p.rig.get("touch")
+            if word and not ("size" in word or "radius" in word):
+                wide = sorted((max(v.co[i] for v in ob.data.vertices) - min(v.co[i] for v in ob.data.vertices) for i in range(3)), reverse=True)
+                if wide[0] > 6 or wide[1] > 2.6:
+                    print(f"[kit] {self.id}: touch on {p.name} is a box of " + " x ".join(f"{w:.1f}" for w in wide) + " m, and answers to the air in it; give it a size, or a spot")
         self.rig["triangles"] = triangles
         used = {m for n in self.rig["nodes"] for m in n["mats"]}
         self.rig["materials"] = {k: v for k, v in sorted(self.rig["materials"].items()) if k in used}

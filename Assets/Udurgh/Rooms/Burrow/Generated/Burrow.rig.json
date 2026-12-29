@@ -465,7 +465,11 @@
    "rot": [0.0, 90.7173, 0.0],
    "mats": ["lime", "b_brick", "b_flags", "b_art", "iron", "brass", "b_beam", "b_oak"],
    "tris": 2447,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["stone_0", "stone_1", "stone_2"],
+    "volume": 0.4
+   }
   },
   {
    "name": "fire",
@@ -573,7 +577,11 @@
    "rot": [0.0, 90.7173, 0.0],
    "mats": ["iron", "brass"],
    "tris": 863,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["metal_0", "metal_2"],
+    "volume": 0.35
+   }
   },
   {
    "name": "poker",
@@ -858,7 +866,11 @@
    "at": [-4.338, 1.26, 6.3517],
    "rot": [0.0, 81.0933, 0.0],
    "mats": ["b_beam", "b_book"],
-   "tris": 466
+   "tris": 466,
+   "touch": {
+    "sounds": ["wood_0", "wood_1"],
+    "volume": 0.35
+   }
   },
   {
    "name": "night_light",
@@ -883,7 +895,11 @@
    "rot": [0.0, 171.0121, 0.0],
    "mats": ["b_oak", "b_dark"],
    "tris": 438,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["cloth_1", "cloth_2"],
+    "volume": 0.35
+   }
   },
   {
    "name": "window_cushions",
@@ -1202,11 +1218,7 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["b_dark", "b_green_in", "b_green", "b_block"],
    "tris": 659,
-   "solid": true,
-   "touch": {
-    "sounds": ["wood_0", "wood_1"],
-    "volume": 0.35
-   }
+   "solid": true
   },
   {
    "name": "stores",
@@ -1214,10 +1226,6 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["steel", "b_paper", "b_wax", "b_china", "b_block", "b_straw"],
    "tris": 5393,
-   "touch": {
-    "sounds": ["tink_0", "wood_0"],
-    "volume": 0.3
-   },
    "loose": true
   },
   {
@@ -1564,11 +1572,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["b_art"],
-   "tris": 1182,
-   "touch": {
-    "sounds": ["china_1"],
-    "volume": 0.25
-   }
+   "tris": 1182
   },
   {
    "name": "range",

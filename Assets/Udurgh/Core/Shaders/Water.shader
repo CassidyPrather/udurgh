@@ -71,7 +71,10 @@ Shader "Udurgh/Water"
                 LightVolumeSH(i.world, L0, L1r, L1g, L1b);
                 float3 light = max(0, LightVolumeEvaluate(n, L0, L1r, L1g, L1b));
                 float3 colour = lerp(_Deep.rgb, _Color.rgb, facing) * light;
-                colour += UdurghReflection(i.world, n, view, 1 - _Glossiness) * fresnel;
+                // A wave far off leans away and would show what is under the horizon: the beach, in the middle of the sea.
+                float3 up = reflect(-view, n);
+                up.y = abs(up.y) + 0.04;
+                colour += UdurghReflection(i.world, normalize(normalize(up) + view), view, 1 - _Glossiness) * fresnel;
                 colour += LightVolumeSpecular(0.04, _Glossiness * 0.9, n, view, L0, L1r, L1g, L1b);
                 colour += _Glow.rgb * crest + light * crest * 0.35;
                 float alpha = saturate(lerp(_Deep.a, _Color.a, facing) + fresnel + crest * 0.4) * smoothstep(0, 1, i.thin);

@@ -1016,7 +1016,11 @@
    "mats": ["c_log", "c_end", "c_grey", "c_seat", "leather", "c_knit", "c_check"],
    "tris": 7753,
    "solid": true,
-   "lm": 0.5
+   "lm": 0.5,
+   "touch": {
+    "sounds": ["wood_0", "wood_1"],
+    "volume": 0.35
+   }
   },
   {
    "name": "throws",
@@ -1025,7 +1029,11 @@
    "mats": ["c_tartan", "c_wool", "c_fleece"],
    "tris": 2716,
    "loose": true,
-   "lm": 0
+   "lm": 0,
+   "touch": {
+    "sounds": ["cloth_1", "cloth_2"],
+    "volume": 0.35
+   }
   },
   {
    "name": "pouf_ash",
@@ -1057,7 +1065,11 @@
    "mats": ["bark", "c_end"],
    "tris": 678,
    "solid": true,
-   "lm": 0.5
+   "lm": 0.5,
+   "touch": {
+    "sounds": ["wood_2", "wood_3"],
+    "volume": 0.35
+   }
   },
   {
    "name": "table_lantern",
@@ -1125,7 +1137,11 @@
    "rot": [0.0, -182.4054, 0.0],
    "mats": ["c_rag", "c_wool"],
    "tris": 2748,
-   "lm": 0.6
+   "lm": 0.6,
+   "touch": {
+    "sounds": ["cloth_1", "cloth_2"],
+    "volume": 0.35
+   }
   },
   {
    "name": "fleece",
@@ -1134,7 +1150,11 @@
    "mats": ["c_fleece"],
    "tris": 1802,
    "loose": true,
-   "lm": 0
+   "lm": 0,
+   "touch": {
+    "sounds": ["cloth_1", "cloth_2"],
+    "volume": 0.35
+   }
   },
   {
    "name": "bunk",
@@ -1143,7 +1163,11 @@
    "mats": ["c_log", "c_end", "c_grey", "brass_dull"],
    "tris": 1114,
    "solid": true,
-   "lm": 0.6
+   "lm": 0.6,
+   "touch": {
+    "sounds": ["wood_0", "wood_1"],
+    "volume": 0.35
+   }
   },
   {
    "name": "bedding",
@@ -1152,7 +1176,11 @@
    "mats": ["linen", "c_check", "c_wool", "c_tartan", "c_sheet", "plush", "ink", "ceri_pink", "brass_dull"],
    "tris": 6658,
    "loose": true,
-   "lm": 0
+   "lm": 0,
+   "touch": {
+    "sounds": ["cloth_1", "cloth_2"],
+    "volume": 0.35
+   }
   },
   {
    "name": "snowshoes",

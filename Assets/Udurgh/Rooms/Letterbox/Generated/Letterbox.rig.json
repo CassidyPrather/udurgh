@@ -363,7 +363,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brown_paper", "paper", "string", "art_letters"],
    "tris": 6643,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["wood_0", "wood_1"],
+    "volume": 0.35
+   }
   },
   {
    "name": "ladder",
@@ -371,7 +375,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["lacquer_", "wood_", "bright_brass", "rubber", "paper", "brown_paper", "string"],
    "tris": 6487,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["wood_2", "wood_3"],
+    "volume": 0.35
+   }
   },
   {
    "name": "rail",
@@ -433,7 +441,11 @@
    "mats": ["kerchief", "cotton"],
    "tris": 9142,
    "loose": false,
-   "lm": 1.2
+   "lm": 1.2,
+   "touch": {
+    "sounds": ["cloth_1", "cloth_2"],
+    "volume": 0.35
+   }
   },
   {
    "name": "tea_bag",
@@ -583,7 +595,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["wax", "ink"],
    "tris": 2864,
-   "lm": 0
+   "lm": 0,
+   "touch": {
+    "sounds": ["tink_0", "tink_1"],
+    "volume": 0.3
+   }
   },
   {
    "name": "stool",
@@ -720,7 +736,11 @@
    "at": [0.6871, 2.34, 4.8857],
    "rot": [-2.3577, 178.3502, 1.2],
    "mats": ["paper", "wire", "art_stamps"],
-   "tris": 1709
+   "tris": 1709,
+   "touch": {
+    "sounds": ["page_0", "page_1"],
+    "volume": 0.35
+   }
   },
   {
    "name": "view_day",
@@ -837,7 +857,11 @@
    "at": [-0.294, 1.42, 0.8],
    "rot": [-0.0, 90.0, 1.2],
    "mats": ["paper", "bright_brass"],
-   "tris": 1644
+   "tris": 1644,
+   "touch": {
+    "sounds": ["page_0", "page_1"],
+    "volume": 0.35
+   }
   },
   {
    "name": "marks",

@@ -1939,7 +1939,7 @@
    "at": [2.8, 0.097, 4.8],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ash_heap", "ash_scorch", "ash_char", "leaf_alien"],
-   "tris": 1854,
+   "tris": 3068,
    "loose": true
   },
   {
@@ -2371,5 +2371,5 @@
   ],
   "edge": 3
  },
- "triangles": 213736
+ "triangles": 214950
 }

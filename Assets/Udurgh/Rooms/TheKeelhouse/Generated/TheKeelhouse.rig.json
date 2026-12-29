@@ -575,7 +575,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["marine", "bell_brass", "cast"],
    "tris": 1435,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["metal_0", "metal_2"],
+    "volume": 0.35
+   }
   },
   {
    "name": "lantern",
@@ -605,7 +609,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["marine", "bell_brass", "cast"],
    "tris": 1439,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["metal_0", "metal_2"],
+    "volume": 0.35
+   }
   },
   {
    "name": "lantern_2",
@@ -635,7 +643,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["marine", "bell_brass", "cast"],
    "tris": 1435,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["metal_0", "metal_2"],
+    "volume": 0.35
+   }
   },
   {
    "name": "lantern_3",
@@ -665,7 +677,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["marine", "bell_brass", "cast"],
    "tris": 1438,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["metal_0", "metal_2"],
+    "volume": 0.35
+   }
   },
   {
    "name": "lantern_4",
@@ -695,7 +711,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["marine", "bell_brass", "cast"],
    "tris": 1437,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["metal_0", "metal_2"],
+    "volume": 0.35
+   }
   },
   {
    "name": "lantern_5",
@@ -754,7 +774,11 @@
    "rot": [0.0, 88.0, 0.0],
    "mats": ["bell_brass", "cast", "tin", "lantern_glow"],
    "tris": 2003,
-   "turned": true
+   "turned": true,
+   "touch": {
+    "sounds": ["metal_0", "metal_2"],
+    "volume": 0.35
+   }
   },
   {
    "name": "crew_table",
@@ -849,7 +873,11 @@
    "rot": [0.0, -96.0, 0.0],
    "mats": ["hull", "bell_brass", "oxide_paint", "teak", "cream", "stripe", "quilt", "velvet_blue", "velvet_green"],
    "tris": 13053,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["cloth_1", "cloth_2"],
+    "volume": 0.35
+   }
   },
   {
    "name": "bell_post",
@@ -1117,7 +1145,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["rope", "line", "bell_brass"],
    "tris": 3014,
-   "lm": 0.2
+   "lm": 0.2,
+   "touch": {
+    "sounds": ["bag_0", "bag_1"],
+    "volume": 0.35
+   }
   },
   {
    "name": "pier_things",

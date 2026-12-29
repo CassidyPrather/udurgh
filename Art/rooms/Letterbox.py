@@ -615,7 +615,7 @@ stuck(deck, place((.42, 2.42, PD / 2 + .026), (0, 0, 3)), 6, .44, .53, .012)
 RISE = .225
 SX, SW_ = -.655, .87                                                      # the lower flight: up it with your face to the back wall
 LZ0, LZ1 = 3.96, 4.735                                                     # the landing
-steps = r.part("steps", solid=True, smooth_angle=35)
+steps = r.part("steps", solid=True, smooth_angle=35, touch=dict(sounds=["wood_0", "wood_1"], volume=.35))
 for k in range(4):
     y = RISE * k
     z0 = 3.15 + .27 * k
@@ -630,7 +630,7 @@ N = 8
 UX, UW = -1.565, .84
 rise, run = (PH - LAND) / (N + 1), (LZ0 - (PZ + PD / 2)) / N
 ang = math.degrees(math.atan2(rise, run))
-ladder = r.part("ladder", solid=True, smooth_angle=35)
+ladder = r.part("ladder", solid=True, smooth_angle=35, touch=dict(sounds=["wood_2", "wood_3"], volume=.35))
 RAD = .088                                                                    # a pencil is seven millimetres
 tread_at = lambda k: Vector((UX, LAND + rise * k, LZ0 - run * (k - .5)))
 drop = .060 + .035 + RAD / math.cos(math.radians(ang)) * .9
@@ -767,7 +767,7 @@ for j in range(6):
         pops.lathe([(.085, 0), (.083, hh * .30), (.077, hh * .60), (.060, hh * .86), (.030, hh * (1.0 if not gone_ else .5)), (0, hh * (1.02 if not gone_ else .4))], tuple(m.translation), "bubbles", 12, euler(m), caps=False, wobble=.05 if not gone_ else .3)
 
 # The handkerchief, folded down at the top.
-quilt = r.part("quilt", (BX, 0, BZ), (0, 1.5, 0), loose=False, smooth_angle=70, lm=1.2)
+quilt = r.part("quilt", (BX, 0, BZ), (0, 1.5, 0), loose=False, smooth_angle=70, lm=1.2, touch=dict(sounds=["cloth_1", "cloth_2"], volume=.35))
 QT = math.radians(3)
 def lay_over(x, z, lift=.0):
     """Where a cloth lies that is spread over the bed: on it, and then down its sides in folds."""
@@ -961,7 +961,7 @@ for k, name in enumerate(("biscuit", "biscuit_bit", "biscuit_bit_2")):
     crumb(b, k)
 # A birthday candle in the wax that ran down it, striped as they are.
 CQ = T(.38, .22)
-can = r.part("candle", tuple(CQ), smooth_angle=60, lm=0)
+can = r.part("candle", tuple(CQ), smooth_angle=60, lm=0, touch=dict(sounds=["tink_0", "tink_1"], volume=.3))
 can.lathe([(.125, .0005), (.118, .010), (.085, .020), (.062, .034), (.050, .070), (.048, .080)], (0, 0, 0), "wax", 22, wobble=.16, colour="#efe4cc")
 CH_ = .46
 for k in range(8):                                                            # four stripes and what is between them, each its own piece of wax
@@ -1087,7 +1087,7 @@ for i, s, y, k, a in ((LEFT, 1.92, 2.34, 7, -5), (LEFT, 2.98, 4.05, 2, 4), (LEFT
 # The window: an envelope that has one, and a card behind it. Whoever wants another view turns the card round.
 wm = M(FAR, 1.24, 2.34, .050, 1.2)
 we = euler(wm)
-win = r.part("window_envelope", tuple(wm.translation), we, smooth_angle=50)
+win = r.part("window_envelope", tuple(wm.translation), we, smooth_angle=50, touch=dict(sounds=["page_0", "page_1"], volume=.35))
 EW, EH = 1.94, 1.08
 ww, wh, wx, wy = 1.06, .62, .20, -.04
 def sheet_with_window(p):
@@ -1194,7 +1194,7 @@ for k, (x, z, a, w, h, sq) in enumerate(((.98, .40, 12, .92, .61, 3), (1.04, .46
 # -- where one stamps things --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 sm = place((PX + PW / 2 + .056, 1.42, .80), (0, 90, 1.2))
 se = euler(sm)
-blot = r.part("writing_paper", tuple(sm.translation), se, smooth_angle=50)
+blot = r.part("writing_paper", tuple(sm.translation), se, smooth_angle=50, touch=dict(sounds=["page_0", "page_1"], volume=.35))
 sheet_z = lambda u, v: .012 * abs(math.sin(u * 5 + v * 3)) * (1 - v) + .05 * max(0, .16 - v) ** 1.0 * (u - .5) ** 2
 leaf(blot, standing(.92, 1.22, sheet_z), 14, 16, "paper", "paper", .008, size=(.9, 1.2), colour="#f4eddc", m=Matrix.Translation((0, -.61, 0)))
 for s in (-1, 1):

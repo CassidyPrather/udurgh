@@ -287,9 +287,10 @@ for mat_, stops in FILMS:
 def bed(u, v):
     x = 120 * (2 * u - 1) * (.35 + .65 * abs(2 * u - 1))
     far_ = 12 + math.sqrt(max(0, ROUND ** 2 - x * x))
-    near_ = min(coast(x) + 7.6, far_)
+    # Only just under the sand: further in it would lie in the dark, and that shows as a band along the shore.
+    near_ = min(coast(x) + lerp(7.6, 8.75, ease(min(x + 16, 22 - x) / 2)), far_)
     z = near_ + (far_ - near_) * v ** 1.7
-    return x, SEA - .47 - .30 * ease((z - near_) / 3.4), z
+    return x, SEA - .53 - .24 * ease((z - near_) / 3.4), z
 
 
 r.part("seabed", lm=.12).sheet(bed, 44, 12, "seabed", colour=bed_colour)
@@ -1813,7 +1814,7 @@ penguin("little_penguin_2", (NX + .62, shelf(NX + .62, NZ - 1.22) - .004, NZ - 1
 # -- what people brought, and what they made of what the sea did -----------------------------------------------------------------------
 FX, FZ = 7.5, 1.75
 fy = on(FX, FZ)
-fire = r.part("fire_ring", solid=True, lm=.8, smooth_angle=70)
+fire = r.part("fire_ring", solid=True, lm=.8, smooth_angle=70, touch=dict(sounds=["stone_0", "stone_1", "stone_2"], volume=.4))
 for k in range(10):
     a = TAU * k / 10 + rng.uniform(-.08, .08)
     x, z = FX + math.sin(a) * .47, FZ + math.cos(a) * .47
@@ -2179,6 +2180,7 @@ for k, (x, z) in enumerate(((0, 3.2), (4.4, 1.6), (-5.4, 1.0), (9.4, 6.0))):
     r.spot("touch", (x, on(x, z) + .02, z), name="squeaky sand " + "abcd"[k], size=[4.4, .10, 4.0], tags=["Foot"], sounds=["sand_0", "sand_1"], volume=.14, cooldown=.35)
 r.spot("bunny", (9.3, on(9.3, -7.4) + .01, -7.4), (0, -120, 0))
 r.spot("probe", (0, 1.9, 2), size=[70, 30, 70], open=True)
+r.spot("probe", (0, 3, 60), size=[250, 30, 110], open=True)  # the sea mirrors the sky over it, not the rocks on the beach
 # Nobody swims past their waist, or walks off the end of the beach.
 for x in range(-16, 24, 4):
     a, b = Vector((x, 0, shore(x) + 7.5)), Vector((x + 4, 0, shore(x + 4) + 7.5))

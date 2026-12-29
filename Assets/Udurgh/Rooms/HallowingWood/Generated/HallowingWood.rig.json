@@ -488,7 +488,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["hw_bark", "hw_wood_end"],
    "tris": 473,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["wood_2", "wood_3"],
+    "volume": 0.35
+   }
   },
   {
    "name": "axe",
@@ -796,7 +800,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["hw_old_fir"],
    "tris": 612,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["wood_2", "wood_3"],
+    "volume": 0.35
+   }
   },
   {
    "name": "nurse_moss",
@@ -812,7 +820,11 @@
    "rot": [0.0, 40.0, 0.0],
    "mats": ["hw_old_fir", "hw_wood_end"],
    "tris": 612,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["wood_2", "wood_3"],
+    "volume": 0.35
+   }
   },
   {
    "name": "litter",
@@ -955,7 +967,11 @@
    "mats": ["hw_pebble"],
    "tris": 3840,
    "solid": true,
-   "lm": 2
+   "lm": 2,
+   "touch": {
+    "sounds": ["stone_0", "stone_1", "stone_2"],
+    "volume": 0.4
+   }
   },
   {
    "name": "fire_pit",
@@ -1141,7 +1157,9 @@
     "sounds": ["cloth_0", "cloth_1"],
     "burst": "drops",
     "count": 14,
-    "volume": 0.5
+    "volume": 0.5,
+    "size": [4.1, 0.6, 2.9],
+    "at_local": [0, 2.25, 0]
    }
   },
   {

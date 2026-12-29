@@ -998,7 +998,7 @@ SX, SZ, SY = .62, 4.72, -9              # the settle: poles, pegged, and as deep
 SM = place((SX, 0, SZ), (0, SY, 0))
 sp = lambda x, y, z: SM @ V((x, y, z))
 SW, SD = 2.12, .98
-settle = r.part("settle", solid=True, lm=.5, smooth_angle=60)
+settle = r.part("settle", solid=True, lm=.5, smooth_angle=60, touch=dict(sounds=["wood_0", "wood_1"], volume=.35))
 pole = lambda a, b, rad, k, tint="#e0b27c", seg=14, caps=(False, "#f0dcba"), r1=None, nu=2, **how: timber(settle, sp(*a), sp(*b), rad, "c_log", tint, seg=seg, nu=nu, seed=k, caps=caps, r1=r1, **how)
 # Whatever goes into a post is whittled to a peg first, and each arm lies on its post, whose own peg comes up through it.
 for sx in (-1, 1):
@@ -1089,7 +1089,7 @@ def pelt(p, m, path, half, mat, colour, seed, nu=8, nv=30, locks=230):
         p.sheet(lambda a, b: m @ (root - out * .020 + out * long * b + across * ((2 * a - 1) * (1 - .62 * b * b)) + up * (.008 * (1 - b) + .001 * (k % 4))), 1, 2, mat, colour=colour, uv_all=lambda c: (c.x + c.y + shift.x, c.z + c.y + shift.z))
 
 
-throws = r.part("throws", loose=True, lm=0, smooth_angle=80)
+throws = r.part("throws", loose=True, lm=0, smooth_angle=80, touch=dict(sounds=["cloth_1", "cloth_2"], volume=.35))
 thrown(throws, SM @ place((SW / 2, 0, 0), (0, 90, 0)), [(.27, .098), (.50, .094), (.655, .062), (.676, .0), (.655, -.062), (.53, -.094), (.500, -.18), (.505, -.40)], .62, "c_tartan", 9, wave=.016, seed=3, fringe="#7c3b34")
 fur = lambda c: mix("#fff6e6", "#e9d6b8", max(0, min(1, .5 + noise.noise(c * 6))))
 pelt(throws, SM @ place((-.36, 0, 0)), [(.43, -SD / 2 - .088), (.80, -SD / 2 - .090), (.975, -SD / 2 - .050), (1.005, -SD / 2 + .045), (.945, -.250), (.64, -.090), (.512, .0), (.500, .30), (.478, .462), (.33, .500)],
@@ -1126,7 +1126,7 @@ r.spot("seat", tuple(PF + UP * .36), (0, HY + 158, 0), name="pouf_seat", size=[.
 
 # A slice of the tree that the ridge came from, stood on end.
 TX, TZ_ = 2.02, 4.98
-table = r.part("stump", (TX, 0, TZ_), solid=True, lm=.5, smooth_angle=50)
+table = r.part("stump", (TX, 0, TZ_), solid=True, lm=.5, smooth_angle=50, touch=dict(sounds=["wood_2", "wood_3"], volume=.35))
 timber(table, (0, 0, 0), (0, .43, 0), .232, "bark", "#b7a08a", seg=28, nu=4, seed=9, r1=.215, rough=.09, caps=(False, "#d9c09a"))
 table.prism([(sin(-a) * .212 * (1 + .03 * sin(a * 3)), cos(-a) * .212 * (1 + .03 * sin(a * 3))) for a in range(0, 360, 10)], .022, (0, .4245, 0), "c_end", bevel=.006, uv_all=lambda c: (.5 + c.x * 2.0, .5 + c.z * 2.0), colour="#f0dcbc")
 TT = .447
@@ -1167,7 +1167,7 @@ for k, (x, z) in enumerate(((.09, -.05), (-.10, -.09))):
 # A rag rug, plaited and then wound: every turn its own old shirt.
 RAGS = ("#8f2f33", "#d9c7a2", "#3e5f56", "#c08a48", "#d9c7a2", "#6d3a3a", "#7f8f86", "#d2b88c", "#8f2f33", "#36495a", "#d9c7a2")
 RG, RGY = V((-.52, .0, 6.28)), HY - 10
-rag = r.part("rag_rug", tuple(RG), (0, RGY, 0), smooth_angle=80, lm=.6)
+rag = r.part("rag_rug", tuple(RG), (0, RGY, 0), smooth_angle=80, lm=.6, touch=dict(sounds=["cloth_1", "cloth_2"], volume=.35))
 nr = len(RAGS)
 for k in range(nr):
     a0, a1 = .06 + .84 * k / nr, .06 + .84 * (k + 1) / nr
@@ -1183,7 +1183,7 @@ rag.lathe([(.062, .008), (.03, .0145), (0, .015)], (0, 0, 0), "c_wool", 24, caps
 # A fleece, to lie on, as near the fire as is wise.
 FL = V((-2.42, 0, 6.62))
 FY = 28
-fleece = r.part("fleece", tuple(FL), (0, FY, 0), loose=True, lm=0, smooth_angle=85)
+fleece = r.part("fleece", tuple(FL), (0, FY, 0), loose=True, lm=0, smooth_angle=85, touch=dict(sounds=["cloth_1", "cloth_2"], volume=.35))
 hide = [(0, .86), (.17, .84), (.26, .72), (.44, .78), (.52, .66), (.40, .42), (.38, .10), (.40, -.24), (.56, -.44), (.50, -.60), (.30, -.62), (.16, -.80), (0, -.84)]
 hide += [(-x, z) for x, z in hide[-2:0:-1]]
 hide, _ = through([V((x, 0, z)) for x, z in [*hide, hide[0]]], [0] * (len(hide) + 1), 2)
@@ -1215,7 +1215,7 @@ r.spot("seat", tuple(FL + UP * .05), (0, FY, 0), name="fleece_seat", lie=True, t
 
 # -- the bunk ----------------------------------------------------------------------------------------------------------------------------
 B0, B1, BD, BH = 2.30, 4.42, .98, .50
-bunk = r.part("bunk", solid=True, lm=.6, smooth_angle=60)
+bunk = r.part("bunk", solid=True, lm=.6, smooth_angle=60, touch=dict(sounds=["wood_0", "wood_1"], volume=.35))
 lp = lambda s, y, z: LM @ V((s, y, z))
 for s in (B0, B1):
     for z in (.17, BD):
@@ -1230,7 +1230,7 @@ for k in range(2):                      # drawers under it
     into(bunk, LM, lambda p: (p.box((.94, .25, .030), (s, .185, BD - .022), "c_log", bevel=.008, colour="#c99a64"),
                               [p.ball(.018, (s + e * .22, .19, BD + .010), "brass_dull", seg=12, scale=(1, 1, .8)) for e in (-1, 1)]))
 into(bunk, LM, lambda p: p.box((B1 - B0 - .10, .035, BD - .20), ((B0 + B1) / 2, .055, (BD + .15) / 2), "c_grey", bevel=0, colour="#5d5043"))
-bed = r.part("bedding", loose=True, lm=0, smooth_angle=80)
+bed = r.part("bedding", loose=True, lm=0, smooth_angle=80, touch=dict(sounds=["cloth_1", "cloth_2"], volume=.35))
 into(bed, LM, lambda p: f._pad(p, (B1 - B0 - .12, .17, BD - .13), ((B0 + B1) / 2, BH + .025, (BD + .13) / 2 - .01), "linen", crown=.12, n=8))
 NU_, NV_ = 8, 5
 

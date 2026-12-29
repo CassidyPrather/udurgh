@@ -360,11 +360,7 @@
    "rot": [0.0, 35.0, 0.0],
    "mats": ["bark_gold", "bark_plum", "bark_rose", "cord_fine", "thread", "yarn"],
    "tris": 6566,
-   "solid": true,
-   "touch": {
-    "sounds": ["wood_0", "wood_2"],
-    "volume": 0.4
-   }
+   "solid": true
   },
   {
    "name": "string",
@@ -1004,7 +1000,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark_gold", "cord"],
    "tris": 1356,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["rustle_0", "rustle_1"],
+    "volume": 0.35
+   }
   },
   {
    "name": "yarn_leaves",
@@ -1020,7 +1020,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark_plum", "cord"],
    "tris": 1356,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["rustle_0", "rustle_1"],
+    "volume": 0.35
+   }
   },
   {
    "name": "yarn_leaves_2",
@@ -1036,7 +1040,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark_rose", "cord"],
    "tris": 1356,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["rustle_0", "rustle_1"],
+    "volume": 0.35
+   }
   },
   {
    "name": "yarn_leaves_3",

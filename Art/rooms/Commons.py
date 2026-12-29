@@ -807,7 +807,7 @@ for i in range(4):
     for j, spot in enumerate(((8.15, -4.15), (17.15 if i == 2 else 18.75, 4.2 if i != 0 else -4.2))):
         k = i * 2 + j
         x, z = turn(*spot, i)
-        t = r.part("planter", (x, G, z), solid=True)
+        t = r.part("planter", (x, G, z), solid=True, touch=dict(sounds=["rustle_0", "rustle_1"], volume=.35))
         wide = tub(t, (0, .03, 0), .33, .54, ("deco_blue_gloss", "verdigris_gloss", "enamel")[k % 3], seg=26)
         t.lathe([(.285, .004), (.290, .010), (.285, .026), (.20, .032)], (0, 0, 0), "brass_dull", 26)
         for y in (.37,):
@@ -847,7 +847,7 @@ for i in range(4):
                 low = own.random() < .7
                 chipped(t, s * own.uniform(.453, .468), own.uniform(.13, .24) if low else own.uniform(.38, .48), .4950, own.uniform(.018, .040), own.uniform(.040, .090), own.random(), "#93a3ad", "#5b3d27", "enamel", place((0, 0, 0), (0, 90 * a, 0)))
     into(t, place((0, 0, 0), (0, 45, 0)), tub4)
-    g = r.part("ficus", (x, G + .6, z), loose=True, floats=True)
+    g = r.part("ficus", (x, G + .6, z), loose=True, floats=True, touch=dict(sounds=["rustle_0", "rustle_1"], volume=.35))
     lyre_fig(g, i + 3)
     for a in range(3):
         b = a * 2.094 + i
@@ -1145,7 +1145,7 @@ ke.curve([(0, .120, .080), (0, .200, .085), (0, .245, .040), (0, .250, 0), (0, .
 ke.tube([(0, .249, .034), (0, .254, 0), (0, .249, -.034)], [.010, .012, .010], "walnut", seg=8)
 
 # what stands about in a kitchen
-kw_ = r.part("crockery", (kx, G, 7.45), (0, -90, 0), smooth_angle=45)
+kw_ = r.part("crockery", (kx, G, 7.45), (0, -90, 0), smooth_angle=45, touch=dict(sounds=["china_0", "china_1"], volume=.35))
 SHADES = ("#efe6d2", "#c23343", "#1f5f86", "#2f7d63", "#d9a64e", "#e58fb0")
 
 
@@ -1227,7 +1227,7 @@ for i in range(5):
     hb.tube([(math.sin(i * 2.4) * .015, .10, math.cos(i * 2.4) * .015), (math.sin(i * 2.4) * .05, .16, math.cos(i * 2.4) * .05)], .002, "leaf_dark", seg=4, caps=False)
 # bread, on a board
 CRUST, CRUMB = "#c07a30", "#efd9a6"
-bd = r.part("bread_board", q(-W / 2 + .62, TOP, .40), (0, -78, 0))
+bd = r.part("bread_board", q(-W / 2 + .62, TOP, .40), (0, -78, 0), touch=dict(sounds=["wood_2", "wood_3"], volume=.35))
 bd.box((.50, .020, .26), (0, .010, 0), "oak", bevel=.005)
 bd.tube([(.262, .010, -.05), (.285, .010, -.04), (.285, .010, .04), (.262, .010, .05)], .006, "brass", seg=6)
 

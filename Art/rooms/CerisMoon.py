@@ -1491,7 +1491,7 @@ for i, (dx, dz) in enumerate(((.10, -.24), (.18, .20))):
     teacup(p, colour, "#d9a878", 50 + 90 * i)
     teacup(r.part("milk_tea_dry", (tx + dx, TABLE, tz + dz), loose=True), colour, None, 50 + 90 * i)
 for i, (x, z, c, y) in enumerate(((-.50, 7.60, "#cdb8f2", 140), (1.12, 7.72, "#b9efdd", 215), (.35, 5.95, "#ffe9b8", 0))):
-    p = r.part("floor_cushion", (x, 0, z), solid=True)
+    p = r.part("floor_cushion", (x, 0, z), solid=True, touch=dict(sounds=["cloth_1", "cloth_2"], volume=.35))
     pleated(p, (0, 0, 0), .33, .15, c, 15, dish=.22, piping="#ffffff")
     r.spot("seat", (x, .16, z), (0, y, 0), name="floor_cushion")
 
@@ -1871,13 +1871,13 @@ for k in range(3):
 
 # The peg goes through the moon, under its upper horn.
 peg_in = bow_at @ (moon_m @ Vector((math.cos(math.radians(70)) * .1080, math.sin(math.radians(70)) * .1080, 0)))
-pg = r.part("moon_peg", (hx_, 1.96, hz_), (0, hyaw_, 0), lm=.4, smooth_angle=50)
+pg = r.part("moon_peg", (hx_, 1.96, hz_), (0, hyaw_, 0), lm=.4, smooth_angle=50, touch=dict(sounds=["tink_0", "tink_1"], volume=.3))
 q = place((hx_, 1.96, hz_), (0, hyaw_, 0)).inverted() @ peg_in
 pg.lathe([(.030, 0), (.030, .004), (.022, .010), (.008, .014), (.0055, .030), (.0055, .150)], (q.x, q.y - .0055, -.100), "gold", 24, (90, 0, 0), caps=False)
 star(pg, (q.x, q.y - .0055, .054), (0, 0, 10), .026, "gold", .34)
 
 # A bow over the door.
-bow = r.part("bow")
+bow = r.part("bow", touch=dict(sounds=["cloth_1", "cloth_2"], volume=.35))
 at = place((0, 3.63, .215))
 # Satin, wide enough to fall into folds: each loop is gathered at the knot and opens out, hemmed along both its edges.
 for s in (-1, 1):

@@ -847,6 +847,16 @@
    "size": [12.4, 6, 11.9],
    "centre": [0, 0.3, 0],
    "resolution": 256
+  },
+  {
+   "kind": "sound",
+   "name": "the bedroom",
+   "at": [0, 5.5, 5.6],
+   "rot": [0, 0, 0],
+   "clip": "TopArena/loop_arena",
+   "volume": 0.22,
+   "reach": 26,
+   "near": 6
   }
  ],
  "air": {

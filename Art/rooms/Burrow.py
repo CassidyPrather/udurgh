@@ -969,7 +969,7 @@ def ear(p, foot, tip, out, wide, deep, mat, inner=None, n=8, seg=10, proud=.006)
 # -- by the fire -----------------------------------------------------------------------------------------------------------------------
 HS = .32
 hq, hyaw = by(HALL, HS, False)
-hearth = r.part("hearth", tuple(hq), (0, hyaw, 0), solid=True)
+hearth = r.part("hearth", tuple(hq), (0, hyaw, 0), solid=True, touch=dict(sounds=["stone_0", "stone_1", "stone_2"], volume=.4))
 FRONT, TOPY = .60, 2.36
 half = lambda y: .90 - .055 * y
 face = lambda y: FRONT - .02 * y
@@ -1199,7 +1199,7 @@ taper.tube([(0, .226, 0), (.001, .243, 0)], .0024, "ink", 6)
 taper.ball(.0042, (.001, .246, 0), "b_ember", (1, 1.6, 1), 8)
 
 # Tools for it, on a stand; the poker will do for a burglar.
-tools_ = r.part("fire_stand", hat(-1.05, .001, FRONT + .20), (0, hyaw, 0), solid=True)
+tools_ = r.part("fire_stand", hat(-1.05, .001, FRONT + .20), (0, hyaw, 0), solid=True, touch=dict(sounds=["metal_0", "metal_2"], volume=.35))
 tools_.lathe([(.085, 0), (.088, .005), (.080, .012), (.030, .020), (.014, .034), (.010, .05)], (0, 0, 0), "iron", 28)
 tools_.tube([(0, .03, 0), (0, .62, 0)], .008, "iron", 10)
 tools_.curve([(-.075, .575, .02), (-.05, .56, .014), (0, .565, 0), (.05, .56, .014), (.075, .575, .02)], .006, "iron", 8)
@@ -1630,7 +1630,7 @@ for i in range(7):
     drape.tube([(x, math.cos(a) * .0135 - .003, math.sin(a) * .0135) for a in (2 * math.pi * k / 8 for k in range(9))], .0022, "brass", 5, _smooth=True)
 drape.curve([(-.155, -.50, .02), (-.04, -.53, .066), (.10, -.51, .052), (.140, -.485, 0), (.03, -.50, -.055), (-.10, -.49, -.045), (-.155, -.50, .02)], .008, "b_carrot", 7)
 # Somewhere to put a book down, and a light that will not wake anybody.
-ledge = r.part("bed_shelf", bat(.18, 1.26, BACK_Z), (0, bed_yaw, 0))
+ledge = r.part("bed_shelf", bat(.18, 1.26, BACK_Z), (0, bed_yaw, 0), touch=dict(sounds=["wood_0", "wood_1"], volume=.35))
 ledge.box((.80, .022, .135), (0, 0, .0675), "b_beam", bevel=.005)
 for x in (-.27, .27):
     ledge.plate([(0, 0), (.09, 0), (.086, -.018), (.04, -.035), (.018, -.09), (0, -.10)], .018, (x + .009, -.011, .004), "b_beam", (0, -90, 0), bevel=.003)
@@ -1645,7 +1645,7 @@ r.light(bat(.40, 1.40, BACK_Z + .26), "#ffa862", .95, 3.2, bulb=.15)
 sy = yaw_of(-WT)
 sm = place(WC, (0, sy, 0))
 sat = lambda x, y, z: tuple(sm @ Vector((x, y, z)))
-bench = r.part("window_seat", tuple(WC), (0, sy, 0), solid=True)
+bench = r.part("window_seat", tuple(WC), (0, sy, 0), solid=True, touch=dict(sounds=["cloth_1", "cloth_2"], volume=.35))
 BH, BD, BW = .395, .50, 1.12
 bench.prism([(-BW, -.01), (BW, -.01), (BW, BD - .10), (BW - .03, BD - .03), (BW - .10, BD), (-BW + .10, BD), (-BW + .03, BD - .03), (-BW, BD - .10)], .034, (0, BH - .034, 0), "b_oak", bevel=.009, uv_all=lambda c: (c.z + c.y, c.x))
 bench.box((2 * BW - .10, .07, BD - .07), (0, .035, (BD - .09) / 2), "b_dark", bevel=.006)
@@ -2107,8 +2107,8 @@ board_(counter, outline, TOP, .038, "b_block", xz(ef[-1] - ef[0]))
 board_(counter, outline2, TOP, .038, "b_block", xz(end(1, 0, 0) - end(0, 0, 0)))
 AB = [by(GALLEY, s, True, .88, -.02)[0] for s in span(.300, .409, 3)] + [by(GALLEY, s, True, 0, DEEP)[0] for s in (.409, .300)]
 board_(counter, [xz(q) for q in AB], TOP, .038, "b_block", xz(AB[4] - AB[5]))
-units = r.part("cupboards", solid=True, touch=dict(sounds=["wood_0", "wood_1"], volume=.35))
-stores = r.part("stores", finest=.036, touch=dict(sounds=["tink_0", "wood_0"], volume=.3), loose=True)  # what is in them and stays there
+units = r.part("cupboards", solid=True)
+stores = r.part("stores", finest=.036, loose=True)  # what is in them and stays there
 RUNS = {}
 OPENS = dict(sound="wood_1", shuts="wood_0", seconds=.6)
 
@@ -2230,7 +2230,7 @@ stream.lathe([(.046, .001), (.030, .004), (.014, .006)], (0, 0, 0), "glass_clear
 r.spot("bits", tuple(end(0, SY - .075 + FALL / 2, .235)), name="drip", of="rain", size=[.003, FALL, .003], rate=.6)
 
 # Tiles behind all of it: plain ones mostly, then a hare.
-back_ = r.part("splashback", touch=dict(sounds=["china_1"], volume=.25))
+back_ = r.part("splashback")
 
 
 def plain(p, m, w, kind=None, deep=.009, h=None):

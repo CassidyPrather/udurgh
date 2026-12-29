@@ -856,7 +856,11 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "alabaster"],
-   "tris": 2504
+   "tris": 2504,
+   "touch": {
+    "sounds": ["metal_0", "metal_2"],
+    "volume": 0.35
+   }
   },
   {
    "name": "chandelier",

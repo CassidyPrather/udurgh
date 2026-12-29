@@ -859,7 +859,7 @@ def elsewhere(p, u, v):
 
 
 for i, (x, z, h) in enumerate(LAMPS):
-    p = r.part("lamp_post", (x, 0, z), solid=True)
+    p = r.part("lamp_post", (x, 0, z), solid=True, touch=dict(sounds=["metal_0", "metal_2"], volume=.35))
     s = -1 if x > 0 else 1
     stander(p, h)
     elsewhere(p, i * .37, i * .61)
@@ -988,7 +988,7 @@ for x in (-.66, .66):
     q = AW.inverted() @ V(side(-1, (AW @ V(x, 0, 0)).z, .10), 1.02, (AW @ V(x, 0, 0)).z)
     pb.tube([(x, -.44, -.030), (q.x, q.y - 1.58 + .030, q.z + 1.185 + .02)], .006, "line", seg=5)
 # And a light over it, on an arm from the same pipe.
-pl = r.part("photo_lamp", tuple(AW @ V(0, 1.58, -1.185)), (0, 88, 0), turned=True)
+pl = r.part("photo_lamp", tuple(AW @ V(0, 1.58, -1.185)), (0, 88, 0), turned=True, touch=dict(sounds=["metal_0", "metal_2"], volume=.35))
 # A swan's neck: two halves of a clamp round the pipe, a stem, a knuckle to turn it by, and a shade that is white inside.
 PY = 2.95 - 1.58
 for x in (-.013, .013):
@@ -1153,7 +1153,7 @@ j.lathe([(.0565, .150), (0, .152)], (0, 0, 0), "grog", 24, caps=False)
 
 # -- under the second, somewhere to lie and look up ---------------------------------------------------------------
 BED = place((1.77, 0, 13.6), (0, -96, 0))
-bed = r.part("berth", (1.77, 0, 13.6), (0, -96, 0), solid=True)
+bed = r.part("berth", (1.77, 0, 13.6), (0, -96, 0), solid=True, touch=dict(sounds=["cloth_1", "cloth_2"], volume=.35))
 for sx in (-1, 1):
     for sz in (-1, 1):
         x, z = sx * 1.21, sz * .81
@@ -1518,7 +1518,7 @@ for zz in (.30, .56):
     q = place(AFLOAT, (0, 8, 0)) @ V(0, .455, (zz - .5) * LONG)
     r.spot("seat", tuple(q), (0, 8, 0), name="thwart", on="boat", text="Sit in the boat")
 # The line that holds her: round the post three times, over the edge, and slack into the water.
-moor = r.part("mooring", lm=.2)
+moor = r.part("mooring", lm=.2, touch=dict(sounds=["bag_0", "bag_1"], volume=.35))
 x, z = BOLLARDS[1]
 turns = [V(x + math.cos(k * TAU / 14) * .096, .085 + .036 * k / 14, z + math.sin(k * TAU / 14) * .096) for k in range(30)]
 moor.tube(turns, .016, "rope", seg=7)

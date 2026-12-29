@@ -305,7 +305,11 @@
    "mats": ["step_paint", "step_silver", "step_gilt"],
    "tris": 3035,
    "loose": true,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["tink_0", "tink_1"],
+    "volume": 0.3
+   }
   },
   {
    "name": "sconce",
@@ -416,7 +420,11 @@
    "mats": ["step_wood", "step_gilt", "step_paint"],
    "tris": 3260,
    "loose": true,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["metal_0", "metal_2"],
+    "volume": 0.35
+   }
   },
   {
    "name": "scarf",
@@ -674,6 +682,16 @@
    "name": "spawn",
    "at": [0.02, 0.03, 1.15],
    "rot": [0, 0, 0]
+  },
+  {
+   "kind": "sound",
+   "name": "the evening",
+   "at": [0.05000000074505806, 1.7000000476837158, -0.02500000037252903],
+   "rot": [0, 0, 0],
+   "clip": "loop_evening",
+   "volume": 0.16,
+   "reach": 9,
+   "near": 1.2
   }
  ],
  "air": {

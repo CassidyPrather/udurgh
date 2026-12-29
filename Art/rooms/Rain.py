@@ -822,7 +822,7 @@ for i in (0, 1, 5):
 
 # -- the seat in the window. It is the room; everything else is where you keep your cup. -----------------------
 
-seat = r.part("window_seat", solid=True, lm=0)
+seat = r.part("window_seat", solid=True, lm=0, touch=dict(sounds=["wood_0", "wood_1"], volume=.35))
 w = W(seat, 2)
 back = w.m.inverted()
 k0, k1 = (lambda q: q.x / q.z)(back @ Vector((3.5, 0, 4.4))), (lambda q: (q.x - L(2)) / q.z)(back @ Vector((-3.8, 0, 4.4)))
@@ -898,7 +898,7 @@ def mattress(c, half, deep, sat):
 
 for c, sat in ((1.225, -.25), (2.995, .22)):
     mattress(c, .872, .425, sat)
-soft = r.part("window_cushions", lm=.6)
+soft = r.part("window_cushions", lm=.6, touch=dict(sounds=["cloth_1", "cloth_2"], volume=.35))
 w2 = W(soft, 2)
 for i, (x, c, e, s, t) in enumerate([(-1.52, "#c78a3b", "#8a5a20", .50, 20), (-1.08, "#e7dcc3", "#b59f78", .43, 6), (1.52, "#7d3f42", "#54272b", .52, -18), (1.07, "#3f6d68", "#274844", .45, -5), (.66, "#d9b48a", "#9a7446", .38, 4)]):
     pillow(w2, (2.1 + x, 0, 0), (-16 - i % 2 * 3, t, 5 * (-1) ** i), s, s, .17, "quilt", c, e, floor=CT - .006, back=(.72, .123))
@@ -1256,7 +1256,7 @@ def armchair(p, cloth, edge):
         p.lathe([(.013, 0), (.026, .135)], (s * .33, 0, -.335), "turned", 14, caps=True)
 
 
-chair_ = r.part("armchair", (-1.95, 0, 4.75), (0, 118, 0), solid=True, lm=0)
+chair_ = r.part("armchair", (-1.95, 0, 4.75), (0, 118, 0), solid=True, lm=0, touch=dict(sounds=["cloth_1", "cloth_2"], volume=.35))
 armchair(chair_, "velvet_green", "velvet_green")
 pillow(In(chair_, (.10, 0, 0)), (0, 0, 0), (-20, -8, 6), .38, .34, .14, "quilt", "#c9a24b", "#8f6f2c", floor=.50, back=(.72, -.165))
 # A knitted throw over one arm.
@@ -1270,7 +1270,7 @@ for i in range(20):
     chair_.tube([(x + .004, y + .004, z), (x + .005 + .003 * math.sin(i * 7), y - .03, z + .002 * math.sin(i * 3)), (x + .004, y - .058, z + .005 * math.sin(i * 5))], [.004, .003, .0035], "quilt", seg=3, colour="#e9dcc0")
 r.spot("seat", (-1.95, .5, 4.75), (0, 118, 0), name="armchair", text="Sit by the stove")
 
-tb = r.part("side_table", (-1.42, 0, 5.36), (0, 20, 0), solid=True)
+tb = r.part("side_table", (-1.42, 0, 5.36), (0, 20, 0), solid=True, touch=dict(sounds=["wood_0", "wood_1"], volume=.35))
 tb.lathe([(.0, .468), (.262, .468), (.278, .473), (.296, .481), (.300, .488), (.298, .494), (.288, .497), (.282, .4945), (0, .4945)], (0, 0, 0), "timber", 40, caps=False, uv_all=lambda co: (co.x, co.z))
 tb.lathe([(.022, .115), (.034, .125), (.040, .150), (.034, .175), (.020, .195), (.017, .215), (.026, .300), (.030, .345), (.022, .385), (.018, .40), (.030, .412), (.034, .425), (.060, .440), (.095, .468)], (0, 0, 0), "turned", 18)
 tb.lathe([(0, .098), (.012, .10), (.018, .108), (.022, .116)], (0, 0, 0), "turned", 20, caps=False)
@@ -1567,7 +1567,7 @@ for i in range(30):  # a pompom: ends of wool, all much of a length
     c = Vector((0, .1640, 0))
     pot_.tube([tuple(c + way * .009), tuple(c + way * .0175 + Vector((0, -.0008, 0))), tuple(c + way * (.0205 + .0022 * math.sin(i * 5)) + Vector((0, -.0016, 0)))], [.0042, .0050, .0012], "knit", seg=3, colour=("#a5504a", "#8a3f3a", "#bb6458")[i % 3])
 
-cn = r.part("candle_jar", on(.205, LID, -.185), lm=0)
+cn = r.part("candle_jar", on(.205, LID, -.185), lm=0, touch=dict(sounds=["tink_0", "tink_1"], volume=.3))
 jam_jar(cn, (0, 0, 0), .92, .036, "ivory")
 cn.tube([(0, .028, 0), (.0004, .037, .0002), (.0012, .0425, .0004), (.0030, .0455, .0006)], [.0011, .0011, .0014, .0019], "ink", seg=5, ends="round")
 ring(cn, (0, .0838, 0), (.0345, 0, 0), (0, .0006, .0345), .0017, "rope", 16, 4)  # string, so that it can be carried
@@ -1602,7 +1602,7 @@ def stitch(co):  # light on the ribs, dark between them
 
 pf.sheet(knit, 48, 10, "quilt", colour=stitch)
 r.spot("seat", (.88, .33, 4.18), (0, -112, 0), name="pouf", text="Sit")
-fc = r.part("floor_cushion", (-.98, 0, 2.62), (0, 24, 0), lm=0)
+fc = r.part("floor_cushion", (-.98, 0, 2.62), (0, 24, 0), lm=0, touch=dict(sounds=["cloth_1", "cloth_2"], volume=.35))
 # Two squares of cloth with a strip between them, piped where they meet, and pulled down by five buttons.
 CU, TUFTS = .333, [(0, 0), (.5, .5), (.5, -.5), (-.5, .5), (-.5, -.5)]
 
@@ -1662,7 +1662,7 @@ for s in (D0 + .065, D1 - .065):
 w.box((.40, .070, .012), ((D0 + D1) / 2 - .05, DH - .077, .540), "timber", bevel=.004)
 w.lathe([(.007, 0), (.006, .010), (.013, .018), (.012, .025), (0, .029)], ((D0 + D1) / 2 - .05, DH - .077, .545), "brass_dull", 12, rot=(90, 0, 0))
 q = W(dk, 1).q(1.22, 0, .80)
-dc = r.part("desk_chair", solid=True)
+dc = r.part("desk_chair", solid=True, touch=dict(sounds=["wood_0", "wood_1"], volume=.35))
 f.chair(dc, q, along(plan[1], plan[2], 0)[2] + 158, "velvet_green", "walnut")
 r.spot("seat", (q[0], .47, q[2]), (0, along(plan[1], plan[2], 0)[2] + 158, 0), name="desk_chair", text="Sit")
 wr = r.part("rain_book", lm=.6, touch=dict(sounds=["page_0"], volume=.4, cooldown=.5))

@@ -314,7 +314,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["seabed"],
-   "tris": 964,
+   "tris": 960,
    "lm": 0.12
   },
   {
@@ -387,7 +387,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["far_scrub", "far_isle"],
-   "tris": 7182,
+   "tris": 7190,
    "lm": 0.35
   },
   {
@@ -819,7 +819,11 @@
    "mats": ["granite", "beach_sand", "silver"],
    "tris": 1429,
    "solid": true,
-   "lm": 0.8
+   "lm": 0.8,
+   "touch": {
+    "sounds": ["stone_0", "stone_1", "stone_2"],
+    "volume": 0.4
+   }
   },
   {
    "name": "camp_logs",
@@ -1645,6 +1649,14 @@
    "rot": [0, 0, 0],
    "size": [70, 30, 70],
    "open": true
+  },
+  {
+   "kind": "probe",
+   "name": "probe",
+   "at": [0, 3, 60],
+   "rot": [0, 0, 0],
+   "size": [250, 30, 110],
+   "open": true
   }
  ],
  "air": {
@@ -1657,5 +1669,5 @@
   ]
  },
  "doorless": true,
- "triangles": 209584
+ "triangles": 209588
 }

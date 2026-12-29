@@ -44,10 +44,13 @@ LEVEL = {
     "loop_hum": (-9, -20), "loop_neon": (-10, -23.2),
     "loop_harbour": (-5, -24), "loop_projector": (-8, -23), "loop_diningroom": (-7, -26), "loop_boughs": (-6, -23), "loop_bush": (-7, -24), "loop_shore": (-6, -23),
     "loop_grass": (-7, -24), "loop_moon": (-7, -23), "loop_pools": (-5, -24), "loop_flat": (-8, -25),
+    "loop_arena": (-8, -26), "loop_evening": (-7, -25),
+    "gun_0": (-3, -15), "shutter_runs": (-6, -22), "steel_shut": (-3, -19), "can_drop": (-5, -22), "loop_fan": (-9, -25),
 }
 # Whose it is, when only one room uses it.
 HOME = {"loop_harbour": "TheKeelhouse", "loop_projector": "PictureHouse", "loop_diningroom": "AccordDinner", "loop_boughs": "CorsNest", "loop_bush": "BigWalk", "loop_shore": "BigWalk",
-        "loop_grass": "PinkHillZone", "loop_moon": "CerisMoon", "loop_pools": "AlienBloom", "loop_flat": "CatTower"}
+        "loop_grass": "PinkHillZone", "loop_moon": "CerisMoon", "loop_pools": "AlienBloom", "loop_flat": "CatTower", "loop_arena": "TopArena", "gun_0": "Bunker", "shutter_runs": "Bunker", "steel_shut": "Bunker",
+        "can_drop": "Bunker", "loop_fan": "Bunker"}
 # Made with OpenAI's tools by Pixel, who gave them: files kept in Art/.cache/pixel, which are not in the repository.
 PIXEL = {"pane": "Glass-Pane.mp3", "small": "Glass-Small.mp3", "heavy": "Wall-Heavy.mp3", "light": "Wall-Light.mp3", "deep": "Water-Deep.mp3", "shallow": "Water-Shallow.mp3",
          "b1519": "1519.flac"}         # and one of BigSoundBank's that the mirror has not got
@@ -487,7 +490,27 @@ def flat():
     return loop(x + mix(s, (bed(car), 12, .42)), s - 3, 3)
 
 
+def arena():
+    """Under a plastic lid, on the floor of somebody's bedroom: their clock, as large as a house, and the house's own breath."""
+    tick = drone(cut("b2655", 31, 27.5, low=120, high=1500), 26, .03)
+    n = len(tick)
+    dome = echo(np.concatenate([tick, tick]), 2 * n / RATE, .9, 700)[n:2 * n]
+    air = loop(cut("b0174", 1.5, 32, low=45, high=320), n / RATE, 3)
+    m = min(len(air), len(dome), n)
+    return .30 * bed(tick[:m]) + .55 * bed(dome[:m]) + .42 * bed(air[:m])
+
+
+def gun():
+    """A tank's, heard from its own roof: the crack, the weight of it, and the garage giving it back."""
+    crack, far = one(cut("b1807", 0, .2, pitch=.42)), one(cut("b1023", 0, 3.2, pitch=.78, low=28))
+    dry = mix(2.8, (crack, 0, .9), (far, 0, 1.0))
+    return ends(dry + .5 * one(echo(dry, 2.8, 1.5, 900)), .0005, .9)
+
+
 ONES = {
+    "gun_0": gun, "shutter_runs": lambda: ends(cut("b1498", 6.1, 5.2, low=60), .12, .5),
+    "steel_shut": lambda: ends(mix(1.6, (one(cut("b2358", 1.84, 1.0, pitch=.62, low=35)), 0, 1), (one(cut("b2360", .22, .8, pitch=.5, low=35)), .015, .7)), .001, .7),
+    "can_drop": lambda: ends(mix(2.0, (one(cut("b2360", .24, .22, pitch=.8)), 0, .55), (one(cut("b0246", 0, 1.5)), .30, .9)), .001, .3),
     "glass_0": lambda: plain("b1204", 16.27, .26), "glass_1": lambda: plain("b1205", 30.33, .34, .1), "glass_2": lambda: ends(mix(.3, (one(cut("b1301", 2.17, .1)), 0, .8),
         (plain("b1201", 2.33, .3), .001, .9), (plain("b0050", 6.85, .12), 0, .6)), .0005, .08),
     "glass_smash": glass_smash, "china_smash": china_smash, "wood_smash": wood_smash, "ice_sets": ice_sets, "bulb_pop": bulb_pop,
@@ -556,6 +579,7 @@ LOOPS = {
     "loop_sea": lambda: loop(even(cut("b0266", 4, 40, low=50), 9, .5), 36, 4), "loop_leaves": lambda: loop(even(cut("b0659", 18, 32, low=70), 8, .4), 28, 4),
     "loop_hum": lambda: drone(cut("b1157", 3, 14, low=40), 12), "loop_neon": lambda: drone(cut("b2119", .6, 8, low=80), 7),
     "loop_shore": lambda: loop(cut("ribadeo", 286, 38, low=60), 35, 3), "loop_grass": grass, "loop_moon": moon, "loop_pools": pools, "loop_flat": flat,
+    "loop_fan": lambda: drone(cut("b1032", 2, 9, pitch=.5, low=40, high=1400), 14, .5), "loop_arena": arena, "loop_evening": lambda: loop(even(cut("b0608", 32, 39, low=50, high=430), 6, .5), 34, 4),  # a street, with the door shut
 }
 
 

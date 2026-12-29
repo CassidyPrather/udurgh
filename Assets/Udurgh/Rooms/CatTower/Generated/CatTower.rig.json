@@ -669,7 +669,11 @@
    "rot": [0.0, -5.0, 0.0],
    "mats": ["wool_rug", "yarn"],
    "tris": 3413,
-   "lm": 1.5
+   "lm": 1.5,
+   "touch": {
+    "sounds": ["cloth_1", "cloth_2"],
+    "volume": 0.35
+   }
   },
   {
    "name": "rug_threads",
@@ -712,14 +716,18 @@
    "rot": [0.0, 92.3091, 0.0],
    "mats": ["knit", "yarn"],
    "tris": 5305,
-   "lm": 0
+   "lm": 0,
+   "touch": {
+    "sounds": ["cloth_1", "cloth_2"],
+    "volume": 0.35
+   }
   },
   {
    "name": "scratches",
    "at": [-3.8152, 0.0, 5.0401],
    "rot": [0.0, 92.3091, 0.0],
    "mats": ["backing", "thread", "fleece"],
-   "tris": 5956,
+   "tris": 5958,
    "lm": 0,
    "loose": true
   },
@@ -1386,7 +1394,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["walnut", "china", "soil", "buckram", "page_edge"],
    "tris": 641,
-   "lm": 0.4
+   "lm": 0.4,
+   "touch": {
+    "sounds": ["wood_0", "wood_1"],
+    "volume": 0.35
+   }
   },
   {
    "name": "trailing_plant",
@@ -2157,5 +2169,5 @@
    [13.8, 10.4, 14.2]
   ]
  },
- "triangles": 214258
+ "triangles": 214260
 }
