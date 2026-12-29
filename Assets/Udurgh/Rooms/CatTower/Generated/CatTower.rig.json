@@ -697,7 +697,7 @@
    "at": [-3.8152, 0.0, 5.0401],
    "rot": [0.0, 92.3091, 0.0],
    "mats": ["backing", "thread", "fleece"],
-   "tris": 5957,
+   "tris": 5958,
    "lm": 0,
    "loose": true
   },
@@ -802,7 +802,7 @@
    "at": [6.0305, 0.0, 4.9741],
    "rot": [0.0, -82.3039, 0.0],
    "mats": ["walnut", "buckram"],
-   "tris": 1271,
+   "tris": 1268,
    "lm": 0.8
   },
   {
@@ -1169,7 +1169,7 @@
     "name": "Mouse",
     "free": true,
     "mass": 0.15,
-    "sounds": ["squeak"],
+    "sounds": ["toy_0", "toy_2"],
     "volume": 0.35,
     "home_after": 240
    },
@@ -2121,5 +2121,5 @@
    [13.8, 10.4, 14.2]
   ]
  },
- "triangles": 202454
+ "triangles": 202452
 }

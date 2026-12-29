@@ -2126,7 +2126,7 @@ def leek(p, s=1, at=(0, 0, 0), rot=(0, 0, 0), leaves=7, nu=6, nv=9, roots=9, seg
 
 for i, (x, z, yaw) in enumerate(((-1.35, 9.62, 74), (1.62, 9.16, -52), (.6, 5.2, 28))):
     y = (TOP if z > 7 else 0) + .0262
-    l = r.part("leek", (x, y, z), (90, yaw, 0), grab=dict(name="Leek", mass=.25, tags_out=["Weapon", "ConsumableFood"], sounds=["cloth_1"], tip=[0, 0, 0], radius=.22), touch=dict(sounds=["squeak", "bite"], volume=.3, burst="notes", count=2))
+    l = r.part("leek", (x, y, z), (90, yaw, 0), grab=dict(name="Leek", mass=.25, tags_out=["Weapon", "ConsumableFood"], sounds=["cloth_1"], tip=[0, 0, 0], radius=.22), touch=dict(sounds=["rubber_1", "bite"], volume=.3, burst="notes", count=2))
     leek(l)
 # The great leek turns under a little motor in the roof, on a steel through its middle.
 LS = (-4.9, 5.35, 4.9)

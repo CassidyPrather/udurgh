@@ -446713,7 +446713,7 @@ MonoBehaviour:
   everyone: 1
   reactor: {fileID: 8760771219409644561}
   voice: {fileID: 2104807899260510258}
-  click: {fileID: 8300000, guid: cef7dcd25e52da742a2224939255bf61, type: 3}
+  click: {fileID: 8300000, guid: 7732efbfd45235c4dbc42eff128e7e75, type: 3}
 --- !u!114 &4279361965054548007
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -446742,7 +446742,7 @@ MonoBehaviour:
   publicVariablesUnityEngineObjects:
   - {fileID: 8617755349183338750}
   - {fileID: 2104807899260510258}
-  - {fileID: 8300000, guid: cef7dcd25e52da742a2224939255bf61, type: 3}
+  - {fileID: 8300000, guid: 7732efbfd45235c4dbc42eff128e7e75, type: 3}
   - {fileID: 230472492256842468}
   publicVariablesSerializationDataFormat: 0
 --- !u!65 &4596255230868506415

@@ -1872,7 +1872,7 @@ for s in (-1, 1):
 # What it runs away by.
 sink.curve([(0, SY - .243, .40), (0, .50, .40), (0, .435, .385), (0, .405, .345), (0, .440, .305), (0, .490, .290), (0, .475, .22), (0, .455, .12)], .019, "brass_dull", 10, 3)
 sink.lathe([(.027, 0), (.027, .030), (.020, .034)], (0, SY - .280, .40), "brass_dull", 12)
-taps = r.part("tap", tuple(end(0, TOP, .055)), (0, yaw_of(-PT), 0), toggle=dict(shows=["tap_runs"], everyone=True, text="Turn the tap", sound="squeak"))
+taps = r.part("tap", tuple(end(0, TOP, .055)), (0, yaw_of(-PT), 0), toggle=dict(shows=["tap_runs"], everyone=True, text="Turn the tap", sound="tap_turns"))
 taps.lathe([(.032, 0), (.034, .003), (.026, .010), (.017, .018), (.015, .05)], (0, 0, 0), "brass", 24)
 taps.curve([(0, .04, 0), (0, .20, 0), (0, .275, .03), (0, .300, .10), (0, .275, .165), (0, .225, .180)], [.014, .0125, .012, .0115, .0115, .012], "brass", 12)
 taps.lathe([(.013, -.012), (.0155, -.010), (.0155, .006), (.012, .010)], (0, .222, .180), "brass", 16)

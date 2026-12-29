@@ -1253,7 +1253,7 @@ for k in range(9):
     coin(coins, (sx(.16 + rng.uniform(-.012, .012)), y, SZ + .02 + rng.uniform(-.012, .012)), (0, 0, 0), rad, t, c, 0, 1.75, k == 8, k == 8)
     y += t + .0004
 for x, z, c in ((.17, SZ + .28, "#3f86a8"), (.13, SZ + .47, "#b8552f")):
-    b = r.part("marble", (sx(x), shelf_y + .080, z), grab=dict(name="Marble", mass=.5, sounds=["glass_0", "tink_1"], home_after=60), touch=dict(sounds=["tink_1"], volume=.2))
+    b = r.part("marble", (sx(x), shelf_y + .080, z), grab=dict(name="Marble", mass=.5, sounds=["tink_3", "tink_1"], home_after=60), touch=dict(sounds=["tink_1"], volume=.2))
     # China, with ribbons of colour wound into it from one end to the other.
     lie = place((0, 0, 0), (0, -14 if c == "#3f86a8" else 22, 0)) @ place((0, 0, 0), (74, 0, 0))
     for a, wide, n, hue in ((0, .10, 2, c), (.10, .07, 2, "#e6ebe2"), (.17, .035, 1, c), (.205, .315, 7, "#e6ebe2"), (.52, .12, 3, c), (.64, .36, 8, "#e6ebe2")):
@@ -1539,7 +1539,7 @@ for way, (i, s) in HOLES.items():
 # -- arriving, air and sound ------------------------------------------------------------------------------------------------------------------
 f.home_mat(r, (.22, .001, 1.85), 0, "velvet_green", "brass_dull")
 r.spawn((.22, .03, 1.85), 0)
-r.spot("sound", (0, 3.0, 5), name="the house", clip="loop_wind", volume=.05, reach=16, near=5, pitch=.55)
+r.spot("sound", (0, 3.0, 5), name="the house", clip="loop_draught", volume=.06, reach=16, near=5, pitch=.7)
 r.spot("sound", (xr(12) - .3, 2.6, 12), name="wires", clip="loop_hum", volume=.05, reach=7, near=1, pitch=.8)
 r.spot("bits", (0, 2.0, 4.2), name="dust 1", of="motes", size=[1.8, 3, 7], rate=5)
 r.spot("bits", (0, 2.0, 11.8), name="dust 2", of="motes", size=[1.8, 3, 7], rate=5)

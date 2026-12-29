@@ -77,35 +77,6 @@ def ping(freq, seconds, partials, decay):
     return x
 
 
-def wind():
-    s = 18
-    x = band(pink(s), 90, 700) * slow(s, 0.6, 0.25, 1) + band(noise(s), 500, 1100, 3) * 0.12 * slow(s, 0.8, 0, 1) ** 2
-    save("loop_wind", loop(x, 16), 0.5)
-
-
-def leaves():
-    s = 14
-    x = band(noise(s), 1800, 8000) * slow(s, 1.2, 0.05, 1) ** 2 * 0.4 + band(pink(s), 120, 900) * slow(s, 0.6, 0.2, 0.6)
-    save("loop_leaves", loop(x, 12), 0.4)
-
-
-def sea():
-    s = 26
-    time = t(s)
-    swell = (0.5 + 0.5 * np.sin(2 * np.pi * time / 8)) ** 2
-    lag = (0.5 + 0.5 * np.sin(2 * np.pi * time / 8 - 0.9)) ** 3
-    x = band(pink(s), 60, 900) * (0.25 + swell * 0.8) + band(noise(s), 1500, 7000) * lag * 0.16
-    save("loop_sea", loop(x, 24, 2), 0.55)
-
-
-def hum():
-    s = 8
-    time = t(s)
-    x = sum(a * np.sin(2 * np.pi * 60 * k * time + k) for k, a in [(1, .2), (2, 1), (4, .5), (6, .3), (8, .16), (12, .1), (17, .05)])
-    x *= 1 + 0.06 * np.sin(2 * np.pi * 0.5 * time) + 0.03 * np.sin(2 * np.pi * 1.25 * time)
-    save("loop_hum", x + band(noise(s), 3000, 9000) * 0.02, 0.3)
-
-
 def strings(freq, seconds, bright=0.5):
     time = t(seconds)
     x = np.zeros_like(time)
@@ -134,14 +105,6 @@ def orchestra():
         wet += np.roll(x, int(delay * RATE)) * level
     x = band(x * 0.4 + wet, 60, 3400)
     save("loop_orchestra", loop(x, 32, 2), 0.6)
-
-
-def neon():
-    s = 6
-    time = t(s)
-    x = sum(np.sin(2 * np.pi * 120 * k * time) / k ** 1.3 for k in range(1, 24, 2)) * (1 + 0.05 * np.sin(2 * np.pi * time))
-    # The filter starts from silence, so the turn that is kept is one it has already heard.
-    save("loop_neon", band(np.tile(x, 2), 300, 6000)[len(x):], 0.25)
 
 
 def crowd():
@@ -187,23 +150,6 @@ def ones():
     save("doorway", (band(noise(1.0), 300, 2600) * 0.7 + sweep * 0.25) * np.sin(np.pi * time) ** 2, 0.4)
     time = t(0.5)
     save("pop", np.sin(2 * np.pi * np.cumsum(260 + 700 * np.exp(-time * 30)) / RATE) * np.exp(-time * 16), 0.5)
-
-    # A 2.4 litre four: two firings a turn, and nothing subtle about the exhaust.
-    s = 3.2
-    time = t(s)
-    rpm = np.interp(time, [0, .25, 1.0, 1.35, 2.1, 3.2], [780, 1200, 5200, 4300, 1300, 780])
-    turn = 2 * np.pi * np.cumsum(rpm / 60) / RATE
-    x = sum(a * np.sin(k * turn + k * k) for k, a in [(1, .35), (2, 1), (4, .7), (6, .45), (8, .3), (10, .2), (14, .1)])
-    x = np.tanh(x * 1.6) + band(noise(s), 200, 3000) * 0.10 * rpm / 5000
-    save("engine_rev", band(x, 45, 4200) * np.interp(time, [0, .05, 1, 2.6, 3.2], [0, .6, 1, .4, 0]), 0.7)
-    s = 0.75
-    time = t(s)
-    x = sum(np.sin(2 * np.pi * f * k * time) / k for f in (415, 523) for k in range(1, 8))
-    save("horn", np.tanh(x) * np.interp(time, [0, .02, .62, .75], [0, 1, 1, 0]), 0.6)
-    # The bunny: a squeak that arrives before it is asked for.
-    time = t(0.3)
-    save("squeak", np.sin(2 * np.pi * np.cumsum(1500 + 900 * np.sin(np.pi * time / 0.3)) / RATE) * np.sin(np.pi * time / 0.3) ** 2, 0.4)
-
 
 
 def house():
@@ -336,7 +282,7 @@ def tops():
 
 
 if __name__ == "__main__":
-    makers = [wind, leaves, sea, hum, orchestra, neon, crowd, hall, ones, house, bow, tops]
+    makers = [orchestra, crowd, hall, ones, house, bow, tops]
     wanted = set(sys.argv[1:])
     for make in makers:
         if not wanted or make.__name__ in wanted:

@@ -27,7 +27,7 @@ def pearl(q, shade):
     return mix("#3a3450", c, max(0, min(1, shade)))
 
 
-def skin(p, rings, mat, uv, shades, tint=pearl, close=False):
+def skin(p, rings, mat, uv, shades, tint=pearl, close=False, shut=False):
     """A skin over rings of as many points each, that may fold back into itself: the first two say which way is out. uv(row, i) is asked
     with i up to the number of points, so that the picture goes round without a jump."""
     b = bmesh.new()
@@ -47,14 +47,14 @@ def skin(p, rings, mat, uv, shades, tint=pearl, close=False):
             f = b.faces.new([v for v, *_ in (quad[::-1] if flip else quad)])
             for l, (_, row, m) in zip(f.loops, quad[::-1] if flip else quad):
                 l[layer].uv = uv(row, m)
-    if close:
-        f = b.faces.new(vs[-1][::-1] if flip else vs[-1])
+    for ends in (vs[-1][::-1] if flip else vs[-1],) * close + (vs[0] if flip else vs[0][::-1],) * shut:
+        f = b.faces.new(ends)
         for l in f.loops:
             l[layer].uv = (l.vert.co.x * .6, l.vert.co.z * .6)
     p._take(b, mat, Matrix(), uv="keep", soft_to=62, colour=lambda q: tint(q, seen.get(key(q), .9)))
 
 
-def limb(p, own, path, radii, mat, seg, end, tile, dark=.55):
+def limb(p, own, path, radii, mat, seg, end, tile, dark=.55, shut=False):
     """A branch along points. end: 'spike', 'stub' (snapped off, and hollow a little way) or 'lip' (it opens, and is torn). seg: an even
     number, or the picture has nowhere to turn back."""
     pts, rings, shades, run = [Vector(q) for q in path], [], [], [0]
@@ -74,7 +74,7 @@ def limb(p, own, path, radii, mat, seg, end, tile, dark=.55):
             q = rad * (1 + .30 * bump)
             off = 0
             if i == last and end != "spike":
-                off = rad * (own.uniform(-.9, 1.3) if end == "stub" else .8 * math.sin(2 * a + turn) + own.uniform(-.35, .5))
+                off = rad * (own.uniform(-.9, 1.3) if end == "stub" else .46 * math.sin(2 * a + turn) + .7 * own.uniform(-.35, .5))
             ring.append(c + (x * math.cos(a) + y * math.sin(a)) * q + d * off)
             light.append((.86 + .5 * bump) * lerp(dark, 1, smooth(run[i] / (radii[0] * 5))) * (1 if lip else 1))
         rings.append(ring)
@@ -88,8 +88,31 @@ def limb(p, own, path, radii, mat, seg, end, tile, dark=.55):
         run += [run[-1] + radii[-1] * .3, run[-1] + radii[-1] * 1.6]
     wide = max(.12, min(.5, TAU * max(radii[1:]) / tile * .5))  # there and back again, so that it meets itself
     u0, v0 = own.random(), own.random()
-    skin(p, rings, mat, lambda row, i: (u0 + wide * (1 - abs(1 - 2 * i / seg)), v0 + run[row] / tile), shades)
+    skin(p, rings, mat, lambda row, i: (u0 + wide * (1 - abs(1 - 2 * i / seg)), v0 + run[row] / tile), shades, close=end == "spike", shut=shut)
     return pts
+
+
+def root(p, own, pts, wide, high, mat, tile, seg=10):
+    """A root along points: where it leaves the tree it is taller than it is broad and creased along the top, and further out it is round.
+    seg: an even number, as in limb."""
+    rings, shades, run = [], [], [0]
+    for a, b in zip(pts, pts[1:]):
+        run.append(run[-1] + (b - a).length)
+    turn, last = own.uniform(0, 9), len(pts) - 1
+    for i, c in enumerate(pts):
+        d = (pts[min(i + 1, last)] - pts[max(i - 1, 0)]).normalized()
+        s = UP.cross(d).normalized()
+        up, ring, light = d.cross(s), [], []
+        for m in range(seg):
+            co, si = math.cos(TAU * m / seg), math.sin(TAU * m / seg)
+            bump = noise.noise(Vector((co * 1.1 + turn, run[i] * 1.9, si * 1.1)))
+            ring.append(c + s * (wide[i] * co * (1 - .30 * max(0, si) ** 2) * (1 + .40 * bump)) + up * (high[i] * si * (1 + .30 * bump)))
+            light.append(.80 + .45 * bump + .16 * si)
+        rings.append(ring)
+        shades.append(light)
+    round_ = max(.12, min(.5, TAU * max(wide) / tile * .5))
+    u0, v0 = own.random(), own.random()
+    skin(p, rings, mat, lambda row, i: (u0 + round_ * (1 - abs(1 - 2 * i / seg)), v0 + run[row] / tile), shades, close=True, shut=True)
 
 
 def drowned(p, at, high, seed, kind="lip", near=True, wood="trunk", beard="beard", gills="gills", eye=None, clear=lambda q: True, tile=1.5, growth=None, roots=None):
@@ -101,7 +124,7 @@ def drowned(p, at, high, seed, kind="lip", near=True, wood="trunk", beard="beard
     wind = own.uniform(1.4, 2.6) * own.choice((-1, 1))
     lobes = own.choice((5, 6, 7))
     phase = [own.uniform(0, TAU) for _ in range(6)]
-    n = 28 if near else 13
+    n = 32 if near else 13
     centre = lambda k: V(x, FOOT + tall * k, z) + lean * k * k + V(.13 * math.sin(6 * k + phase[0]) * k, 0, .13 * math.sin(5 * k + phase[1]) * k)
     facing = math.atan2(z - eye[1], eye[0] - x) if eye else own.uniform(0, TAU)
     # Where it is torn, and how far down. It opens to the side that people see it from, more or less.
@@ -109,7 +132,8 @@ def drowned(p, at, high, seed, kind="lip", near=True, wood="trunk", beard="beard
     burls = [(own.uniform(0, TAU), own.uniform(.22, .74), own.uniform(.14, .30), own.uniform(.28, .5)) for _ in range(5 if near else 2)]
     flare = {"lip": 1.62, "fork": 1.34, "snag": .78}[kind]
     apart = lambda a, b: (a - b + math.pi) % TAU - math.pi
-    jag = [own.uniform(-1, 1) for _ in range(n)]
+    jag = [own.uniform(-1, 1) for _ in range(28 if near else n)]
+    jag = [jag[m * len(jag) // n] for m in range(n)]
 
     def rim(a, m):
         """How far above its own height the wall ends."""
@@ -129,11 +153,14 @@ def drowned(p, at, high, seed, kind="lip", near=True, wood="trunk", beard="beard
         t = smooth((k - .72) / .28)
         size = lerp(.58 + .12 * (1 - k) ** 2, flare, t ** 1.4) + .62 * spread
         out = 1 + (.085 + .30 * spread) * ridge + .030 * fine
+        if near:  # its buttresses run out along the water, each into a root
+            out += .62 * math.exp(-max(-.1, y) / .34) * max(0, ridge) ** 2
         for b, h, much, wide in burls:
             out += much * math.exp(-(apart(a, b) / wide) ** 2 - ((k - h) * tall / (R * 1.1)) ** 2)
         return R * size * out, .74 + .30 * ridge + .07 * fine
     BREAK = .62
-    rows = (0, .055, .09, .125, .165, .21, .27, .34, .42, .50, .57, .62, .68, .74, .80, .86, .92, .965, 1) if near else (0, .10, .16, .24, .36, .50, .62, .74, .85, .94, 1)
+    wet = [(SEA + y - FOOT) / tall for y in (-.12, .02, .13, .26, .43, .66, 1.0)]
+    rows = (*wet, *(k for k in (.21, .27, .34, .42, .50, .57, .62, .68, .74, .80, .86, .92, .965, 1) if k > wet[-1] + .025)) if near else (0, .10, .16, .24, .36, .50, .62, .74, .85, .94, 1)
     rings, shades, run = [], [], []
     for k in rows:
         ring, light = [], []
@@ -163,7 +190,7 @@ def drowned(p, at, high, seed, kind="lip", near=True, wood="trunk", beard="beard
     shades.append([0] * n)
     run.append(run[-1] + .6)
     v0, round_ = own.random(), 1 if near or R < .55 else 1
-    skin(p, rings, wood, lambda row, i: (round_ * i / n + .05 * wind * run[row] / tile, v0 + run[row] / (tile * 1.35)), shades)
+    skin(p, rings, wood, lambda row, i: (round_ * i / n + .05 * wind * run[row] / tile, v0 + run[row] / (tile * 1.35)), shades, close=True, shut=True)
 
     # -- what it holds out --
     hangs = []
@@ -186,7 +213,7 @@ def drowned(p, at, high, seed, kind="lip", near=True, wood="trunk", beard="beard
         taper = {"spike": .12, "stub": .55, "lip": .60}[end]
         radii = [rad * 1.75, rad * 1.30] + [rad * lerp(1, taper, ((i + 1) / (steps - 1)) ** .9) for i in range(steps - 1)]
         if end == "lip":
-            radii[-1] = rad * own.uniform(1.25, 1.6)
+            radii[-1] = rad * own.uniform(1.25, 1.6) * .60  # a lip, and not a trumpet
         limb(p, own, path, radii, wood, 8 if near else 4, end, tile)
         for i in range((3 if near else 1) if end != "stub" else 1):        # it forks, and what it forks into is broken too
             j = own.randrange(3, len(path) - 1) if len(path) > 4 else 2
@@ -230,31 +257,53 @@ def drowned(p, at, high, seed, kind="lip", near=True, wood="trunk", beard="beard
                 hairy.sheet(lambda u, v: c + s * ((u - .5) * w) - UP * (v * L - .03) + UP.cross(s) * bend * v * v, 1, 3 if near else 1, beard, uv_scale=(.25, -1), uv_at=(cell * .25, 1),
                         colour=mix("#c9cfc2", "#8f93a4", own.random()), sway=lambda q: .1 + .9 * max(0, min(1, (c.y - q.y) / L)))
     if near:
-        # Weed round its foot, up to where the sea comes.
-        low, up = (SEA - .12 - FOOT) / tall, (-.52 - FOOT) / tall
+        # Weed round its foot, up to where the sea comes, which is higher in some places than in others.
 
         def skirt(u, v):
             a = -TAU * u
-            k = lerp(up, low, v)
-            q = body(k, a)[0] + .018 + .05 * v
-            return centre(k) + V(math.cos(a) * q, .06 * math.sin(5 * a + seed), -math.sin(a) * q)
-        hairy.sheet(skirt, 24, 1, beard, uv_scale=(2, -.62), uv_at=(own.randrange(4) * .25, 1), colour=lambda q: mix("#7f9468", "#2f5148", smooth((-.6 - q.y) / .5)), sway=0)
+            up = SEA + .22 + .20 * noise.noise(Vector((math.cos(a) * 1.9, math.sin(a) * 1.9, seed))) + .13 * noise.noise(Vector((math.cos(a) * 9, math.sin(a) * 9, seed + 3)))
+            k = (lerp(up, SEA - .14, v) - FOOT) / tall
+            q = body(k, a)[0] + .012 + .028 * math.sin(math.pi * min(1, v * 1.2))
+            return centre(k) + V(math.cos(a) * q, 0, -math.sin(a) * q)
+        hairy.sheet(skirt, n, 2, beard, uv_scale=(2, -.62), uv_at=(own.randrange(4) * .25, 1), colour=lambda q: mix("#7f9468", "#2f5148", smooth((-.6 - q.y) / .5)), sway=0)
     if near or roots:
         # Roots that come up out of the sea and go down again, and knees.
-        for i in range(lobes):
-            a = TAU * (i + .5) / lobes + own.uniform(-.25, .25) - wind * .1
-            o, c, q = V(math.cos(a), 0, -math.sin(a)), centre(.05), body(.12, a)[0]
-            far = own.uniform(1.0, 1.9)
-            line = [c + o * q * .4 + UP * (SEA + .55 - c.y), c + o * (q + far * .22) + UP * (SEA + .30 - c.y), c + o * (q + far * .55) + UP * (SEA + own.uniform(-.02, .13) - c.y), c + o * (q + far) + UP * (SEA - .5 - c.y)]
-            if clear(line[2]) and clear(line[3]):
-                limb(p, own, line, [R * .34, R * .26, R * .17, R * .05], wood, 8 if near else 6, "spike", tile, .9)
+        at_ = lambda y, a: (lambda k: (centre(k), body(k, a)[0]))((SEA + y - FOOT) / tall)
+        # They go on from the crests of the trunk, where it has any.
+        turns = [TAU * m / 240 for m in range(240)]
+        edge = [at_(.15, a)[1] for a in turns]
+        crests = [a for m, a in enumerate(turns) if edge[m] > max(edge[m - 1], edge[m - 2]) and edge[m] >= max(edge[(m + 1) % 240], edge[(m + 2) % 240])] if near else [TAU * (i + .5) / lobes for i in range(lobes)]
+        for a in crests:
+            o, s = V(math.cos(a), 0, -math.sin(a)), V(math.sin(a), 0, math.cos(a)) * own.choice((-1, 1))
+            for far in (own.uniform(1.0, 1.9), .7, .45):
+                w, h, wave = R * .27, R * (.40 if near else .30), own.uniform(.10, .30)
+                pts = []
+                for y, in_ in ((.58, 1.25), (.36, .72), (.19, .36)):
+                    c, q = at_(y, a)
+                    pts.append(c + o * (q - h * in_) + UP * (SEA + y - c.y - h * .55))
+                begin, hump = pts[-1], own.uniform(.0, .09)
+                for f, y in ((.22, .09), (.46, hump), (.70, -.02 + hump * .4), (1, -.40)):
+                    pts.append(V(begin.x, SEA + y, begin.z) + o * far * f + s * far * wave * math.sin(f * 4.2) * f)
+                if clear(pts[-1]) and clear(pts[-2]) and clear(pts[-3]):
+                    away = 0 if near else 1  # one ring less, where nobody comes close
+                    root(p, own, pts[away:], [w * k for k in (1.0, 1.0, .92, .72, .56, .44, .22)[away:]], [h * k for k in (1.0, .95, .74, .50, .38, .30, .15)[away:]], wood, tile, 8 if near else 6)
+                    if near:
+                        d = (pts[5] - pts[4]).normalized()
+                        d = (d - s * own.uniform(.6, 1.0)).normalized()
+                        fork = [pts[4], pts[4] + d * far * .16 + UP * .01, pts[4] + d * far * .34 - UP * .03, pts[4] + d * far * .5 - UP * .35]
+                        if clear(fork[-1]):
+                            root(p, own, fork, [w * k for k in (.42, .36, .27, .12)], [h * k for k in (.28, .25, .18, .08)], wood, tile, 6)
+                    break
         for i in range(5 if near else 1):
-            a, q = own.uniform(0, TAU), own.uniform(1.0, 2.1)
+            # Knees: they stand along the roots, broad at the water and blunt at the top, the tall ones not quite straight.
+            a, q = own.choice(crests) + own.uniform(-.22, .22), at_(.05, 0)[1] + own.uniform(.35, 1.5)
             c = V(x + math.cos(a) * q, 0, z - math.sin(a) * q)
             if not clear(c):
                 continue
-            up, w, t = SEA + own.uniform(.10, .46), own.uniform(.055, .10), V(own.uniform(-.06, .06), 0, own.uniform(-.06, .06))
-            limb(p, own, [c + UP * (SEA - .35), c + UP * SEA + t * .4, c + UP * lerp(SEA, up, .6) + t, c + UP * up + t * 1.4], [w * 1.6, w * 1.15, w * .8, w * .30], wood, 6, "spike", tile, 1)
+            tall_, w, t = own.uniform(.09, .42), own.uniform(.050, .085), V(own.uniform(-.06, .06), 0, own.uniform(-.06, .06))
+            w *= .8 + tall_
+            line = [c + UP * (SEA + tall_ * f - (.14 if f == 0 else 0)) + t * f * 1.4 for f in (0, .08, .38, .68, .88, .97, 1)]
+            limb(p, own, line, [w * k for k in (2.1, 1.55, 1.0, .82, .66, .36, .04)], wood, 6, "spike", tile, 1, True)
         # Shelves of fungus, one above the other, where people can see them.
         if gills and seed % 2 == 0:
             a0, h = facing + own.uniform(-.5, .5), own.uniform(.25, .9)

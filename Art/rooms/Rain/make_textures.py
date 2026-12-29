@@ -1,5 +1,5 @@
 """What the wood beyond the porch wears: run with
-    uv run --no-project --with pillow --with numpy --with scipy python Art/rooms/Rain/make_textures.py [boughs] [duff] [bark] [pads] [rock]
+    uv run --no-project --with pillow --with numpy --with scipy python Art/rooms/Rain/make_textures.py [boughs] [duff] [bark] [pads] [rock] [rope] [logend] [hearth]
 and after it make_firs.py, which needs Blender.
 
 boughs_cut.png   boughs from above, the trunk's end at the bottom, three by two: fir | fir | an old thin one / cedar | cedar | a dead limb
@@ -7,6 +7,9 @@ duff_big.jpg     three metres of the floor of a wet wood: needles, moss, twigs, 
 firbark_c.jpg    the bark of a fir, a metre and a half of it, and firbark_n.jpg
 pads_cut.png     what floats: a lily pad, an old one / two leaves of the big maple, stalk down
 wetrock_c.jpg    a boulder with moss on it, a metre of it, and wetrock_n.jpg
+rope_c.jpg       one turn of a rope of three strands, and rope_n.jpg
+logend_c.jpg     the sawn end of a fir, 26 cm of it, and logend_n.jpg
+hearth_x.jpg     the fire in the stove, behind its mica
 """
 import math
 import os
@@ -345,6 +348,127 @@ def rock():
     bumps(n, "wetrock_n.jpg")
 
 
+# -- drawn here from nothing ---------------------------------------------------------------------------------------
+
+def relief(high, strong):
+    """The bumps of a height that joins up at its edges."""
+    dx, dy = (np.roll(high, -1, 1) - np.roll(high, 1, 1)) * strong, (np.roll(high, 1, 0) - np.roll(high, -1, 0)) * strong
+    return np.dstack([-dx, -dy, np.ones_like(high)]) / 2 + .5
+
+
+def rope():
+    """Once round a rope of three strands, and as far along it as a strand takes to come round."""
+    S = 512
+    v, u = np.mgrid[0:S, 0:S].astype(np.float32) / S
+    t = (u * 3 + v * 3) % 1 - .5
+    k = np.floor(u * 3 + v * 3)
+    round_ = np.sqrt(np.clip(1 - (2 * t) ** 2, 0, 1))
+    yarn = .5 + .5 * np.sin(math.tau * (u * 24 - v * 6))
+    hair = fog(S, S, (3, 26), 2, 2)
+    high = round_ * 26 + yarn * round_ * 5 + hair * 3
+    c = (.24 + .76 * round_ ** .8) * (.80 + .20 * yarn) * (.84 + .32 * hair) * (.95 + .05 * np.sin(k * 2.1))
+    save(np.clip(c, 0, 1)[..., None] * rgb(.72, .69, .63), "rope_c.jpg")
+    bumps(relief(high, .16), "rope_n.jpg")
+
+
+def logend():
+    """The sawn end of a fir, 26 cm of it: rings, wider where it was young, the marks of the saw, and cracks from drying."""
+    S, r = 1024, np.random.default_rng(6)
+    y, x = (np.mgrid[0:S, 0:S].astype(np.float32) / S - .5) * 26
+    a = np.arctan2(y, x)
+    q = np.hypot(x, y) * (1 + .035 * np.sin(a * 2 + .7) + .02 * np.sin(a * 5 + 2)) + .22 * (fog(S, S, (120, 120), 3, 3) - .5)
+    ring = (q / .27) ** .95 + .5 * np.sin(q * 1.3)
+    f = ring % 1
+    late = step(f, .45, .92) * (1 - step(f, .95, 1.0))      # pale in spring, dark by autumn, and then it stops
+    year = np.random.default_rng(8).uniform(.65, 1.1, 64)[np.clip(ring, 0, 63).astype(int)]
+    heart = 1 - step(q + 1.6 * (fog(S, S, (90, 90), 33, 2) - .5), 4.0, 6.4)
+    c = rgb(.80, .62, .41) * (1 - .10 * heart)[..., None] - rgb(.02, .07, .09) * heart[..., None]
+    c = c * (1 - .27 * late * year)[..., None]
+    saw = .5 + .5 * np.sin((x * .94 + y * .34 + .5 * np.sin(y * .4)) * 9 + 3 * fog(S, S, (300, 40), 14, 2))
+    grain = fog(S, S, (5, 5), 21, 3)
+    c = c * (.90 + .07 * saw + .12 * grain)[..., None]
+    high = -late * .8 + saw * .5 + grain * .9
+    for i in range(11):
+        b, long, wide = r.uniform(0, math.tau), r.uniform(2.5, 9), r.uniform(.03, .11)
+        start = r.uniform(0, 3.2) if i > 2 else 0
+        off = np.abs(((a - b + .05 * np.sin(q * .9 + i) + .012 * np.sin(q * 5 + i * 2) + math.pi) % math.tau) - math.pi) * q
+        w = wide * step(q, start, start + .6) * (1 - step(q, start + long * .4, start + long))
+        crack = np.clip(1.4 - off / np.maximum(w, 1e-3), 0, 1) * (w > .01)
+        c = c * (1 - .80 * crack)[..., None]
+        high = high - crack * 5
+    pith = np.exp(-(q / .16) ** 2)[..., None]
+    c = c * (1 - .6 * pith)
+    c = c * (.80 + .36 * fog(S, S, (170, 170), 30, 3))[..., None]
+    save(c, "logend_c.jpg")
+    bumps(relief(high, .22), "logend_n.jpg")
+
+
+def hearth():
+    """A fire that has burnt low, seen through mica: two logs on a bed of embers, and what flames are left. Its left edge, a
+    finger wide, is plain orange, for the end of a poker."""
+    W, H, r = 1024, 720, np.random.default_rng(3)
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+    up = (H - y) / H
+    hot = np.zeros((H, W), np.float32)
+    # Flames: tongues that lean on each other, hollow at the foot, thin at the tip.
+    n1, n2 = fog(W, H, (60, 130), 5, 3), fog(W, H, (22, 60), 9, 3)
+    for cx, wide, tall in ((230, 95, .52), (345, 80, .74), (455, 105, .60), (560, 85, .88), (668, 110, .66), (790, 90, .50), (880, 60, .36)):
+        t = np.clip((up - .16) / tall, 0, 1)
+        bend = (n1 - .5) * 130 * t + 26 * np.sin(up * 11 + cx)
+        half = wide * (1 - t) ** .72 * (.55 + 1.1 * t * (1 - t) * 2 + .25)
+        body = np.clip(1 - np.abs(x - cx - bend) / np.maximum(half, 1), 0, 1) * (up > .16 - .1) * (up < .16 + tall)
+        hot = np.maximum(hot, body ** .75 * (1 - .55 * t) * (.70 + .5 * n2))
+    hot = ndimage.gaussian_filter(hot, 5) * (.72 + .42 * n2)
+    ramp = lambda h: np.dstack([np.interp(h, *zip((0, .010), (.12, .10), (.30, .62), (.55, .95), (1, 1.0))), np.interp(h, *zip((0, .004), (.12, .012), (.30, .13), (.55, .42), (.8, .70), (1, .84))), np.interp(h, *zip((0, .003), (.30, .012), (.55, .06), (.8, .22), (1, .44)))])
+    c = ramp(hot * .92) + rgb(.10, .022, .006) * np.exp(-((up - .30) / .32) ** 2)[..., None]
+
+    def lumps(p, q, size, seed):
+        """How far into a gap between lumps each place is, 0 to 1, and a number for each lump. p and q: where it is, in pixels."""
+        from scipy.spatial import cKDTree
+        g = np.random.default_rng(seed)
+        nx, ny = int((p.max() - p.min()) / size) + 3, int((q.max() - q.min()) / size) + 3
+        i, j = np.meshgrid(np.arange(nx), np.arange(ny))
+        pts = np.dstack([i + g.uniform(-.38, .38, i.shape) + .5 * (j % 2), j + g.uniform(-.38, .38, i.shape)]).reshape(-1, 2) * size + (p.min() - size, q.min() - size)
+        d, k = cKDTree(pts).query(np.dstack([p, q]).reshape(-1, 2), 2)
+        return (d[:, 1] - d[:, 0]).reshape(H, W) / size, g.uniform(0, 1, len(pts))[k[:, 0]].reshape(H, W)
+    wob, wob2 = (fog(W, H, (26, 26), s, 3) - .5 for s in (41, 42))
+    ash = fog(W, H, (9, 9), 43, 3)
+    # The bed: embers no bigger than a walnut, most of them alight, grey where they are not.
+    bed = up < .17 + .035 * np.sin(x / 80 + 1) + .07 * (fog(W, H, (60, 40), 17, 2) - .5)
+    apart, own = lumps(x + wob * 30, (y + wob2 * 24) * 1.25, 30, 4)
+    alive = np.clip(own * 1.15 - .18, 0, 1) * (.55 + .7 * fog(W, H, (90, 50), 18, 2))
+    k = ramp(np.clip(alive * (.42 + .55 * ash) * (.55 + .8 * np.clip(apart, 0, .6)), 0, .82)) + (.045 * ash * (1 - alive))[..., None] * rgb(1, .82, .70)
+    c = np.where(bed[..., None], k * (.35 + .65 * step(apart, .0, .16))[..., None], c)
+    for x0, y0, x1, y1, rad in ((110, .185, 800, .30, 60), (935, .175, 360, .385, 52)):
+        a, b = np.array([x0, H * (1 - y0)]), np.array([x1, H * (1 - y1)])
+        long = np.linalg.norm(b - a)
+        way = (b - a) / long
+        s = (x - a[0]) * way[0] + (y - a[1]) * way[1]
+        t = (-(x - a[0]) * way[1] + (y - a[1]) * way[0]) * (1 if way[0] > 0 else -1)
+        edge = rad * (1 + .30 * (fog(W, H, (60, 60), int(x0), 2) - .5))
+        log_ = (np.abs(t) < edge) & (s > 10 * np.sin(t / 9)) & (s < long + 12 * np.sin(t / 8 + 1))
+        # Burnt wood cracks into bricks, longer than they are high. The cracks glow where the draught gets in, which is underneath.
+        apart, own = lumps(s * .62 + wob * 16, np.arcsin(np.clip(t / rad / 1.2, -1, 1)) * rad + wob2 * 14, 25, int(x0))
+        shape = np.sqrt(np.clip(1 - (t / rad / 1.08) ** 2, 0, 1))
+        draught = np.clip(.10 + 1.0 * np.clip(t / rad + .25, 0, 1) + 1.1 * (fog(W, H, (70, 50), int(x0) + 1, 2) - .62), 0, 1)
+        crack = np.clip(1 - apart / .16, 0, 1)
+        char = (.012 + .040 * shape * np.clip(.55 - t / rad * .6, 0, 1.2) * (.5 + own)) * (.5 + ash)
+        k = char[..., None] * rgb(1, .80, .68) * (1 - .75 * crack)[..., None] + ramp(np.clip(crack * draught * .85 + .55 * np.clip(draught - .55, 0, 1) * ash, 0, .85))
+        c = np.where(log_[..., None], k, c)
+    # Smoke has browned the mica towards its edges.
+    e = np.minimum(np.minimum(x - 40, W - x) / 150, np.minimum(up, 1 - up) * H / 120)
+    c = c * (.30 + .70 * step(e, -.05, 1))[..., None]
+    c = np.clip(c, 0, 1) ** (1 / 2.2)
+    c[:, :28] = rgb(1, .58, .22)
+    save(c, "hearth_x.jpg", quality=92)
+
+
+if wanted("rope"):
+    rope()
+if wanted("logend"):
+    logend()
+if wanted("hearth"):
+    hearth()
 if wanted("pads"):
     pads()
 if wanted("rock"):

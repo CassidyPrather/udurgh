@@ -1562,11 +1562,11 @@
    "name": "the box",
    "at": [0.44, 3.4, 1.92],
    "rot": [0, 0, 0],
-   "clip": "loop_wind",
-   "volume": 0.03,
+   "clip": "loop_draught",
+   "volume": 0.04,
    "reach": 12,
    "near": 4,
-   "pitch": 0.5
+   "pitch": 0.7
   },
   {
    "kind": "bits",

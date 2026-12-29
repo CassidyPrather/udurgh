@@ -37,6 +37,10 @@ LEVEL = {
     "china_0": (-3.5, -24.5), "china_1": (-7, -24.5), "mug_0": (-5, -25),
     "firework_rise_0": (-8, -19), "firework_rise_1": (-13, -20), "firework_burst_0": (-1.5, -14), "firework_burst_1": (-1.5, -14), "firework_burst_2": (-1.5, -14), "firework_burst_3": (-1.5, -17),
     "firework_crackle_0": (-3, -19), "firework_crackle_1": (-3, -19),
+    "toy_0": (-5, -17.5), "toy_1": (-5, -17.5), "toy_2": (-5, -17.5), "duck_0": (-4, -17.5), "duck_1": (-4, -17.5), "rubber_0": (-5, -18.5), "rubber_1": (-5, -18.5), "sand_0": (-6, -18), "sand_1": (-6, -18),
+    "rub_0": (-6, -20), "rub_1": (-6, -20), "chalk_0": (-5, -24), "chalk_1": (-5, -24), "tap_turns": (-6, -20), "cockatoo_0": (-5, -18), "cockatoo_1": (-5, -18), "rosella_0": (-6, -19), "rosella_1": (-6, -19),
+    "peep_0": (-7, -19), "peep_1": (-7, -19), "horn": (-3.7, -10), "engine_rev": (-2.9, -13), "loop_wind": (-6, -22.6), "loop_draught": (-7, -23.5), "loop_sea": (-5.8, -24.9), "loop_leaves": (-7.9, -24.3),
+    "loop_hum": (-9, -20), "loop_neon": (-10, -23.2),
     "loop_harbour": (-5, -24), "loop_projector": (-8, -23), "loop_diningroom": (-7, -26), "loop_boughs": (-6, -23), "loop_bush": (-7, -24), "loop_shore": (-6, -23),
     "loop_grass": (-7, -24), "loop_moon": (-7, -23), "loop_pools": (-5, -24), "loop_flat": (-8, -25),
 }
@@ -465,6 +469,15 @@ def pools():
     return loop(k + .8 * echo(k, s, 2.6, 1500), s - 3, 3)
 
 
+def drone(x, seconds, fade=.4):
+    """A loop of something that hums. The end is laid over the beginning where both waves run alike, so nothing dips there."""
+    f, n = int(fade * RATE), int(seconds * RATE)
+    head = x[:f]
+    n += int(np.argmax([np.dot(head, x[n + k:n + k + f]) for k in range(RATE // 40)]))
+    ramp = np.linspace(0, 1, f)
+    return np.concatenate([head * ramp + x[n:n + f] * (1 - ramp), x[f:n]])
+
+
 def flat():
     """A flat with its window to, and one car a street away."""
     s = 34
@@ -509,12 +522,27 @@ ONES = {
     "firework_rise_0": lambda: ends(start(cut("launch", .04, 1.45, low=70), -30), .012, .5), "firework_rise_1": lambda: ends(cut("whiz", .345, 1.4, low=300), .03, .5),
     "firework_burst_0": lambda: burst(6.5, 2.3, .55), "firework_burst_1": lambda: burst(21.35, 1.45, .5, seed=2),
     "firework_burst_2": lambda: burst(183.33, 1.6, .6, 3.8, seed=3, pitch=.9), "firework_burst_3": lambda: burst(177.75, 1.75, .9, 3.0, seed=4),
+    # What squeaks. Each its own way: rubber with air in it, rubber on glass, a floor, a tap, a bird.
+    "toy_0": lambda: plain("b0427", .22, .32, .08), "toy_1": lambda: plain("b0427", 1.64, .34, .08, pitch=.86), "toy_2": lambda: plain("b0427", 3.67, .32, .08, pitch=1.12),
+    "duck_0": lambda: plain("b0364", .05, .33, .05), "duck_1": lambda: plain("b0364", 2.18, .37, .06),
+    "rubber_0": lambda: ends(cut("b3447", .10, .42, low=250), .008, .10), "rubber_1": lambda: ends(cut("b3450", .42, .40, low=250), .02, .12),
+    "sand_0": lambda: ends(cut("b3447", .13, .16, .60, low=250, high=2200), .03, .08), "sand_1": lambda: ends(cut("b3449", .70, .16, .55, low=250, high=2200), .03, .08),
+    "rub_0": lambda: ends(cut("b3449", .52, .24, 1.5, low=700), .01, .05), "rub_1": lambda: ends(cut("b3450", .50, .22, 1.6, low=700), .01, .05),
+    "chalk_0": lambda: ends(cut("b0541", 9.09, .24, low=350), .002, .05), "chalk_1": lambda: ends(cut("b0541", 11.03, .26, low=350), .002, .05),
+    "tap_turns": lambda: ends(cut("b1231", 7.22, .55, low=500), .01, .25),
+    "cockatoo_0": lambda: ends(cut("b2780", .08, .55, .72, low=300), .02, .15), "cockatoo_1": lambda: ends(cut("b2784", .02, .58, .74, low=300), .02, .15),
+    "rosella_0": lambda: ends(cut("b2772", .10, .78, 1.15, low=600), .01, .08), "rosella_1": lambda: ends(cut("b2769", .17, .62, 1.2, low=600), .01, .10),
+    "peep_0": lambda: ends(cut("b0692", 1.14, .20, .5, low=300), .01, .08), "peep_1": lambda: ends(cut("b0693", 1.19, .32, .5, low=300), .01, .08),
+    "horn": lambda: ends(cut("b0850", .15, .36), .003, .06), "engine_rev": lambda: ends(cut("b0675", 7.62, 3.3, low=45), .08, .8),
     "firework_crackle_0": lambda: crackle(35.75, 2.0, .9, 5), "firework_crackle_1": lambda: crackle(18.0, 1.35, .7, 6),
 }
 LOOPS = {
     "loop_fire": lambda: loop(cut("b0987", 15.2, 23.1), 21.8, 1.2), "loop_rain": rain, "loop_night": lambda: loop(even(cut("b0114", 12, 14.2, low=170)), 12, 2),
     "loop_pour": lambda: loop(even(cut("b1156", 1.55, 4.0, low=200), .8), 3.4, .6), "loop_fry": lambda: loop(even(cut("b0314", 4, 9.2, low=120)), 8, 1), "loop_simmer": simmer,
     "loop_harbour": harbour, "loop_projector": lambda: loop(cut("super8", 6, 25, low=200), 24, 1), "loop_diningroom": diningroom, "loop_boughs": boughs, "loop_bush": bush,
+    "loop_wind": lambda: loop(even(cut("b0147", 60, 34, low=60), 5, .6), 30, 4), "loop_draught": lambda: loop(even(cut("b1715", 92, 30, low=50), 5, .5), 26, 4),
+    "loop_sea": lambda: loop(even(cut("b0266", 4, 40, low=50), 9, .5), 36, 4), "loop_leaves": lambda: loop(even(cut("b0659", 18, 32, low=70), 8, .4), 28, 4),
+    "loop_hum": lambda: drone(cut("b1157", 3, 14, low=40), 12), "loop_neon": lambda: drone(cut("b2119", .6, 8, low=80), 7),
     "loop_shore": lambda: loop(cut("ribadeo", 286, 38, low=60), 35, 3), "loop_grass": grass, "loop_moon": moon, "loop_pools": pools, "loop_flat": flat,
 }
 

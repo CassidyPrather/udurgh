@@ -1952,7 +1952,7 @@ bunny(near, tuple(on(6.35, 20.0, .02)), 205, .24, "#f3f6fa", plush="plush", seg=
 
 # -- what it sounds and feels like ------------------------------------------------------------------------------------------------------------------
 r.spot("sound", (.6, 2.2, 16), clip="loop_wind", volume=.30, reach=20, near=6)
-r.spot("sound", (-7.2, 2, 6.0), clip="loop_wind", volume=.10, reach=6, near=1, pitch=.8)
+r.spot("sound", (-7.2, 2, 6.0), clip="loop_draught", volume=.12, reach=6, near=1)
 r.spot("bits", (.6, 4.6, 16.6), of="snow", size=[15, 9.5, 10.2], rate=120)
 r.spot("bits", (-7.7, 3.0, 6.2), of="snow", size=[2.4, 6, 4], rate=16)
 r.spot("bits", (-.6, 1.6, 5.4), of="motes", size=[5, 2.4, 5], rate=4)

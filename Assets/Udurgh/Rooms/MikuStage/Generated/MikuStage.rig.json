@@ -1914,7 +1914,7 @@
     "radius": 0.22
    },
    "touch": {
-    "sounds": ["squeak", "bite"],
+    "sounds": ["rubber_1", "bite"],
     "volume": 0.3,
     "burst": "notes",
     "count": 2
@@ -1935,7 +1935,7 @@
     "radius": 0.22
    },
    "touch": {
-    "sounds": ["squeak", "bite"],
+    "sounds": ["rubber_1", "bite"],
     "volume": 0.3,
     "burst": "notes",
     "count": 2
@@ -1956,7 +1956,7 @@
     "radius": 0.22
    },
    "touch": {
-    "sounds": ["squeak", "bite"],
+    "sounds": ["rubber_1", "bite"],
     "volume": 0.3,
     "burst": "notes",
     "count": 2

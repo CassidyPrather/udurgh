@@ -1858,7 +1858,7 @@ ji.lathe([(.119, -.013), (.127, -.006), (.127, .006), (.119, .013), (.110, 0), (
 ji.ball(.052, (.028, -.050, .010), "brass", seg=14)
 
 MO = at_rug(1.02, -.30, .105)
-mo = r.part("felt_mouse", MO, (0, 128, 0), turned=True, grab=dict(name="Mouse", free=True, mass=.15, sounds=["squeak"], volume=.35, home_after=240), loose=True, smooth_angle=80)
+mo = r.part("felt_mouse", MO, (0, 128, 0), turned=True, grab=dict(name="Mouse", free=True, mass=.15, sounds=["toy_0", "toy_2"], volume=.35, home_after=240), loose=True, smooth_angle=80)
 GREY = "#8c9299"
 prof_ = through([(-.205, .010, .012), (-.180, .070, .066), (-.10, .108, .100), (.0, .112, .100), (.10, .082, .076), (.17, .046, .044), (.214, .012, .012)], 0, 3)[0]
 skin(mo, [[(cos(t) * q.y, (sin(t) if sin(t) > 0 else sin(t) * .92) * q.z + .0, q.x) for t in (tau * i / 18 for i in range(18))] for q in prof_], "felt", colour=lambda co: mix(GREY, "#d9cfc0", max(0, min(1, (-co.y - .03) * 14))))

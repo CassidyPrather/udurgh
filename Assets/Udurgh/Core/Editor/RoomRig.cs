@@ -812,7 +812,7 @@ namespace Udurgh.Editor
                 t.regrows = F(s, "regrow", 45);
                 t.pixels = (int)F(s, "pixels", 512);
                 t.voice = voice;
-                t.squeak = Clip("squeak");
+                t.squeak = Clip(t.chalk ? "chalk_0" : "rub_0");
             }, feet ? null : "Draw on it", 2.5f);
             if (feet) return;
             var box = keeper.AddComponent<BoxCollider>();

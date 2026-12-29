@@ -2558,11 +2558,10 @@
    "name": "sound",
    "at": [-7.2, 2, 6.0],
    "rot": [0, 0, 0],
-   "clip": "loop_wind",
-   "volume": 0.1,
+   "clip": "loop_draught",
+   "volume": 0.12,
    "reach": 6,
-   "near": 1,
-   "pitch": 0.8
+   "near": 1
   },
   {
    "kind": "bits",

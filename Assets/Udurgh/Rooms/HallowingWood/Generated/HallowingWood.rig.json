@@ -1324,7 +1324,7 @@
    "grab": {
     "name": "Duck",
     "mass": 0.1,
-    "sounds": ["squeak"],
+    "sounds": ["duck_0", "duck_1"],
     "floats": true,
     "home_after": 90
    }

@@ -1000,7 +1000,7 @@ out = lambda *p: tuple(place((.4, 0, 11.9), (0, 68, 0)) @ Vector(p))
 r.spot("seat", out(0, -.19, 5.7), (0, 68, 0), name="jetty_end", text="Dangle your feet")
 # Toys for the water.
 toy = dict(floats=True, home_after=90)
-duck = r.part("duck", out(-.55, .0, 3.4), (0, 200, 0), grab=dict(name="Duck", mass=.1, sounds=["squeak"], **toy))
+duck = r.part("duck", out(-.55, .0, 3.4), (0, 200, 0), grab=dict(name="Duck", mass=.1, sounds=["duck_0", "duck_1"], **toy))
 put(duck, "camp/duck", scale=1.5)
 boat = r.part("sailboat", out(1.75, -.455, 3.0), (0, 30, 0), grab=dict(name="Sailing boat", mass=.2, sounds=["wood_0"], **toy))
 camp.sailboat(boat)

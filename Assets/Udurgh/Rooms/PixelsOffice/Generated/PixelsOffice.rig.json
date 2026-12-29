@@ -824,7 +824,7 @@
     "tags_out": []
    },
    "touch": {
-    "sounds": ["squeak"],
+    "sounds": ["rubber_0", "rubber_1"],
     "volume": 0.4
    }
   },

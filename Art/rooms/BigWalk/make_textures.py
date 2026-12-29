@@ -8,7 +8,8 @@
     swash_cut.png    the edge of the sea / the front of a wave: both repeat across
     feet_cut, _n     somebody's bare feet, going up
     rock_big, sand_big, litter_big, hill_big and their _n; gumskin_c, _n: all repeat
-    rock_crust_big, rock_rings_big and their _n: rock_big again, to the grain, with orange lichen on it
+    rock_crust_big, rock_rings_big and their _n: rock_big again, to the grain, with orange lichen on it. The crust goes round and round
+    silver_c, _n     driftwood, which repeats on the left three quarters | the end of a log, lower right
 
     "Blender 5.0/blender.exe" -b --factory-startup -P Art/rooms/BigWalk/make_textures.py -- [any of the names]"""
 import math
@@ -213,8 +214,8 @@ def dead_leaf(h, rng, p, size=1.0, wet=0.0):
     h.leaf(p, (math.cos(a), math.sin(a), rng.uniform(-.10, .16)), long, long * rng.uniform(.15, .21), blend(c, "#4a3a2b", wet), sickly, rng.uniform(-.9, .9), rng.uniform(-.2, .35), rng.uniform(.05, .3), rng.choice((-1, 1)) * rng.uniform(.05, .32), .3, blend(c, "#6a5240", .4), 8)
 
 
-def bark_strip(h, rng, p, long, wide, a=None, curl=None):
-    """It dries as it falls and rolls up along its length."""
+def bark_strip(h, rng, p, long, wide, a=None, curl=None, torn=False):
+    """It dries as it falls and rolls up along its length. torn: it hangs, from its far end, and tapers to where it tore."""
     a = rng.uniform(0, TAU) if a is None else a
     line = bent(p, a, long, rng.uniform(-.7, .7) if curl is None else curl, 12)
     tone = rng.choice(("#b98f68", "#a3785a", "#c7aa88", "#94755c", "#b7a48e"))
@@ -225,6 +226,8 @@ def bark_strip(h, rng, p, long, wide, a=None, curl=None):
         d = (line[min(i + 1, len(line) - 1)] - line[max(i - 1, 0)]).normalized()
         x = Vector((-d.y, d.x, 0))
         w = w0 * (.55 + .45 * math.sin(math.pi * min(1, .12 + f * .9))) * (1 + .12 * math.sin(f * 21 + a))
+        if torn:
+            w *= min(1, .04 + 1.5 * f) ** .8 * (1 + .22 * math.sin(f * 37 + 2 * a + p.x * 40))
         row, col = [], []
         for k in range(7):
             s = (k - 3) / 3
@@ -301,9 +304,9 @@ if wanted("heath"):
                             (shoots(9, "banksia", .205, .165, mb.strap, ("#5f7850", "#7f9262"), "#b9c08c", many=6), (0, 0, 1, 1), (0, 512, 512, 512)), (mb.spinifex(4), (0, 0, 1, 1), (512, 512, 512, 512))])
 if wanted("under"):
     strip, rng = Heap(3), random.Random(3)
-    for k in range(3):
-        bark_strip(strip, rng, Vector((.10 + .15 * k, .03, 0)), .92, .085, math.pi / 2, (.10, -.16, .06)[k])
-    sheet("under_cut.png", [(spears(7), (0, 0, 1, 1), (0, 0, 512, 512)), (mb.tangle(2), (0, 0, 1, 1), (512, 0, 512, 512)),
+    for k, (x, foot, wide) in enumerate(((.09, .22, .070), (.155, .02, .085), (.27, .33, .050), (.335, .09, .095), (.425, .40, .060))):
+        bark_strip(strip, rng, Vector((x, foot, .01 * (k % 2))), .985 - foot, wide, math.pi / 2, (.16, -.22, .10, .14, -.10)[k], True)
+    sheet("under_cut.png", [(spears(7), (0, 0, 1, 1), (0, 0, 512, 512)), (mb.tangle(2), (-.05, -.05, 1.05, 1.05), (512, 0, 512, 512)),
                             (mb.cone(1, False), (0, 0, .5, 1), (0, 512, 128, 256)), (mb.cone(2, True), (0, 0, .5, 1), (128, 512, 128, 256)), (strip, (0, 0, .5, 1), (256, 512, 256, 512)),
                             (drift(5, 1, 1, 330), (0, 0, 1, 1), (512, 512, 512, 512))])
 if wanted("tide"):
@@ -378,7 +381,19 @@ if wanted("rock"):
         rgb = lay(rgb, np.array(colour) * (1 + .05 * fine[..., None]), k)
         crust += k
     rgb *= (1 - .45 * hollow)[..., None]
-    relief = grain * .95 + crust * 1.2 + mid * .8 + blot * 1.5 + grit * .18 - hollow * 5.0
+    # The salt has eaten pits in it, some as wide as a thumb and some as a fist, and thin sheets have come off between.
+    pits = np.zeros((N, N))
+    for across, some, deep in ((13, .30, 1.0), (31, .24, .62), (70, .17, .34)):
+        d, _, who = crystals(N, across, warp=.16)
+        n = who.max() + 1
+        pits = np.maximum(pits, deep * smooth(1 - d / (dice.uniform(.20, .42, n)[who]), 0, .55) * (dice.random(n)[who] < some))
+    sheets, lip = np.zeros((N, N)), np.zeros((N, N))
+    ragged = cloud(N, 1.9, 2, 16) + .22 * cloud(N, 1.2, 16, 160)
+    for cut in (-.95, .15, 1.15):
+        sheets += smooth(ragged, cut, cut + .10)
+        lip = np.maximum(lip, np.exp(-((ragged - cut - .02) / .035) ** 2) * smooth(blot + .4 * mid, -.6, .8))
+    rgb *= (1 - .17 * pits ** 1.5 - .20 * lip + .022 * (sheets - 1.5))[..., None]
+    relief = grain * .95 + crust * 1.2 + mid * 1.3 + blot * 2.2 + grit * .18 - hollow * 5.0 - pits * 17 + sheets * 5.5
     save("rock_big.jpg", np.clip(rgb, 0, 1), 92)
     bumps("rock_big_n.jpg", half(relief), .34)
 
@@ -388,9 +403,9 @@ if wanted("rock"):
     U = (np.arange(N) + .5) / N
     lobes, crumb, nibble, gaps, hues = cloud(N, .9, 40, 220), cloud(N, .5, 90, 700), cloud(N, 1.2, 10, 90), cloud(N, 1.0, 22, 260), cloud(N, 1.5, 4, 60)
 
-    def lichen(name, thick, many, sizes, box, rings, yellow):
+    def lichen(name, thick, many, sizes, box, rings, yellow, round_=False):
         """thick(u, v): how much of the rock it has, 0 to 1. box: beyond this there is none, so that the stone can change pictures there.
-        yellow: how far it is from orange, 0 to 1."""
+        yellow: how far it is from orange, 0 to 1. round_: it goes on from the right edge to the left one."""
         cover, hue, rim, body = np.full((N, N), -9., np.float32), np.zeros((N, N), np.float32), np.zeros((N, N), np.float32), np.zeros((N, N), np.float32)
         u0, u1, v0, v1 = box
         for _ in range(many):
@@ -399,13 +414,13 @@ if wanted("rock"):
             if dice.random() > here:
                 continue
             R = (sizes[0] + (sizes[1] - sizes[0]) * dice.random() ** 3.2) * (.45 + .75 * here)        # in pixels, which are millimetres
-            R = min(R, (min(u - u0, u1 - u, v - v0, v1 - v) * N) / 1.35)
+            R = min(R, (min(*((9, 9) if round_ else (u - u0, u1 - u)), v - v0, v1 - v) * N) / 1.35)
             if R < 2.2:
                 continue
             k = int(R * 1.5) + 3
             cx, cy = int(u * N), int((1 - v) * N)
-            ys, xs = slice(max(0, cy - k), min(N, cy + k)), slice(max(0, cx - k), min(N, cx + k))
-            y, x = np.mgrid[ys, xs]
+            y, x = np.mgrid[max(0, cy - k):min(N, cy + k), cx - k:cx + k] if round_ else np.mgrid[max(0, cy - k):min(N, cy + k), max(0, cx - k):min(N, cx + k)]
+            ys, xs = y, x % N
             a = np.arctan2(y - cy, x - cx)
             q = np.hypot(x - cx, y - cy) / R * (1 + .07 * np.sin(a * 2 + u * 90) + .05 * np.sin(a * 5 + v * 80))
             q = q + (.13 * lobes[ys, xs] + .07 * crumb[ys, xs]) * min(1, 9 / R + .35)
@@ -417,9 +432,9 @@ if wanted("rock"):
             hue[ys, xs] = np.where(mine, tone, hue[ys, xs])
             rim[ys, xs] = np.where(mine, 1 - smooth(edge * R, 1.5, 7), rim[ys, xs])
             body[ys, xs] = np.where(mine, min(1, R / 20), body[ys, xs])
-        inside = smooth(U, u0, u0 + .012) * (1 - smooth(U, u1 - .012, u1)) * (smooth(V, v0, v0 + .012) * (1 - smooth(V, v1 - .012, v1)))[:, None]
+        inside = (np.ones(N) if round_ else smooth(U, u0, u0 + .012) * (1 - smooth(U, u1 - .012, u1))) * (smooth(V, v0, v0 + .012) * (1 - smooth(V, v1 - .012, v1)))[:, None]
         on_ = smooth(cover + .035 * crumb - .55 * smooth(gaps + .35 * nibble, .55, 1.7), .0, .055) * inside              # it has gaps, where the stone looks through
-        deep, gold, dry = np.array([.745, .410, .150]), np.array([.850, .660, .260]), np.array([.590, .350, .190])
+        deep, gold, dry = np.array([.715, .375, .145]), np.array([.835, .620, .250]), np.array([.560, .315, .175])
         c = deep + (gold - deep) * np.clip(yellow + hue * .55 + .24 * hues + .10 * nibble + .25 * rim - .28, 0, 1)[..., None]
         c = lay(c, dry, np.clip(.34 * (1 - rim) * body + .04 * crumb, 0, .5))
         c = c * (1 + .05 * crumb + .07 * lobes)[..., None] * (1 - .12 * smooth(-crumb, .8, 1.8))[..., None]
@@ -436,12 +451,16 @@ if wanted("rock"):
     warp = lambda v, seed: .035 * math.sin(v * 9 + seed) + .02 * math.sin(v * 23 + seed * 2)
     bell = lambda x, a, b, c, d: float(smooth(np.float64(x), a, b) * (1 - smooth(np.float64(x), c, d)))
 
+    where = cloud(N, 1.6, 2, 12)
+
     def curtain(u, v):
-        """It stops all at once at the bottom, where the salt begins, in tongues; and gives out upward little by little."""
-        foot = .175 + .05 * math.sin(u * 21) + .04 * math.sin(u * 47 + 1) + .035 * math.sin(u * 103 + 2) + .22 * abs(u - .47) ** 1.5
-        body = bell(v, foot, foot + .09, .36 + .10 * math.sin(u * 11), .86) ** 1.5
-        return body * bell(u + warp(v, 1), .13, .27, .64, .86) + .015
-    lichen("crust", curtain, 6500, (3, 46), (.125, .875, .065, .875), .30, .17)
+        """It stops all at once at the bottom, where the salt begins, in tongues; and gives out upward little by little. It goes right
+        round a rock, and round again."""
+        foot = .165 + .030 * math.sin(u * TAU * 2 + 1) + .026 * math.sin(u * TAU * 5) + .020 * math.sin(u * TAU * 11 + 2) + .012 * math.sin(u * TAU * 23)
+        top = .66 + .09 * math.sin(u * TAU * 2 + 4) + .05 * math.sin(u * TAU * 5 + 2)
+        some = .30 + .70 * float(smooth(np.float64(where[int((1 - v) * N) % N, int(u * N) % N]), -1.3, .1))
+        return bell(v, foot, foot + .06, top - .26, top + .14) ** 1.3 * some + .012
+    lichen("crust", curtain, 15000, (3, 50), (0, 1, .10, .90), .30, .10, True)
     lichen("rings", lambda u, v: .75 * bell(math.hypot((u - .40) / .24, (v - .28) / .15), -1, 0, .35, 1.15) + .55 * bell(math.hypot((u - .70) / .15, (v - .33) / .13), -1, 0, .2, 1.1) + .05, 1500, (3, 58), (.115, .885, .075, .505), .62, .38)
 
 if wanted("sand"):
@@ -506,28 +525,116 @@ if wanted("litter"):
     bumps("litter_big_n.jpg", high * 26 + .25 * cloud(N // 2, .3, 100), .34)
 
 if wanted("hill"):
-    # Sixteen metres of hillside from across the bay: crowns of every size, pushed up against each other, with the sun on one side of them.
-    N = 2048
-    high, tint = np.zeros((N, N)), np.zeros((N, N, 3))
-    tones = np.array([col(c) for c in ("#6b7a48", "#757f4c", "#5f7044", "#848a54", "#70794f", "#8a8a5a", "#637248", "#7b8460")])
-    for across, reach, lift in ((15, .74, 1.0), (26, .72, .74), (44, .74, .50), (84, .78, .28)):
-        d, _, who = crystals(N, across, warp=.09)
-        n = who.max() + 1
-        size = dice.uniform(.45, 1.0, n)[who] * reach
-        here = lift * dice.uniform(.6, 1.15, n)[who] * np.clip(1 - (d / size) ** 2, 0, 1) ** .72 * (dice.random(n)[who] < (.55 if across < 30 else .9))
-        over = here > high
-        tint = np.where(over[..., None], tones[dice.integers(0, len(tones), n)][who] * dice.uniform(.90, 1.07, n)[who][..., None], tint)
-        high = np.maximum(high, here)
-    leaf = cloud(N, .55, 60, 420)
-    high += .050 * leaf * (high > .05) + .03 * cloud(N, 1.0, 20, 200)
-    shade = smooth(high, .02, .50)
-    for k in (6, 14, 30):                                              # shade in the hollows
-        near = sum(np.roll(np.roll(high, a * k, 0), b * k, 1) for a in (-1, 0, 1) for b in (-1, 0, 1)) / 9
-        shade *= 1 - np.clip((near - high) * 1.1, 0, .45)
-    floor = col("#5a5238")
-    rgb = lay(np.ones((N, N, 3)) * floor, tint, smooth(high, .02, .12)) * (.50 + .62 * shade)[..., None] * (1 + .085 * leaf)[..., None]
-    save("hill_big.jpg", np.clip(rgb, 0, 1), 90)
-    bumps("hill_big_n.jpg", half(high) * 26, .30)
+    # Fifteen metres of coastal scrub from straight above, for the slopes round the bay: domes of tea-tree and wattle pruned by the wind,
+    # crowded into each other, low heath in the gaps. Modelled in tufts, with the sun where the bay has it, to the left and below.
+    W, N = 15.0, 2048
+    h, rng = Heap(77), random.Random(77)
+    heath = lambda x, y: math.sin(x / W * TAU + 1.3 * math.sin(y / W * TAU)) * .5 + math.sin(y / W * TAU * 2 + 2 + math.sin(x / W * TAU)) * .5
+    domes = []
+    apart = lambda a, b: math.hypot((a[0] - b[0] + W / 2) % W - W / 2, (a[1] - b[1] + W / 2) % W - W / 2)
+    for many, small, large, close in ((22, .95, 1.45, .80), (120, .55, .90, .74), (420, .28, .50, .72), (700, .14, .26, .70)):
+        for _ in range(many):
+            for go in range(14):
+                q = (rng.uniform(0, W), rng.uniform(0, W), rng.uniform(small, large))
+                if rng.random() < .55 + .45 * heath(q[0], q[1]) + (.35 if large < .6 else 0) and all(apart(q, d) > (q[2] + d[2]) * close for d in domes):
+                    domes.append(q)
+                    break
+    tones = ("#5d6d3c", "#6c7a42", "#55683f", "#7d8447", "#667548", "#878a52", "#4f6138", "#73804f")
+    for x, y, r in domes:
+        tone, tall, squash, spin = rng.choice(tones), r * rng.uniform(.62, .95), rng.uniform(.75, 1.0), rng.uniform(0, TAU)
+        tone = blend(tone, "#8f8a5a", .5 * rng.random() ** 3)
+        c, s = math.cos(spin), math.sin(spin)
+        lumps = [(rng.uniform(0, TAU), rng.uniform(.3, .75), rng.uniform(.10, .26)) for _ in range(3 + int(r * 6))]
+        h.blob((x, y, 0), 1, blend("#3d4a2b", tone, .55), (r * .97, tall * .86, r * .97 * squash), 14, "#1f2718", mb.Matrix.Rotation(spin, 3, "Z") @ mb.Matrix.Rotation(math.pi / 2, 3, "X"))
+        for i in range(int(30 + 620 * r * r)):
+            a, q = rng.uniform(0, TAU), rng.random() ** .55
+            up = math.sqrt(max(0, 1 - q * q))
+            u, v = math.cos(a) * q, math.sin(a) * q
+            bump = max(0, *(k * (1 - math.hypot(u - math.cos(b) * f, v - math.sin(b) * f) / .42) for b, f, k in lumps))
+            edge = 1 + .12 * math.sin(a * 3 + spin) + .07 * math.sin(a * 7 + x)
+            px, py = u * r * edge, v * r * edge * squash
+            p = Vector((x + px * c - py * s, y + px * s + py * c, tall * (up * .85 + bump)))
+            out = Vector((u, v, up + .25)).normalized()
+            g = blend(blend("#222b1a", tone, .22 + .78 * up ** .8 + .5 * bump), "#b9ba78", .34 * rng.random() ** 2 * up)
+            size = rng.uniform(.060, .10) * (1 + .55 * min(1, r))
+            h.leaf(p, (rng.uniform(-1, 1), rng.uniform(-1, 1), .1), size, size * rng.uniform(.6, .9), g, obovate, 0, .2, .1, rib=.1, n=2, toward=(out + Vector((rng.uniform(-.5, .5), rng.uniform(-.5, .5), 0))).normalized())
+        if r > .5 and rng.random() < .04:                              # what the last fire left of one
+            for k in range(5):
+                a = rng.uniform(0, TAU)
+                h.rod([Vector((x, y, tall * .8)), Vector((x + math.cos(a) * r * .5, y + math.sin(a) * r * .5, tall * 1.1)), Vector((x + math.cos(a + .3) * r * .9, y + math.sin(a + .3) * r * .9, tall * 1.15))], [.014, .010, .005], "#a79f92", 5)
+    for k in range(17000):                                             # heath, knee high, and grass gone yellow
+        x, y = rng.uniform(0, W), rng.uniform(0, W)
+        g = blend(rng.choice(("#5b6540", "#6f7348", "#8b8558", "#4e5a3a")), "#a59a6a", max(0, -heath(x, y)) * rng.random())
+        size = rng.uniform(.05, .10)
+        h.leaf((x, y, rng.uniform(0, .10)), (rng.uniform(-1, 1), rng.uniform(-1, 1), .5), size, size * .6, g, obovate, rng.uniform(-.6, .6), .2, .1, rib=.1, n=2)
+    v, f, c = list(h.v), list(h.f), list(h.c)
+    for dx in (-W, 0, W):
+        for dy in (-W, 0, W):
+            if dx or dy:
+                keep = [i for i, q in enumerate(v) if -1.6 < q[0] + dx < W + 1.6 and -1.6 < q[1] + dy < W + 1.6]
+                new = {i: len(h.v) + k for k, i in enumerate(keep)}
+                h.v += [(v[i][0] + dx, v[i][1] + dy, v[i][2]) for i in keep]
+                h.c += [c[i] for i in keep]
+                h.f += [tuple(new[i] for i in q) for q in f if all(i in new for i in q)]
+    h.grid([[(W * 1.3 * (i / 40) - .15 * W, W * 1.3 * (j / 40) - .15 * W, -.04) for j in range(41)] for i in range(41)], [[linear("#4d4a30")] * 41 for _ in range(41)])
+    # The studio's sun is above on the left; the bay's is below on the left. So everything is laid out upside down, and turned over after.
+    look = shoot(h, (0, 0, W, W), N, N, .80, 1.50)[::-1, :, :3]
+    print("[walk] hill, mean", encode(look).mean((0, 1)))
+    save("hill_big.jpg", np.clip(encode(look * np.array([1.30, 1.24, 1.10])), 0, 1), 90)
+    high = shoot(h, (0, 0, W, W), N // 2, N // 2, depth=(-.05, 1.7))[::-1, :, 0]
+    bumps("hill_big_n.jpg", high * 34, .30)
+
+if wanted("silver"):
+    # Wood that has been in the sea: grey, combed along the grain, and split where it dried. The left three quarters go round a log once and
+    # repeat both ways; at the lower right is the end of one, sawn or snapped a long time ago.
+    N, G = 1024, 768
+    y, x = np.mgrid[0:N, 0:G].astype(float)
+    push = np.zeros((N, G))
+    knots = []
+    for k in range(5):
+        kx, ky, kr = dice.uniform(0, G), dice.uniform(0, N), dice.uniform(9, 22)
+        dx, dy = (x - kx + G / 2) % G - G / 2, (y - ky + N / 2) % N - N / 2
+        push += np.sign(dx) * kr * .9 * np.exp(-np.abs(dx) / (kr * 2.2)) * np.exp(-(dy / (kr * 3.4)) ** 2)      # the grain goes round it
+        knots.append(np.hypot(dx / kr, dy / (kr * 1.25)))
+    knot = np.min(knots, axis=0)
+    wander = 9 * cloud(G, 2.0, 1, 4, m=N) + push
+    fibre = np.zeros((N, G))
+    for low, high, how in ((3, 14, .5), (14, 60, .8), (60, 300, .8)):              # lines of every width, the whole length of it
+        line = np.fft.fft(dice.standard_normal(G * 4))
+        at = np.minimum(np.arange(G * 4), G * 4 - np.arange(G * 4)) / 4
+        line = np.real(np.fft.ifft(line * (at >= low) * (at <= high) / np.maximum(at, 1) ** .35))
+        line = line[:G] * 0 + np.real(np.fft.ifft(np.fft.fft(dice.standard_normal(G)) * (lambda q: (q >= low) * (q <= high) / np.maximum(q, 1) ** .35)(np.minimum(np.arange(G), G - np.arange(G)))))
+        line = (line - line.mean()) / line.std()
+        at = (x - wander) % G
+        i = np.floor(at).astype(int) % G
+        fibre += how * (line[i] * (1 - at % 1) + line[(i + 1) % G] * (at % 1))
+    fibre = fibre / fibre.std() * (1 + .25 * cloud(G, 1.6, 2, 20, m=N)) + .35 * cloud(G, .6, 40, 400, (1, 5), m=N)
+    split = smooth(cloud(G, 1.0, 5, 120, (1, 11), m=N) + .25 * fibre, 1.95, 2.45)
+    grey = .74 + .050 * np.clip(fibre, -2.6, 2.2) + .030 * cloud(G, 1.8, 1, 9, m=N)
+    warm = .5 + .5 * np.tanh(cloud(G, 1.7, 1, 12, m=N))
+    rgb = np.dstack([grey * 1.02, grey * (.975 - .010 * warm), grey * (.930 - .050 * warm)])
+    rgb = rgb * (1 - .52 * split)[..., None]
+    inside = 1 - smooth(knot, .80, 1.15)
+    rgb = rgb * (1 - .38 * inside * (.8 + .2 * np.sin(knot * 14 + .8 * fibre)) - .25 * np.exp(-((knot - 1.08) / .10) ** 2))[..., None]
+    rise = fibre * 1.5 - split * 11 - 2.5 * np.exp(-((knot - 1.08) / .10) ** 2)
+    out, tall = np.ones((N, N, 3)) * np.array([.70, .66, .60]), np.zeros((N, N))
+    out[:, :G], tall[:, :G] = rgb, rise
+    out[:, G:G + 10], out[:, -10:], tall[:, G:G + 10], tall[:, -10:] = rgb[:, :10], rgb[:, -10:], rise[:, :10], rise[:, -10:]
+    ey, ex = np.mgrid[0:236, 0:236] - 118.0
+    a, q = np.arctan2(ey, ex), np.hypot(ex, ey) / 108
+    drift_ = cloud(236, 1.6, 1, 14)
+    ring = np.sin((q + .030 * np.sin(a * 2 + 1) + .018 * np.sin(a * 5) + .012 * drift_) ** .85 * TAU * 11)
+    star = np.zeros_like(q)
+    for k in range(13):
+        b, far_, w = dice.uniform(-math.pi, math.pi), dice.uniform(.35, 1.1), dice.uniform(.010, .030)
+        off = np.abs((a - b - .10 * np.sin(q * 7 + k) + math.pi) % TAU - math.pi) * np.maximum(q, .05)
+        start = 0 if k < 4 else dice.uniform(.2, .6)
+        star = np.maximum(star, (1 - smooth(off, w * .4, w)) * smooth(q, start - .1, start + .1) * (1 - smooth(q, far_ - .15, far_)))
+    face = .69 + .055 * ring + .030 * drift_ + .02 * cloud(236, .5, 20) - .08 * smooth(q, .86, 1.0)
+    end = np.dstack([face * 1.02, face * .96, face * .87]) * (1 - .60 * star)[..., None]
+    out[N - 240:N - 4, 778:1014], tall[N - 240:N - 4, 778:1014] = end, ring * 1.6 - star * 10
+    save("silver_c.jpg", np.clip(out, 0, 1), 92)
+    bumps("silver_n.jpg", tall, .30)
 
 if wanted("gumskin"):
     # A gum that sheds: cream where the bark came off last summer, grey where it came off before that, a few freckles, and where the
@@ -543,22 +650,24 @@ if wanted("gumskin"):
         under = under * (1 - k) + deep * k
     ink = np.zeros((N, N))
     walk = random.Random(5)
-    for s in range(30):
-        x, y, wide, step = walk.uniform(0, N), walk.uniform(0, N), walk.uniform(7, 20), walk.uniform(5, 8)
-        turns = walk.randrange(9, 26)
-        for i in range(turns):
-            x1, y1 = x + (wide if i % 2 else -wide) * walk.uniform(.5, 1.3) * math.sin(math.pi * (.1 + .85 * i / turns)), y + step * walk.uniform(.3, 1.3)
-            for t in range(40):
-                a, b = x + (x1 - x) * t / 40, y + (y1 - y) * t / 40 + math.sin(t / 40 * math.pi) * 2
-                ink[int(b) % N, int(a) % N] = 1
-                ink[int(b) % N, int(a + 1) % N] = 1
-            x, y, wide = x1, y1, wide * walk.uniform(.93, 1.06)
+    for s in range(44):
+        # It eats its way across, doubles back beside where it has been, a little wider each time as it grows, and one day it stops.
+        x, y, wide, step = walk.uniform(0, N), walk.uniform(0, N), walk.uniform(4, 9), walk.uniform(6, 10)
+        lean, phase, turns, grow = walk.uniform(-.5, .5), walk.uniform(0, TAU), walk.randrange(5, 17), walk.uniform(.3, 1.4)
+        down = walk.choice((-1, 1))
+        uneven = [walk.uniform(.45, 1.35) for _ in range(turns + 2)]
+        for i in range(turns * 60):
+            t = i / 60
+            w = (wide + grow * t) * (uneven[int(t)] * (1 - t % 1) + uneven[int(t) + 1] * (t % 1))
+            a, b = x + math.sin(math.pi * t + phase) * w + lean * step * t + 5 * math.sin(t * .7 + phase), y + down * step * t + 2.2 * math.sin(t * 2.3 + phase * 3)
+            ink[int(b) % N, int(a) % N] = 1
+            ink[int(b) % N, int(a + 1) % N] = 1
     ink = (ink + np.roll(ink, 1, 0) * .7) / 1.7
     rgb = lay(rgb, np.array([.42, .29, .20]), np.clip(ink, 0, 1) * .8)
     wrinkle = cloud(N, .9, 8, 200, (3.2, 1.0))
-    rgb *= (1 + .020 * cloud(N, .6, 60) + .022 * wrinkle)[..., None]
+    rgb *= (1 + .020 * cloud(N, .6, 60) + .012 * wrinkle)[..., None]
     save("gumskin_c.jpg", np.clip(rgb, 0, 1), 92)
-    bumps("gumskin_n.jpg", -under * 1.7 + .22 * cloud(N, .6, 60) + .55 * wrinkle - ink * 1.2, .35)
+    bumps("gumskin_n.jpg", -under * 1.7 + .22 * cloud(N, .6, 60) + .30 * wrinkle - ink * 1.2, .35)
 
 if wanted("crust"):
     # A joint in the stone, which the weather has opened: it repeats across, and is seen by its shadow.

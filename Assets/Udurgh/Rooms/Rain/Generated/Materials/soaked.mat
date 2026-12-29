@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: soaked
-  m_Shader: {fileID: 4800000, guid: bec74d235449ebc468d4f2f3c776983f, type: 3}
+  m_Shader: {fileID: 4800000, guid: d8f49c6d1d07441409747189a5919c16, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -23,15 +23,21 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
-    - _MainTex:
-        m_Texture: {fileID: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: 125d36a72424b6a47a17e2a2c6ba4b08, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Glossiness: 0.97
-    - _Shine: 1
+    - _Glossiness: 0.95
+    - _RingLife: 2.2
+    - _RingSpeed: 0.9
+    - _Thin: 1
+    - _WaveHeight: 0.022
+    - _WaveSize: 0.5
+    - _WaveSpeed: 0.35
     m_Colors:
-    - _Color: {r: 0.11372549, g: 0.08235294, b: 0.06666667, a: 0.34}
-    - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _Color: {r: 0.14117648, g: 0.10980392, b: 0.09019608, a: 0.4}
+    - _Deep: {r: 0.054901943, g: 0.043137237, b: 0.039215688, a: 0.58}
+    - _Glow: {r: 0, g: 0, b: 0, a: 1}
   m_BuildTextureStacks: []

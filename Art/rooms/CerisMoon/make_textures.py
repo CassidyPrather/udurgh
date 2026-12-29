@@ -108,14 +108,21 @@ def strands(dice, n, count, long, bend, wide=1.0, lie=None):
 
 
 def cotton():
+    """Double gauze, washed often: fine threads, some of them thicker than others, and small puckers where the two cloths are caught together."""
     dice, n = np.random.default_rng(11), 512
     x, y = grid(n)
-    threads = 64
-    warp, weft = np.abs(np.sin(np.pi * x * threads)), np.abs(np.sin(np.pi * y * threads))
-    over = ((np.floor(x * threads) + np.floor(y * threads)) % 2)
-    weave = np.where(over > 0, warp * (.6 + .4 * weft), weft * (.6 + .4 * warp)) * (1 + .10 * cloud(dice, n, n, .5, 20))
-    keep("cotton_c.jpg", *(.90 + .08 * weave + .012 * cloud(dice, n, n, 1.4),) * 3)
-    keep("cotton_n.jpg", *bumps(weave, .55))
+    threads = 128
+    wander = cloud(dice, n, n, 1.6, 2, 14) * .0011, cloud(dice, n, n, 1.6, 2, 14) * .0011
+    u, v = (x + wander[0]) * threads, (y + wander[1]) * threads
+    fat = [1 + .30 * dice.standard_normal(threads) for _ in (0, 1)]
+    warp = np.abs(np.sin(np.pi * u)) * fat[0][np.floor(u).astype(int) % threads]
+    weft = np.abs(np.sin(np.pi * v)) * fat[1][np.floor(v).astype(int) % threads]
+    over = (np.floor(u) + np.floor(v)) % 2
+    weave = np.where(over > 0, warp * (.6 + .4 * weft), weft * (.6 + .4 * warp)) * (1 + .12 * cloud(dice, n, n, .5, 20))
+    pucker = -np.abs(cloud(dice, n, n, 1.5, 7, 40)) + .35 * cloud(dice, n, n, 1.2, 9, 60)
+    pucker = (pucker - pucker.mean()) / pucker.std()
+    keep("cotton_c.jpg", *(.925 + .045 * (weave - weave.mean()) + .004 * pucker + .006 * cloud(dice, n, n, 1.0, 8),) * 3)
+    keep("cotton_n.jpg", *bumps(.42 * weave + .50 * pucker, .55))
 
 
 def fur():

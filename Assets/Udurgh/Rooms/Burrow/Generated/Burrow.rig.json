@@ -1471,7 +1471,7 @@
     "shows": ["tap_runs"],
     "everyone": true,
     "text": "Turn the tap",
-    "sound": "squeak"
+    "sound": "tap_turns"
    }
   },
   {

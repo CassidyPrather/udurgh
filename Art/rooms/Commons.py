@@ -1971,7 +1971,7 @@ for sx in (-1, 1):
     r.collider((.012, 1.145, .84), q(sx * .547, 1.378, 0), (0, -90, 0))
 PRIZES = ((.37, .22), (.11, .25), (-.12, .17), (.24, -.03), (-.03, -.07), (-.31, -.05), (.37, -.26), (.09, -.28))
 for i, (x, z) in enumerate(PRIZES):
-    b = r.part("prize", q(x, .813, z), (0, -90 + rng.uniform(-35, 35), 0), grab=dict(name="Usagi", mass=.3, sounds=["squeak"], volume=.4), loose=True, smooth_angle=60)
+    b = r.part("prize", q(x, .813, z), (0, -90 + rng.uniform(-35, 35), 0), grab=dict(name="Usagi", mass=.3, sounds=["toy_0", "toy_1"], volume=.4), loose=True, smooth_angle=60)
     usa(b, (0, 0, 0), 0, rng.uniform(.195, .22), PASTEL[i % 6], seg=12)
 # What moves, as it hangs in the middle: Claw.cs takes it to pieces.
 CLAW = 1.894
@@ -4487,7 +4487,7 @@ for q, whole in ((SE, True), (SW, False)):
             p.box((.018, .026, .090), (.17, .286, .110), "brass", bevel=0)
     into(cs_, post_(q, .005), make)
 mt = tuple(Matrix.Translation((0, L2, 0)) @ post_(SE, .005) @ Vector((-.17, 2.40, .235)))
-mo = r.part("cat_toy", mt, swing=dict(sounds=["squeak"], volume=.35, stiffness=9, damping=.35, push=40, limit=65, margin=.04), loose=True, floats=True, smooth_angle=60)
+mo = r.part("cat_toy", mt, swing=dict(sounds=["toy_0", "toy_2"], volume=.35, stiffness=9, damping=.35, push=40, limit=65, margin=.04), loose=True, floats=True, smooth_angle=60)
 mo.tube([(0, .006, 0), (0, -.30, 0)], .0018, "ink", seg=3, caps=False)
 loft(mo, [((0, -.300 - t, 0), (1, 0, 0), (0, 0, 1), w, w * .9) for t, w in ((-.004, .006), (.012, .019), (.040, .025), (.066, .018), (.086, .005))], "plush", 8, colour="#8d8f96")
 for s in (-1, 1):

@@ -2264,7 +2264,7 @@ def rime(c):
 
 
 r.part("pool_ice", wt.at, solid=True, loose=True).sheet(lambda u, v: ((u - .5) * (BX1 - BX0 - .001), .010, (v - .5) * (BZ1 - BZ0 - .001)), 8, 14, "pool_ice", uv_scale=(1, 1), colour=rime)
-rg = r.part("ring", (5.5, -.055, 15.9), (0, 0, 0), grab=dict(name="Rubber ring", mass=.4, floats=True, tags_out=[]), touch=dict(sounds=["squeak"], volume=.4))
+rg = r.part("ring", (5.5, -.055, 15.9), (0, 0, 0), grab=dict(name="Rubber ring", mass=.4, floats=True, tags_out=[]), touch=dict(sounds=["rubber_0", "rubber_1"], volume=.4))
 for k in range(8):
     # Eight pieces, pink and not, sealed where they meet.
     a0 = 2 * math.pi * k / 8

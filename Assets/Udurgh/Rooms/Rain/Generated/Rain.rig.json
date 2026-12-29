@@ -49,9 +49,12 @@
    "colour": "#e0b98a"
   },
   "ember_glass": {
-   "glow": "#ff6a1c",
-   "power": 2.4,
-   "colour": "#ff7a2a"
+   "tex": "hearth_x",
+   "relief": false,
+   "gloss": 0.6,
+   "glow": "#ffe2c4",
+   "power": 1.2,
+   "colour": "#3a2015"
   },
   "fir_bark": {
    "tex": "firbark",
@@ -126,6 +129,12 @@
    "twosided": true,
    "colour": "#d3c6a8"
   },
+  "log_end": {
+   "tex": "logend",
+   "tile": 1,
+   "gloss": 0.12,
+   "colour": "#e2d8ca"
+  },
   "oilskin": {
    "tex": "cloth",
    "tile": 0.9,
@@ -173,9 +182,10 @@
    "colour": "#d2bd97"
   },
   "rope": {
-   "tex": "cloth",
-   "tile": 0.2,
+   "tex": "rope",
+   "tile": 0.08,
    "gloss": 0.08,
+   "relief": 1.2,
    "colour": "#b7a27c"
   },
   "rubber": {
@@ -203,16 +213,16 @@
    "colour": "#59646a"
   },
   "soaked": {
-   "shader": "Glass",
-   "alpha": 0.34,
-   "gloss": 0.97,
-   "colour": "#1d1511"
-  },
-  "spill": {
-   "shader": "Glass",
-   "alpha": 0.22,
-   "gloss": 0.97,
-   "colour": "#7f8f8c"
+   "shader": "Water",
+   "alpha": 0.4,
+   "props": {
+    "_Deep": "#0e0b0a@0.58",
+    "_WaveSize": 0.5,
+    "_WaveHeight": 0.022,
+    "_WaveSpeed": 0.35,
+    "_Thin": 1
+   },
+   "colour": "#241c17"
   },
   "stove": {
    "metal": 0.5,
@@ -589,7 +599,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["timber", "brass_dull", "wall_boards", "quilt"],
-   "tris": 5384,
+   "tris": 5368,
    "solid": true,
    "lm": 0
   },
@@ -598,7 +608,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["quilt"],
-   "tris": 4160,
+   "tris": 4969,
    "lm": 0.6
   },
   {
@@ -643,7 +653,7 @@
    "at": [1.9698, 1.5, 7.0602],
    "rot": [0.0, -174.5597, 0.0],
    "mats": ["brass_dull", "verdigris_gloss", "bulb_warm"],
-   "tris": 1315,
+   "tris": 1314,
    "lamp": {
     "bulb": "bulb_warm",
     "light": {
@@ -660,7 +670,7 @@
    "at": [-2.75, 0.0, 2.35],
    "rot": [0.0, 82.0, 0.0],
    "mats": ["ink", "slate", "stove", "iron", "ember_glass", "brass_dull", "zinc"],
-   "tris": 5994,
+   "tris": 6666,
    "solid": true
   },
   {
@@ -695,8 +705,8 @@
    "name": "logs",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["iron", "bark", "cut_wood"],
-   "tris": 2320,
+   "mats": ["iron", "bark", "log_end"],
+   "tris": 2752,
    "solid": true,
    "touch": {
     "sounds": ["wood_0", "wood_1"],
@@ -708,7 +718,7 @@
    "at": [-1.95, 0.0, 4.75],
    "rot": [0.0, 118.0, 0.0],
    "mats": ["velvet_green", "turned", "quilt"],
-   "tris": 6976,
+   "tris": 7226,
    "solid": true,
    "lm": 0
   },
@@ -974,8 +984,8 @@
    "name": "rain_jar",
    "at": [3.2584, 1.399, 4.7329],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["glass_clear", "rainwater", "rope"],
-   "tris": 264,
+   "mats": ["glass_clear", "rainwater", "rope", "paper", "ink"],
+   "tris": 788,
    "touch": {
     "sounds": ["jar_4"],
     "volume": 0.45,
@@ -987,8 +997,8 @@
    "name": "rain_jar_2",
    "at": [3.1967, 1.4009, 4.9238],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["glass_clear", "rainwater", "rope"],
-   "tris": 264,
+   "mats": ["glass_clear", "rainwater", "rope", "paper", "ink"],
+   "tris": 800,
    "touch": {
     "sounds": ["jar_2"],
     "volume": 0.45,
@@ -1000,8 +1010,8 @@
    "name": "rain_jar_3",
    "at": [3.1092, 1.4027, 5.0933],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["glass_clear", "rainwater", "rope"],
-   "tris": 264,
+   "mats": ["glass_clear", "rainwater", "rope", "paper", "ink"],
+   "tris": 812,
    "touch": {
     "sounds": ["jar_0"],
     "volume": 0.45,
@@ -1013,8 +1023,8 @@
    "name": "rain_jar_4",
    "at": [3.0476, 1.4046, 5.2842],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["glass_clear", "rainwater", "rope"],
-   "tris": 264,
+   "mats": ["glass_clear", "rainwater", "rope", "paper", "ink"],
+   "tris": 824,
    "touch": {
     "sounds": ["jar_1"],
     "volume": 0.45,
@@ -1026,8 +1036,8 @@
    "name": "rain_jar_5",
    "at": [2.9525, 1.4066, 5.4721],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["glass_clear", "rainwater", "rope"],
-   "tris": 264,
+   "mats": ["glass_clear", "rainwater", "rope", "paper", "ink"],
+   "tris": 836,
    "touch": {
     "sounds": ["jar_3"],
     "volume": 0.45,
@@ -1132,8 +1142,8 @@
    "name": "wet_floor",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["soaked"],
-   "tris": 450,
+   "mats": ["soaked", "glass_clear"],
+   "tris": 1304,
    "loose": true
   },
   {
@@ -1167,7 +1177,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["wet_deck", "iron", "timber"],
-   "tris": 4004,
+   "tris": 4070,
    "solid": true
   },
   {
@@ -1175,7 +1185,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["soaked"],
-   "tris": 120,
+   "tris": 936,
    "loose": true
   },
   {
@@ -1205,14 +1215,14 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["zinc", "iron"],
-   "tris": 880
+   "tris": 1884
   },
   {
    "name": "rain_chain",
    "at": [8.045, 2.303, 5.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["iron", "copper"],
-   "tris": 2698,
+   "mats": ["iron", "copper", "rainwater"],
+   "tris": 4778,
    "swing": {
     "sounds": ["tink_0", "tink_1", "tink_2"],
     "volume": 0.3,
@@ -1224,8 +1234,8 @@
    "name": "rain_bowl",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["wet_stone"],
-   "tris": 480
+   "mats": ["wet_stone", "rainwater"],
+   "tris": 876
   },
   {
    "name": "bowl_water",
@@ -1246,7 +1256,7 @@
    "at": [5.35, 2.5984, 4.2],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["iron", "rope", "timber", "swing_paint", "quilt"],
-   "tris": 5306,
+   "tris": 5720,
    "swing": {
     "sounds": ["creak_0", "creak_1"],
     "volume": 0.35,
@@ -1299,8 +1309,8 @@
    "name": "woodpile",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["timber", "bark", "cut_wood"],
-   "tris": 1452,
+   "mats": ["timber", "bark", "log_end"],
+   "tris": 2296,
    "solid": true,
    "touch": {
     "sounds": ["wood_0", "wood_1"],
@@ -1321,7 +1331,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["clay", "soil", "foliage", "leaf_dark", "quilt"],
-   "tris": 3566,
+   "tris": 3986,
    "solid": true,
    "lm": 0
   },
@@ -1330,7 +1340,7 @@
    "at": [6.62, 2.4594, 3.2],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["iron", "rope", "moss", "soil", "foliage"],
-   "tris": 838,
+   "tris": 840,
    "swing": {
     "sounds": ["rustle_0", "rustle_1"],
     "volume": 0.3,
@@ -1384,8 +1394,16 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["wet_stone"],
-   "tris": 2510,
+   "tris": 7610,
    "lm": 0.4
+  },
+  {
+   "name": "runnel",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["soaked"],
+   "tris": 460,
+   "loose": true
   },
   {
    "name": "planting",
@@ -1479,8 +1497,8 @@
    "name": "porch_puddle",
    "at": [-1.22, 0.004, -0.72],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["spill"],
-   "tris": 336,
+   "mats": ["soaked", "glass_clear"],
+   "tris": 396,
    "porch": true,
    "loose": true
   },
@@ -2180,5 +2198,5 @@
    [17.9, 8, 11]
   ]
  },
- "triangles": 184118
+ "triangles": 201520
 }

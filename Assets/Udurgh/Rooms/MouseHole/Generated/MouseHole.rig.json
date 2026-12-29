@@ -1438,7 +1438,7 @@
    "grab": {
     "name": "Marble",
     "mass": 0.5,
-    "sounds": ["glass_0", "tink_1"],
+    "sounds": ["tink_3", "tink_1"],
     "home_after": 60
    },
    "touch": {
@@ -1455,7 +1455,7 @@
    "grab": {
     "name": "Marble",
     "mass": 0.5,
-    "sounds": ["glass_0", "tink_1"],
+    "sounds": ["tink_3", "tink_1"],
     "home_after": 60
    },
    "touch": {
@@ -2404,11 +2404,11 @@
    "name": "the house",
    "at": [0, 3.0, 5],
    "rot": [0, 0, 0],
-   "clip": "loop_wind",
-   "volume": 0.05,
+   "clip": "loop_draught",
+   "volume": 0.06,
    "reach": 16,
    "near": 5,
-   "pitch": 0.55
+   "pitch": 0.7
   },
   {
    "kind": "sound",
