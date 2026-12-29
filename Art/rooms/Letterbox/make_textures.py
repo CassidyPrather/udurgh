@@ -186,8 +186,8 @@ def twine():
     lay = np.sqrt(np.clip(1 - (k / .54) ** 2, 0, 1))
     strand = np.sin(TAU * (t * 15 - y * 5))
     fuzz = strokes(n, n, 260, (20, 80), (.7, 1.4), .3, None, (.3, 1))
-    keep("twine_c", .44 + .42 * lay + .045 * strand + .10 * fuzz)
-    bumps("twine_n", lay * 12 + strand * .8 + fuzz * 1.2, .55)
+    keep("twine_c", .46 + .42 * lay + .018 * strand + .10 * fuzz)
+    bumps("twine_n", lay * 12 + strand * .35 + fuzz * 1.2, .55)
 
 
 def cotton():
@@ -209,10 +209,10 @@ def wax():
     n = 512
     a = cloud(n, n, 2.0, 2, 26)
     pit = np.zeros((n, n))
-    for _ in range(90):
+    for _ in range(34):
         stamp(pit, dice.uniform(0, n), dice.uniform(0, n), 1.5 + min(9, dice.exponential(2)), lambda p, q: np.maximum(p, np.clip(1 - q * q, 0, 1)))
     drawn = strokes(n, n, 130, (40, 200), (.7, 1.8), .06, None, (.2, .7))
-    keep("wax_c", .90 + .035 * a - .22 * pit + .05 * drawn)
+    keep("wax_c", .90 + .035 * a - .11 * pit + .04 * drawn)
     bumps("wax_n", a * 1.8 - pit * 2.2 - drawn * .5, .6)
 
 
@@ -768,10 +768,11 @@ def cards():
     p.lay(smooth(.1, .75, p.y), "#5b6a92")
     for _ in range(90):
         p.disc(dice.uniform(0, 1), dice.uniform(0, .5), dice.uniform(.0015, .0045), "#f4ecd0")
-    p.disc(.30, .22, .20, "#f4e3b0", much=.15); p.disc(.30, .22, .075, "#f8ecc8")
-    p.poly([(0, .60), (.12, .42), (.20, .50), (.38, .25), (.50, .42), (.58, .36), (.76, .55), (.88, .44), (1, .56), (1, 1), (0, 1)], "#46547c")
+    p.disc(.76, .47, .16, "#f4e3b0", much=.15); p.disc(.76, .47, .058, "#f8ecc8")                    # the window shows what is between .35 and .93
+    low = .14
+    p.poly([(x, y + low) for x, y in ((0, .60), (.12, .42), (.20, .50), (.38, .25), (.50, .42), (.58, .36), (.76, .55), (.88, .44), (1, .56), (1, 1), (0, 1))], "#3c4a72")
     for a_, b_, c_, e_ in (((.38, .25), (.30, .36), (.37, .345), (.455, .36)), ((.58, .36), (.535, .405), (.585, .40), (.63, .415)), ((.12, .42), (.075, .485), (.125, .475), (.16, .465))):
-        p.poly([a_, b_, c_, e_], "#e6eaf0")
+        p.poly([(x, y + low) for x, y in (a_, b_, c_, e_)], "#e6eaf0")
     p.ground(lambda x: .66 + .04 * np.sin(x * 7), "#2c3a58")
     for k in range(34):
         x, s = dice.uniform(0, 1), dice.uniform(.05, .10)
@@ -786,16 +787,18 @@ def cards():
     # The front of a card: a bunch of something, in a jug.
     p = Print(n, n, "#e9ddc2")
     p.lay(smooth(.55, .1, np.hypot(p.x - .5, p.y - .42)), "#f6eed8")
-    for k in range(17):
-        a = -math.pi / 2 + (k - 8) * .155 + .05 * math.sin(k * 7)
-        far = .30 + .10 * math.sin(k * 2.7) ** 2
+    for k in range(19):                                                    # the back row first, then the ones in front of it
+        row, i, many = (0, k, 8) if k < 8 else (1, k - 8, 6) if k < 14 else (2, k - 14, 5)
+        a = -math.pi / 2 + (i - (many - 1) / 2) * (.30, .33, .36)[row] + .05 * math.sin(k * 7)
+        far = (.38, .27, .15)[row] + .02 * math.sin(k * 2.7)
         x, y = .5 + math.cos(a) * far, .60 + math.sin(a) * far * 1.18
         p.line(curve([(.5 + .02 * math.cos(a), .66), (.5 + math.cos(a) * far * .55, .60 + math.sin(a) * far * .72), (x, y)], 6), .007, "#5c7048")
         c = ("#b4604a", "#cf9a4c", "#7d90a8", "#d9b7a0")[k % 4]
-        for q in range(6):
-            t = TAU * q / 6 + k
-            p.disc(x + math.cos(t) * .026, y + math.sin(t) * .026, .021, c)
-        p.disc(x, y, .015, "#4a3426")
+        for q in range(8):
+            t = TAU * q / 8 + k
+            p.disc(x + math.cos(t) * .036, y + math.sin(t) * .036, .021, "#4a3426", much=.10)
+            p.disc(x + math.cos(t) * .034, y + math.sin(t) * .034, .018, c)
+        p.disc(x, y, .024, c); p.disc(x, y, .014, "#4a3426"); p.disc(x - .003, y - .003, .006, "#d9b45c")
         xx, yy = .5 + math.cos(a + .08) * far * .62, .60 + math.sin(a + .08) * far * .72
         p.poly(curve([(xx, yy), (xx + .035, yy - .03), (xx + .06, yy - .015), (xx + .03, yy + .012), (xx, yy)], 4), "#738a58")
     p.poly(curve([(.40, .62), (.60, .62), (.585, .68), (.65, .77), (.62, .88), (.38, .88), (.35, .77), (.415, .68), (.40, .62)]), "#4f7486")

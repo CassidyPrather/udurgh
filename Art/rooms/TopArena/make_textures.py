@@ -150,10 +150,10 @@ def swept():
     nod = nod.done()
     # Knocks on the ridge, each with the white bloom of plastic that has been bent.
     nick, bloom = Pen(h, w, 2, False), np.zeros((h, w))
-    for _ in range(84):
-        r = dice.normal(3.58, .07) if dice.uniform() < .75 else dice.uniform(1.8, 4.2)
-        u, v, a, far = dice.uniform(0, w), (r - 1.55) / 2.95 * h, dice.normal() * .7 + (0 if dice.uniform() < .6 else 1.2), dice.uniform(5, 26)
-        nick.line([(u, v), (u + math.cos(a) * far, v + math.sin(a) * far)], dice.uniform(1.2, 2.8), dice.uniform(.35, .85))
+    for _ in range(120):
+        r = dice.normal(3.60, .05) if dice.uniform() < .8 else dice.uniform(1.8, 4.2)
+        u, v, a, far, bow = dice.uniform(0, w), (r - 1.55) / 2.95 * h, dice.normal() * .5, dice.uniform(3, 11), dice.normal() * .35
+        nick.line([(u + math.cos(a + bow * t) * far * t, v + math.sin(a + bow * t) * far * t) for t in (0, .35, .7, 1)], dice.uniform(1.0, 2.4), dice.uniform(.2, .6))
         k = dice.uniform(6, 20)
         if k < v < h - k - 1:
             stamp(bloom, u, v, k, lambda p, q: np.maximum(p, .26 * np.clip(1 - q, 0, 1) ** 1.6))
@@ -266,11 +266,11 @@ def frame():
 def chip():
     """For the tops: any plastic, tinted, 35 cm of it. Bright where something has caught it."""
     n = 512
-    fine = strokes(n, n, 520, (16, 150), (.5, 1.0), .05, None, (.2, .8))
-    deep = strokes(n, n, 60, (12, 90), (1.1, 2.6), .10, None, (.6, 1))
+    fine = strokes(n, n, 700, (10, 80), (.5, .9), .03, None, (.2, .8))
+    deep = strokes(n, n, 34, (5, 34), (.8, 1.7), .06, None, (.4, 1))
     haze = cloud(n, n, 1.8, 1, 14)
-    keep("chip_c.jpg", .66 + .03 * haze + .10 * fine + .30 * deep + .012 * cloud(n, n, .4, 60))
-    bumps("chip_n.jpg", haze * .6 - fine * .5 - deep * 2.2, .6)
+    keep("chip_c.jpg", .66 + .03 * haze + .07 * fine + .17 * deep + .012 * cloud(n, n, .4, 60))
+    bumps("chip_n.jpg", haze * .6 - fine * .4 - deep * 1.6, .6)
 
 
 def cover():
@@ -311,31 +311,42 @@ def plaid():
 
 
 def vinyl():
-    """Leather, said the shop. 60 cm, cracked along the way it was sat on."""
+    """Leather, said the shop. 62 cm: a stamped grain, folds where it was sat on, and there the coat has begun to go."""
     n = 1024
     x, y = grid(n, n)
-    px, py = x * n + 9 * cloud(n, n, 1.6, 2, 20), y * n + 9 * cloud(n, n, 1.6, 2, 20)
 
-    def cells(count, sx=1.0):
+    def cells(count, wander, sx=1.0):
+        """How far each place is from being shared by two: 0 along the lines between cells."""
+        k = max(1, round(math.sqrt(count)))
+        px, py = x * n + wander * cloud(n, n, 1.5, 3, 40), y * n + wander * cloud(n, n, 1.5, 3, 40)
+        step = n / k
+        jx, jy = dice.uniform(0, 1, (k, k)), dice.uniform(0, 1, (k, k))
+        ci, cj = np.floor(px / step).astype(int), np.floor(py / step).astype(int)
         one, two = np.full((n, n), 1e9), np.full((n, n), 1e9)
-        for cx, cy in dice.uniform(0, n, (count, 2)):
-            dx, dy = np.abs(px - cx) % n, np.abs(py - cy) % n
-            q = np.hypot(np.minimum(dx, n - dx) * sx, np.minimum(dy, n - dy))
-            two = np.where(q < one, one, np.minimum(two, q))
-            one = np.minimum(one, q)
+        for a in (-1, 0, 1):
+            for b in (-1, 0, 1):
+                i, j = ci + a, cj + b
+                q = np.hypot((px - (i + jx[j % k, i % k]) * step) * sx, py - (j + jy[j % k, i % k]) * step)
+                two = np.where(q < one, one, np.minimum(two, q))
+                one = np.minimum(one, q)
         return two - one
-    hide = smooth(0, 7, cells(900))
-    split = 1 - smooth(1.5, 6.5, cells(70, .55))
-    where = smooth(-.1, .9, cloud(n, n, 1.7, 1, 10))
-    split = split * where
-    lump = cloud(n, n, 1.9, 1, 14)
-    a = paint("#5b3320", "#8a5533", .52 + .16 * lump + .22 * (hide - .7))
-    a = lerp(a, hexed("#a8754c"), (.45 * smooth(.55, 1, hide) * smooth(.2, 1.6, lump))[..., None])
-    a = lerp(a, hexed("#2a1710"), np.clip(split * 1.1, 0, .85)[..., None])
-    edge = np.clip(np.roll(split, 2, 0) - split, 0, 1)
-    a = lerp(a, hexed("#caa27a"), (edge * .8)[..., None])
+    pebble = smooth(0, 3.2, cells(15000, 2))                    # five millimetres to a pebble
+    lump = cloud(n, n, 1.9, 1, 12)
+    # Folds: long soft lines that lie more or less one way.
+    fold = np.zeros((n, n))
+    for wide, count in ((9, 10), (5, 22)):
+        fold = np.maximum(fold, np.asarray(Image.fromarray((np.tile(strokes(n, n, count, (160, 520), (wide * .5, wide), .10, (.1, .35), (.35, .9)), (3, 3)) * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(wide * .55)), float)[n:2 * n, n:2 * n] / 255)
+    # Cracks: a net as fine as a thumbnail, only along some of the folds, and never far.
+    tired = smooth(.25, 1.5, cloud(n, n, 1.6, 2, 16) + 1.3 * fold)
+    net = 1 - smooth(.4, 2.6, cells(1900, 7, .7))
+    crack = net * smooth(.35, .95, tired + .25 * cloud(n, n, 1.0, 8, 80))
+    a = paint("#50301f", "#83502f", .56 + .13 * lump + .10 * (pebble - .7) - .10 * fold)
+    a = lerp(a, hexed("#9c6a44"), (.35 * smooth(.6, 1, pebble) * smooth(.1, 1.8, lump + .8 * tired))[..., None])
+    a = lerp(a, hexed("#2c1a12"), np.clip(crack * .62, 0, .62)[..., None])
+    edge = np.clip(np.roll(crack, 1, 0) - crack, 0, 1)
+    a = lerp(a, hexed("#b98f66"), (edge * .45)[..., None])
     keep("vinyl_c.jpg", a, 90)
-    bumps("vinyl_n.jpg", hide * 2.2 + lump * 1.2 - split * 6, .7)
+    bumps("vinyl_n.jpg", pebble * 1.5 + lump * 1.6 - fold * 6 - crack * 2.6, .7)
 
 
 def torn(n, seed, reach=.70, rough=.30, stretch=1.0):
@@ -365,12 +376,16 @@ def worn():
         col = lerp(col, hexed("#e4d7b8"), (fray * .5)[..., None])
         sheet[0:n, k * n:(k + 1) * n] = np.dstack([col, alpha])
     for k in range(2):
-        t = torn(n, k + 5, .76, .52, 1.0 if k == 0 else .55)
-        knit = np.abs(np.sin(math.pi * (x * 60 + .5 * np.sin(TAU * y * 60) * .4))) * .5 + np.abs(np.sin(math.pi * y * 60)) * .3
-        col = paint("#a58d6d", "#e2d3b4", knit + .10 * cloud(n, n, 1.6, 2, 30) + .1)
-        lip = smooth(.10, .015, t)
-        col = lerp(col, hexed("#3a2115"), (lip * .92)[..., None])
-        col = lerp(col, hexed("#7c4a2d"), (smooth(1.05, 1.35, cloud(n, n, 1.2, 4, 60)) * .9)[..., None])    # flakes that hold on yet
+        t = torn(n, k + 5, .80, .40, 1.0 if k == 0 else .55)
+        # The coat has come off in flakes, and what it was laid on shows: a knit, grey with handling.
+        knit = np.abs(np.sin(math.pi * (x * 92 + .25 * np.sin(TAU * y * 92)))) * .45 + np.abs(np.sin(math.pi * y * 92)) * .25
+        col = paint("#8b7862", "#c3b092", knit + .16 * cloud(n, n, 1.7, 2, 24) + .22)
+        col = lerp(col, hexed("#5d3a27"), (.60 * smooth(.42, .06, t + .05 * cloud(n, n, 1.2, 6, 80)))[..., None])          # glue, and the thin of the coat
+        shade_ = smooth(.055, .0, t)
+        col = lerp(col, hexed("#2e1b12"), (shade_ * .85)[..., None])
+        left = smooth(1.30, 1.42, cloud(n, n, 1.3, 4, 40) + .9 * smooth(.45, .10, t))                                   # flakes that hold on yet
+        rim = np.clip(np.roll(left, 2, 0) - left, 0, 1)
+        col = lerp(lerp(col, hexed("#74462c"), left[..., None]), hexed("#2e1b12"), (rim * .8)[..., None])
         sheet[n:2 * n, k * n:(k + 1) * n] = np.dstack([col, smooth(-.01, .03, t)])
     edge = 6
     for k in range(2):

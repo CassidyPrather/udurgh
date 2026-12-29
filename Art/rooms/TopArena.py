@@ -66,8 +66,8 @@ r.mat("coin_metal", "#c98a5e", tex="chip", tile=.40, metal=.9, gloss=.55, relief
 r.mat("spring_steel", "#9a9ca0", metal=.9, gloss=.55)
 r.mat("lint", "#ffffff", tex="lint", tile=.30, gloss=.02, wrap=1, relief=.8)
 r.mat("cord_flex", "#3a2c22", gloss=.40)
-r.mat("pillow_cord", "#4f8f86", tex="corduroy", tile=.20, gloss=.08, wrap=.7, relief=1)
-r.mat("pillow_brick", "#a8503f", tex="corduroy", tile=.20, gloss=.08, wrap=.7, relief=1)
+r.mat("pillow_cord", "#4f8f86", tex="corduroy", tile=.125, gloss=.08, wrap=.7, relief=1)
+r.mat("pillow_brick", "#a8503f", tex="corduroy", tile=.125, gloss=.08, wrap=.7, relief=1)
 
 # -- where things are --------------------------------------------------------------------------------------
 CX, CZ = 0.0, 5.6
@@ -248,9 +248,17 @@ def patch(p, lie, mat, w, h, cell=None, n=(6, 6), turn=0, colour=None, tile=Fals
     return p.sheet(fn, *n, mat, uv_scale=((u0 - u1) if flip else (u1 - u0), v1 - v0), uv_at=(u1 if flip else u0, v0), colour=colour, soft_to=80)
 
 
-def slab(p, outline, hole, y0, y1, bevel, mat, colour=None, dish=0.0, twist=0.0, at=Matrix()):
-    """A flat ring with any outline, (x, z), and a round hole: every layer of a top is one. dish: how much lower its edge is than
-    its middle. twist: degrees that the top of it is turned against the bottom."""
+def rounded(outline, times_=2, k=.22):
+    """The same outline with its corners cut off, and the corners that leaves."""
+    pts = [Vector(q) for q in outline]
+    for _ in range(times_):
+        pts = [q for a, b in zip(pts, pts[1:] + pts[:1]) for q in (a.lerp(b, k), a.lerp(b, 1 - k))]
+    return [tuple(q) for q in pts]
+
+
+def slab(p, outline, hole, y0, y1, bevel, mat, colour=None, dish=0.0, twist=0.0, groove=0.0):
+    """A flat ring with any outline, (x, z), and a round hole: the plain layers of a top. dish: how much lower its edge is than
+    its middle. twist: degrees that the top of it is turned against the bottom. groove: how deep a line runs round its side."""
     n = len(outline)
     pts = [Vector((x, 0, z)) for x, z in outline]
     inn = []
@@ -258,31 +266,90 @@ def slab(p, outline, hole, y0, y1, bevel, mat, colour=None, dish=0.0, twist=0.0,
         d = (pts[(i + 1) % n] - pts[i - 1]).normalized()
         o = Vector((d.z, 0, -d.x))
         inn.append(-o if o.dot(pts[i]) > 0 else o)
-
-    def ring(k, y, hollow=False):
-        t = math.radians(twist) * (y - y0) / (y1 - y0)
-        out = []
+    turned = lambda q, y: Vector((q.x * cos(t := math.radians(twist) * (y - y0) / (y1 - y0)) + q.z * sin(t), y - dish * (q.length / .3) ** 2, q.z * cos(t) - q.x * sin(t)))
+    mid = lerp(y0, y1, .5)
+    rows = [(bevel, y0, 0), (bevel * .3, y0 + bevel * .3, 2), (0, y0 + bevel, 2)]
+    rows += [(0, mid - groove, 1), (groove, mid - groove * .4, 2), (groove, mid + groove * .4, 2), (0, mid + groove, 2)] if groove else []
+    rows += [(0, y1 - bevel, 1), (bevel * .3, y1 - bevel * .3, 2), (bevel, y1, 2)]
+    b = bmesh.new()
+    flat = b.faces.layers.int.new("flat")
+    made = [[b.verts.new(turned(q + o * k, y)) for q, o in zip(pts, inn)] for k, y, _ in rows]
+    for lo, hi, (_, _, kind) in zip(made, made[1:], rows[1:]):
         for i in range(n):
-            q = pts[i] + inn[i] * k if not hollow else pts[i].normalized() * hole
-            fall = dish * (q.length / .3) ** 2
-            out.append(at @ Vector((q.x * cos(t) + q.z * sin(t), y - fall, q.z * cos(t) - q.x * sin(t))))
-        return out
+            b.faces.new([lo[i], hi[i], hi[(i + 1) % n], lo[(i + 1) % n]])[flat] = kind
     rounds = 28
     hole *= 1 + .06 * (y1 * 97 % 1)                       # no two of them in the same place
-    def hole_(y):
-        fall = dish * (hole / .3) ** 2
-        return [at @ Vector((sin(TAU * k / rounds) * hole, y - fall, cos(TAU * k / rounds) * hole)) for k in range(rounds)]
-    rows = [ring(bevel, y0), ring(0, y0 + bevel), ring(0, y1 - bevel), ring(bevel, y1)]
-    faces = [[j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i] for j in range(3) for i in range(n)]
-    points = [q for row in rows for q in row] + hole_(y0) + hole_(y1)
-    lo, hi = 4 * n, 4 * n + rounds
-    faces += [[lo + k, lo + (k + 1) % rounds, hi + (k + 1) % rounds, hi + k] for k in range(rounds)]
+    ends = [[b.verts.new(turned(V(sin(TAU * k / rounds) * hole, 0, cos(TAU * k / rounds) * hole), y)) for k in range(rounds)] for y in (y0, y1)]
     # An outline may lean over itself, as a wave does, so the flat faces are filled and not spun.
-    for base, inner in ((0, lo), (3 * n, hi)):
-        back = [base + i for i in range(n)] + [inner + k for k in range(rounds)]
-        flat = [[Vector((points[k].x, points[k].z, 0)) for k in back[:n]], [Vector((points[k].x, points[k].z, 0)) for k in back[n:]]] if at == Matrix() else None
-        faces += [[back[k] for k in t] for t in tessellate_polygon(flat)]
-    return p.mesh([tuple(q) for q in points], faces, mat, colour=colour, soft_to=24)
+    for row, inner in ((made[0], ends[0]), (made[-1], ends[1])):
+        back = row + inner
+        for t in tessellate_polygon([[Vector((v.co.x, v.co.z, 0)) for v in row], [Vector((v.co.x, v.co.z, 0)) for v in inner]]):
+            g = b.faces.new([back[k] for k in t])
+            g.normal_update()
+            if (g.normal.y > 0) != (row is made[-1]):
+                g.normal_flip()
+            g[flat] = 1
+    for k in range(rounds):
+        e = (k + 1) % rounds
+        b.faces.new([ends[0][k], ends[0][e], ends[1][e], ends[1][k]])[flat] = 1
+    b.normal_update()
+    hollow = lambda g: all(v in inside for v in g.verts)
+    inside = set(ends[0] + ends[1])
+    for g in b.faces:
+        if hollow(g) and g.normal.dot(Vector((g.calc_center_median().x, 0, g.calc_center_median().z))) > 0:
+            g.normal_flip()
+    if sum(g.normal.dot(Vector((g.calc_center_median().x, 0, g.calc_center_median().z))) * g.calc_area() for g in b.faces if g[flat] == 1 and abs(g.normal.y) < .5 and not hollow(g)) < 0:
+        bmesh.ops.reverse_faces(b, faces=[g for g in b.faces if not (g[flat] == 1 and abs(g.normal.y) > .5) and not hollow(g)])
+    p._planar(b, mat, (0, 0, 0), kw := {})
+    return p._take(b, mat, Matrix(), colour=colour, **kw)
+
+
+# What a moulded ear, leaf and wave are when cut across: how far out, how far up, and which of two colours.
+EAR = [(-1, -.1, 0), (-.93, .55, 0), (-.68, .95, 0), (-.47, .60, 0), (-.45, .52, 1), (0, .10, 1), (.45, .52, 1), (.47, .60, 0), (.68, .95, 0), (.93, .55, 0), (1, -.1, 0), (.72, -.9, 0), (-.72, -.9, 0)]
+LEAF = [(-1, 0, 0), (-.95, .22, 0), (-.5, .66, 0), (-.13, .86, 0), (-.05, .34, 1), (.05, .34, 1), (.13, .86, 0), (.5, .66, 0), (.95, .22, 0), (1, 0, 0), (.85, -.40, 0), (0, -.8, 0), (-.85, -.40, 0)]
+WAVE = [(-1, 0, 1), (-.90, .60, 1), (-.62, .98, 1), (-.36, .96, 1), (-.33, .90, 0), (.05, .52, 0), (.45, .30, 0), (.86, .26, 0), (1, 0, 0), (.80, -.7, 0), (-.80, -.7, 0), (-.97, -.12, 0)]
+
+
+def horn(p, spine, wide, high, section, mat, one, two=None, bank=0.0, span=(0, 1), taper=False):
+    """Something that grows out of a top and thins to its tip: a section carried along places (x, y, z), so wide and so high to
+    each side of them. bank: degrees that it leans. span: how much of its length has the second colour in it. taper: what is in
+    the middle of the section narrows to nothing at both ends."""
+    n, m = len(spine), len(section)
+    key = lambda q: (round(q[0], 5), round(q[1], 5), round(q[2], 5))
+    look, rings, run, round_ = {}, [], [0], [0]
+    for a, b in zip(spine, spine[1:]):
+        run.append(run[-1] + (b - a).length)
+    for a, b in zip(section, section[1:] + section[:1]):
+        round_.append(round_[-1] + math.hypot(b[0] - a[0], (b[1] - a[1]) * .5) * max(wide))
+    for i in range(n):
+        d = (spine[min(n - 1, i + 1)] - spine[max(0, i - 1)]).normalized()
+        side = d.cross(UP).normalized()
+        up = side.cross(d).normalized()
+        c, s = cos(math.radians(bank)), sin(math.radians(bank))
+        side, up = side * c + up * s, up * c - side * s
+        t = run[i] / run[-1]
+        thin = max(.06, smooth(t / .34) * smooth((1 - t) / .42)) if taper else 1
+        ring = [spine[i] + side * a * (thin if abs(a) < .5 else 1) * wide[i] + up * b * high[i] for a, b, _ in section]
+        for q, (_, _, k) in zip(ring, section):
+            look[key(q)] = two if two and k and span[0] <= run[i] / run[-1] <= 1 else one
+            if two and k and i and run[i] / run[-1] > span[1]:
+                look[key(q)] = one
+        rings.append([*ring, ring[0]])
+    rings = [[spine[0]] * (m + 1), *rings, [spine[-1]] * (m + 1)]
+    along = [0, *run, run[-1]]
+    return skin(p, rings, mat, lambda i, j: (round_[j], along[i]), away=lambda q: min(spine, key=lambda v: (v - q).length_squared), soft_to=100,
+                colour=lambda q: look.get(key(q), one)(q))
+
+
+def swirl(at, steps=3):
+    """A line through (degrees, how far out, how high)."""
+    return through([V(sin(math.radians(a)) * q, y, cos(math.radians(a)) * q) for a, q, y in at], 0, steps)[0]
+
+
+def along_(values, n):
+    """Those numbers, spread evenly over n places."""
+    m = len(values) - 1
+    return [lerp(values[min(m - 1, int(t))], values[min(m - 1, int(t)) + 1], t - min(m - 1, int(t))) for t in (m * i / (n - 1) for i in range(n))]
 
 
 def rail(p, pts, rad, mat, seg=8, **kw):
@@ -491,7 +558,7 @@ def rubbed(tall_at):
     return tone
 
 
-BLOCKS = {}
+BLOCKS, DECKS = {}, []
 for one, two in (("door", "sofa"), ("sofa", "chair"), ("chair", "door")):
     line, tall = block_edge(one, two)
     m = len(line)
@@ -523,6 +590,7 @@ for one, two in (("door", "sofa"), ("sofa", "chair"), ("chair", "door")):
                 outer.append((ca + turn, polar((APOTHEM + .04) / cos(math.pi / 7) - .05, ca, DECK)))
     outer = [q for _, q in sorted(outer, key=lambda e: e[0])]
     ring_ = inner + outer
+    DECKS.append(outer)
     rim.mesh([tuple(q) for q in ring_], [tuple(range(len(ring_)))], "blue_plastic", closed=False, colour=grey(.95))
     rim.bm.faces.ensure_lookup_table()
     g = rim.bm.faces[-1]
@@ -547,20 +615,18 @@ for line_ in beads:
         rail(rim, [line_[0], *line_[3:-3:4], line_[-1]], .026, "blue_plastic", 8, colour=grey(1.05))
 
 
-def buttress(s, wide=.44, tall=.92, thick=.052):
-    """A web between the deck and the wall, as thin as the mould allowed, thinner at its top."""
+def buttress(s, wide=.33, tall=.45, thick=.078):
+    """A gusset that keeps the wall off the deck: straight, round at its toe and its top, and thinner upwards to leave the mould."""
     q, d = on_wall(s, DECK), (on_wall(s + .02, 1) - on_wall(s - .02, 1)).normalized()
     n = V(-d.z, 0, d.x)
     n = n if n.dot(MID - q) > 0 else -n
-    prof = [(-.03, -.01), (wide, -.01), (wide - .004, .035), (wide - .05, .060)] + [(lerp(wide - .10, .045, t ** .8), .085 + (tall - .16) * t ** 1.7) for t in (i / 8 for i in range(9))] + [(.030, tall - .02), (-.03, tall)]
+    prof = [(-.03, -.01), (wide, -.01), (wide, .022), (wide - .008, .042), (wide - .026, .060)] + [(lerp(wide - .026, .070, t), .060 + (tall - .105) * t ** 1.10) for t in (.25, .5, .75, 1)] + [(.060, tall - .020), (.042, tall - .005), (.018, tall), (-.03, tall)]
     rows = []
     for o, y in prof:
-        k = lerp(1, .62, y / tall)
-        a = q + n * o + UP * y
-        rows.append((a, k))
-    c = min(.010, thick * .3)
-    ring = lambda out, inset: [a + d * out * k + (V(0, 0, 0) if not inset else ((q + n * wide * .3 + UP * tall * .3) - a).normalized() * inset) for a, k in rows]
-    rim.loft([ring(-thick / 2, c), ring(-thick / 2 + c, 0), ring(thick / 2 - c, 0), ring(thick / 2, c)], "blue_plastic", soft=False, colour=lambda v: grey(1.0 + .25 * smooth((v.y - DECK - tall + .3) / .4)))
+        rows.append((q + n * o + UP * y, lerp(1, .70, y / tall)))
+    c, heart = .013, q + n * wide * .3 + UP * tall * .3
+    ring = lambda out, inset: [a + d * out * k + (heart - a).normalized() * inset for a, k in rows]
+    rim.loft([ring(-thick / 2, c), ring(-thick / 2 + c * .35, c * .3), ring(-thick / 2 + c, 0), ring(thick / 2 - c, 0), ring(thick / 2 - c * .35, c * .3), ring(thick / 2, c)], "blue_plastic", soft=False, soft_to=50, colour=lambda v: grey(1.0 + .22 * smooth((v.y - DECK - tall + .2) / .25)))
 
 
 for k, offs in ((1, (-1.75, 1.35)), (2, (-1.75, -.20)), (3, (.30, 1.80)), (4, (-1.80, .10)), (5, (-.15, 1.75)), (6, (-1.35, 1.75))):
@@ -574,9 +640,11 @@ for a, q in ((131, 5.06), (99, 5.05), (24, 5.02), (-25, 5.03), (263, 5.05), (229
 for a, q in ((118, 5.28), (6, 5.18), (245, 5.24)):
     c = polar(q, a, DECK)
     rim.lathe([(.150, -.03), (.092, .012), (.080, .040), (.072, .235), (.066, .247), (.036, .247), (.031, .240), (.030, .06), (0, .06)], tuple(c), "blue_plastic", 24, caps=False, colour=lambda v: grey(.98 + .3 * smooth((v.y - DECK - .2) / .05)))
-    for i in range(4):
+    for i in range(4):                                # and four webs that hold it up
         t = math.radians(a + 45 + 90 * i)
-        rim.box((.020, .18, .10), tuple(c + V(sin(t) * .105, .055, cos(t) * .105)), "blue_plastic", (0, math.degrees(t), 0), bevel=.005, taper=.45, colour=grey(1.05))
+        out_, aside = V(sin(t), 0, cos(t)), V(cos(t), 0, -sin(t))
+        web = [(.060, -.01), (.158, -.01), (.158, .016), (.150, .026), (.092, .176), (.084, .184), (.060, .184)]
+        rim.loft([[c + out_ * q + UP * y + aside * w * lerp(1, .75, y / .19) for q, y in web] for w in (-.012, -.009, .009, .012)], "blue_plastic", soft=False, colour=grey(1.05))
 mould = r.part("mould_marks", loose=True, lm=0)
 mould.lathe([(.075, -.003), (.070, .004), (.058, .0055), (.050, .0035), (.022, .003), (.019, .012), (.012, .016), (0, .0165)], tuple(polar(0, 0, BOTTOM)), "blue_plastic", 28, caps=False, colour=(1.5, 1.4, 1.2))
 
@@ -598,7 +666,6 @@ def border(k, x0, x1, y0, y1, rad=.24, thick=.020):
 
 for k in range(1, 7):
     border(k, -1.95, 1.95, 1.86, 3.05)
-    border(k, -1.83, 1.83, 1.98, 2.93, .16, .011)
 
 # -- the lid -------------------------------------------------------------------------------------------------------------------
 lid = r.part("lid", loose=True, lm=0, smooth_angle=60)
@@ -620,12 +687,16 @@ for k in range(7):
     n = V(-d.z, 0, d.x)
     n = n if n.dot(MID - q) > 0 else -n
     base = PTS[0] * 0 + V(q.x, 0, q.z) - n * stand_in(3.6)
-    prof = [(-.045, 3.56), (.004, 3.56), (.012, 3.575), (.012, 3.93), (-.004, 3.955), (-.150, 3.955), (-.165, 3.94), (-.165, 3.90), (-.035, 3.90), (-.030, 3.89), (-.030, 3.60)]
-    ring = lambda w, i=0: [base + d * w + n * (o - i * .4) + UP * (y - i * .6) for o, y in prof]
-    hooks.loft([ring(-.21, .012), ring(-.198), ring(.198), ring(.21, .012)], "blue_plastic", soft=False, colour=grey(1.05))
-    for i in range(3):
-        a = base + n * .012 + UP * (3.64 + .045 * i)
+    prof = [(.024, 3.546), (.036, 3.549), (.041, 3.558), (.036, 3.570), (.018, 3.598), (.011, 3.640), (.011, 3.905), (.005, 3.936), (-.012, 3.954), (-.150, 3.957), (-.165, 3.942), (-.165, 3.90), (-.035, 3.90), (-.028, 3.89), (-.028, 3.625), (-.012, 3.580)]
+    slim = lambda w, y: w * (1 - .16 * smooth((3.66 - y) / .10))
+    ring = lambda w, i=0: [base + d * slim(w, y) + n * (o - i * (1 if o > -.02 else -.4)) + UP * (y - i * (1 if y > 3.9 else -.4)) for o, y in prof]
+    hooks.loft([ring(-.21, .010), ring(-.207, .003), ring(-.198), ring(.198), ring(.207, .003), ring(.21, .010)], "blue_plastic", soft=False, soft_to=50, colour=grey(1.05))
+    for i in range(4):
+        a = base + n * .011 + UP * (3.655 + .036 * i)
         rail(hooks, [a - d * .13, a + d * .13], .008, "blue_plastic", 6, colour=grey(1.2))
+    hooks.tube([base - d * .262 + n * -.020 + UP * 3.872, base + d * .262 + n * -.020 + UP * 3.872], .017, "blue_plastic", 12, colour=grey(.95))          # what it turns on, and what holds that
+    for s_ in (-1, 1):
+        hooks.box((.030, .075, .060), tuple(base + d * s_ * .236 + n * -.040 + UP * 3.862), "blue_plastic", (0, math.degrees(math.atan2(n.x, n.z)), 0), bevel=.008, segments=2)
 
 # And beyond it somebody's bedroom, in the evening, much too large to be in focus.
 above = r.part("bedroom", (CX, 3.0, CZ), lm=0, loose=True)
@@ -739,7 +810,10 @@ for i in (-1, 0, 1):
         if (i, bx) == (0, .155):       # that one came off, and its thread is still there
             rail(wear, [q, q + V(.004, -.012, .014), q + V(.012, -.045, .020), q + V(.004, -.075, .026)], .0016, "plaid_plain", 4, colour=(1.8, 1.7, 1.5))
             continue
-        wear.ball(.0165, tuple(q + (q2 - q).normalized() * .006), "plaid_plain", (1, 1, .55), 14, (-11, 0, 0), colour=(1.7, 1.5, 1.2))
+        wear.lathe([(.0205, -.006), (.0215, .000), (.0195, .0045), (.012, .0075), (0, .0085)], tuple(q + (q2 - q).normalized() * .002), "plaid", 16, (79, 0, 0), caps=False, colour=(1.15, 1.1, 1.0))
+        for k in range(5):                             # the cloth is gathered in to it
+            t = TAU * (k + .3) / 5
+            rail(wear, [at("front", bx + cos(t) * u, .115 + sin(t) * u, .0008) for u in (.020, .034, .050)], [.0030, .0022, .0006], "plaid", 4, caps=False, colour=grey(.62))
     BUTTONS.append(at)
 so.box((2.00, .60, .05), (0, .43, -.425), "plaid", (-6, 0, 0), bevel=.012, colour=grey(.75))
 
@@ -778,7 +852,7 @@ patch(wear, lambda a, b, l=.0045: S0("top", .10 + a, .27 + b, l), "worn_through"
 def split(at, a0, a1, s0, tall, fat):
     """A seam that has gone, along the front edge: foam pushing out between two lips of cloth, and the last threads across it."""
     long = a1 - a0
-    gap = lambda u: tall * sin(math.pi * clamp(u, .001, .999)) ** .65 * (1 + .22 * noise.noise(V(u * 7, s0, 3)))
+    gap = lambda u: tall * sin(math.pi * clamp(u, .001, .999) ** .72) ** .60 * (1 + .60 * noise.noise(V(u * 6, s0, 3)) + .25 * noise.noise(V(u * 19, s0, 5)))
     lump = lambda u, v: at("top", a0 + long * u, s0 + gap(u) * v, -.004 + fat * sin(math.pi * u) ** .7 * (1 - v * v) ** .6 * (1 + .75 * noise.noise(V(u * 6, v * 1.7, 4)) + .45 * noise.noise(V(u * 17, v * 4, 1))))
     n = (34, 12)
     skin(wear, [[lump(i / n[0], 2 * j / n[1] - 1) for j in range(n[1] + 1)] for i in range(n[0] + 1)], "foam", lambda i, j: (long * i / n[0], tall * 2 * j / n[1]), away=lambda q: at("top", (a0 + a1) / 2, s0, -.10),
@@ -793,7 +867,7 @@ def split(at, a0, a1, s0, tall, fat):
         rail(wear, through([a, c, b], 0, 4)[0], .0014, "plaid_plain", 4, colour=(1.9, 1.8, 1.6))
 
 
-split(S2, -.215, .115, HZ + .062, .040, .036)
+split(S2, -.205, .125, HZ + .062, .023, .017)
 # Two lengths of tape, on the middle one, one of them put on in a hurry. They go over the edge and hold the front to the top.
 for a0, turn, w in ((-.115, 5, .30), (-.030, -16, .34)):
     k = 0 if a0 < -.1 else .0022
@@ -813,10 +887,10 @@ def coin(p, m, seed=0):
     n = len(p.bm.verts)
     p.lathe(prof, (0, 0, 0), "coin_metal", 40, colour=tone)
     oval = lambda cx, cz, rx, rz, turn=0, k=14: [(cx + cos(turn) * a + sin(turn) * b, cz - sin(turn) * a + cos(turn) * b) for a, b in ((sin(t) * rx, cos(t) * rz) for t in (TAU * i / k for i in range(k)))]
-    for flip in (0, 1):
+    for flip in (0,) if seed == 2 else ():             # of the others only the edge is to be seen
         y = COIN - .0037 if not flip else .0037 - .0050
-        for o in (oval(-.012, -.040, .052, .044, .3), oval(.020, .045, .017, .066, .30), oval(.056, .030, .015, .062, .72)):
-            p.prism(o, .0050, (0, y, 0), "coin_metal", bevel=.0014, colour=grey(1.05))
+        for high, o in zip((.0050, .0062, .0056), (oval(-.012, -.040, .052, .044, .3), oval(.020, .045, .017, .066, .30), oval(.056, .030, .015, .062, .72))):
+            p.prism(o, high, (0, y, 0), "coin_metal", bevel=.0014, colour=grey(1.05))
         for i in range(30):
             t = TAU * i / 30
             p.lathe([(.0062, 0), (.0045, .0026), (0, .0032)][:: 1], (cos(t) * .160, COIN - .0040 if not flip else .0040, sin(t) * .160), "coin_metal", 6, (180 * flip, 0, 0), caps=False)
@@ -886,9 +960,33 @@ torn_ = r.part("recliner_wear", CHAIR_AT, (0, CHAIR_YAW, 0), lm=0, loose=True, s
 hide = lambda seed, base=1.0: (lambda q: tuple(base * v * (1 + .14 * n3(q, 2.4, seed) + .08 * n3(q, 7, seed + 5)) for v in (1, 1, 1)))
 ch.box((.76, .055, .78), (0, .030, -.02), "black_plastic", bevel=.012)
 puff(ch, place((0, .19, -.02)), (.70, .27, .80), "vinyl", .035, .10, None, hide(2, .72))
+def welt(at, w, h, d, up, mat="vinyl", rad=.0056, tone=grey(.62), n=9, sides=("front", "right", "back", "left"), lift=.0015):
+    """A cord sewn into the edge of something stuffed, w, h and d across, as high as up says (-1 to 1)."""
+    x, y, z = w / 2, up * h / 2, d / 2
+    way = dict(front=lambda t: ("front", x * t, y, lift), right=lambda t: ("right", -z * t, y, lift), back=lambda t: ("back", -x * t, y, lift), left=lambda t: ("left", z * t, y, lift))
+    line = []
+    for s in sides:
+        for k in range(n):
+            q = at(*way[s](2 * k / (n - 1) - 1))
+            if not line or (q - line[-1]).length > 2e-3:
+                line.append(q)
+    rail(torn_, [*line, line[0]] if len(sides) == 4 else line, rad, mat, 6, colour=tone)
+
+
+def panel(at, face, w, h, rad=.05, lift=.0015, thick=.0052, tone=grey(.62)):
+    """The same round a panel that is sewn into one face."""
+    line = [(cx + rad * cos(math.radians(a0 + 30 * i)), cy + rad * sin(math.radians(a0 + 30 * i))) for cx, cy, a0 in ((w / 2 - rad, h / 2 - rad, 0), (rad - w / 2, h / 2 - rad, 90), (rad - w / 2, rad - h / 2, 180), (w / 2 - rad, rad - h / 2, 270)) for i in range(4)]
+    fine = []
+    for a, b in zip(line, line[1:] + line[:1]):
+        k = max(1, round(math.dist(a, b) / .12))
+        fine += [(lerp(a[0], b[0], i / k), lerp(a[1], b[1], i / k)) for i in range(k)]
+    rail(torn_, [at(face, *q, lift) for q in [*fine, fine[0]]], thick, "vinyl", 6, colour=tone)
+
+
 for s in (-1, 1):
     side_ = puff(ch, place((s * .415, .315, -.01)), (.155, .515, .84), "vinyl", .055, .08, lambda q, s=s: V(q.x + s * .012 * (1 - (q.y / .26) ** 2) * (1 - (q.z / .42) ** 4), q.y, q.z + .004 * n3(q, 6, s)), hide(4 + s, .86), turn=1)
-    rail(torn_, [side_("front", s * .058, y / 12 * .44 - .22, .002) for y in range(13)], .0055, "vinyl", 6, colour=grey(.7))
+    panel(side_, "front", .112, .455, .030)
+    panel(side_, "right" if s > 0 else "left", .770, .450, .060)
 
     def pad_(q, s=s):
         x, y, z = q
@@ -896,6 +994,7 @@ for s in (-1, 1):
         y += up * (.018 * (1 - (x / .115) ** 2) - .020 * math.exp(-((z - .20) / .13) ** 2) - .012 * math.exp(-((z + .06) / .02) ** 2))
         return V(x, y + .004 * n3(q, 9, s), z)
     top_ = puff(ch, place((s * .420, .600, .015), (0, 0, s * -1.5)), (.225, .125, .84), "vinyl", .056, .055, pad_, hide(7 + s), turn=1)
+    welt(top_, .225, .125, .84, -.70, n=8)
     if s > 0:
         patch(torn_, lambda a, b, l=.0045: top_("top", a, .25 + b, l), "worn_through", .22, .34, CELLS[2], (8, 12))
         patch(torn_, lambda a, b, l=.0045: top_("top", a * 1.0, -.10 + b, l), "silver_tape", .30, .052, n=(12, 2), turn=9, tile=True)
@@ -916,6 +1015,8 @@ def bum(q):
 
 
 seat_ = puff(ch, place((0, .405, .060), (-3, 0, 0)), (.660, .205, .70), "vinyl", .062, .045, bum, hide(11))
+for up in (.80, -.80):
+    welt(seat_, .660, .205, .70, up, sides=("left", "front", "right"))
 patch(torn_, lambda a, b, l=.0045: seat_("top", .05 + a, .27 + b, l), "worn_through", .40, .26, CELLS[2], (12, 10), turn=90)
 patch(torn_, lambda a, b, l=.0045: seat_("top", -.16 + a, .02 + b, l), "worn_through", .22, .16, CELLS[3], (8, 7), turn=30)
 LEAN = place((0, .48, -.235), (-24, 0, 0))
@@ -1038,12 +1139,12 @@ ground = lambda c, seed, by=.10: (lambda q: times(c, 1.5 * (1 + by * n3(q, 6, se
 HARE = [(-.92, .20), (-.78, -.06), (-.46, -.28), (-.16, -.40), (.02, -.78), (.40, -1.16), (.98, -1.30), (.76, -.92), (.42, -.62), (.30, -.46), (.72, -.66), (1.22, -.62), (.92, -.34), (.52, -.16), (.44, .06),
         (.50, .34), (.34, .62), (.06, .74), (.10, .48), (-.12, .44), (-.44, .50), (-.74, .44)]
 LEAFLET = [(0, -1.0), (.10, -.72), (.40, -.55), (.62, -.20), (.66, .16), (.50, .52), (.24, .82), (0, 1.12), (-.24, .82), (-.50, .52), (-.66, .16), (-.62, -.20), (-.40, -.55), (-.10, -.72)]
-CREST = [(-1.05, .55), (-1.0, .10), (-.72, -.42), (-.25, -.75), (.25, -.74), (.62, -.45), (.70, -.05), (.48, .22), (.20, .14), (.30, -.10), (.22, -.30), (-.05, -.28), (-.20, .02), (-.02, .34), (.40, .52), (1.05, .55)]
+CREST = [(-1.05, .55), (-1.0, .10), (-.72, -.42), (-.25, -.75), (.25, -.74), (.62, -.45), (.70, -.05), (.48, .22), (.20, .14), (.30, -.10), (.22, -.30), (-.05, -.28), (-.22, .02), (-.06, .28), (.36, .38), (1.05, .55)]
 
 
 def emblem(p, shape, k, y, mat, colour, at=(0, 0), turn=0.0, h=.006):
     c, s = cos(math.radians(turn)), sin(math.radians(turn))
-    p.prism([(at[0] + k * (a * c - b * s), at[1] - k * (a * s + b * c)) for a, b in shape], h, (0, y, 0), mat, bevel=.0014, colour=colour)
+    p.prism([(at[0] + k * (a * c - b * s), at[1] - k * (a * s + b * c)) for a, b in rounded(shape, 1)], h, (0, y, 0), mat, bevel=.0014, colour=colour)
 
 
 def driver(p, tip, flare, y, mat, colour, sharp=.016):
@@ -1067,18 +1168,20 @@ def hub(p, y, mat, colour, cap, capcolour, rad=.098):
 
 def top_hare(p):
     red, white, ink = ground("#c23327", 1), ground("#efe6d2", 2, .06), ground("#23242a", 3)
+    steel = lambda q: grey(1.0 + .15 * n3(q, 9, 4))
     driver(p, "top_metal", .150, .118, "top_plastic", ink)
-    slab(p, lobes(3, [(0, .168), (.12, .176), (.30, .200), (.46, .205), (.50, .200), (.54, .178), (.62, .166), (.85, .164)]), .06, .108, .148, .006, "top_plastic", red)
-    slab(p, lobes(6, [(0, .222), (.10, .232), (.25, .240), (.50, .243), (.75, .240), (.90, .232), (.96, .214), (.99, .212)]), .08, .150, .196, .006, "top_metal", colour=lambda q: grey(1.0 + .15 * n3(q, 9, 4)))
-    slab(p, lobes(3, [(0, .206), (.20, .212), (.50, .222), (.80, .216), (.93, .206)], 20), .08, .186, .216, .005, "top_plastic", red)
+    slab(p, rounded(lobes(3, [(0, .168), (.12, .176), (.30, .200), (.46, .205), (.54, .178), (.62, .166), (.85, .164)]), 1), .06, .108, .148, .008, "top_plastic", red)
+    # The weight of it: three long shoulders, each with a step cut in its back.
+    slab(p, rounded(lobes(3, [(0, .204), (.05, .222), (.16, .236), (.30, .244), (.44, .246), (.50, .242), (.515, .226), (.64, .222), (.80, .220), (.92, .216), (.95, .204)]), 1), .08, .150, .196, .006, "top_metal", colour=steel, groove=.005)
+    slab(p, rounded(lobes(3, [(0, .192), (.25, .204), (.50, .210), (.75, .204)], 20), 1), .08, .190, .222, .008, "top_plastic", red)
+    slab(p, rounded(lobes(3, [(0, .150), (.15, .176), (.40, .196), (.65, .190), (.85, .160)]), 1), .08, .218, .252, .009, "top_plastic", white, dish=.006)
     # Three pairs of ears, laid back.
-    slab(p, lobes(3, [(0, .188), (.06, .196), (.14, .222), (.24, .262), (.33, .292), (.375, .300), (.395, .294), (.40, .268), (.405, .240), (.43, .226), (.47, .236), (.56, .268), (.64, .294), (.68, .300), (.70, .292), (.705, .262),
-                      (.71, .222), (.74, .198), (.80, .186), (.90, .184)]), .09, .214, .268, .008, "top_plastic", white, dish=.012, twist=-5)
     for i in range(3):
-        for t, q in ((.27, .222), (.58, .236)):
-            a = TAU * (i + t) / 3
-            m = place((sin(a) * q, .2635 - .012 * (q / .3) ** 2, cos(a) * q), (0, math.degrees(a) + 68, 0))
-            p.prism([(cos(b) * .013 * (1 + .3 * sin(b)), sin(b) * .040) for b in (TAU * j / 12 for j in range(12))], .006, tuple(m.translation), "top_plastic", (0, math.degrees(a) + 68, 0), bevel=.0014, colour=red)
+        for a, far, tip, y, long in ((0, .303, 40, .236, 1.0), (30, .276, 74, .247, .86)):
+            a += 120 * i
+            line = swirl([(a, .118, y), (a + tip * .22, .186, y + .008), (a + tip * .50, .240, y + .012), (a + tip * .78, lerp(.240, far, .72), y + .002), (a + tip, far, y - .016)], 4)
+            n = len(line)
+            horn(p, line, [k * long for k in along_([.020, .034, .044, .048, .045, .034, .010], n)], along_([.022, .023, .023, .021, .018, .014, .007], n), EAR, "top_plastic", white, red, bank=-7, taper=True)
     y = hub(p, .262, "top_plastic", red, "top_plastic", white)
     emblem(p, HARE, .036, y - .003, "top_plastic", ink, (-.003, .004))
     return y + .003
@@ -1087,16 +1190,19 @@ def top_hare(p):
 def top_leaf(p):
     green, pale, brown = ground("#3d8a4c", 5, .12), ground("#b9cf6a", 6), ground("#4a3324", 7)
     driver(p, "top_brass", .135, .104, "top_plastic", brown, .030)
-    slab(p, lobes(4, [(0, .150), (.25, .172), (.50, .180), (.75, .172), (.94, .150)]), .06, .096, .126, .006, "top_plastic", pale)
-    slab(p, lobes(8, [(0, .210), (.15, .224), (.5, .230), (.85, .224), (.95, .202)]), .08, .128, .168, .006, "top_brass", colour=lambda q: grey(1.0 + .2 * n3(q, 8, 5)))
-    # Four leaves, each overlapping the next, thin at the edge: light comes through there.
-    leaf_ = lambda q: times(green(q), 1 + .75 * smooth((math.hypot(q.x, q.z) - .20) / .09))
-    slab(p, lobes(4, [(0, .176), (.05, .190), (.13, .226), (.24, .262), (.36, .286), (.47, .300), (.55, .306), (.61, .300), (.67, .280), (.74, .246), (.80, .212), (.86, .186), (.93, .174)]), .09, .172, .212, .007, "top_plastic", leaf_, dish=.020, twist=6)
-    slab(p, lobes(4, [(0, .150), (.12, .180), (.26, .212), (.40, .228), (.52, .232), (.60, .218), (.70, .186), (.82, .156), (.92, .148)], 38), .08, .206, .234, .006, "top_plastic", pale, dish=.010)
-    for i in range(4):                             # their ribs
-        a = math.radians(38) + TAU * (i + .34) / 4
-        line = [V(sin(a + .22 * t) * lerp(.125, .214, t), .2338 - .010 * (lerp(.125, .214, t) / .3) ** 2, cos(a + .22 * t) * lerp(.125, .214, t)) for t in (k / 5 for k in range(6))]
-        rail(p, line, [.0055, .0052, .0046, .0040, .0032, .0020], "top_plastic", 6, colour=green)
+    slab(p, rounded(lobes(4, [(0, .150), (.25, .172), (.50, .180), (.75, .172), (.94, .150)]), 1), .06, .096, .126, .007, "top_plastic", pale)
+    slab(p, rounded(lobes(8, [(0, .206), (.15, .224), (.5, .231), (.85, .224), (.95, .200)]), 1), .08, .128, .168, .006, "top_brass", colour=lambda q: grey(1.0 + .2 * n3(q, 8, 5)), groove=.005)
+    slab(p, rounded(lobes(4, [(0, .150), (.5, .176)]), 2), .08, .164, .204, .008, "top_plastic", brown)
+    # Four leaves, each overlapping the next, thin at the edge: light comes through there. And four that have only just opened.
+    saw = lambda values, n, by: [k * (1 + by * (1 if j % 2 else -1) * (0 if j in (0, 1, n - 1, n - 2) else 1)) for j, k in enumerate(along_(values, n))]
+    for i in range(4):
+        a = 90 * i
+        line = swirl([(a, .118, .196), (a + 8, .170, .206), (a + 20, .228, .204), (a + 33, .276, .190), (a + 46, .305, .166)], 4)
+        horn(p, line, saw([.018, .050, .074, .078, .066, .040, .004], len(line), .035), along_([.016, .018, .018, .016, .013, .009, .004], len(line)), LEAF, "top_plastic",
+             lambda q: times(green(q), 1 + .75 * smooth((math.hypot(q.x, q.z) - .20) / .09)), pale, bank=-9, taper=True)
+        a += 52
+        line = swirl([(a, .108, .228), (a + 8, .150, .237), (a + 20, .198, .236), (a + 32, .238, .224)], 4)
+        horn(p, line, saw([.016, .036, .046, .042, .028, .003], len(line), .035), along_([.013, .014, .013, .012, .008, .004], len(line)), LEAF, "top_plastic", pale, green, bank=-8, taper=True)
     y = hub(p, .230, "top_plastic", brown, "top_brass", grey(1.0), .094)
     emblem(p, LEAFLET, .046, y - .003, "top_plastic", green, (0, -.002), 24)
     return y + .003
@@ -1105,11 +1211,19 @@ def top_leaf(p):
 def top_wave(p):
     sea, foam_, dark = ground("#1f7f98", 8, .10), ground("#e8e2cc", 9, .06), ground("#4b2f6e", 10)
     driver(p, "top_metal", .160, .150, "top_plastic", dark, .012)
-    slab(p, lobes(5, [(0, .150), (.2, .186), (.45, .196), (.6, .190), (.75, .160), (.88, .150)]), .06, .138, .172, .006, "top_plastic", dark)
-    slab(p, lobes(12, [(0, .224), (.2, .236), (.7, .236), (.9, .224)]), .08, .176, .228, .006, "top_metal", colour=lambda q: grey(.92 + .15 * n3(q, 9, 7)))
-    # Six waves, one behind another, each about to break.
-    slab(p, lobes(6, [(0, .206), (.10, .212), (.24, .226), (.40, .250), (.56, .278), (.70, .300), (.80, .310), (.87, .308), (.885, .294), (.865, .276), (.850, .256), (.872, .232), (.92, .212)]), .09, .232, .278, .007, "top_plastic", sea, dish=.010, twist=-8)
-    slab(p, lobes(6, [(0, .170), (.20, .180), (.45, .204), (.68, .232), (.80, .242), (.86, .236), (.85, .214), (.88, .188), (.94, .172)], 14), .09, .262, .302, .006, "top_plastic", foam_, dish=.006)
+    slab(p, rounded(lobes(5, [(0, .150), (.2, .186), (.45, .196), (.6, .190), (.75, .160), (.88, .150)]), 1), .06, .138, .172, .008, "top_plastic", dark)
+    slab(p, rounded(lobes(12, [(0, .220), (.2, .237), (.7, .237), (.9, .220)]), 1), .08, .176, .228, .006, "top_metal", colour=lambda q: grey(.92 + .15 * n3(q, 9, 7)), groove=.006)
+    slab(p, rounded(lobes(6, [(0, .176), (.5, .196)]), 2), .08, .224, .262, .009, "top_plastic", sea)
+    # Six waves, one behind another, each about to break and white along its back; and six smaller ones that go round above them.
+    for i in range(6):
+        a = 60 * i
+        line = swirl([(a - 38, .150, .250), (a - 22, .206, .256), (a - 8, .250, .259), (a + 5, .282, .257), (a + 14, .299, .252), (a + 20.5, .296, .247), (a + 22.5, .283, .243), (a + 19, .273, .241)], 3)
+        n = len(line)
+        horn(p, line, along_([.030, .044, .050, .045, .035, .023, .014, .005], n), along_([.024, .027, .027, .024, .019, .014, .009, .004], n), WAVE, "top_plastic", sea, foam_, bank=-7, span=(.30, 1))
+        a += 30
+        line = swirl([(a - 34, .108, .280), (a - 18, .152, .287), (a - 4, .192, .290), (a + 9, .219, .288), (a + 17, .222, .284), (a + 19, .211, .281), (a + 14, .204, .279)], 3)
+        n = len(line)
+        horn(p, line, along_([.018, .030, .034, .029, .020, .012, .003], n), along_([.011, .014, .014, .012, .010, .007, .003], n), WAVE, "top_plastic", foam_, sea, bank=-4, span=(.35, 1))
     y = hub(p, .298, "top_plastic", dark, "top_plastic", foam_)
     emblem(p, CREST, .034, y - .003, "top_plastic", sea, (0, .008))
     emblem(p, [(x, z) for x, z in ((-1.2, .75), (1.2, .75), (1.0, 1.05), (-1.0, 1.05))], .034, y - .003, "top_plastic", sea, (0, .004))
@@ -1125,18 +1239,26 @@ for (name, build, angle, tint) in (("top_a", top_hare, 113.5, "#b83226"), ("top_
     into = lambda *q: tuple(m @ V(*q))
     yaw = angle + 180
     shell_, dark_ = ground("#3a3d46", 11), ground("#1c1d21", 12)
-    # The body: a lump of grey plastic in two halves, with a grip moulded in it and a slot through it from end to end.
-    puff(launch, m @ place((0, .012, 0)), (.40, .128, .20), "top_plastic", .040, .06, lambda q: V(q.x, q.y * (1 - .12 * (q.x / .2) ** 2), q.z * (1 - .16 * (q.x / .2) ** 2)), lambda q: ground("#5a5e68", 13)(q))
-    puff(launch, m @ place((0, .078, 0)), (.27, .030, .135), "top_plastic", .0145, .06, None, ground(tint, 14))
-    for k in range(5):
-        launch.box((.012, .010, .092), into(-.075 + k * .0375, .096, 0), "top_plastic", (0, yaw, 0), bevel=.003, colour=ground(tint, 15))
+    # The body: a round case with a gear in it, in two halves that do not quite meet, and the slot that the cord goes through.
+    grip_ = ground("#5a5e68", 13)
+    launch.lathe([(.086, -.050), (.104, -.047), (.112, -.036), (.113, .002), (.1095, .0045), (.1095, .0085), (.1155, .011), (.1155, .048), (.111, .062), (.100, .070), (.091, .072), (.088, .0685), (.080, .068)], into(0, 0, 0), "top_plastic", 40, colour=grip_)
+    launch.lathe([(.082, .062), (.082, .074), (.076, .081), (0, .083)], into(0, 0, 0), "top_plastic", 32, caps=False, colour=ground(tint, 14))
+    shape, size_ = {"top_a": (HARE, .043), "top_b": (LEAFLET, .054), "top_c": (CREST, .048)}[name]
+    launch.prism([(x * size_, z * size_) for x, z in rounded(shape, 1)], .0075, into(0, .0805, 0), "top_plastic", (0, yaw + 180, 0), bevel=.002, colour=ground("#efe6d2", 15, .05))
+    square = lambda x, h, w, k=.36: [into(x, .004 + math.copysign(abs(sin(t)) ** k, sin(t)) * h, math.copysign(abs(cos(t)) ** k, cos(t)) * w) for t in (TAU * (i + .5) / 20 for i in range(20))]
+    launch.loft([square(-.210, .034, .027), square(-.206, .039, .032), square(-.176, .039, .032), square(-.168, .033, .026), square(.168, .033, .026), square(.176, .039, .032), square(.206, .039, .032), square(.210, .034, .027)], "top_plastic", soft=False, soft_to=30, colour=grip_)
+    for i in range(11):                             # for a thumb and a finger
+        t = math.radians(-60 + 12 * i)
+        launch.box((.0085, .034, .012), into(sin(t) * .1145, .0295, cos(t) * .1145), "top_plastic", (0, yaw + math.degrees(t), 0), bevel=.003, colour=dark_)
     for s in (-1, 1):                               # the mouths of the slot
-        launch.box((.020, .062, .044), into(s * .196, .004, 0), "top_plastic", (0, yaw, 0), bevel=.006, colour=dark_)
-        launch.box((.0040, .046, .020), into(s * .2055, .004, 0), "lining", (0, yaw, 0), bevel=0)
-    for x, z in ((-.13, .1), (.13, .1)):            # screws
-        launch.lathe([(.013, -.004), (.013, .003), (.009, .005), (0, .004)], into(x, .015, .0935), "top_metal", 12, (90, yaw, 0), caps=False)
+        launch.box((.0040, .050, .024), into(s * .2115, .004, 0), "lining", (0, yaw, 0), bevel=0)
+        for z in (-.046, .046):                     # and four screws, each in its own post
+            launch.lathe([(0, -.040), (.020, -.040), (.023, -.036), (.023, .024), (.020, .028), (.0165, .028), (.0165, .0225), (0, .0225)], into(s * .137, 0, z), "top_plastic", 16, caps=False, colour=grip_)
+            launch.lathe([(.0150, .021), (.0145, .0262), (.011, .0282), (0, .0290)], into(s * .137, 0, z), "top_metal", 14, caps=False)
+            for q in (0, 90):
+                launch.box((.017, .0030, .0036), into(s * .137, .0290, z), "lining", (0, yaw + q + 25 * s, 0), bevel=0)
     # Under it the wheel that the cord turns, and two hooks.
-    launch.lathe([(.040, -.098), (.062, -.096), (.066, -.088), (.066, -.066), (.052, -.060), (.052, -.040)], into(0, 0, 0), "top_plastic", 28, caps=True, colour=ground(tint, 16))
+    launch.lathe([(.040, -.098), (.060, -.097), (.066, -.090), (.066, -.079), (.062, -.0765), (.062, -.0715), (.066, -.069), (.066, -.061), (.060, -.055), (.054, -.053), (.054, -.040)], into(0, 0, 0), "top_plastic", 28, caps=True, colour=ground(tint, 16))
     # An arm back to the wall, and a clamp over the lip of it.
     launch.loft([[into(x, y, z) for x, y in ((-w, y0), (w, y0), (w + .006, y0 + .012), (w + .006, y1 - .012), (w, y1), (-w, y1), (-w - .006, y1 - .012), (-w - .006, y0 + .012))]
                  for w, y0, y1, z in ((.075, -.030, .050, -.070), (.055, -.036, .040, -.16), (.042, -.062, .004, -.30), (.042, -.090, -.030, -.42), (.050, -.1262, -.070, -.50), (.056, -.1262, -.070, -.672))], "top_plastic", soft=False, colour=shell_)
@@ -1162,7 +1284,8 @@ for (name, build, angle, tint) in (("top_a", top_hare, 113.5, "#b83226"), ("top_
         teeth += [(-.0165, z), (-.0105, z - pitch * .18), (-.0105, z - pitch * .52), (-.0165, z - pitch * .70)]
     end = -.075 - n * pitch
     outline = [(.0165, -.045), (-.0165, -.045)] + teeth + [(-.0165, end), (-.008, end - .016), (.008, end - .016), (.0165, end)]
-    c._pushed([(-.0045, y, z) for y, z in outline], (.009, 0, 0), (0, 0, 0), "cord_plastic", (0, 0, 0), 0, colour=ground("#e9dfc6", 18, .05))
+    c._pushed([(-.0045, y, z) for y, z in outline], (.009, 0, 0), (0, 0, 0), "cord_plastic", (0, 0, 0), 0, colour=ground("#f7e3b4", 18, .05))
+    c.box((.0155, .0070, long - .075), (0, .0090, -.045 - (long - .06) / 2), "cord_plastic", bevel=.002, colour=ground("#f7e3b4", 18, .05))
     loop = [(0, -.050), (.040, -.046), (.074, -.018), (.080, .014), (.058, .036), (0, .042), (-.058, .036), (-.080, .014), (-.074, -.018), (-.040, -.046), (0, -.050)]
     rail(c, through([(0, y, z) for y, z in loop], 0, 4)[0], .0125, "cord_plastic", 9, colour=ground(tint, 19))
     c.box((.020, .058, .022), (0, 0, -.054), "cord_plastic", bevel=.005, colour=ground(tint, 19))
@@ -1182,8 +1305,9 @@ long_ = lambda a0, y0: (lambda a, b, l=.004: on_rim(a0 + math.degrees(a / RIM), 
 patch(stuck, long_(10.2, .475), "stuck_on", 1.90, .47, (.004, .004, .996, .246), (24, 6), turn=1.5)
 patch(stuck, long_(94, .500), "stuck_on", 1.70, .32, (.004, .270, .996, .450), (20, 5), turn=-2)
 wall_ = lambda s0, y0: (lambda a, b, l=.004: on_wall(s0 - a, y0 + b, l))
-patch(stuck, wall_(middle_of(5) - .75, 2.44), "stuck_on", .84, .84, (.504, .480, .996, .974), (6, 6), turn=9)
-patch(stuck, wall_(middle_of(2) + .95, 2.45), "stuck_on", 1.45, .27, (.004, .270, .996, .450), (8, 3), turn=-4)
+on_field_ = lambda s0, y0: (lambda a, b, l=.004: on_wall(s0 - a, y0 + b, lerp(-.0205, -.0295, (y0 + b - 1.98) / .95) - stand_in(y0 + b) + .020 + l))
+patch(stuck, on_field_(middle_of(5) - .75, 2.44), "stuck_on", .84, .84, (.504, .480, .996, .974), (6, 6), turn=9)
+patch(stuck, on_field_(middle_of(2) + .95, 2.45), "stuck_on", 1.45, .27, (.004, .270, .996, .450), (8, 3), turn=-4)
 # A hare that somebody has begun to pick off. The corner lifts further if it is asked to.
 PEEL, PR, FOLD = (middle_of(4) + 1.42, 1.42), .36, .17
 hare_uv = lambda a, b: (.0 + .254 + a / PR * .240, .7305 + b / PR * .240)
@@ -1233,7 +1357,7 @@ fluff.at = [round(v, 4) for v in MID + way_out(POCKETS["chair"][0]) * 5.42 + sid
 def wad(p, c, rad, seed, wisps=80):
     own = random.Random(seed)
     b = bmesh.new()
-    bmesh.ops.create_icosphere(b, subdivisions=4, radius=1)
+    bmesh.ops.create_icosphere(b, subdivisions=4 if wisps > 40 else 3, radius=1)
     skin_ = lambda n: rad * .60 * (.95 + .30 * noise.noise(n * 1.3 + V(seed, 0, 0)) + .20 * abs(noise.noise(n * 2.3 + V(0, seed, 0))) + .10 * abs(noise.noise(n * 6 + V(0, 0, seed))))
     squash = V(1.25, .62, 1.0)
     for v in b.verts:
@@ -1264,10 +1388,25 @@ for a, q, y, rad, s in ((127, 5.42, DECK, .07, 12), (-10, 5.34, DECK, .055, 21),
 # On the landing, one as large as they really are, with a top still in it.
 small = 1 / 24
 po = r.part("porch_arena", (1.36, 0, -.52), (0, 17, 0), porch=True, solid=True, touch=dict(sounds=["plate_0", "tink_0"], volume=.3))
-po.lathe(([(q * small, .036 + (BOTTOM + h) * small) for q, h in PROFILE if q in (0, 1.55) or q > 1.9] + [(.1860, .036), (.1885, .037), (.1905, .076), (.1925, .079), (.1965, .079), (.1980, .076), (.1985, .052)])[::-1], (0, 0, 0), "blue_plastic", 48, caps=False)
-sevens = lambda k: [q for i in range(7) for q in [(sin(math.radians(180 - 360 / 7 * i + d)) * k, cos(math.radians(180 - 360 / 7 * i + d)) * k) for d in (-22, -25.7, -29.4)]]
-slab(po, sevens(.262), .1975, 0, .053, .004, "frame_plastic", grey(1))
-po.lathe([(0, 0), (.0009, .0008), (.005, .005), (.0095, .0062), (.0095, .008), (.0122, .0084), (.0125, .0105), (.0095, .0112), (.0045, .0116), (.0042, .0140), (0, .0142)], (.05, .036 + (BOTTOM + depth(1.2) - BOTTOM) * small + .0022, .02), "top_plastic", 14, (0, 0, 62), caps=False, colour=times("#c23327", 1.5))
+tiny = lambda q: V((q.x - CX) * small, .036 + q.y * small, (q.z - CZ) * small)
+fast_uv = lambda q: (q.x * 6, q.z * 6)
+turns_ = [i for i in range(len(PTS)) if INS[i].angle(INS[(i + 1) % len(PTS)]) > .01 or INS[i].angle(INS[i - 1]) > .01][::2]          # only where it bends
+wall_ = [(.10, -.862), (.06, 0), (0, .17), (-.022, 2.268), (-.004, 2.293), (-.023, 2.318), (-.033, 3.28), (.05, 3.36), (.036, 3.462), (-.044, 3.52), (-.058, 3.828), (-.15, 3.842), (-.20, 3.80), (-.20, -.862)]
+skin(po, [[tiny(PTS[i] + INS[i] * o + UP * y) for o, y in wall_] for i in turns_], "frame_plastic", lambda i, j: ((RUN[turns_[i]] if i < len(turns_) else RUN[-1]) * .25, wall_[j][1] * .25), ring=True, colour=grey(1), flip=True)
+circles = [0, 1.55, 2.1, 2.6, 3.0, 3.40, 3.60, 3.70, 3.95, 4.45, 99]
+skin(po, [[tiny(polar(min(q, to_wall(-7.5 * i, 0, -.05)), -7.5 * i, depth(q))) for q in circles] for i in range(48)], "blue_plastic", lambda i, j: (i * .1, min(5, circles[j]) * .25), ring=True, away=lambda q: q - UP,
+     colour=lambda q: grey(1.45 if math.hypot(q.x, q.z) < 1.56 * small else 1.0))
+for (line, outs, tall, run), outer in zip(BLOCKS.values(), DECKS):
+    some = sorted({*range(0, len(line), 3), len(line) - 1})
+    cut_ = [EDGE[k] for k in (0, 5, 8, 11, 13, 14, 15, 17, 20, 22)]
+    grid_ = [[tiny(line[i] + outs[i] * o + UP * (y if y <= .73 else DECK + (y - DECK) * tall[i])) for o, y in cut_] for i in some]
+    skin(po, grid_, "blue_plastic", lambda i, j: (run[some[i]] * .25, j * .1), flip=True, colour=grey(1.05))
+    top_of = [row[-1] for row in grid_] + [tiny(q) for q in outer]
+    top_faces = [t if (top_of[t[1]] - top_of[t[0]]).cross(top_of[t[2]] - top_of[t[0]]).y > 0 else t[::-1] for t in tessellate_polygon([[V(q.x, q.z, 0) for q in top_of]])]
+    po.mesh([tuple(q) for q in top_of], top_faces, "blue_plastic", closed=False, colour=grey(.95))
+lying_ = place((.05, .036 + depth(1.2) * small + .0022, .02), (0, 0, 62))
+po.lathe([(0, 0), (.0009, .0008), (.005, .005), (.0095, .0062), (.0095, .008), (.0102, .0084), (.0104, .0095), (.0070, .0104), (.0045, .0116), (.0042, .0140), (0, .0142)], tuple(lying_.translation), "top_plastic", 14, (0, 0, 62), caps=False, colour=times("#c23327", 1.5))
+po.prism([(x * small, z * small) for x, z in rounded(lobes(3, [(0, .19), (.14, .23), (.30, .295), (.36, .285), (.40, .22), (.62, .27), (.70, .275), (.74, .19)]), 1)], .0018, tuple(lying_ @ V(0, .0086, 0)), "top_plastic", (0, 0, 62), colour=times("#efe6d2", 1.5))
 
 
 # -- what was cast in the walls: which three come in the box, and which way they go ----------------------------------------------------
@@ -1285,7 +1424,7 @@ def raised(p, outline, spot_, h=.012, bevel=.005, mat="frame_plastic", **kw):
     n0 = len(p.bm.verts)
     b = [tuple(q) for row in rows for q in row]
     faces.append([i for i in range(n)][::-1])
-    p.mesh(b, faces, mat, soft_to=24, colour=kw.get("colour", grey(1.10)))
+    p.mesh(b, faces, mat, soft_to=24, colour=kw.get("colour", grey(1.10)), **({"uv_all": kw["uv_all"]} if "uv_all" in kw else {}))
 
 
 def plane_(s0, y0):
@@ -1297,25 +1436,44 @@ def plane_(s0, y0):
 
 
 relief = r.part("frame_relief", smooth_angle=28)
+FIELD = .020                                          # each wall has a raised field, which also hides where the halves of the mould met
+def on_field(k, x=0.0):
+    spot_ = plane_(middle_of(k) + x, 2.455)
+    return lambda a, b, l=0.0: spot_(a, b, l + FIELD)
+
+
+for k in range(1, 7):
+    corner, far_ = [], [(1.83 - .16, .475 - .16, 0), (-1.83 + .16, .475 - .16, 90), (-1.83 + .16, -.475 + .16, 180), (1.83 - .16, -.475 + .16, 270)]
+    for x, y, a0 in far_:
+        corner += [(x + .16 * cos(math.radians(a0 + 15 * i)), y + .16 * sin(math.radians(a0 + 15 * i))) for i in range(7)]
+    run_ = (on_wall(middle_of(k) + .1, 1) - on_wall(middle_of(k) - .1, 1)).normalized()
+    raised(relief, corner, plane_(middle_of(k), 2.455), FIELD, .009, colour=sunned, uv_all=lambda q, run_=run_: (q.dot(run_), q.y))
 for k, (shape, size) in enumerate(((HARE, .165), (LEAFLET, .22), (CREST, .20))):
-    spot_ = plane_(middle_of(3) - 1.12 + 1.12 * k, 2.455)
-    raised(relief, [(x * size, -y * size) for x, y in shape], spot_, .022)
-    rail(trim, [spot_(.345 * sin(TAU * i / 40), .345 * cos(TAU * i / 40), .006) for i in range(41)], .012, "frame_plastic", 6, colour=grey(1.10))
+    spot_ = on_field(3, -1.12 + 1.12 * k)
+    raised(relief, [(x * size, -y * size) for x, y in rounded(shape, 2, .18 if k == 0 else .25)], spot_, .022, .006)
+    rail(trim, [spot_(.345 * sin(TAU * i / 40), .345 * cos(TAU * i / 40), .004) for i in range(41)], .012, "frame_plastic", 6, colour=grey(1.10))
+    if k == 1:                                        # the ribs of the leaf
+        rail(trim, [spot_(0, y, .021) for y in (.17, .06, -.06, -.17, -.225)], [.008, .008, .007, .005, .003], "frame_plastic", 6, colour=grey(1.12))
+        for y in (.085, .0, -.085):
+            for s in (-1, 1):
+                rail(trim, [spot_(s * .004, y, .021), spot_(s * .050, y - .026, .021), spot_(s * (.118 - .25 * abs(y - .01)), y - .070, .021)], [.006, .005, .003], "frame_plastic", 6, colour=grey(1.12))
+    if k == 0:                                        # an eye
+        relief.lathe([(.017, -.004), (.017, .004), (.012, .008), (0, .009)], tuple(spot_(-.055, -.004, .021)), "frame_plastic", 14, (90, math.degrees(math.atan2((MID - spot_(0, 0)).x, (MID - spot_(0, 0)).z)), 0), caps=False, colour=grey(1.10))
 for w in (1, 4):
+    spot_ = on_field(w)
     for k in range(2):
-        spot_ = plane_(middle_of(w), 2.455)
         a0 = math.pi * k + .3
         pol = lambda q, a: (q * sin(-a), q * cos(-a))
         line = [pol(.355, a0 + t * 2.05) for t in (i / 13 for i in range(14))] + [pol(.42, a0 + 2.05), pol(.30, a0 + 2.58), pol(.18, a0 + 2.05)] + [pol(.245, a0 + t * 2.05) for t in (1 - i / 13 for i in range(14))]
-        raised(relief, line, spot_, .022)
+        raised(relief, rounded(line, 1, .12), spot_, .022)
     for s in (-1, 1):                               # speed, as toys draw it
         for i, long_x in enumerate((.62, .80, .50)):
             y = .19 - .19 * i
-            raised(relief, [(s * .62, y - .022), (s * (.62 + long_x), y - .006), (s * (.62 + long_x), y + .006), (s * .62, y + .022)], plane_(middle_of(w), 2.455), .020, .004)
-star = [((.36 if i % 2 == 0 else .155) * sin(math.pi * i / 5), (.36 if i % 2 == 0 else .155) * cos(math.pi * i / 5)) for i in range(10)]
-raised(relief, star, plane_(middle_of(6), 2.44), .024)
+            raised(relief, rounded([(s * .62, y - .026), (s * (.62 + long_x), y - .007), (s * (.62 + long_x), y + .007), (s * .62, y + .026)], 1, .10), spot_, .020, .006)
+star = [((.36 if i % 2 == 0 else .165) * sin(math.pi * i / 5), (.36 if i % 2 == 0 else .165) * cos(math.pi * i / 5)) for i in range(10)]
+raised(relief, rounded(star, 2, .10), on_field(6), .024, .008)
 for s in (-1, 1):
-    raised(relief, [(s * .85 + x * .55, y * .55) for x, y in star], plane_(middle_of(6), 2.44), .021)
+    raised(relief, rounded([(s * .85 + x * .55, y * .55) for x, y in star], 2, .10), on_field(6), .021, .006)
 
 
 # -- light, air, and where people arrive ----------------------------------------------------------------------------------------

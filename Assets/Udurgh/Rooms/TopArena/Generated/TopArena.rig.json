@@ -107,7 +107,7 @@
   },
   "pillow_brick": {
    "tex": "corduroy",
-   "tile": 0.2,
+   "tile": 0.125,
    "gloss": 0.08,
    "wrap": 0.7,
    "relief": 1,
@@ -115,7 +115,7 @@
   },
   "pillow_cord": {
    "tex": "corduroy",
-   "tile": 0.2,
+   "tile": 0.125,
    "gloss": 0.08,
    "wrap": 0.7,
    "relief": 1,
@@ -229,7 +229,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["blue_plastic"],
-   "tris": 15971,
+   "tris": 16479,
    "solid": true
   },
   {
@@ -246,7 +246,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["frame_plastic"],
-   "tris": 10272
+   "tris": 6280
   },
   {
    "name": "lid",
@@ -271,7 +271,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["blue_plastic"],
-   "tris": 957
+   "tris": 3665
   },
   {
    "name": "bedroom",
@@ -306,8 +306,8 @@
    "name": "sofa_wear",
    "at": [4.0462, 0.0, 8.4814],
    "rot": [0.0, 235.4286, 0.0],
-   "mats": ["plaid_plain", "worn_through", "silver_tape", "foam", "plaid"],
-   "tris": 9589,
+   "mats": ["plaid_plain", "worn_through", "silver_tape", "plaid", "foam"],
+   "tris": 9755,
    "lm": 0,
    "loose": true
   },
@@ -316,7 +316,7 @@
    "at": [3.2569, 0.0, 9.0365],
    "rot": [0.0, 235.4286, 0.0],
    "mats": ["coin_metal", "walnut"],
-   "tris": 8796,
+   "tris": 3777,
    "lm": 0.6,
    "touch": {
     "sounds": ["metal_1", "tink_1"],
@@ -395,7 +395,7 @@
    "at": [-3.9871, 0.0, 8.6517],
    "rot": [0.0, 115.5714, 0.0],
    "mats": ["vinyl", "worn_through", "silver_tape"],
-   "tris": 1264,
+   "tris": 3388,
    "lm": 0,
    "loose": true
   },
@@ -486,7 +486,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["top_plastic", "lining", "top_metal"],
-   "tris": 8617,
+   "tris": 13711,
    "lm": 0.7
   },
   {
@@ -494,7 +494,7 @@
    "at": [3.6958, 0.6739, 3.993],
    "rot": [0.0, 293.5, 0.0],
    "mats": ["top_metal", "top_plastic", "black_plastic"],
-   "tris": 4018,
+   "tris": 7339,
    "turned": true,
    "loose": true
   },
@@ -503,7 +503,7 @@
    "at": [3.8214, 1.164, 4.2819],
    "rot": [0.0, 383.5, 0.0],
    "mats": ["cord_plastic"],
-   "tris": 1306,
+   "tris": 1336,
    "turned": true,
    "loose": true
   },
@@ -512,7 +512,7 @@
    "at": [-0.4911, 0.6842, 9.6],
    "rot": [0.0, 173.0, 0.0],
    "mats": ["top_brass", "top_plastic", "black_plastic"],
-   "tris": 3490,
+   "tris": 7768,
    "turned": true,
    "loose": true
   },
@@ -521,7 +521,7 @@
    "at": [-0.8038, 1.164, 9.5616],
    "rot": [0.0, 263.0, 0.0],
    "mats": ["cord_plastic"],
-   "tris": 1306,
+   "tris": 1336,
    "turned": true,
    "loose": true
   },
@@ -530,7 +530,7 @@
    "at": [-3.6958, 0.6502, 3.993],
    "rot": [0.0, 426.5, 0.0],
    "mats": ["top_metal", "top_plastic", "black_plastic"],
-   "tris": 3796,
+   "tris": 10640,
    "turned": true,
    "loose": true
   },
@@ -539,7 +539,7 @@
    "at": [-3.5701, 1.164, 3.7042],
    "rot": [0.0, 516.5, 0.0],
    "mats": ["cord_plastic"],
-   "tris": 1306,
+   "tris": 1336,
    "turned": true,
    "loose": true
   },
@@ -574,7 +574,7 @@
    "at": [-3.5517, 0.0, 9.8393],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["lint"],
-   "tris": 6601,
+   "tris": 5641,
    "lm": 0,
    "loose": true,
    "touch": {
@@ -588,7 +588,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["lint"],
-   "tris": 10191,
+   "tris": 5405,
    "lm": 0,
    "loose": true
   },
@@ -596,8 +596,8 @@
    "name": "porch_arena",
    "at": [1.36, 0.0, -0.52],
    "rot": [0.0, 17.0, 0.0],
-   "mats": ["blue_plastic", "frame_plastic", "top_plastic"],
-   "tris": 6098,
+   "mats": ["frame_plastic", "blue_plastic", "top_plastic"],
+   "tris": 3205,
    "porch": true,
    "solid": true,
    "touch": {
@@ -610,7 +610,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["frame_plastic"],
-   "tris": 1436
+   "tris": 4381
   },
   {
    "name": "home_mat",
@@ -847,5 +847,5 @@
    [12.6, 6, 12.0]
   ]
  },
- "triangles": 172727
+ "triangles": 183155
 }
