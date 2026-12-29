@@ -533,7 +533,7 @@ namespace Udurgh.Editor
             foreach (Shatter one in Object.FindObjectsOfType<Shatter>(true).Where(s => s.cracked != null)) Udon.Add<Shatter>(one.gameObject, s => s.blows = blows);
             // What can be carried comes last: by then it is whole again.
             var things = Object.FindObjectsOfType<Shatter>(true).Cast<UdonSharp.UdonSharpBehaviour>()
-                .Concat(Object.FindObjectsOfType<Burn>(true)).Concat(Object.FindObjectsOfType<Freeze>(true)).Concat(Object.FindObjectsOfType<Cook>(true)).Concat(Object.FindObjectsOfType<Panes>(true))
+                .Concat(Object.FindObjectsOfType<Burn>(true)).Concat(Object.FindObjectsOfType<Freeze>(true)).Concat(Object.FindObjectsOfType<Cook>(true)).Concat(Object.FindObjectsOfType<Panes>(true)).Concat(Object.FindObjectsOfType<Edible>(true))
                 .Concat(Object.FindObjectsOfType<Lamp>(true).Where(l => !l.tough)).Concat(director.things).ToArray();
             var all = Udon.Add<Restorer>(new GameObject("Restorer"), r => r.things = things);
             var presses = Object.FindObjectsOfType<Press>(true).Where(p => p.message == nameof(Restorer._Restore)).ToArray();

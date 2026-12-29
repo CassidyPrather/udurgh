@@ -1,5 +1,6 @@
 """What is painted and woven for the dinner: the family in oils, large enough to be looked at from an arm away, and the cloth.
-Run with any Python that has numpy and Pillow; with a number, it paints that one alone and shows it nowhere else.
+Run with any Python that has numpy and Pillow; with a number, it paints that one alone and shows it nowhere else. With the word
+"weave" it leaves the family alone and makes only the cloth and the gilding.
 Writes Assets/Udurgh/Rooms/AccordDinner/Textures.
 
 The shapes of the cars are those in Art/lib/make_portraits.py, drawn there by hand from published sizes. Here each is given
@@ -289,36 +290,151 @@ if len(sys.argv) > 2:
 OUT.mkdir(exist_ok=True)
 ROWS = (0, 683, 1365, 2048)
 first, later = Image.new("RGB", (2048, 2048)), Image.new("RGB", (1024, 2048))
-for i in range(len(CARS)):
+for i in range(0 if "weave" in sys.argv else len(CARS)):
     row = i // 2 if i < 6 else i - 6
     im = portrait(i).resize((1024, ROWS[row + 1] - ROWS[row]), Image.LANCZOS)
     (first if i < 6 else later).paste(im, (1024 * (i % 2) if i < 6 else 0, ROWS[row]))
-first.save(OUT / "family_x.jpg", quality=90)
-later.save(OUT / "family_later_x.jpg", quality=90)
+if "weave" not in sys.argv:
+    first.save(OUT / "family_x.jpg", quality=90)
+    later.save(OUT / "family_later_x.jpg", quality=90)
 
 
 # The cloth: white on white. A net of ogees with a flower in each, that shows by how the threads lie and hardly by its colour.
+# The room lays it a third of a metre to the repeat. It is the same turned a quarter round, mirrored, or moved by half of itself both
+# ways, and the room counts on that to carry it over the edge of a table and round its corners.
 N = 1024
 rng = np.random.default_rng(5)
 y, x = np.mgrid[0:N, 0:N] / N
 figure = np.zeros((N, N))
 soft = lambda d, k=60: np.clip(d * k + .5, 0, 1)
-for ox, oy, big in ((0, 0, 1), (.5, .5, 1), (.5, 0, .42), (0, .5, .42)):
+for ox, oy, big in ((0, 0, 1), (.5, .5, 1), (.5, 0, .46), (0, .5, .46)):
     u, v = (x + ox + .5) % 1 - .5, (y + oy + .5) % 1 - .5
     rr, th = np.hypot(u, v) / big, np.arctan2(v, u)
-    for n, r0, r1, turn in ((8, .050, .125, 0), (8, .125, .185, math.pi / 8)):
+    for n, r0, r1, turn in ((8, .046, .118, 0), (8, .112, .186, math.pi / 8)):
         petal = r0 + (r1 - r0) * np.abs(np.cos((th + turn) * n / 2)) ** .7
-        figure = np.maximum(figure, soft((petal - rr) * big) * soft((rr - r0 - .006) * big) * (1 - .7 * soft((.0035 - np.abs(rr * np.sin(((th + turn + math.pi / n) % (2 * math.pi / n)) - math.pi / n))) * big, 200)))
-    figure = np.maximum(figure, soft((.036 - rr) * big))
-# The net between them: two lines that run beside each other, leaves on the outer one.
-net = np.cos(2 * math.pi * x) * np.cos(2 * math.pi * y)
-figure = np.maximum(figure, soft(.045 - np.abs(np.abs(net) - .10), 26))
-figure = np.maximum(figure, soft(.012 - np.abs(np.abs(net) - .19), 60))
-figure = blur(figure, 1.3)
+        rib = np.abs(rr * np.sin(((th + turn + math.pi / n) % (2 * math.pi / n)) - math.pi / n))
+        vein = np.abs(np.sin((rr * 120 - np.abs(rib) * 260))) ** 6 * soft((rib - .006) * big, 200)
+        figure = np.maximum(figure, soft((petal - rr) * big, 160) * soft((rr - r0 - .005) * big, 160) * (1 - .75 * soft((.0030 - rib) * big, 260)) * (1 - .45 * vein))
+    seeds = np.cos(rr * 420) * np.cos(th * 12)
+    figure = np.maximum(figure, soft((.036 - rr) * big, 160) * (.55 + .45 * (seeds > 0)))
+    if big == 1:  # a sprig on each side of the big one: three leaves on a stalk
+        for q_ in range(4):
+            a, b = (u, v, -u, -v)[q_], (v, -u, -v, u)[q_]
+            figure = np.maximum(figure, soft(.0022 - np.abs(b), 300) * soft(.075 - np.abs(a - .245), 200) * (a > .19))
+            for side, start, long_ in ((0, .245, .062), (1, .215, .058), (-1, .215, .058)):
+                along, off = (a - start) * math.cos(side * .85) + b * math.sin(side * .85), -(a - start) * math.sin(side * .85) + b * math.cos(side * .85)
+                t = np.clip(along / long_, 0, 1)
+                figure = np.maximum(figure, soft(.0125 * np.sin(t ** .8 * math.pi) - np.abs(off), 260) * (.35 + .65 * soft(np.abs(off) - .0016, 400)))
+# The net between them: two lines that run beside each other, and beads between those.
+net = np.abs(np.cos(2 * math.pi * x) + np.cos(2 * math.pi * y)) / 2
+clear = soft(np.minimum.reduce([np.hypot((x + ox + .5) % 1 - .5, (y + oy + .5) % 1 - .5) for ox, oy in ((.5, 0), (0, .5))]) - .098, 90)
+figure = np.maximum(figure, soft(.020 - np.abs(net - .20), 60) * clear)
+figure = np.maximum(figure, soft(.009 - np.abs(net - .275), 90) * clear)
+figure = np.maximum(figure, soft(.050 - net, 60) * clear * (np.cos(2 * math.pi * 18 * (x + y)) * np.cos(2 * math.pi * 18 * (x - y)) > 0))
+figure = blur(np.tile(figure, (3, 3)), .8)[N:2 * N, N:2 * N]
 slub = np.zeros((N, N))
 for axis in (0, 1):
     line = np.asarray(Image.fromarray(rng.normal(0, 1, (N, 12)).astype("float32")).resize((N, N), Image.BICUBIC), float).copy()
     line[:, -64:] = line[:, -64:] * np.linspace(1, 0, 64) + line[:, :1] * np.linspace(0, 1, 64)
     slub += line if axis else line.T
-tone = 232 + 15 * figure + 1.3 * slub
+# The ground is woven one way and the figure the other: close to, one sees which.
+i, j = np.mgrid[0:N, 0:N]
+twill = np.where(figure > .5, ((i + 2 * j) % 4 < 2), ((2 * i + j) % 4 < 2)) * 2.0 - 1
+tone = 227 + 21 * figure + 1.3 * slub + 2.0 * twill
 Image.fromarray(np.clip(np.stack([tone, tone * .994, tone * .978], -1), 0, 255).astype("uint8")).save(OUT / "damask_c.jpg", quality=92)
+
+
+# The gilding of the frames, as a carver's pattern sheet: rows of ornament, each .32 m to the repeat, and a flower for the corners. Rows,
+# as fractions from the bottom: AccordDinner.py has the same list. What stands up is rubbed to the red ground; what lies deep is dirty.
+S = 1024
+high = np.zeros((S, S))        # in pixels
+grime = np.zeros((S, S))       # 0 clean, 1 never dusted
+yy, xx = np.mgrid[0:S, 0:S].astype(float) + .5
+dome = lambda d: np.sqrt(np.clip(1 - d * d, 0, 1))
+
+
+def row(top, tall, shape):
+    """shape(along, across) with along in pixels and across from -1 at the top of the row to 1; gives height and dirt."""
+    s = slice(top, top + tall)
+    a, b = shape(xx[s], (yy[s] - top) / tall * 2 - 1)
+    high[s], grime[s] = a, b
+
+
+def leaves(a, b):
+    """Laurel, bound: three leaves abreast, tips all one way, a ribbon round them four times."""
+    h_, d_ = np.zeros_like(a), np.ones_like(a)
+    for ox, oy, wide in ((0, -.52, .40), (0, .52, .40), (21.3, 0, .42)):
+        u = ((a + ox) % 42.6667) / 42.6667
+        w = wide * np.sin(np.clip(u, 0, 1) ** .72 * math.pi) ** .8 + 1e-3
+        q = np.abs(b - oy) / w
+        leaf = np.where(q < 1, (1 - q ** 2) * 6 + 4 - 3.4 * np.exp(-(q * w / .045) ** 2) + 2 * u, 0)
+        h_, d_ = np.maximum(h_, leaf), np.where(leaf > h_, .15 + .6 * q ** 3, d_)
+    bound = np.abs((a + 128) % 256 - 128)
+    band = bound < 15
+    h_ = np.where(band, 13 + 2 * np.cos(bound / 15 * math.pi * 3), h_)
+    return h_, np.where(band, .2 + .5 * (bound > 12), d_)
+
+
+def eggs(a, b):
+    """Egg and dart."""
+    u = ((a + 51.2) % 102.4 - 51.2)
+    egg = np.hypot(u / 27, (b + .12) / .86)
+    shell_ = np.abs(egg - 1.28)
+    dart = np.clip(1 - np.abs(np.abs(u) - 51.2) / (9 * np.clip(1.1 - .75 * b, .1, 2)), 0, 1) * (b > -.92)
+    h_ = np.maximum.reduce([dome(np.minimum(egg, 1)) * 15, np.clip(1 - shell_ / .15, 0, 1) ** .5 * 8 * (b > -.95), dart * 8])
+    return h_, np.clip(1 - h_ / 6, 0, 1)
+
+
+def beads(a, b):
+    u = (a % 32) - 16
+    d = np.hypot(u / 13.5, b / .84)
+    return dome(np.minimum(d, 1)) * 11, np.clip((d - .75) / .3, 0, 1)
+
+
+wander = np.tile(blur(np.random.default_rng(8).normal(0, 1, (S, S)), 9), (1, 1))
+wander /= np.abs(wander).max()
+row(0, 128, leaves)
+row(128, 128, eggs)
+row(256, 64, beads)
+row(320, 128, lambda a, b: (1.2 * wander[320:448], .10 + 0 * a))
+row(448, 64, lambda a, b: (0 * a, .85 + 0 * a))
+# The flower, eight petals and eight behind them, as wide as the lower left quarter; the rest of the foot of the sheet is plain.
+high[512:], grime[512:] = 1.2 * wander[512:], .10
+u, v = (xx[512:, :512] - 256) / 250, (yy[512:, :512] - 256 - 512) / 250
+rr, th = np.hypot(u, v), np.arctan2(v, u)
+flower, dirt = np.zeros_like(u), np.full_like(u, .45)
+for r0, r1, turn, base in ((.30, 1.0, math.pi / 8, 6), (.16, .74, 0, 16), (.0, .40, math.pi / 8, 24)):
+    q = ((th + turn + math.pi / 8) % (math.pi / 4)) - math.pi / 8
+    along, across = rr * np.cos(q), np.abs(rr * np.sin(q))
+    t = np.clip((along - r0) / (r1 - r0), 0, 1)
+    w = (.36 * (r1 ** .9)) * np.sin(np.clip(t * .82 + .16, 0, 1) * math.pi) ** .6
+    k = across / np.maximum(w, 1e-3)
+    petal = np.where((k < 1) & (along < r1), base + 13 * np.sqrt(np.clip(1 - k ** 2, 0, 1)) - 6 * np.exp(-(across / .022) ** 2) * (t < .9) + 7 * np.sin(t * math.pi * .9) + 1.5 * np.cos(k * 9), 0)
+    flower, dirt = np.maximum(flower, petal), np.where(petal > flower, np.clip(.05 + .8 * k ** 4 + .5 * (1 - t) ** 4, 0, 1), dirt)
+boss = rr < .150
+flower = np.where(boss, 40 + 16 * dome(rr / .150) + 2.5 * np.cos(rr * 150) * np.cos(th * 9), flower)
+high[512:, :512], grime[512:, :512] = flower, np.where(boss, .15 + .5 * (rr > .13), dirt)
+# Light and dirt. Where a thing stands above what is round it, it has been dusted for a century; where it lies below, never.
+wrap = lambda a, r_: blur(np.concatenate([a[:, -64:], a, a[:, :64]], 1), r_)[:, 64:-64]
+near = np.zeros((S, S))
+for top, foot in ((0, 128), (128, 256), (256, 320), (320, 448), (448, 512), (512, 1024)):
+    near[top:foot] = high[top:foot] - wrap(high[top:foot], 7)
+speck = np.tile(np.asarray(Image.fromarray(np.random.default_rng(9).random((256, 256)).astype("float32")).resize((S, S), Image.BICUBIC), float), (1, 1))
+patch = noise(S, S, 150, 4)
+deep = np.clip(grime * .85 + np.clip(-near / 7, 0, 1) * .8, 0, 1)
+rubbed = np.clip((near - 2.2) / 5 + (patch - .60) * 1.3 + (speck - .5) * .5 - .25, 0, 1) * (1 - deep) * .75
+rubbed[320:448] = np.clip((patch[320:448] - .64) * 3 + (speck[320:448] - .5) * .5, 0, 1) * .26
+leafs = np.random.default_rng(3).normal(1, .018, 64)
+lap = np.abs((xx + 6 * np.sin(yy / 37)) % 256 - 3) < 1.6    # gold comes in squares of eighty millimetres, and shows double where two overlap
+gold = np.stack([leafs[(xx // 256).astype(int) + 4 * (yy // 128).astype(int)]] * 3, -1) * (.90 + .06 * np.clip(near / 8, -1, 1) + .035 * lap + .05 * (patch - .5))[..., None]
+gold = gold * (1 - deep[..., None]) + np.array([.30, .27, .25]) * deep[..., None]
+gold = gold * (1 - rubbed[..., None]) + np.array([.74, .47, .52]) * rubbed[..., None]
+Image.fromarray((np.clip(gold, 0, 1) * 255).astype("uint8")).save(OUT / "gilt_c.jpg", quality=92)
+fine = high + .5 * (speck - .5)
+gx = (np.roll(fine, -1, 1) - np.roll(fine, 1, 1)) / 2
+gy = np.gradient(fine, axis=0)
+for edge in (0, 128, 256, 320, 448, 512, 1024):
+    gy[max(0, edge - 2):edge + 2] = 0
+flat = np.stack([-gx * .95, gy * .95, np.ones((S, S))], -1)
+flat /= np.linalg.norm(flat, axis=-1, keepdims=True)
+Image.fromarray(np.clip(flat * 127.5 + 127.5, 0, 255).astype("uint8")).save(OUT / "gilt_n.jpg", quality=93)

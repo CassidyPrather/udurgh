@@ -112,10 +112,22 @@ public class Intercom : UdonSharpBehaviour
     /// <summary>The bells have done. One that belongs to a call that is over already does nothing.</summary>
     public void _Open()
     {
-        if (_heard < 0 || Time.time < _opens || line.isPlaying) return;
+        if (_heard < 0 || Time.time < _opens) return;
         VRCPlayerApi who = VRCPlayerApi.GetPlayerById(_heard);
-        if (!Utilities.IsValid(who) || Private()) return;
-        line.Play();
-        if (!who.isLocal) ears.Lift(who);
+        if (!Utilities.IsValid(who)) return;
+        // Somebody may shoot a bolt, or draw one, while it goes on.
+        bool shut = Private();
+        if (shut && line.isPlaying)
+        {
+            line.Stop();
+            ears.Lift(null);
+        }
+        else if (!shut && !line.isPlaying)
+        {
+            line.Play();
+            if (!who.isLocal) ears.Lift(who);
+        }
+        _opens = Time.time + 0.45f;
+        SendCustomEventDelayedSeconds(nameof(_Open), 0.5f);
     }
 }

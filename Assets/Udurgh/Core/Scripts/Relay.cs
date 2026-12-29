@@ -184,7 +184,16 @@ public class Relay : UdonSharpBehaviour
     {
         if (pickup.IsHeld || !Networking.IsOwner(gameObject) || (transform.position - home).sqrMagnitude < 0.0001f) return;
         // What was in the hand of somebody who is gone hangs there. What is broken is held where its pieces lie.
-        if (still && point == Vector3.zero && pickup.pickupable) sync.SetKinematic(false);
+        if (still && pickup.pickupable)
+        {
+            if (point == Vector3.zero) sync.SetKinematic(false);
+            // One that flies point first stays where it sticks, if it sticks in anything.
+            else if (body.velocity.sqrMagnitude < 0.05f && !Physics.CheckSphere(transform.TransformPoint(point.normalized * 0.08f), 0.06f, 1 | 1 << 11 | 1 << 17, QueryTriggerInteraction.Ignore))
+            {
+                _Return();
+                return;
+            }
+        }
         _drops++;
         SendCustomEventDelayedSeconds(nameof(_Home), goesHome);
     }

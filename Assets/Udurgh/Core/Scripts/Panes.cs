@@ -1,6 +1,8 @@
 using UdonSharp;
 using UnityEngine;
+using VRC.SDK3.UdonNetworkCalling;
 using VRC.SDKBase;
+using VRC.Udon.Common.Interfaces;
 
 /// <summary>
 /// The glass of the galleries: a great many panes and one script, because a synced object and a contact receiver for each
@@ -41,6 +43,9 @@ public class Panes : UdonSharpBehaviour
     private int[] _by;
     private int _turn;
     private float _due;
+    private int _last = -1;
+    private float _lately;
+    private Vector3 _hit;
 
     private void Start()
     {
@@ -132,11 +137,24 @@ public class Panes : UdonSharpBehaviour
     {
         int best = Nearest(point);
         if (best < 0) return;
-        Networking.SetOwner(Networking.LocalPlayer, gameObject);
-        _state[best] = (byte)(blunt || _state[best] == 1 ? 2 : 1);
-        RequestSerialization();
-        shards.transform.position = point;
+        // What is thrown says where it hit, and the receiver has felt it too. That is one blow.
+        if (!blunt && best == _last && Time.time < _lately) return;
+        _last = best;
+        _lately = Time.time + 0.3f;
+        _hit = point;
+        // Whoever has the script puts together what everybody breaks. If each took it over, two at once would undo each other.
+        SendCustomNetworkEvent(NetworkEventTarget.All, nameof(Struck), best, blunt || _state[best] == 1 ? 2 : 1);
+    }
+
+    [NetworkCallable(20)]
+    public void Struck(int which, int state)
+    {
+        Wake();
+        if (which < 0 || which >= _state.Length || state > 2 || _state[which] >= state) return;
+        _state[which] = (byte)state;
         Look();
+        if (!Networking.IsOwner(gameObject)) return;
+        RequestSerialization();
         MendLater();
     }
 
@@ -189,7 +207,7 @@ public class Panes : UdonSharpBehaviour
             voice.transform.position = at[i].position;
             voice.PlayOneShot(now == 2 ? breakSounds[Random.Range(0, breakSounds.Length)] : crackSound);
             // Whoever did it has the very place; everybody else has the pane.
-            if (!Networking.IsOwner(gameObject)) shards.transform.position = at[i].position;
+            shards.transform.position = i == _last && Time.time < _lately ? _hit : at[i].position;
             shards.Emit(now == 2 ? 60 : 8);
         }
     }

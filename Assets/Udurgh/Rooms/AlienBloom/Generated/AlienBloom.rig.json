@@ -42,6 +42,12 @@
    "gloss": 0.95,
    "colour": "#c4ecff"
   },
+  "column": {
+   "tex": "column",
+   "gloss": 0.5,
+   "relief": 1.0,
+   "colour": "#c6cade"
+  },
   "crack": {
    "shader": "Glass",
    "alpha": 0.62,
@@ -120,8 +126,8 @@
    "colour": "#ff9ad8"
   },
   "leaf_alien": {
-   "tex": "petal",
-   "glowtex": "petal_glow",
+   "tex": "leaf",
+   "glowtex": "leaf_glow",
    "gloss": 0.5,
    "wrap": 0.7,
    "relief": 0.8,
@@ -293,7 +299,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["silt"],
-   "tris": 6942,
+   "tris": 10930,
    "solid": true,
    "trace": {
     "feet": true,
@@ -359,8 +365,8 @@
    "name": "rocks",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["basalt"],
-   "tris": 16224,
+   "mats": ["column"],
+   "tris": 18932,
    "solid": true
   },
   {
@@ -368,7 +374,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["whorl", "nacre"],
-   "tris": 5920,
+   "tris": 5936,
    "solid": true
   },
   {
@@ -383,7 +389,7 @@
    "at": [0.2, 0.0006, 8.6],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["stalk", "bead", "leaf_alien"],
-   "tris": 6198,
+   "tris": 6582,
    "solid": true
   },
   {
@@ -543,8 +549,8 @@
    "name": "great_bloom",
    "at": [0.2, 0.9506, 8.6],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["stalk"],
-   "tris": 1480,
+   "mats": ["stalk", "leaf_alien"],
+   "tris": 1648,
    "bloom": {
     "petals": ["great_bloom_petal_0_0", "great_bloom_petal_0_1", "great_bloom_petal_0_2", "great_bloom_petal_0_3", "great_bloom_petal_0_4", "great_bloom_petal_0_5", "great_bloom_petal_0_6", "great_bloom_petal_0_7", "great_bloom_petal_0_8"],
     "heart": "great_bloom_heart",
@@ -582,14 +588,14 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["stalk", "leaf_alien"],
-   "tris": 6688
+   "tris": 8224
   },
   {
    "name": "bloom_petal_0_0",
    "at": [-1.901, 0.637, 3.6643],
    "rot": [8.1955, -0.8618, -11.9857],
    "mats": ["petal_blue", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -598,7 +604,7 @@
    "at": [-1.8441, 0.6297, 3.632],
    "rot": [14.4352, 60.155, 1.2236],
    "mats": ["petal_blue", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -607,7 +613,7 @@
    "at": [-1.8419, 0.639, 3.5655],
    "rot": [6.127, 120.707, 13.1515],
    "mats": ["petal_blue", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -616,7 +622,7 @@
    "at": [-1.899, 0.6556, 3.5357],
    "rot": [-8.1955, 179.1382, 11.9857],
    "mats": ["petal_blue", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -625,7 +631,7 @@
    "at": [-1.9559, 0.6629, 3.568],
    "rot": [-14.4352, -119.845, -1.2236],
    "mats": ["petal_blue", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -634,7 +640,7 @@
    "at": [-1.9581, 0.6535, 3.6345],
    "rot": [-6.127, -59.293, -13.1515],
    "mats": ["petal_blue", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -651,7 +657,7 @@
    "name": "bloom",
    "at": [-1.9, 0.6463, 3.6],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["stalk"],
+   "mats": ["stalk", "leaf_alien"],
    "tris": 514,
    "bloom": {
     "petals": ["bloom_petal_0_0", "bloom_petal_0_1", "bloom_petal_0_2", "bloom_petal_0_3", "bloom_petal_0_4", "bloom_petal_0_5"],
@@ -673,7 +679,7 @@
    "at": [2.0021, 0.8991, 3.9796],
    "rot": [8.9557, 1.5368, 19.4372],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -682,7 +688,7 @@
    "at": [2.0622, 0.9248, 3.9525],
    "rot": [-9.2035, 49.8583, 19.3246],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -691,7 +697,7 @@
    "at": [2.0771, 0.9416, 3.8837],
    "rot": [-20.8005, 101.9712, 4.8244],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -700,7 +706,7 @@
    "at": [2.0311, 0.9345, 3.8292],
    "rot": [-16.4321, 156.2862, -13.7895],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -709,7 +715,7 @@
    "at": [1.9643, 0.9115, 3.8257],
    "rot": [0.1358, -154.3113, -21.3281],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -718,7 +724,7 @@
    "at": [1.9219, 0.8876, 3.8793],
    "rot": [16.6088, -104.8476, -13.5743],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -727,7 +733,7 @@
    "at": [1.9418, 0.8831, 3.948],
    "rot": [20.7359, -50.4937, 5.1066],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -744,7 +750,7 @@
    "name": "bloom_2",
    "at": [2.0, 0.9117, 3.9],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["stalk"],
+   "mats": ["stalk", "leaf_alien"],
    "tris": 514,
    "bloom": {
     "petals": ["bloom_petal_0_0_2", "bloom_petal_0_1_2", "bloom_petal_0_2_2", "bloom_petal_0_3_2", "bloom_petal_0_4_2", "bloom_petal_0_5_2", "bloom_petal_0_6"],
@@ -766,7 +772,7 @@
    "at": [-5.3497, 1.2558, 7.9975],
    "rot": [-1.6018, 0.1992, -14.18],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -775,7 +781,7 @@
    "at": [-5.2814, 1.2378, 7.9708],
    "rot": [8.8232, 44.1287, -11.258],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -784,7 +790,7 @@
    "at": [-5.2511, 1.2281, 7.9004],
    "rot": [14.1744, 89.7946, -1.6521],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -793,7 +799,7 @@
    "at": [-5.2834, 1.2342, 7.8313],
    "rot": [11.1231, 135.8775, 8.9935],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -802,7 +808,7 @@
    "at": [-5.3503, 1.2503, 7.8003],
    "rot": [1.6018, -179.8008, 14.18],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -811,7 +817,7 @@
    "at": [-5.4202, 1.2687, 7.8277],
    "rot": [-8.8232, -135.8714, 11.258],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -820,7 +826,7 @@
    "at": [-5.4445, 1.2769, 7.8997],
    "rot": [-14.1744, -90.2054, 1.6521],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -829,7 +835,7 @@
    "at": [-5.4181, 1.2723, 7.9703],
    "rot": [-11.1231, -44.1225, -8.9935],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -846,7 +852,7 @@
    "name": "bloom_3",
    "at": [-5.35, 1.2531, 7.9],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["stalk"],
+   "mats": ["stalk", "leaf_alien"],
    "tris": 514,
    "bloom": {
     "petals": ["bloom_petal_0_0_3", "bloom_petal_0_1_3", "bloom_petal_0_2_3", "bloom_petal_0_3_3", "bloom_petal_0_4_3", "bloom_petal_0_5_3", "bloom_petal_0_6_2", "bloom_petal_0_7"],
@@ -868,7 +874,7 @@
    "at": [5.1007, 0.8607, 4.2713],
    "rot": [4.2895, 0.5724, 15.1945],
    "mats": ["petal_blue", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -877,7 +883,7 @@
    "at": [5.1615, 0.8799, 4.2371],
    "rot": [-10.8914, 58.9018, 11.4809],
    "mats": ["petal_blue", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -886,7 +892,7 @@
    "at": [5.1622, 0.8858, 4.1634],
    "rot": [-15.2923, 120.5261, -3.9178],
    "mats": ["petal_blue", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -895,7 +901,7 @@
    "at": [5.0993, 0.8714, 4.1287],
    "rot": [-4.2895, -179.4276, -15.1945],
    "mats": ["petal_blue", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -904,7 +910,7 @@
    "at": [5.0385, 0.8522, 4.1629],
    "rot": [10.8914, -121.0981, -11.4809],
    "mats": ["petal_blue", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -913,7 +919,7 @@
    "at": [5.0378, 0.8463, 4.2366],
    "rot": [15.2923, -59.4739, 3.9178],
    "mats": ["petal_blue", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -930,7 +936,7 @@
    "name": "bloom_4",
    "at": [5.1, 0.866, 4.2],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["stalk"],
+   "mats": ["stalk", "leaf_alien"],
    "tris": 514,
    "bloom": {
     "petals": ["bloom_petal_0_0_4", "bloom_petal_0_1_4", "bloom_petal_0_2_4", "bloom_petal_0_3_4", "bloom_petal_0_4_4", "bloom_petal_0_5_4"],
@@ -952,7 +958,7 @@
    "at": [2.6981, 0.8472, 9.9885],
    "rot": [-13.4348, -1.2549, 10.6246],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -961,7 +967,7 @@
    "at": [2.7704, 0.8526, 9.9549],
    "rot": [-16.5628, 52.037, -4.1785],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -970,7 +976,7 @@
    "at": [2.7917, 0.8377, 9.8774],
    "rot": [-7.0729, 103.8255, -15.5727],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -979,7 +985,7 @@
    "at": [2.7406, 0.8141, 9.8194],
    "rot": [7.5576, 153.2659, -15.3477],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -988,7 +994,7 @@
    "at": [2.6621, 0.7993, 9.8193],
    "rot": [16.6867, -154.8193, -3.6369],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -997,7 +1003,7 @@
    "at": [2.6092, 0.8045, 9.8814],
    "rot": [13.093, -101.5857, 11.0456],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -1006,7 +1012,7 @@
    "at": [2.6288, 0.8264, 9.9567],
    "rot": [-0.2668, -51.4686, 17.0653],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -1023,7 +1029,7 @@
    "name": "bloom_5",
    "at": [2.7, 0.826, 9.9],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["stalk"],
+   "mats": ["stalk", "leaf_alien"],
    "tris": 514,
    "bloom": {
     "petals": ["bloom_petal_0_0_5", "bloom_petal_0_1_5", "bloom_petal_0_2_5", "bloom_petal_0_3_5", "bloom_petal_0_4_5", "bloom_petal_0_5_5", "bloom_petal_0_6_3"],
@@ -1045,7 +1051,7 @@
    "at": [-0.7005, 0.8306, 12.9718],
    "rot": [-22.9274, -0.371, 1.8291],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -1054,7 +1060,7 @@
    "at": [-0.6439, 0.8239, 12.9516],
    "rot": [-17.2325, 47.3573, -15.4648],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -1063,7 +1069,7 @@
    "at": [-0.6184, 0.8026, 12.8995],
    "rot": [-1.6846, 90.3418, -22.9379],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -1072,7 +1078,7 @@
    "at": [-0.6445, 0.7804, 12.8489],
    "rot": [14.7544, 132.6718, -17.8395],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -1081,7 +1087,7 @@
    "at": [-0.6995, 0.7692, 12.8265],
    "rot": [22.9274, 179.629, -1.8291],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -1090,7 +1096,7 @@
    "at": [-0.7573, 0.7761, 12.8472],
    "rot": [17.2325, -132.6427, 15.4648],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -1099,7 +1105,7 @@
    "at": [-0.778, 0.7979, 12.9005],
    "rot": [1.6846, -89.6582, 22.9379],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -1108,7 +1114,7 @@
    "at": [-0.7567, 0.8206, 12.9523],
    "rot": [-14.7544, -47.3283, 17.8395],
    "mats": ["petal_violet", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -1125,7 +1131,7 @@
    "name": "bloom_6",
    "at": [-0.7, 0.8002, 12.9],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["stalk"],
+   "mats": ["stalk", "leaf_alien"],
    "tris": 514,
    "bloom": {
     "petals": ["bloom_petal_0_0_6", "bloom_petal_0_1_6", "bloom_petal_0_2_6", "bloom_petal_0_3_6", "bloom_petal_0_4_6", "bloom_petal_0_5_6", "bloom_petal_0_6_4", "bloom_petal_0_7_2"],
@@ -1147,7 +1153,7 @@
    "at": [5.5987, 0.5796, 8.9622],
    "rot": [-16.6826, -1.2291, 8.3682],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -1156,7 +1162,7 @@
    "at": [5.6563, 0.5785, 8.9307],
    "rot": [-15.3233, 61.4422, -10.6903],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -1165,7 +1171,7 @@
    "at": [5.659, 0.5594, 8.8662],
    "rot": [1.3067, 119.7864, -18.566],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -1174,7 +1180,7 @@
    "at": [5.6013, 0.5423, 8.8377],
    "rot": [16.6826, 178.7709, -8.3682],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -1183,7 +1189,7 @@
    "at": [5.5437, 0.5434, 8.8693],
    "rot": [15.3233, -118.5578, 10.6903],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -1192,7 +1198,7 @@
    "at": [5.541, 0.5625, 8.9338],
    "rot": [-1.3067, -60.2136, 18.566],
    "mats": ["petal_coral", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -1209,7 +1215,7 @@
    "name": "bloom_7",
    "at": [5.6, 0.561, 8.9],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["stalk"],
+   "mats": ["stalk", "leaf_alien"],
    "tris": 514,
    "bloom": {
     "petals": ["bloom_petal_0_0_7", "bloom_petal_0_1_7", "bloom_petal_0_2_7", "bloom_petal_0_3_7", "bloom_petal_0_4_7", "bloom_petal_0_5_7"],
@@ -1231,7 +1237,7 @@
    "at": [-3.0015, 0.5873, 2.2527],
    "rot": [14.9564, -1.6733, -12.6965],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -1240,7 +1246,7 @@
    "at": [-2.9583, 0.5831, 2.2324],
    "rot": [19.0824, 52.1366, 4.2104],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -1249,7 +1255,7 @@
    "at": [-2.9452, 0.5928, 2.1862],
    "rot": [8.6031, 104.1909, 17.5936],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -1258,7 +1264,7 @@
    "at": [-2.9755, 0.609, 2.1518],
    "rot": [-8.0706, 153.0171, 17.8379],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -1267,7 +1273,7 @@
    "at": [-3.0223, 0.6195, 2.1521],
    "rot": [-18.9448, -155.089, 4.8115],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -1276,7 +1282,7 @@
    "at": [-3.054, 0.6165, 2.1893],
    "rot": [-15.334, -101.204, -12.2341],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -1285,7 +1291,7 @@
    "at": [-3.0427, 0.6016, 2.2341],
    "rot": [-0.2924, -51.3783, -19.5223],
    "mats": ["petal_green", "petal_edge"],
-   "tris": 324,
+   "tris": 348,
    "turned": true,
    "loose": true
   },
@@ -1302,7 +1308,7 @@
    "name": "bloom_8",
    "at": [-3.0, 0.6014, 2.2],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["stalk"],
+   "mats": ["stalk", "leaf_alien"],
    "tris": 514,
    "bloom": {
     "petals": ["bloom_petal_0_0_8", "bloom_petal_0_1_8", "bloom_petal_0_2_8", "bloom_petal_0_3_8", "bloom_petal_0_4_8", "bloom_petal_0_5_8", "bloom_petal_0_6_5"],
@@ -1324,7 +1330,7 @@
    "at": [-2.1856, 0.0193, 9.1074],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["reed", "bead_pink"],
-   "tris": 827,
+   "tris": 897,
    "flash": {
     "slot": "bead_pink",
     "colour": "#ff9ad6",
@@ -1343,7 +1349,7 @@
    "at": [4.4893, 0.0, 3.9952],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["reed", "bead"],
-   "tris": 827,
+   "tris": 897,
    "flash": {
     "slot": "bead",
     "colour": "#a8fff0",
@@ -1362,7 +1368,7 @@
    "at": [-1.5353, 0.0359, 13.0064],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["reed", "bead"],
-   "tris": 827,
+   "tris": 897,
    "flash": {
     "slot": "bead",
     "colour": "#a8fff0",
@@ -1381,7 +1387,7 @@
    "at": [-2.9935, 0.0465, 0.929],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["reed", "bead_pink"],
-   "tris": 827,
+   "tris": 897,
    "flash": {
     "slot": "bead_pink",
     "colour": "#ff9ad6",
@@ -1400,7 +1406,7 @@
    "at": [6.6563, -0.0275, 9.5611],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["reed", "bead"],
-   "tris": 827,
+   "tris": 897,
    "flash": {
     "slot": "bead",
     "colour": "#a8fff0",
@@ -1419,7 +1425,7 @@
    "at": [-2.1956, -0.0217, 7.9531],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["reed", "bead"],
-   "tris": 827,
+   "tris": 897,
    "flash": {
     "slot": "bead",
     "colour": "#a8fff0",
@@ -1438,7 +1444,7 @@
    "at": [1.2573, 0.0013, 4.1746],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["reed", "bead_pink"],
-   "tris": 827,
+   "tris": 897,
    "flash": {
     "slot": "bead_pink",
     "colour": "#ff9ad6",
@@ -1457,7 +1463,7 @@
    "at": [-3.8857, 0.0238, 9.8409],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["reed", "bead"],
-   "tris": 827,
+   "tris": 897,
    "flash": {
     "slot": "bead",
     "colour": "#a8fff0",
@@ -1476,7 +1482,7 @@
    "at": [3.1433, -0.0527, 8.7435],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["reed", "bead"],
-   "tris": 827,
+   "tris": 897,
    "flash": {
     "slot": "bead",
     "colour": "#a8fff0",
@@ -1495,7 +1501,7 @@
    "at": [-4.0064, -0.0162, 8.1067],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["reed", "bead_pink"],
-   "tris": 827,
+   "tris": 897,
    "flash": {
     "slot": "bead_pink",
     "colour": "#ff9ad6",
@@ -1514,7 +1520,7 @@
    "at": [2.5632, -0.0501, 2.8143],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["reed", "bead"],
-   "tris": 827,
+   "tris": 897,
    "flash": {
     "slot": "bead",
     "colour": "#a8fff0",
@@ -1533,7 +1539,7 @@
    "at": [0.8949, 0.0608, 12.5202],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["reed", "bead"],
-   "tris": 827,
+   "tris": 897,
    "flash": {
     "slot": "bead",
     "colour": "#a8fff0",
@@ -1552,7 +1558,7 @@
    "at": [-4.6674, -0.0235, 3.1855],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["reed", "bead_pink"],
-   "tris": 827,
+   "tris": 897,
    "flash": {
     "slot": "bead_pink",
     "colour": "#ff9ad6",
@@ -1571,7 +1577,7 @@
    "at": [6.4765, 0.0286, 6.4438],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["reed", "bead"],
-   "tris": 827,
+   "tris": 897,
    "flash": {
     "slot": "bead",
     "colour": "#a8fff0",
@@ -1590,7 +1596,7 @@
    "at": [3.3029, 0.0299, 4.3691],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["reed", "bead"],
-   "tris": 827,
+   "tris": 897,
    "flash": {
     "slot": "bead",
     "colour": "#a8fff0",
@@ -1609,7 +1615,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["frond", "bell", "petal_coral", "flesh", "petal_violet"],
-   "tris": 13440,
+   "tris": 14160,
    "lm": 0
   },
   {
@@ -1617,39 +1623,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["flesh"],
-   "tris": 6822,
-   "lm": 0
-  },
-  {
-   "name": "pebbles",
-   "at": [0.0, 0.0, 0.0],
-   "rot": [0.0, 0.0, 0.0],
-   "mats": ["pebble", "whorl", "nacre"],
-   "tris": 6508,
-   "lm": 0
-  },
-  {
-   "name": "mould",
-   "at": [0.0, 0.0, 0.0],
-   "rot": [0.0, 0.0, 0.0],
-   "mats": ["mould"],
-   "tris": 4832,
-   "lm": 0
-  },
-  {
-   "name": "fingers",
-   "at": [0.0, 0.0, 0.0],
-   "rot": [0.0, 0.0, 0.0],
-   "mats": ["flesh"],
-   "tris": 3520,
-   "lm": 0
-  },
-  {
-   "name": "slugs",
-   "at": [0.0, 0.0, 0.0],
-   "rot": [0.0, 0.0, 0.0],
-   "mats": ["flesh"],
-   "tris": 2808,
+   "tris": 7290,
    "lm": 0
   },
   {
@@ -1657,7 +1631,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["stalk", "bell", "bead"],
-   "tris": 13376,
+   "tris": 12848,
    "lm": 0.06
   },
   {
@@ -1665,7 +1639,7 @@
    "at": [2.9534, 3.1971, 7.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["jelly_pink", "bead", "jelly_lace"],
-   "tris": 1628,
+   "tris": 2368,
    "idle": {
     "bob": [0.3, 0.22, 0.3],
     "spin": [0, 14, 0],
@@ -1691,7 +1665,7 @@
    "at": [2.2848, 3.9561, 10.3783],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["jelly_blue", "bead", "jelly_lace"],
-   "tris": 1628,
+   "tris": 2368,
    "idle": {
     "bob": [0.3, 0.22, 0.3],
     "spin": [0, 14, 0],
@@ -1717,7 +1691,7 @@
    "at": [-2.217, 3.005, 11.3565],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["jelly_pink", "bead", "jelly_lace"],
-   "tris": 1628,
+   "tris": 2368,
    "idle": {
     "bob": [0.3, 0.22, 0.3],
     "spin": [0, 14, 0],
@@ -1743,7 +1717,7 @@
    "at": [-3.3818, 3.0507, 7.0003],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["jelly_blue", "bead", "jelly_lace"],
-   "tris": 1628,
+   "tris": 2368,
    "idle": {
     "bob": [0.3, 0.22, 0.3],
     "spin": [0, 14, 0],
@@ -1769,7 +1743,7 @@
    "at": [-1.9501, 2.3866, 3.5905],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["jelly_pink", "bead", "jelly_lace"],
-   "tris": 1628,
+   "tris": 2368,
    "idle": {
     "bob": [0.3, 0.22, 0.3],
     "spin": [0, 14, 0],
@@ -1795,7 +1769,7 @@
    "at": [1.8164, 2.8375, 4.1912],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["jelly_blue", "bead", "jelly_lace"],
-   "tris": 1628,
+   "tris": 2368,
    "idle": {
     "bob": [0.3, 0.22, 0.3],
     "spin": [0, 14, 0],
@@ -1891,11 +1865,11 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["leaf_alien"],
-   "tris": 400
+   "tris": 880
   },
   {
    "name": "frost_fruit",
-   "at": [-1.6126, 0.0253, 4.7655],
+   "at": [-1.6126, 0.0304, 4.7655],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["rime"],
    "tris": 316,
@@ -1912,7 +1886,7 @@
   },
   {
    "name": "ember_fruit",
-   "at": [1.62, 0.0429, 4.75],
+   "at": [1.62, 0.043, 4.75],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ember", "husk", "wick"],
    "tris": 496,
@@ -1929,10 +1903,10 @@
   },
   {
    "name": "dry_fronds",
-   "at": [2.8, 0.037, 4.8],
+   "at": [2.8, 0.097, 4.8],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["husk"],
-   "tris": 264,
+   "tris": 748,
    "burn": {
     "takes": 9,
     "burnt": "dry_fronds_ash",
@@ -1946,10 +1920,10 @@
   },
   {
    "name": "dry_fronds_ash",
-   "at": [2.8, 0.049, 4.8],
+   "at": [2.8, 0.109, 4.8],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ash_char", "ash_heap", "leaf_alien"],
-   "tris": 397,
+   "tris": 423,
    "loose": true
   },
   {
@@ -1975,7 +1949,7 @@
    "at": [1.48, -0.0169, 3.25],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["stalk", "reed", "heart"],
-   "tris": 458
+   "tris": 591
   },
   {
    "name": "glass_seed",
@@ -2006,7 +1980,7 @@
    "at": [1.48, 0.9031, 3.25],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bubble", "crack"],
-   "tris": 312,
+   "tris": 288,
    "loose": true
   },
   {
@@ -2034,6 +2008,38 @@
     "sounds": ["chime_2", "chime_4"],
     "volume": 0.4
    }
+  },
+  {
+   "name": "pebbles",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["pebble", "whorl", "nacre"],
+   "tris": 8415,
+   "lm": 0
+  },
+  {
+   "name": "mould",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["mould"],
+   "tris": 4666,
+   "lm": 0
+  },
+  {
+   "name": "fingers",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["flesh"],
+   "tris": 3520,
+   "lm": 0
+  },
+  {
+   "name": "slugs",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["flesh"],
+   "tris": 3096,
+   "lm": 0
   }
  ],
  "lights": [
@@ -2268,19 +2274,19 @@
   {
    "kind": "seat",
    "name": "low_stone",
-   "at": [-1.7, 0.3557091856002808, 6.3],
+   "at": [-1.7, 0.35572125091895046, 6.3],
    "rot": [0, 40, 0]
   },
   {
    "kind": "seat",
    "name": "low_stone",
-   "at": [1.9, 0.3652777445316315, 6.0],
+   "at": [1.9, 0.3652898098503012, 6.0],
    "rot": [0, -35, 0]
   },
   {
    "kind": "seat",
    "name": "low_stone",
-   "at": [0.3, 0.3176913529634476, 5.7],
+   "at": [0.3, 0.3177034182821173, 5.7],
    "rot": [0, 5, 0]
   },
   {
@@ -2331,7 +2337,7 @@
   {
    "kind": "bunny",
    "name": "bunny",
-   "at": [3.2, 0.05502297520637513, 4.4],
+   "at": [3.2, 0.08689252389768072, 4.4],
    "rot": [0, -140, 0]
   }
  ],
@@ -2345,5 +2351,5 @@
   ],
   "edge": 3
  },
- "triangles": 184765
+ "triangles": 204163
 }

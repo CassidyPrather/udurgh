@@ -213,8 +213,29 @@ def plaid():
 
 # -- plaster, gilt and wood ------------------------------------------------------------------------------------
 
+def cracks(n, many, rng, step_=7, k=2):
+    """Hair cracks, that wander and part in two, on a picture that repeats. 0 to 1."""
+    im = Image.new("L", (n * k, n * k))
+    d = ImageDraw.Draw(im)
+    todo = [(rng.uniform(0, n), rng.uniform(0, n), rng.uniform(0, TAU), int(rng.uniform(16, 60)), 1.0) for _ in range(many)]
+    while todo:
+        x, y, a, left, thick = todo.pop()
+        way = a
+        for i in range(left):
+            way = way * .9 + a * .1 + rng.normal(0, .34)
+            x1, y1 = x + math.cos(way) * step_, y + math.sin(way) * step_
+            fine = thick * (1 - .7 * i / left)
+            for ox in (-n, 0, n):
+                for oy in (-n, 0, n):
+                    d.line([((x + ox) * k, (y + oy) * k), ((x1 + ox) * k, (y1 + oy) * k)], fill=int(90 + 165 * fine), width=2 if fine > .5 else 1)
+            if rng.random() < .045 and thick > .5:
+                todo.append((x1, y1, way + rng.choice((-1, 1)) * rng.uniform(.6, 1.2), left // 2, thick * .7))
+            x, y = x1, y1
+    return smaller(np.asarray(im, np.float32) / 255, k)
+
+
 def stucco():
-    """Colour washed over plaster with a big brush, in 1928, and never since."""
+    """Colour washed over plaster with a big brush, in 1928, and never since. It has cracked, and here and there the skin is off."""
     n = 1024
     y, x = (np.mgrid[0:n, 0:n] + .5) / n
     big, mid = cloud(n, n, 2.0, 1, 10), cloud(n, n, 1.6, 4, 60)
@@ -232,8 +253,34 @@ def stucco():
     a = rgb("#d2b78e") * wash + rgb("#a5835a") * (1 - wash)
     a = a * (1 + .018 * grit + .030 * trowel)[..., None]
     pits = np.clip(cloud(n, n, .7, 30, 300) - 2.5, 0, 1)[..., None]
-    keep("stucco_c.jpg", a * (1 - .4 * pits))
-    keep("stucco_n.jpg", bumps(high - 2 * pits[..., 0], .42))
+    own = np.random.default_rng(1928)
+    hair = cracks(n, 9, own)
+    # Where a piece has come away it is paler, with a sharp edge, and always beside a crack.
+    near = blurred(hair, 14)
+    off = step(cloud(n, n, 1.75, 6, 160) + near / near.max() * 1.6 - 3.05, .10)
+    lip = np.clip(blurred(off, 1.6) - off, 0, 1)
+    a = a * (1 - .4 * pits)
+    a = a * (1 - off[..., None]) + rgb("#cdb78f") * (1 + .07 * grit + .05 * mid)[..., None] * off[..., None]
+    a = a * (1 - .55 * hair * (1 - off) - .5 * lip)[..., None]
+    keep("stucco_c.jpg", a)
+    keep("stucco_n.jpg", bumps(high - 2 * pits[..., 0] - 2.4 * hair - 3.0 * blurred(off, .8), .42))
+
+
+def paint():
+    """Gloss paint on boards, put on with a brush that ran up and down: crazed, scuffed, and off at some of the knocks. It is pale,
+    and whatever wears it gives the colour."""
+    n = 1024
+    brush = cloud(n, n, .8, 20, 400, (1, 9))
+    tone = .93 + .016 * brush + .022 * cloud(n, n, 1.7, 2, 30)
+    c = cloud(n, n, 1.25, 7, 330)
+    chip, under = step(c - 2.6, .14), step(c - 2.38, .20)
+    craze = np.exp(-(cloud(n, n, 1.0, 14, 90) / .03) ** 2) * np.clip(cloud(n, n, 1.8, 2, 12), 0, 1)
+    grime = np.clip(cloud(n, n, 1.6, 3, 40) - .8, 0, 1.5)
+    a = np.repeat((tone * (1 - .10 * craze))[..., None], 3, 2) * (1 - grime[..., None] * np.array((.07, .09, .12)))
+    a = a * (1 - under[..., None]) + np.array((.86, .82, .74)) * under[..., None]
+    a = a * (1 - chip[..., None]) + np.array((.40, .27, .17)) * chip[..., None]
+    keep("paint_c.jpg", a, 88)
+    keep("paint_n.jpg", bumps(brush * .10 - craze * .35 - under * .8 - chip * .6, .5), 86)
 
 
 def gilt():
@@ -554,7 +601,7 @@ def labels():
     keep("labels_x.jpg", np.asarray(im.resize((n // 2, n // 2), Image.LANCZOS), np.float32) / 255, 94)
 
 
-ALL = dict(carpet=carpet, buttoned=buttoned, velvet=velvet, bullion=bullion, plaid=plaid, stucco=stucco, gilt=gilt, veneer=veneer, ornament=ornament, grille=grille, labels=labels)
+ALL = dict(carpet=carpet, buttoned=buttoned, velvet=velvet, bullion=bullion, plaid=plaid, stucco=stucco, paint=paint, gilt=gilt, veneer=veneer, ornament=ornament, grille=grille, labels=labels)
 if __name__ == "__main__":
     for name in sys.argv[1:] or ALL:
         ALL[name]()

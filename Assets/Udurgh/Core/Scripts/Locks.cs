@@ -117,6 +117,8 @@ public class Locks : UdonSharpBehaviour
             if (_in[i])
             {
                 if (director.rooms[i].Contains(at)) continue;
+                // Off the edge of it. The director puts them back at its door.
+                if (director.here == i && director.rooms[i].Under(at)) continue;
                 // Gone is gone: from here on they are one of the others.
                 _in[i] = false;
                 shrouds[i].SetActive(true);

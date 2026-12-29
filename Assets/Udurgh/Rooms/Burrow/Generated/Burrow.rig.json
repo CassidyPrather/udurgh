@@ -721,7 +721,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["b_book"],
-   "tris": 3658,
+   "tris": 3940,
    "touch": {
     "sounds": ["book_0", "book_1"],
     "volume": 0.4
@@ -733,7 +733,7 @@
    "at": [2.3764, 1.4545, 6.7255],
    "rot": [0.0, -102.7784, 0.0],
    "mats": ["b_china", "soil", "bark", "b_leaf", "b_book"],
-   "tris": 1923,
+   "tris": 1903,
    "touch": {
     "sounds": ["rustle_0", "rustle_1"],
     "volume": 0.3
@@ -830,14 +830,14 @@
    "at": [-4.338, 1.26, 6.3517],
    "rot": [0.0, 81.0933, 0.0],
    "mats": ["b_beam", "b_book"],
-   "tris": 400
+   "tris": 467
   },
   {
    "name": "night_light",
    "at": [-4.2286, 1.272, 6.1056],
    "rot": [0.0, 81.0933, 0.0],
    "mats": ["b_china", "b_night"],
-   "tris": 1166,
+   "tris": 1164,
    "lamp": {
     "bulb": "b_night",
     "light": {
@@ -2860,7 +2860,7 @@
    "at": [3.9663, 1.92, 7.1815],
    "rot": [0.0, 22.0608, 0.0],
    "mats": ["b_straw", "b_leaf", "b_wax"],
-   "tris": 933,
+   "tris": 4911,
    "swing": {
     "sounds": ["rustle_0", "rustle_1"],
     "volume": 0.3,
@@ -2878,7 +2878,7 @@
    "at": [7.842, 0.9006, 4.4968],
    "rot": [0.0, -71.4493, 0.0],
    "mats": ["b_paper"],
-   "tris": 180,
+   "tris": 177,
    "touch": {
     "sounds": ["rustle_0"],
     "volume": 0.3
@@ -4493,5 +4493,5 @@
    [13.2, 4.4, 8.9]
   ]
  },
- "triangles": 195544
+ "triangles": 199846
 }

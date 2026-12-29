@@ -1,6 +1,8 @@
 using UdonSharp;
 using UnityEngine;
+using VRC.SDK3.UdonNetworkCalling;
 using VRC.SDKBase;
+using VRC.Udon.Common.Interfaces;
 
 /// <summary>
 /// Spinning tops in a bowl. Pull a cord and its top drops in, goes round and round, knocks the others about, tires, falls over, and
@@ -102,9 +104,18 @@ public class Tops : UdonSharpBehaviour
         if (i >= tops.Length || _let[i] != 0) return;
         Networking.SetOwner(Networking.LocalPlayer, gameObject);
         int now = Networking.GetServerTimeInMilliseconds();
-        _let[i] = now == 0 ? 1 : now;
+        // Two people who pull at once both have it from the other this way. What is synced only knows of one of them.
+        SendCustomNetworkEvent(NetworkEventTarget.All, nameof(Pulled), i, now == 0 ? 1 : now);
+    }
+
+    [NetworkCallable(8)]
+    public void Pulled(int i, int when)
+    {
+        Wake();
+        if (i < 0 || i >= tops.Length || _let[i] != 0) return;
+        _let[i] = when;
         Let(i);
-        Tell();
+        if (Networking.IsOwner(gameObject)) Tell();
         Run();
     }
 
@@ -153,15 +164,33 @@ public class Tops : UdonSharpBehaviour
         Wake();
         if (_let == null || _let.Length != tops.Length) return;
         bool any = false;
+        int now = Networking.GetServerTimeInMilliseconds();
         for (int i = 0; i < tops.Length; i++)
         {
             if (_let[i] == 0)
             {
-                if (_going[i] != 0) Home(i);
+                if (_going[i] == 0) continue;
+                // This was on its way before the cord was pulled.
+                if (now - _going[i] < 2000)
+                {
+                    _let[i] = _going[i];
+                    any = true;
+                }
+                else Home(i);
                 continue;
             }
             any = true;
-            if (_let[i] != _going[i]) Let(i);
+            bool old = now - _let[i] > 1500;
+            if (_let[i] != _going[i] && !old) Let(i);
+            if (old && (_let[i] != _going[i] || !_landed[i]))
+            {
+                // Going round for a while already, for whoever has just come in.
+                _going[i] = _let[i];
+                _landed[i] = true;
+                _down[i] = 0f;
+                _at[i] = new Vector3(_told[i].x, 0f, _told[i].y);
+                _at[i].y = Height(Mathf.Sqrt(_told[i].x * _told[i].x + _told[i].y * _told[i].y));
+            }
             if (!_landed[i]) continue;
             Vector3 off = new Vector3(_told[i].x - _at[i].x, 0f, _told[i].y - _at[i].z);
             // A little out is brought back over a few of these; a long way out was never right.

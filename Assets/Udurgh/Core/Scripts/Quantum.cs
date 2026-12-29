@@ -60,6 +60,12 @@ public class Quantum : UdonSharpBehaviour
         _lastSeen = Time.time;
     }
 
+    /// <summary>Whoever has it now does not know who has been looking.</summary>
+    public override void OnOwnershipTransferred(VRCPlayerApi player)
+    {
+        _lastSeen = Time.time;
+    }
+
     public override void OnDeserialization()
     {
         Place();

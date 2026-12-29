@@ -2579,6 +2579,28 @@ def bunch(name, s, kind, colour, tip, **k):
                     flora._twig(p, [tuple(m @ Vector((0, 0, -.02))), tuple(m @ Vector((0, 0, .236)))], .0014, "b_leaf", mix(colour, "#6b5a3a", .5), 3)
                     p.lathe([(0, -.006), (.012, 0), (.021, .006), (.012, .012), (0, .013)], tuple(m @ Vector((0, 0, .24))), "b_wax", 7, euler(m @ place((0, 0, 0), (90, 0, 0))), caps=False, colour=k["flower"])
                 apart(p, head)
+    elif kind == "lavender":
+        # Bare stalks as thin as wire, a spike of whorled buds at the end of each, and what is left of the leaves by the string.
+        p.lathe([(.013, -.066), (.0155, -.062), (.0155, -.050), (.013, -.046)], (0, 0, 0), "b_straw", 12)
+        for i in range(38):
+            a, d = i * 137.5, 2.2 + 17.5 * math.sqrt((i + .5) / 38) + luck.uniform(-.7, .7)
+            m = place((math.sin(math.radians(a)) * .0125 * d / 20, -.052, math.cos(math.radians(a)) * .0125 * d / 20), (90 - d, a, 0))
+            long_s, spike, bow = luck.uniform(.185, .245), luck.uniform(.036, .054), luck.uniform(-.006, .006)
+            flora._twig(p, [tuple(m @ Vector(q_)) for q_ in ((0, 0, -.030), (bow, 0, long_s * .5), (0, 0, long_s + .004))], .0010, "b_leaf", mix(colour, "#8a7a4e", .45), 3)
+            whorls = 4
+            prof = [(.0008, 0)]
+            for w in range(whorls):
+                fat = .0052 * (1 - .13 * w) * luck.uniform(.88, 1.1)
+                prof += [(fat, spike * (w + .42) / whorls), (fat * .56, spike * (w + .98) / whorls)]
+            prof[-1] = (0, spike)
+            hue = mix(k["flower"], mix(tip, "#6a6f86", luck.uniform(0, .6)), luck.uniform(.05, .45))
+            p.lathe(prof, tuple(m @ Vector((0, 0, long_s))), "b_wax", 6, euler(m @ place((0, 0, 0), (90, 0, luck.uniform(0, 60)))), caps=False, colour=hue)
+            if luck.random() < .45:
+                # One whorl by itself further down, as they grow.
+                p.lathe([(.0008, -.004), (.0040, 0), (.0008, .004)], tuple(m @ Vector((bow * .4, 0, long_s - luck.uniform(.012, .022)))), "b_wax", 6, euler(m @ place((0, 0, 0), (90, 0, 0))), caps=False, colour=hue)
+            if i % 3 == 0:
+                e = m @ place((0, 0, luck.uniform(.030, .085)), (0, 0, luck.uniform(0, 360))) @ place((0, 0, 0), (-20, 0, 0))
+                flora.leaf(p, tuple(e.translation), euler(e), luck.uniform(.038, .055), .0052, "b_leaf", colour, bend=.18, fold=.35, tip=tip, sway=.2, nu=2, nv=2, cell=flora.BROAD)
     else:
         n = k["n"]
         p.tube([(0, -.04, 0), (0, -.05 - n * k["gap"], 0)], .006, "b_straw", 7)
@@ -2592,7 +2614,7 @@ bunch("sage", .625, "herb", "#7c9477", "#b3c2a2")
 bunch("marigolds", .680, "herb", "#55733a", "#8aa04f", flower="#e8872a")
 bunch("onions", .795, "onion", "", "", n=5, gap=.046, out=.036, size=.86)
 bunch("garlic", .848, "garlic", "", "", n=7, gap=.034, out=.026, size=.92)
-bunch("lavender", .900, "herb", "#6f8268", "#8f86b8", flower="#8d7cc4")
+bunch("lavender", .900, "lavender", "#75826b", "#8f86b8", flower="#7d68bd")
 
 # Matches, by the range, on the end of the worktop: a box, and one of them already going.
 mq = (AB[1] + AB[4].lerp(AB[5], .35)) / 2

@@ -36,12 +36,17 @@ public class Reactor : UdonSharpBehaviour
     [HideInInspector] public bool byPlayer;
 
     private float _again;
+    private float _blows;
     private int _last;
 
     public override void OnContactEnter(ContactEnterInfo contactInfo)
     {
-        if (Time.time < _again) return;
-        _again = Time.time + cooldown;
+        // A hand that gets there first may not make what is in it harmless: a blow counts even while the sound rests.
+        bool rests = Time.time < _again;
+        bool hurts = !string.IsNullOrEmpty(mineEvent) && Hurts(contactInfo.matchingTags);
+        if (rests && (!hurts || Time.time < _blows)) return;
+        if (hurts) _blows = Time.time + cooldown;
+        if (!rests) _again = Time.time + cooldown;
         at = contactInfo.contactPoint;
         velocity = contactInfo.enterVelocity;
         speed = velocity.magnitude;
@@ -50,6 +55,11 @@ public class Reactor : UdonSharpBehaviour
         VRCPlayerApi player = contactInfo.contactSender.player;
         byPlayer = Utilities.IsValid(player);
 
+        if (rests)
+        {
+            if (target != null) Mine(player);
+            return;
+        }
         float strength = Mathf.Clamp01(speed / 3f);
         if (byPlayer && player.isLocal && player.IsUserInVR()) Buzz(player, strength);
         if (voice != null && clips != null && clips.Length > 0)
@@ -66,10 +76,22 @@ public class Reactor : UdonSharpBehaviour
         }
         if (target == null) return;
         if (!string.IsNullOrEmpty(anyEvent)) target.SendCustomEvent(anyEvent);
-        if (string.IsNullOrEmpty(mineEvent)) return;
+        if (!string.IsNullOrEmpty(mineEvent)) Mine(player);
+    }
+
+    private void Mine(VRCPlayerApi player)
+    {
         // A thing with no player behind it (a pickup, the rain) is whoever's is nearest. The instance master may be in
         // another room, where none of this can be felt.
         if (byPlayer ? player.isLocal : Nearest(at)) target.SendCustomEvent(mineEvent);
+    }
+
+    private bool Hurts(string[] with)
+    {
+        if (with == null) return false;
+        foreach (string one in with)
+            if (one == "Weapon" || one == "Projectile" || one.StartsWith("Damage")) return true;
+        return false;
     }
 
     private bool Nearest(Vector3 to)

@@ -20,6 +20,9 @@ public class Edible : UdonSharpBehaviour
 
     [UdonSynced] private byte _eaten;
     private byte _shown = 255;
+    private float _bitten;
+
+    private const float Stale = 300f;
 
     private void Start()
     {
@@ -49,7 +52,26 @@ public class Edible : UdonSharpBehaviour
         _eaten++;
         RequestSerialization();
         Look();
-        if (_eaten == stages.Length - 1) SendCustomEventDelayedSeconds(nameof(_Return), returns);
+        Later();
+    }
+
+    /// <summary>Eaten up, it is back soon. With a bite or two out of it, once nobody has wanted the rest for a good while.</summary>
+    private void Later()
+    {
+        _bitten = Time.time;
+        if (_eaten >= stages.Length - 1) SendCustomEventDelayedSeconds(nameof(_Return), returns);
+        else SendCustomEventDelayedSeconds(nameof(_Left), Stale);
+    }
+
+    public void _Left()
+    {
+        if (_eaten > 0 && Time.time > _bitten + Stale - 1f) _Return();
+    }
+
+    /// <summary>From the Restorer, to everybody; whoever has it does it.</summary>
+    public void _Restore()
+    {
+        if (_eaten > 0) _Return();
     }
 
     public void _Return()
@@ -62,8 +84,7 @@ public class Edible : UdonSharpBehaviour
 
     public override void OnOwnershipTransferred(VRCPlayerApi player)
     {
-        if (Utilities.IsValid(player) && player.isLocal && _eaten >= stages.Length - 1)
-            SendCustomEventDelayedSeconds(nameof(_Return), returns);
+        if (Utilities.IsValid(player) && player.isLocal && _eaten > 0) Later();
     }
 
     public override void OnDeserialization()

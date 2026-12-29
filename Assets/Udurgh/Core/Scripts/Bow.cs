@@ -64,6 +64,8 @@ public class Bow : UdonSharpBehaviour
     private Vector3 _way;
     private float _gone;
     private float _shot = -10f;
+    private float _cools;
+    private int _by = -1;
     private float _power;
     private bool _flies;
     private bool _mine;
@@ -127,6 +129,8 @@ public class Bow : UdonSharpBehaviour
     public void Draw()
     {
         Wake();
+        VRCPlayerApi by = NetworkCalling.CallingPlayer;
+        _by = Utilities.IsValid(by) ? by.playerId : -1;
         _drawing = true;
         _since = Time.time;
         arrow.gameObject.SetActive(true);
@@ -196,7 +200,7 @@ public class Bow : UdonSharpBehaviour
             float t = Mathf.Clamp01((Time.time - _since) / draws);
             Cord(1f - (1f - t) * (1f - t));
             _busy = true;
-            // Whoever drew it has left with it.
+            // Nobody holds it for as long as this.
             if (Time.time - _since > 60f) Slack();
         }
         float age = Time.time - _shot;
@@ -271,12 +275,18 @@ public class Bow : UdonSharpBehaviour
         if (!_hot) return;
         ember.transform.position = at;
         ember.SetActive(true);
+        _cools = Time.time + 1.7f;
         SendCustomEventDelayedSeconds(nameof(_Cool), 1.8f);
     }
 
     public void _Cool()
     {
-        if (Time.time - _shot > 1.7f) ember.SetActive(false);
+        if (Time.time >= _cools) ember.SetActive(false);
+    }
+
+    public override void OnPlayerLeft(VRCPlayerApi player)
+    {
+        if (_drawing && (!Utilities.IsValid(player) || player.playerId == _by)) Slack();
     }
 
     /// <summary>What was in its way and could be picked up is knocked along. By whoever shot it, for everybody.</summary>
