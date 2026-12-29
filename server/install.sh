@@ -7,7 +7,9 @@ getent passwd udurgh >/dev/null || useradd --system --user-group --home-dir /non
 # Nobody writes while the file is copied. The new board.py adds a column to it when it starts; the old one can read that too.
 systemctl stop udurgh-names.timer udurgh-names.service udurgh-board.service 2>/dev/null || true
 kept=/var/lib/udurgh/board.sqlite
-if [ -f "$kept" ]; then cp -p "$kept" "$kept.before"; fi
+# A copy for each time, or a second try would keep what the first one broke. The last five stay.
+if [ -f "$kept" ]; then cp -p "$kept" "$kept.before-$(date +%Y%m%d-%H%M%S)"; fi
+ls -1t "$kept".before-* 2>/dev/null | tail -n +6 | while read -r old; do rm -f "$old"; done
 install -d -m 755 /opt/udurgh
 install -m 644 board.py /opt/udurgh/board.py
 install -m 755 usagi /usr/local/bin/usagi

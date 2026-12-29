@@ -34,8 +34,15 @@ case "${1:-}" in
     ;;
   pull)
     gh release download light --pattern light.tar.gz --dir dist --clobber
+    # Unpacked next to the old one first. A parcel that is damaged, or a full disk, leaves what is there as it was.
+    fresh=dist/light.new
+    rm -rf "$fresh"
+    mkdir -p "$fresh"
+    tar -xzf "$parcel" -C "$fresh"
+    test -f "$fresh/$world/LosPetitUsagi.unity"
     find "$world" -mindepth 1 -maxdepth 1 ! -name 'world.json*' -exec rm -rf {} +
-    tar -xzf "$parcel"
+    cp -R "$fresh/." .
+    rm -rf "$fresh"
     echo "light.sh: baked from $(cut -c1-7 "$world/baked-from.txt"); this is $(git rev-parse --short HEAD)"
     ;;
   *) sed -n '2,7p' "$0" | cut -c3-; exit 1 ;;

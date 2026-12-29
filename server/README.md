@@ -72,7 +72,7 @@ Without a login, `scripts/read-board.py --json` has what the boards show, in the
 ## Spam
 
 Most requests go up as they come. One is held back if it looks like an advert, an address, a telephone number, shouting,
-a key held down, or has a blocked word in it, however that is spelt. Whoever sent it is thanked like anybody else and
+a key held down, or has a blocked word in it, however that is spelt. So is a world whose name does. Whoever sent it is thanked like anybody else and
 the board does not show it. The lists mark it `HELD` and say why; approve it or delete it. If somebody means it,
 `usagi hold on`.
 
@@ -83,7 +83,7 @@ scp -r server <host>:board && ssh <host> 'sudo sh board/install.sh && rm -r boar
 ```
 
 Both boards are in the one file, which the new `board.py` brings up to date when it starts. Nothing is lost and numbers stay.
-The installer stops the board for that moment and leaves the file as it was in `board.sqlite.before`. An older `board.py`
+The installer stops the board for that moment and leaves the file as it was in `board.sqlite.before-` and the time; the last five of those stay. An older `board.py`
 can use the new file, so going back is installing the older one. That one leaves out faults and chosen worlds, and
 shows declined wishes. Caddy needs no change.
 
@@ -113,7 +113,8 @@ Anybody can write to it; that is the point of it. The limits are at the top of `
 address and for everybody (over both boards together), and how many rows each board keeps. Tags, control characters and
 links are taken out or refused, and only a well-formed world id can be offered as a portal. Addresses stay in memory for
 ten minutes and are not written down. Asking for the same twice in that time counts once, counts stop at 99, and what is
-asked for often does not go up the list for it. Nobody is asked who they are. What answers them has no way to the
+asked for often does not go up the list for it. What is held back has a small part of the rows to itself, where the oldest
+makes room. What a browser sends adds nothing, or any page on the web could have its readers ask for things. Nobody is asked who they are. What answers them has no way to the
 internet; what looks up the worlds' names has, and answers nobody.
 
 ```bash

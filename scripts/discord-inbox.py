@@ -12,6 +12,7 @@ import os
 import pathlib
 import re
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -20,9 +21,11 @@ import urllib.request
 REPO = pathlib.Path(__file__).resolve().parents[1]
 API = os.environ.get("DISCORD_API", "https://discord.com/api/v10")
 DONE = chr(0x1F430)  # a rabbit
+FAILED = chr(0x26A0) + chr(0xFE0F)  # a warning sign. Take the rabbit off such a post and it is tried again
 UNSEEN = chr(0x200B)  # takes up no room; an at sign followed by one calls nobody
 KINDS = {".glb", ".gltf", ".fbx", ".obj", ".mtl", ".bin", ".png", ".jpg", ".jpeg", ".webp", ".ogg", ".mp3", ".wav", ".txt", ".md"}
 LARGEST, MOST = 25_000_000, 12
+POSTS, TOGETHER = 10, 150_000_000  # in one run, and what is attached to them. The others wait for the next
 
 
 def discord(method, path, body=None):
@@ -102,19 +105,32 @@ def main():
     run("git", "config", "user.name", "inbox")
     run("git", "config", "user.email", "inbox@users.noreply.github.com")
     posts = discord("GET", f"/channels/{channel}/messages?limit=50")
-    count = 0
+    count, size, failed = 0, 0, 0
     for post in reversed(posts):
         if post["author"].get("bot") or post.get("type", 0) != 0:
             continue
         if any(r["emoji"]["name"] == DONE and r.get("me") for r in post.get("reactions", [])):
             continue
+        size += sum(min(a["size"], LARGEST) for a in post["attachments"][:MOST])
+        if count + failed >= POSTS or (count + failed and size > TOGETHER):
+            print("discord-inbox: the rest waits for the next run")
+            break
         # Marked first: a post that fails half way is not made into a pull request every hour.
         discord("PUT", f"/channels/{channel}/messages/{post['id']}/reactions/{urllib.parse.quote(DONE)}/@me")
-        collect(channel, post, base)
-        count += 1
+        try:
+            collect(channel, post, base)
+            count += 1
+        except (OSError, RuntimeError, subprocess.CalledProcessError) as e:
+            # The one after it may be fine. This one is marked for somebody to see, and the run says that it failed.
+            failed += 1
+            print(f"discord-inbox: {post['id']}: {type(e).__name__}: {getattr(e, 'stderr', None) or e}")
+            run("git", "reset", "--quiet", "--hard")
+            run("git", "clean", "--quiet", "-fd", "--", "Inbox")
+            discord("PUT", f"/channels/{channel}/messages/{post['id']}/reactions/{urllib.parse.quote(FAILED)}/@me")
     run("git", "switch", "--quiet", "--detach", base)
-    print(f"discord-inbox: {count} new")
+    print(f"discord-inbox: {count} new, {failed} failed")
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -11,7 +11,7 @@
     board.py list [all]          both boards. --json after any list has it for a program
     board.py done NUMBER...      on whichever board it is; so do the next three
     board.py undo NUMBER...      open again
-    board.py delete NUMBER...    gone for good
+    board.py delete NUMBER...    gone for good. 12-40 is all of those, here and everywhere else
     board.py approve NUMBER...   show what was held back
     board.py hold on|off         whether everything waits to be approved, or only what looks like rubbish
     board.py block WORDS         hold back whatever has these words in it, from now on
@@ -63,6 +63,7 @@ LONGEST = 120          # letters in a request
 QUERY = 2000           # bytes after the ?
 SHOWN = {"hop": 24, "wishes": 8}  # what each board lists
 KEPT = 400             # rows of each board, done ones included
+HELD = 80              # of those, held back at once: rubbish makes room for rubbish
 COUNTED = 99           # people who asked for the same, at most
 
 WINDOW = 600           # seconds that an address is remembered, in memory only
@@ -93,7 +94,8 @@ PAGE = re.compile(r"(?:https?://)?(?:www\.)?vrchat\.com/home/(?:world/|launch\?w
 LINKISH = re.compile(r"://|\bwww\.|\bwrld_|vrchat\.com", re.I)
 UNREADABLE = chr(0xFFFD)
 # An address without the front of one, a number to ring, money.
-ADVERT = re.compile(r"\b[\w-]{2,}\s?(?:\.|\(dot\)|\bdot\b)\s?(?:com|net|org|gg|io|ru|cn|xyz|top|site|shop|info|biz|link|live|club|online|me|ly)\b"
+ADVERT = re.compile(r"\b[\w-]{2,}\s?(?:\.|\(dot\)|\bdot\b)\s?(?:com|net|org|gg|io|ru|cn|xyz|top|site|shop|info|biz|link|live|club|online|me|ly|store|space|website|dev|app|tv)\b"
+                    r"|\b[\w-]{2,}\.(?:co|cc|to|eu|de|uk|us|gl|be|la|ws|so|vip|pro|fun|icu|page|chat|world)\b|\bdiscord\W{0,3}gg\b"
                     r"|(?:\+|\b)\d[\d ().-]{8,}\d\b|[$€£]\s?\d{2,}|\b(?:free|cheap|buy|earn|win)\b.{0,30}\b(?:nitro|robux|crypto|bitcoin|btc|usdt|followers|viagra|casino|vrc ?\+)\b"
                     r"|\b(?:telegram|whatsapp|onlyfans|t\.me|discord(?:\.gg|\s?server))\b", re.I)
 
@@ -147,7 +149,8 @@ def bare(text):
 
 def suspect(text, blocked=()):
     """Why somebody should look at it before it goes up, or None."""
-    if ADVERT.search(text):
+    # The wide letters that Japanese keyboards have, and the other ways to draw the same ones.
+    if ADVERT.search(text) or ADVERT.search(unicodedata.normalize("NFKC", text)):
         return "advert"
     if not any(c.isalnum() for c in text) and len(text) > 4:
         return "no words"
@@ -158,10 +161,12 @@ def suspect(text, blocked=()):
         return "shouting"
     if len(text) > 30 and " " not in text and all(ord(c) < 0x2E80 for c in text):
         return "not words"
-    whole, words = bare(text), {bare(w) for w in text.split()}
+    whole, words = bare(text), [bare(w.strip("!?")) for w in re.split(r"[\s/|,;:._-]+", text)]
+    # Letters that stand by themselves are a word that somebody took apart.
+    words += "".join(w if len(w) == 1 else " " for w in words).split() + [bare(w) for w in text.split()]
     for one in blocked:
         # Short ones have to be a word by themselves, or half the dictionary goes.
-        if one in words or (len(one) > 4 and one in whole):
+        if one in words or one + "s" in words or (len(one) > 4 and one in whole):
             return "blocked"
     return None
 
@@ -197,6 +202,7 @@ class Limiter:
         return str(ip) if ip.version == 4 else str(ipaddress.ip_network((ip, 64), False))
 
     def entry(self, address):
+        """What there is about it, or None if no more can be remembered."""
         old, who = self.now() - WINDOW, self.who(address)
         self.added = [t for t in self.added if t > old]
         self.seen = {k: v for k, v in self.seen.items() if v[0] > old}
@@ -208,7 +214,9 @@ class Limiter:
 
     def read(self, address):
         one = self.entry(address)
-        if one is None or one[1] >= READS:
+        if one is None:
+            return True  # with so many about, whoever only wants to read still can
+        if one[1] >= READS:
             return False
         one[1] += 1
         return True
@@ -287,7 +295,9 @@ class Store:
                                                   " GROUP BY text ORDER BY max(done) DESC, max(id) DESC LIMIT ?", (DONE, SHOWN["hop"]))]
 
     def call(self, place, name):
-        self.db.execute("UPDATE asked SET name = ? WHERE kind = 'w' AND text = ?", (name, place))
+        # Whoever made the world wrote that, and it goes on the board like anything else.
+        why = suspect(name, [w for w, in self.db.execute("SELECT word FROM blocked")])
+        self.db.execute("UPDATE asked SET name = ?, held = coalesce(held, ?) WHERE kind = 'w' AND text = ?", (name, why, place))
 
     def add(self, kind, text, whole=None, had=()):
         """The number it has, or None when there is no room. What is there already is not added twice but counted,
@@ -301,10 +311,15 @@ class Store:
                     self.db.execute("UPDATE asked SET count = min(count + 1, ?) WHERE id = ?", (COUNTED, number))
                 return number
         kinds = BOARDS["hop" if kind == "w" else "wishes"]
+        def drop(which, *more):
+            return self.db.execute(f"DELETE FROM asked WHERE id = (SELECT min(id) FROM asked WHERE instr(?, kind) AND {which})", (kinds, *more)).rowcount
+        if held and self.db.execute("SELECT count(*) FROM asked WHERE instr(?, kind) AND held IS NOT NULL", (kinds,)).fetchone()[0] >= HELD:
+            drop("held IS NOT NULL")
         if self.db.execute("SELECT count(*) FROM asked WHERE instr(?, kind)", (kinds,)).fetchone()[0] >= KEPT:
-            # Finished things make room; open ones do not, or a flood would wash them away.
-            if not self.db.execute("DELETE FROM asked WHERE id = (SELECT min(id) FROM asked WHERE instr(?, kind) AND done IN (?, ?))",
-                                   (kinds, DONE, DECLINED)).rowcount:
+            # Finished things make room, then what is held back, then worlds that VRChat had no name for and only one person
+            # asked for. The other open ones do not, or a flood would wash them away.
+            if not (drop("done IN (?, ?)", DONE, DECLINED) or drop("held IS NOT NULL")
+                    or drop("kind = 'w' AND name IS NULL AND count = 1 AND done = ? AND day < date('now', '-1 day')", OPEN)):
                 return None
         return self.db.execute("INSERT INTO asked (kind, text, day, held) VALUES (?, ?, date('now'), ?)", (kind, text, held)).lastrowid
 
@@ -390,6 +405,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         limiter, store = self.server.limiter, self.server.store
         if not limiter.read(address):
             return self.say(429, WAIT)
+        # Browsers say what they fetch a thing for, and VRChat does not. A picture on somebody's page may have this for its
+        # address, and everybody who looks at that page would be asking for something: what comes from a browser only reads.
+        asked = asked and not self.headers.get("Sec-Fetch-Mode")
         if len(query) > QUERY:
             return self.say(414, "too long")
         try:
@@ -467,8 +485,10 @@ def main(argv):
     if which == "hop" and what == "clear" and not rest:
         print(Store().visited(), "visited")
         return 0
-    if what in [*MOVES[which], "delete", "approve"] and rest and all(re.fullmatch(r"[0-9]{1,15}", i) for i in rest):
-        ids = {int(i) for i in rest}
+    if what in [*MOVES[which], "delete", "approve"] and rest and all(re.fullmatch(r"[0-9]{1,15}(-[0-9]{1,15})?", i) for i in rest):
+        ids = set()
+        for first, last in ((i.split("-")[0], i.split("-")[-1]) for i in rest):
+            ids |= set(range(int(first), min(int(last), int(first) + 9999) + 1))
         store = Store()
         n = store.delete(ids, which) if what == "delete" else store.approve(ids, which) if what == "approve" else store.mark(ids, MOVES[which][what], which)
         print(f"{n} of {len(ids)}")

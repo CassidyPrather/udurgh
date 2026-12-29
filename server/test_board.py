@@ -46,11 +46,13 @@ class Words(unittest.TestCase):
 
     def test_suspect(self):
         for fine in ("more pie", "a room with a life size cat tower", "Can the lamps be warmer? pretty please!!!", "🥧🥧🥧", "ようこそ、もっと猫をおねがいします", "a class on glass",
-                     "bigger bath (3.5 m)", "a clock that says 12:30", "hooooray", "e.g. a slide", "please add me to the list of people with rooms"):
+                     "bigger bath (3.5 m)", "a clock that says 12:30", "hooooray", "e.g. a slide", "please add me to the list of people with rooms", "plan a b and c", "as so many do"):
             self.assertIsNone(board.suspect(fine, ["ass", "badword"]), fine)
         for bad, why in {"join discord.gg/abc": "advert", "cheap follow3rs at shop dot com": "advert", "free nitro here": "advert", "call +1 555 010 0199 now": "advert",
                          "aaaaaaaaaaaaaaaaaaaa": "over and over", "lol lol lol lol lol lol lol lol": "over and over", "!!?!?!?!": "no words", "MAKE EVERY ROOM MUCH BIGGER RIGHT NOW": "shouting",
-                         "qwertyuiopasdfghjklzxcvbnmqwertyuiop": "not words", "you b4d w.o-r_d": "blocked", "what an ÁSS": "blocked"}.items():
+                         "qwertyuiopasdfghjklzxcvbnmqwertyuiop": "not words", "you b4d w.o-r_d": "blocked", "what an ÁSS": "blocked",
+                         "ｄｉｓｃｏｒｄ．ｇｇ/abc": "advert", "discord,gg/abc": "advert", "see example.dev/x": "advert", "see example.co/abc": "advert",
+                         "you a s s": "blocked", "you a.s.s": "blocked", "a-s-s!": "blocked"}.items():
             self.assertEqual(board.suspect(bad, ["ass", "badword"]), why, bad)
 
     def test_sort(self):
@@ -105,7 +107,7 @@ class Limits(unittest.TestCase):
 
     def test_addresses_are_bounded(self):
         self.limiter.seen = {i: [1, 0, 0, set()] for i in range(board.ADDRESSES)}
-        self.assertFalse(self.limiter.read("192.0.2.1"))
+        self.assertTrue(self.limiter.read("192.0.2.1"), "reading goes on")
         self.assertEqual(self.ask("pie"), "wait")
         self.assertEqual(len(self.limiter.seen), board.ADDRESSES)
 
@@ -124,6 +126,35 @@ class Limits(unittest.TestCase):
         self.assertTrue(self.store.add("b", "one more"))
         self.assertEqual(len(self.store.rows("wishes", True)), board.KEPT)
         self.assertEqual(len(self.store.rows("hop", True)), 1)
+
+    def test_rubbish_makes_room(self):
+        for i in range(board.HELD + 5):
+            self.assertTrue(self.store.add("r", f"join discord.gg/{i}"))
+        held = [row["id"] for row in self.store.rows("wishes")]
+        self.assertEqual((len(held), held[0]), (board.HELD, 6), "the oldest of it goes")
+        for i in range(board.KEPT - board.HELD + 1):
+            self.assertTrue(self.store.add("r", f"pie {i}"))
+        rows = self.store.rows("wishes")
+        self.assertEqual((len(rows), sum(row["held"] for row in rows)), (board.KEPT, board.HELD - 1))
+
+    def test_worlds_nobody_knows_make_room(self):
+        for i in range(board.KEPT):
+            self.assertTrue(self.store.add("w", ID[:-3] + f"{i:03x}"))
+        self.assertFalse(self.store.add("w", ID2), "not on the first day")
+        self.store.db.execute("UPDATE asked SET day = date('now', '-3 day')")
+        self.store.call(ID[:-3] + "000", "The Pie Shop")
+        self.store.add("w", ID[:-3] + "001")
+        self.assertTrue(self.store.add("w", ID2))
+        left = {row["id"] for row in self.store.rows("hop")}
+        self.assertEqual(({1, 2, 3} & left, len(left)), ({1, 2}, board.KEPT), "one has a name and one was asked for twice")
+
+    def test_names_are_looked_at(self):
+        self.store.block("badword")
+        self.store.add("w", ID)
+        self.store.add("w", ID2)
+        self.store.call(ID, "Join discord.gg/abc")
+        self.store.call(ID2, "B4d Word house")
+        self.assertEqual((self.store.board("hop"), [row["why"] for row in self.store.rows()]), ([], ["advert", "blocked"]))
 
     def test_links_and_length(self):
         self.assertEqual(self.ask("https://evil.example"), "link")
@@ -339,6 +370,13 @@ class Command(unittest.TestCase):
         self.assertEqual({one["state"] for one in self.store.rows(None, True)}, {"wished", "open"})
 
 
+    def test_ranges(self):
+        self.assertEqual(self.usagi("list")[0], 0)
+        many = len(self.store.rows(None, True))
+        self.assertIn(f"{many} of ", self.usagi("delete 1-500")[1])
+        self.assertEqual(self.store.rows(None, True), [])
+
+
 class Wire(unittest.TestCase):
     def test_http(self):
         with tempfile.TemporaryDirectory() as d:
@@ -354,15 +392,16 @@ class Wire(unittest.TestCase):
             thread.start()
             ready.wait()
 
-            def get(path, method="GET"):
+            def get(path, method="GET", **more):
                 c = http.client.HTTPConnection("127.0.0.1", made[0].server_port, timeout=5)
-                c.request(method, path, headers={"X-Forwarded-For": "203.0.113.9, 192.0.2.7"})
+                c.request(method, path, headers={"X-Forwarded-For": "203.0.113.9, 192.0.2.7", **more})
                 a = c.getresponse()
                 body = a.read().decode()
                 c.close()
                 return a.status, body
             try:
                 self.assertEqual(get("/"), (200, "board\n"))
+                self.assertEqual(get("/?more%20pie", **{"Sec-Fetch-Mode": "no-cors"}), (200, "board\n"), "a picture on a page asks for nothing")
                 self.assertEqual(get("/?more%20pie"), (200, "added\nr\t0\tmore pie\n"))
                 self.assertEqual(get("/?")[1].split("\n")[0], "empty")
                 self.assertEqual(get("/?" + "x" * 3000)[0], 414)

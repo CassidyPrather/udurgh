@@ -127,7 +127,8 @@ namespace Udurgh.Editor
                         new[] { new Vector2(edge.x * 2, p.x), new Vector2(edge.x * 2, q.x), new Vector2(0, q.x), new Vector2(0, p.x) });
                 }
             }
-            var mesh = new Mesh { name = Path.GetFileNameWithoutExtension(file), subMeshCount = 3 };
+            // Not what the file is called: the finished scene is published with its light, and the pictures are not.
+            var mesh = new Mesh { name = "picture " + (wall.childCount + 1), subMeshCount = 3 };
             mesh.SetVertices(points);
             mesh.SetNormals(normals);
             mesh.SetUVs(0, uvs);
@@ -135,7 +136,7 @@ namespace Udurgh.Editor
             mesh.RecalculateTangents();
             // How far each picture is worth fetching in full depends on this.
             mesh.RecalculateUVDistributionMetrics();
-            var go = new GameObject("picture " + mesh.name, typeof(MeshFilter), typeof(MeshRenderer));
+            var go = new GameObject(mesh.name, typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(wall, false);
             go.transform.localPosition = at;
             go.GetComponent<MeshFilter>().sharedMesh = mesh;

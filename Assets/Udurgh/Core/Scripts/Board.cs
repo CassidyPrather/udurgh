@@ -143,6 +143,8 @@ public class Board : UdonSharpBehaviour
     {
         _asking = false;
         Fail();
+        if (result.ErrorCode == 429) hint.text = "In a little while, please";
+        else if (result.ErrorCode >= 500) hint.text = "The board is not well. Later, please";
     }
 
     private string Invites()
@@ -152,6 +154,12 @@ public class Board : UdonSharpBehaviour
 
     private void Fail()
     {
+        if (_list.Length == 0)
+        {
+            // Nothing is known, which is not the same as nothing being there.
+            if (list != null) list.text = "";
+            if (more != null) more.text = "";
+        }
         // Which of the two it was, nobody is told.
         hint.text = "No answer. Allow Untrusted URLs in your settings; if you do, the server is away";
         string world = World(_said);
@@ -298,6 +306,14 @@ public class Board : UdonSharpBehaviour
             return;
         }
         _said = _text.Substring(address.Get().Length);
+        if (!hops && _said.IndexOf('#') >= 0)
+        {
+            // It is the end of an address, and nothing from there on would ever arrive.
+            _said = "";
+            hint.text = "Without the # sign, please";
+            voice.PlayOneShot(refuse);
+            return;
+        }
         voice.PlayOneShot(scratch);
         hint.text = "…";
         Ask(url);
