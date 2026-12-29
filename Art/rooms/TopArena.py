@@ -14,7 +14,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
 import bmesh
 import furniture as f
-from kit import Room, mix, place, rgb, through
+from kit import DOOR_HEIGHT, DOOR_WIDTH, Room, mix, place, rgb, through
 from mathutils import Matrix, Vector, noise
 from mathutils.geometry import tessellate_polygon
 
@@ -705,7 +705,55 @@ SKY = 40
 skin(above, [[V(SKY * sin(math.radians(90 * j / 14)) * sin(TAU * i / 48), SKY * .7 * cos(math.radians(90 * j / 14)), SKY * sin(math.radians(90 * j / 14)) * cos(TAU * i / 48)) for j in range(15)] for i in range(48)],
      "bedroom", lambda i, j: (.5 + .5 * j / 14 * sin(TAU * i / 48), .5 + .5 * j / 14 * cos(TAU * i / 48)), ring=True, away=lambda q: q * 2)
 
-r.doorframe("blue_plastic", "frame_plastic")
+
+def bezel():
+    """The way in is moulded like the rest: a fat rim with a gutter in it, turned round the corners overhead, and held by six screws
+    that sit deep in their posts, as they do on anything a child is to have."""
+    p = r.part("doorframe")
+    w, h, low = DOOR_WIDTH / 2, DOOR_HEIGHT, -.02
+    # Away from the opening, and out of the wall.
+    front = [(0, .118), (.003, .134), (.012, .143), (.024, .145), (.033, .141), (.038, .130), (.041, .121), (.050, .119), (.058, .123), (.064, .137), (.073, .152), (.090, .162), (.120, .166),
+             (.152, .163), (.172, .152), (.183, .134), (.187, .110), (.190, -.06)]
+    line = [(0, -.17), *front, (.190, -.17)]
+    path = [((-w, low), 180), ((-w, .5), 180), ((-w, h - .45), 180), *[((-w, h), 180 - 15 * k) for k in range(7)], ((-.25, h), 90), ((.25, h), 90), *[((w, h), 90 - 15 * k) for k in range(7)],
+            ((w, h - .45), 0), ((w, .5), 0), ((w, low), 0)]
+    rings = []
+    for (x, y), a in path:
+        way = V(cos(math.radians(a)), sin(math.radians(a)), 0)
+        rings.append([V(x, y, 0) + way * u + V(0, 0, z) for u, z in line])
+
+    def worn(q):
+        """Paler where it sticks out and shoulders rub past it, grimy down in the gutter and by the floor."""
+        u = max(abs(q.x) - w, q.y - h, 0)
+        rubs = smooth((q.z - .150) / .016) * (.5 + .5 * n3(q, 5, 71)) * smooth((2.2 - q.y) / .8)
+        k = 1 + .30 * rubs - .34 * smooth((.012 - abs(u - .048)) / .008) - .20 * smooth((.16 - q.y) / .16)
+        return k, k, k
+    span, run = [0.0], [0.0]
+    for a, b in zip(line, line[1:]):
+        span.append(span[-1] + math.dist(a, b))
+    for a, b in zip(rings, rings[1:]):
+        run.append(run[-1] + (a[12] - b[12]).length)
+    skin(p, rings, "blue_plastic", lambda i, j: (span[j], run[i]), colour=worn, away=lambda q: V(0 if abs(q.x) < w else q.x, min(q.y, h), -.02))
+    # Feet that spread, so that it stands.
+    for s in (-1, 1):
+        p.box((.225, .075, .30), (s * (w + .098), .0225, .025), "blue_plastic", bevel=.018, segments=3, colour=grey(.92))
+    # Posts for the screws. The heads lie at the bottom of them.
+    for k, (x, y, turn) in enumerate(((-w - .122, .34, 12), (-w - .122, 1.72, 71), (w + .122, .34, 40), (w + .122, 1.72, 3), (-.46, h + .122, 55), (.46, h + .122, 28))):
+        at = (x, y, .160)
+        p.lathe([(.0370, 0), (.0350, .0110), (.0325, .0135), (.0275, .0135), (.0250, .0120), (.0240, .0064), (0, .0062)], at, "blue_plastic", 24, (90, 0, 0), caps=False, colour=lambda q: grey(1.12 if q.z > .1705 else .42))
+        p.lathe([(.0190, .0064), (.0180, .0086), (.0110, .0100), (0, .0104)], at, "spring_steel", 18, (90, 0, 0), caps=False)
+        for a in (turn, turn + 90):
+            p.box((.0205, .0042, .0016), (x, y, .1702), "lining", (0, 0, a), bevel=0)
+    # Two arrows that show which way the lid goes on, and a sill to step over, with ribs.
+    for s in (-1, 1):
+        arrow = [(s * a, b) for a, b in ((.030, .038), (.115, .080), (.030, .122))]
+        p.plate(rounded(arrow, 2, .16)[::s], .010, (0, h + .042, .1605), "frame_plastic", bevel=.0025)
+    p.box((DOOR_WIDTH + .01, .03, .30), (0, .003, -.02), "frame_plastic", bevel=.010)
+    for k in range(7):
+        p.box((DOOR_WIDTH - .10, .006, .012), (0, .0195, -.130 + .036 * k), "frame_plastic", bevel=.0025, colour=grey(1.08))
+
+
+bezel()
 
 # -- the sofa -----------------------------------------------------------------------------------------------------------------
 def stand(a, out, x, turn=0, y=0.0):

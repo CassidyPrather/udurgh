@@ -1287,7 +1287,7 @@ namespace Udurgh.Editor
             probe.resolution = (int)F(s, "resolution", 128);
             probe.intensity = F(s, "power", 1);
             probe.nearClipPlane = 0.05f;
-            probe.farClipPlane = 80;
+            probe.farClipPlane = 250;  // as far as people see. Short of its sky, a room is reflected with a black one
             probe.clearFlags = UnityEngine.Rendering.ReflectionProbeClearFlags.SolidColor;
             probe.backgroundColor = Color.black;
             GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.ReflectionProbeStatic);

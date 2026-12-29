@@ -32,6 +32,7 @@ Material:
     - _Glossiness: 0.95
     - _RingLife: 2.2
     - _RingSpeed: 0.9
+    - _Thin: 1
     - _WaveHeight: 0.2
     - _WaveSize: 2.6
     - _WaveSpeed: 0.5

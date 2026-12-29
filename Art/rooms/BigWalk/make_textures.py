@@ -6,6 +6,7 @@
     tide_cut.png     what the tide left, twice, and leaves in a drift  pigface | sticks and bark
     crust_cut.png    a crack in granite, which repeats across
     swash_cut.png    the edge of the sea / the front of a wave: both repeat across
+    wave_c, _n       the water of a wave, from the foot of it up over the lip and down its back
     feet_cut, _n     somebody's bare feet, going up
     rock_big, sand_big, litter_big, hill_big and their _n; gumskin_c, _n: all repeat
     rock_crust_big, rock_rings_big and their _n: rock_big again, to the grain, with orange lichen on it. The crust goes round and round
@@ -701,12 +702,23 @@ if wanted("swash"):
     a = np.clip(np.maximum(lace, front) * smooth(lip, -.075, -.045), 0, 1)
     grey = np.clip(.90 + .05 * mess + .05 * fine, .7, 1) ** 2.2
     out[:512] = np.dstack([grey, grey * 1.0, grey, a])
-    # The front of a wave: white at the lip, and torn where it runs out below it.
-    mess, fine = cloud(n, 1.4, 3, 50, (1, .8))[:512], cloud(n, 1.0, 10, 150, (1.6, .7))[:512]
-    a = smooth(1.18 - np.abs(v - .66) * np.where(v > .66, 3.4, 2.1) + .34 * mess + .12 * fine, .34, .64)
-    a = a * smooth(v, .02, .07) * (1 - smooth(v, .92, .97))
-    grey = np.clip(.90 + .06 * mess + .06 * fine - .10 * smooth(.45 - v, 0, .3), .6, 1) ** 2.2
-    out[512:] = np.dstack([grey * .97, grey, grey, np.clip(a, 0, 1)])
+    # The front of a wave: heads of foam on heads of foam, in fingers that run down in front, and full of holes where it runs out.
+    mess, fine = cloud(n, 1.4, 3, 50, (1, .8))[:512], cloud(n, 1.0, 10, 150)[:512]
+    heads = np.zeros((n, n))
+    for across_, high in ((13, 1.0), (31, .52), (71, .24)):
+        near_ = crystals(n, across_, warp=.16)[0]
+        heads += high * np.sqrt(np.clip(1 - (near_ / .80) ** 2, 0, 1))
+    slope = (np.roll(heads, -3, 0) - np.roll(heads, 3, 0)) * 1.0 + (np.roll(heads, -3, 1) - np.roll(heads, 3, 1)) * .35      # rows go down: light from above
+    heads, slope = heads[:512], slope[:512]
+    best, second, _ = crystals(n, 26, warp=.4)
+    holes = (second - best)[:512]
+    fingers = .5 * cloud(n, 1.3, 5, 40, (1, 3.2))[:512]
+    low = v - .30 - .13 * fingers - .06 * mess
+    a = smooth(low, -.05, .0) * smooth(.93 - v + .035 * mess + .03 * heads, .02, .06)
+    a = np.maximum(a * smooth(.42 * smooth(low, 0, .26) + .10 - holes * (1 - smooth(low, .10, .34)), -.02, .05), smooth(low, .22, .30) * smooth(.93 - v + .035 * mess + .03 * heads, .02, .06))
+    a = a * smooth(v, .02, .07) * (1 - smooth(v, .95, .98))
+    tone = np.clip(.88 + .10 * (heads - .9) + .60 * slope + .02 * fine, .60, 1)
+    out[512:] = np.dstack([tone ** 2.6, tone ** 2.25, tone ** 2.2, np.clip(a, 0, 1)])
     save("swash_cut.png", out)
 
 if wanted("feet"):
@@ -731,4 +743,32 @@ if wanted("feet"):
     out = np.dstack([np.dstack([tone, tone * .975, tone * .93]) ** 2.2, np.clip(deep * 3.2 - .15, 0, 1)])
     save("feet_cut.png", out)
     bumps("feet_cut_n.jpg", grain * .2 - deep * 16, .32)
+
+if wanted("wave"):
+    # The water of a wave, from the sea before it (below) over the lip (LIP) to the sea behind it: eight metres that repeat. At its foot
+    # and at its back it is WATER, which the room dyes to be the sea. BigWalk.py knows both.
+    n, m, LIP, WATER = 1024, 512, 5 / 12, "#8cc4b8"
+    v = np.linspace(1, 0, m)[:, None] * np.ones((1, n))
+    mess, fine, slow = cloud(n, 1.5, 2, 40, m=m), cloud(n, .9, 14, 200, m=m), cloud(n, 1.8, 1, 5, m=m)
+    at = v + .012 * mess
+    stops = ((0, WATER), (.09, WATER), (.20, "#3f8f86"), (.27, "#36857c"), (.35, "#68b3a2"), (LIP, "#a6d9c9"), (.47, "#8fcabd"), (.60, "#82bfb4"), (.86, WATER), (1, WATER))
+    base = np.dstack([np.interp(at, [k for k, _ in stops], [linear(c)[i] for _, c in stops]) for i in range(3)])
+    # Foam that was lying there is drawn up the face in lines, that fan out as they climb.
+    fan = np.arange(n)[None, :] + 26 * slow + 60 * (v - .2) * np.sin(np.arange(n)[None, :] / n * TAU * 3 + 1)
+    pull = lambda a: np.take_along_axis(a, (fan.astype(int)) % n, 1)
+    lines = 1 - np.abs(pull(cloud(n, 1.0, 9, 120, (1, 9), m=m)))
+    drawn = smooth(lines + .28 * slow + .10 * fine, .78, .99) * smooth(v, .09, .20) * (1 - smooth(v, .37, .44))
+    # Behind the lip lies what broke there: lace, close at first and then in rags, and longer than it is wide.
+    best, second, _ = crystals(n, 26, m, .5)
+    wall = second - best + .05 * fine
+    far = smooth(v, LIP - .01, .90)
+    lace = (1 - smooth(wall, .27 - .24 * far + .07 * mess, .36 - .22 * far + .07 * mess)) * smooth(v, LIP - .03, LIP + .02) * (1 - smooth(v + .07 * slow, .72, .93))
+    lace *= smooth(slow + .5 * mess, -1.5 + 2.2 * far, -.6 + 2.2 * far)
+    rags = (1 - smooth(wall, .05, .13)) * smooth(v, .03, .07) * (1 - smooth(v, .14, .24)) * smooth(slow + .6 * mess, .2, .9)
+    lip = np.exp(-((v - LIP - .010 * mess - .008 * fine) / (.014 + .012 * smooth(slow, -.6, 1))) ** 2) * smooth(slow + .5 * mess, -1.3, -.3)
+    foam = np.clip(np.maximum.reduce([.80 * drawn, .92 * lace, .8 * rags, 1.1 * lip]), 0, 1)
+    white = np.array(linear("#f3faf7")) * (1 + .05 * fine[..., None])
+    look = base * (1 - foam[..., None]) + white * foam[..., None]
+    save("wave_c.jpg", encode(np.clip(look, 0, 1)), 92)
+    bumps("wave_n.jpg", foam * 2.2 + .35 * fine * foam + 1.6 * pull(cloud(n, 1.5, 4, 50, (1, 3), m=m)) * smooth(v, .1, .2) * (1 - smooth(v, .4, .5)) + 1.8 * cloud(n, 1.7, 3, 40, m=m), .30)
 print("[bush] done")
