@@ -19,7 +19,7 @@ from usagi import bunny, star
 from mathutils import Matrix, Vector, noise
 from mathutils.kdtree import KDTree
 
-r = Room("Commons", seed=9, finest=.022, tidy=True)
+r = Room("Commons", seed=9, finest=.014, tidy=True)
 r.rig["dressing"] = True
 rng = r.random
 G, L1, L2 = .4475, 4.9475, 9.4475
@@ -27,10 +27,14 @@ RUG = .474                          # the top of the inlaid floors in the four c
 ROOF = 4.655                        # and the ceiling over them
 WALL = 19.908                       # the end walls of the four corners
 PANEL = 9.818                       # the painted panels along their inner walls
+HUNG = PANEL - .030                 # and what is before them: they are upholstered
 foliage = flora.foliage(r, sway=.02)
 r.mat("group_art", "#ffffff", shader="Painting", tex="group_art", gloss=.35, relief=False)
 r.mat("plush", "#ffffff", tex="cloth", tile=.22, gloss=.05, wrap=.6)
 r.mat("ceri_pink", "#ff9fc0", tex="cloth", tile=.4, gloss=.1, wrap=.6)
+r.mat("lounge", "#ffffff", tex="lounge", tile=.80, gloss=.06, wrap=.35)
+r.mat("lounge_band", "#ffffff", tex="carpet", tile=.70, gloss=.05, wrap=.35)
+r.mat("lounge_velvet", "#ffffff", tex="cloth", tile=.46, gloss=.16, wrap=.75)
 r.mat("enamel", "#ffffff", gloss=.75)
 r.mat("lacquer", "#ffffff", gloss=.5)
 r.mat("tile_wall", "#d9efe6", tex="tiles", tile=.8, gloss=.75)
@@ -119,8 +123,8 @@ def piping(p, size, at, mat, rot=(0, 0, 0), r=.05, y=1, thick=.006, **kw):
     p.tube([tuple(m @ Vector(q)) for q in pts + pts[:1]], thick, mat, seg=3, caps=False, **kw)
 
 
-def pillow(p, at, size, mat, rot=(0, 0, 0), fat=.36, n=6, **kw):
-    """A square cushion: four pinched corners and a full middle."""
+def pillow(p, at, size, mat, rot=(0, 0, 0), fat=.36, n=6, cord=None, **kw):
+    """A square cushion: four pinched corners and a full middle. cord: the colour of what is sewn round its edge."""
     m = place(at, rot)
     ease = lambda t: math.sin((t - .5) * math.pi)
     for s in (-1, 1):
@@ -130,6 +134,9 @@ def pillow(p, at, size, mat, rot=(0, 0, 0), fat=.36, n=6, **kw):
             swell = max(0, (1 - a * a) * (1 - b * b)) ** .42
             return m @ Vector((-s * a * size / 2 * pinch, b * size / 2 * pinch, s * size * fat / 2 * swell))
         p.sheet(point, n, n, mat, **kw)
+    if cord:
+        edge = [(k / n, 0) for k in range(n)] + [(1, k / n) for k in range(n)] + [(1 - k / n, 1) for k in range(n)] + [(0, 1 - k / n) for k in range(n + 1)]
+        p.tube([tuple(m @ Vector((ease(u) * size / 2 * q, ease(v) * size / 2 * q, 0))) for u, v in edge for q in (.902 + .10 * abs(ease(u) * ease(v)),)], .0065, "plush", seg=5, caps=False, colour=cord)
 
 
 def loft(p, rings, mat, seg=12, **kw):
@@ -264,7 +271,7 @@ for k, (z, s) in enumerate(((20.05, 1), (20.05, -1), (-20.05, 1), (-20.05, -1)))
 
 # -- light ------------------------------------------------------------------------------------------
 # Late sun through the dome, painted by the glass, and the day's own light from the vaults.
-r.light((-15, 40, 12), "#fff1da", 46, 90, "spot", rot=(math.degrees(math.atan2(39.5, math.hypot(17.5, 13.5))), math.degrees(math.atan2(17.5, -13.5)), 0), angle=27, bulb=.05, cookie="stained_x.jpg", bounce=1.6)
+r.light((-15, 40, 12), "#fff1da", 13, 90, "spot", rot=(math.degrees(math.atan2(39.5, math.hypot(17.5, 13.5))), math.degrees(math.atan2(17.5, -13.5)), 0), angle=27, bulb=.05, cookie="stained_x.jpg", bounce=4.0)
 r.light((0, 15.4, 0), "#bcd8f2", 1.5, 40, "area", size=(11, 11), bounce=1.5)
 for x, z in ((13.3, 0), (-13.3, 0), (0, 13.3), (0, -13.3)):
     r.light((x, 13.9, z), "#cfe0f5", 1.7, 30, "area", size=(12, 2.4) if x else (2.4, 12), bounce=1.4)
@@ -1518,7 +1525,7 @@ def sofa(p, w, depth, n, colour, mat="soft", back=.54, pillows=()):
         piping(p, sz_, at, mat, r=.045, colour=dark)
         puff(p, (cw_ - .02, back, .19), (x, .535 + back / 2, -depth / 2 + .30), mat, (-9, 0, 0), r=.07, crown=(.006, .02, .035), but=((1, -1), (2, -1)), colour=colour)
     for x, yw in pillows:
-        pillow(p, (x, .735, -depth / 2 + .53), .42, "linen", (-20, yw, 4 * (1 if yw > 0 else -1)), n=6)
+        pillow(p, (x, .735, -depth / 2 + .53), .44, "lounge", (-20, yw, 4 * (1 if yw > 0 else -1)), n=8, fat=.42, uv_scale=(1, 1), cord="#5c3a1e", colour="#e8b65a" if yw > 0 else "#e9dfc8")
 
 
 TEAL, RUST = SEA, CLAY
@@ -1532,7 +1539,7 @@ for (x, z), yw in (((-17.98, -8.72), -46), ((-17.98, -6.63), -118)):
     places(place((x, 0, z), (0, yw, 0)), (0,), .52, .10, "armchair")
 for at_, wall in (((15.5, 8.955), "x"), ((8.955, 15.5), "z"), ((10.80, 10.80), "both")):
     places(SW_(*at_, facing(SW, wall)), (-1.02, 0, 1.02), .53, .12, "sofa")
-rg = r.part("hearth_rug", (-17.72, RUG - .004, -7.66), (0, 6, 0), smooth_angle=60)
+rg = r.part("hearth_rug", (-17.72, RUG + .0015, -7.66), (0, 6, 0), smooth_angle=60)
 oval = lambda u, v, k, y: (math.cos(2 * math.pi * u) * .88 * k * (1 + .02 * math.sin(14 * math.pi * u)), y, math.sin(2 * math.pi * u) * .50 * k * (1 + .02 * math.cos(10 * math.pi * u)))
 rg.sheet(lambda u, v: oval(u, v, 1 - .10 * v, .004 + .016 * min(1, v * 2)), 56, 2, "velvet_green")
 rg.sheet(lambda u, v: oval(u, v, .91 * (1 - v), .018 + .010 * min(1, v * 3)), 56, 3, "carpet_cream")
@@ -1589,6 +1596,29 @@ def book(p, m_, t, hh, d, c, foot=False, shelved=False):
         if b.faces[:][-1].normal.y > 0:
             b.faces[:][-1].normal_flip()
     p._take(b, "lacquer", m_, smooth=False, colour="#e4d7ba")
+    bound(p, m_, s, hh, c)
+
+
+gilder = random.Random(1927)
+
+
+def bound(p, m_, s, hh, c):
+    """What a binder does to a spine: gilt lines, a label, or raised cords. Some have had nothing done."""
+    def strip(y0, y1, mat, **kw):
+        p.mesh([tuple(m_ @ Vector(v)) for v in ((-s * .55, y0, .0011), (s * .55, y0, .0011), (s * .55, y1, .0011), (-s * .55, y1, .0011))], [(0, 1, 2, 3)], mat, closed=False, smooth=False, **kw)
+    kind, pale = gilder.random(), sum(int(c[i:i + 2], 16) if isinstance(c, str) else c[i // 2] * 255 for i in (1, 3, 5)) > 400
+    if kind < .16:
+        return
+    if kind < .62:
+        for y in ((.018, .028) if kind < .40 else (.022,)) + (hh - .024,):
+            strip(y, y + .0032, *(("lacquer",) if pale else ("brass",)), **(dict(colour="#5a2f28") if pale else {}))
+    if .30 < kind < .80:
+        at, tall = hh * gilder.uniform(.62, .74), min(.034, hh * .14)
+        strip(at - tall / 2, at + tall / 2, "lacquer", colour=gilder.choice(("#2b3a55", "#7a2a28") if pale else ("#efe4c8", "#1c1f27", "#7a2a28")))
+    if kind >= .80:
+        for i in range(4):
+            y = hh * (.17 + .21 * i)
+            strip(y - .0028, y + .0028, "lacquer", colour=mix(c, "#0c0a0a", .42) if i % 2 else mix(c, "#ffffff", .30))
 
 
 p = r.part("coffee_tables", (0, RUG, 0), smooth_angle=45)
@@ -2143,7 +2173,7 @@ def cue(p):
 
 
 # cues on the wall, clear of the brass above
-m = place((-PANEL, RUG, 15.5), (0, facing(NW, "z"), 0))
+m = place((-HUNG, RUG, 15.5), (0, facing(NW, "z"), 0))
 q = lambda x, y, z: tuple(m @ Vector((x, y, z)))
 cr_ = r.part("cue_rack", q(0, 0, 0), (0, facing(NW, "z"), 0))
 for y, d_ in ((.40, .11), (1.36, .09)):
@@ -2323,9 +2353,9 @@ r.light(q(0, 2.5, 1.3), "#ffdca8", 2.2, 5, bulb=.2)
 
 # -- the board -----------------------------------------------------------------------------------------------------------------
 # Fingers and chalk draw, palms and the sponge rub out. Whatever is on it is gone in a quarter of an hour.
-m = place((PANEL - .001, G + 1.17, 16.9), (0, -90, 1.1))
+m = place((HUNG, G + 1.17, 16.9), (0, -90, 1.1))
 q = lambda x, y, z: tuple(m @ Vector((x, y, z)))
-cb = r.part("chalkboard", (PANEL - .001, G + 1.17, 16.9), (0, -90, 1.1), solid=True)
+cb = r.part("chalkboard", (HUNG, G + 1.17, 16.9), (0, -90, 1.1), solid=True)
 cb.box((2.5, 1.02, .030), (0, 0, .015), "lacquer", bevel=0, colour="#1f3a35")
 for s in (-1, 1):
     cb.box((2.62, .062, .050), (0, s * .53, .025), "walnut", bevel=.012)
@@ -3125,7 +3155,7 @@ def letterbox(p, i):
     own = random.Random(i * 7 + 1)
     base = mix("#a58f70", "#f4e6cb", own.random() ** .8)
     p._take(b, "brass_dull", Matrix(), smooth=False, colour=lambda co: base if co.z > .0055 and max(abs(co.x) - w, abs(co.y) - h) < -.012 else mix(base, "#4a3b2a", .62) if co.z < .008 else mix(base, "#ffffff", .5))
-    p.lathe([(.0170, 0), (0, .0003)], (0, -.070, .0078), "brass", 9, (90, 0, 0), caps=False)
+    p.lathe([(.0170, 0), (.0155, .0012), (0, .0015)], (0, -.070, .0066), "brass", 16, (90, 0, 0), caps=False)
     p.card(.104, .017, (0, .064, .0095), "ink")
     a, b, c = ((.058, .083, .007), (.058, .076, .018), (.058, .072, .007))   # the lid of the slot, a little proud
     n_ = lambda q: (-q[0], q[1], q[2])
@@ -3163,7 +3193,7 @@ for k, (c, a) in enumerate((("#efe4cc", 3), ("#9db6c4", 6))):       # its letter
     lb.box((.0025, .105 + .02 * k, .060), (ax - .070 + .010 * k, ay - CH / 2 + .066 + .010 * k, .040), "board", (0, 0, -a), bevel=0, colour=c)
 # There is a light on in it, and a stamp for a doormat.
 r.mat("wee_lamp", "#ffe2a8", glow="#ffb75e", power=1.0)
-r.mat("wee_wall", "#5a3a22", glow="#ff9d45", power=.16)
+r.mat("wee_wall", "#000000", glow="#ffffff", glowtex="wee_room_x", power=.8, gloss=0)      # a photograph of the room Letterbox.py makes
 wm_ = place((-19.55, G, 4.897), (0, 180, 0)) @ place((ax, ay - CH / 2, 0))
 wee = r.part("letterbox_108", tuple(wm_ @ Vector((0, CH / 2, .06))), (0, 180, 0), lm=.6, hole=dict(way="letterbox", yaw=180, out=1.0, down=ay, handle=.16, text="Post yourself"), smooth_angle=40)
 B_ = -CH / 2
@@ -3173,7 +3203,6 @@ for x, y, z in ((-.030, .072, .002), (.020, .076, .008)):
     wee.lathe([(.0022, .006), (.0026, .001), (.0052, -.003), (.0060, -.008), (.0040, -.013), (0, -.0145)][::-1], (x, y, z), "wee_lamp", 10)
 wee.box((.024, .0012, .030), (.026, B_ + .0130, .026), "board", (0, 12, 0), bevel=0, colour="#a8433a")
 wee.box((.019, .0014, .025), (.026, B_ + .0132, .026), "board", (0, 12, 0), bevel=0, colour="#e9dcc0")
-wee.box((.030, .012, .044), (.050, B_ + .0185, -.016), "board", (0, -8, 0), bevel=0, colour="#3f6f8c")      # the end of a matchbox, made up as a bed
 wee.box((.027, .006, .030), (.0505, B_ + .0270, -.010), "board", (0, -8, 0), bevel=.002, colour="#e7d6b4")
 r.light(tuple(wm_ @ Vector((0, CH / 2 + .03, .075))), "#ffb75e", .10, .9, bulb=.02)
 tied(lb, (.36, .085, .20), (.63, Y0, .125), 4)
@@ -4082,6 +4111,22 @@ def frock(p, x, c, k, trim):
             rag(p, x, lambda u, v, s=s, z=z: (x + s * (.082 + .026 * u + .002 * v), -.125 * v + .004, z * (.004 + .024 * v)), 1, 1, c)
         peg(p, x + s * .095)
     limb(p, x, [(0, -.378, 0, .124, .042, 0), (0, -.412, 0, .126, .044, 0)], trim, 8)
+    # Piping along the neck, buttons down to the belt, a pocket on the skirt, and a second row above the hem.
+    for front in (1, -1):
+        def neck(u, v, front=front):
+            s = math.sin((u - .5) * math.pi)
+            return x + s * .119, -.112 - (.05 if front > 0 else .02) * (1 - s * s) - .014 * v, front * (.030 * math.sqrt(max(0, 1 - s * s)) + .003)
+        rag(p, x, neck, 8, 1, trim)
+
+        def row(u, v, front=front):
+            s, t = math.sin((u - .5) * math.pi), .885 + .025 * v
+            j = (t - .80) / .20
+            w, d, pleat = .285 + .06 * j, .105 + .02 * j, math.cos(u * math.pi * 7 + k) * .034 * (t - .34) * 1.5
+            return x + s * w + pleat * .3, -.115 - .82 * t, front * (d * math.sqrt(max(0, 1 - s * s)) + pleat * (1 - s * s) + .004)
+        rag(p, x, row, 10, 1, trim)
+    for i in range(4):
+        y = -.200 - .050 * i
+        p.lathe([(.0085, 0), (.006, .0035), (0, .004)], (x, y, .041), "washing", 7, (90, 0, 0), caps=False, colour=trim, sway=sway_(Vector((0, y, 0))))
 
 
 def towel(p, x, wide, long, bands, k):
@@ -4092,7 +4137,7 @@ def towel(p, x, wide, long, bands, k):
 
     def behind(u, v):
         a, b, z = hang(2 * u - 1, .17 * v)
-        return a, b, .009 - .018 * min(1, v * 9) + (z - .009) * .5 - .004 * v
+        return x + (a - x) * .955, b, .009 - .018 * min(1, v * 9) + (z - .009) - .004 * v      # a little in from the edges of the front, and it moves with it
     for a, b, c in bands:
         rag(p, x, lambda u, v, a=a, b=b: hang(2 * u - 1, long * (a + (b - a) * v)), 6, max(1, round((b - a) * 4)), c)
     rag(p, x, behind, 6, 2, bands[0][2])
@@ -4569,24 +4614,87 @@ for s in (-1, 1):
     eye = BVHTree.FromPolygons(pts, faces).ray_cast(Vector((s * .0215, .034, .3)), Vector((0, 0, -1)))[0]
     hs.ball(.0062, (eye.x, eye.y, eye.z - .0030), "brass", seg=6)
 
-# Second gallery, at the end of the hall people arrive in: a fireman's hammer on its board.
-fh_ = place((-22.462, 0, -2.45), (0, 90, 0))
-def fire_point(p):
-    p.box((.300, .620, .020), (0, 1.38, .010), "walnut", bevel=.006)
-    p.box((.262, .582, .008), (0, 1.38, .023), "lacquer", bevel=.003, colour="#8f2f28")
-    for s in (-1, 1):       # a brass flame, in three tongues
-        p.plate([(s * x, y) for x, y in ((0, .01), (.024, .018), (.032, .038), (.021, .061), (.017, .046), (.008, .058), (0, .080))], .006, (0, 1.093, .026), "brass")
-    for y in (1.330, 1.560):
-        for s in (-1, 1):
-            p.tube([(s * .030, y, .026), (s * .030, y, .072), (s * .024, y + .014, .080)], .0055, "brass", seg=6)
-            p.lathe([(.014, 0), (.012, .005), (0, .007)], (s * .030, y, .026), "brass", 10, (90, 0, 0), caps=False)
-into(next(p for p in r.parts if p.name == "prints_2"), fh_, fire_point)
-fh = r.part("fire_hammer", tuple(fh_ @ Vector((0, L2 + 1.42, .056))), (0, 90, 0), grab=dict(name="Hammer", mass=1.8, lands="metal", tags_out=BLUNT, tip=[0, .175, 0], radius=.09, sounds=["metal_1", "metal_0"], volume=.55), loose=True, turned=True, smooth_angle=45)
+# Second gallery, at the end of the hall people arrive in: Rita's emergency. A hammer for breaking windows, behind glass, and a very
+# small one on a chain, for breaking the glass.
+r.mat("hammer_sign", "#ffffff", tex="hammer_sign_x", relief=False, gloss=.6)
+fh_ = place((-22.462, L2, -2.45), (0, 90, 0))
+BOX_W, BOX_LOW, BOX_TOP, BOX_D = .180, 1.020, 1.680, .120       # half as wide, from the floor, how deep
+BOX_RED, MID = "#a32a20", (BOX_LOW + BOX_TOP) / 2
+hb = r.part("hammer_box", tuple(fh_ @ Vector((0, 0, 0))), (0, 90, 0), touch=dict(sounds=["metal_0"], volume=.25))
+hb.box((2 * BOX_W, BOX_TOP - BOX_LOW, .006), (0, MID, .003), "lacquer", bevel=0, colour="#7c1f18")
+for s in (-1, 1):
+    hb.box((.006, BOX_TOP - BOX_LOW, BOX_D), (s * (BOX_W - .003), MID, BOX_D / 2), "lacquer", bevel=.0015, colour=BOX_RED)
+    hb.box((2 * BOX_W - .012, .006, BOX_D), (0, MID + s * ((BOX_TOP - BOX_LOW) / 2 - .003), BOX_D / 2), "lacquer", bevel=.0015, colour=BOX_RED)
+    # The door: stiles, rails, and the bead that holds the glass.
+    hb.box((.042, BOX_TOP - BOX_LOW + .008, .016), (s * (BOX_W - .017), MID, BOX_D + .008), "lacquer", bevel=.004, colour=BOX_RED)
+    hb.box((2 * BOX_W - .076, .042, .016), (0, MID + s * ((BOX_TOP - BOX_LOW) / 2 - .017), BOX_D + .008), "lacquer", bevel=.004, colour=BOX_RED)
+    hb.box((.006, BOX_TOP - BOX_LOW - .076, .008), (s * (BOX_W - .041), MID, BOX_D + .012), "brass", bevel=.002, spin_uv=1)
+    hb.box((2 * BOX_W - .076, .006, .008), (0, MID + s * ((BOX_TOP - BOX_LOW) / 2 - .041), BOX_D + .012), "brass", bevel=.002)
+    hb.lathe([(.0060, -.030), (.0070, -.028), (.0070, .028), (.0060, .030)], (-BOX_W - .003, MID + s * .22, BOX_D + .004), "brass", 10)      # hinges
+hb.lathe([(.013, 0), (.013, .003), (.010, .006), (0, .006)], (BOX_W - .017, MID, BOX_D + .016), "brass", 18, (90, 0, 0), caps=False)       # and a lock, whose key nobody has
+hb.box((.0024, .010, .0012), (BOX_W - .017, MID, BOX_D + .0224), "ink", bevel=0)
+hb.box((.300, .590, .004), (0, MID, .008), "lacquer", bevel=0, colour="#e9dfc8")         # so that it is seen
+for y in (1.260, 1.490):
+    for s in (-1, 1):
+        hb.tube([(s * .030, y, .010), (s * .030, y, .076), (s * .024, y + .014, .084)], .0055, "brass", seg=6)
+        hb.lathe([(.014, 0), (.012, .005), (0, .007)], (s * .030, y, .010), "brass", 10, (90, 0, 0), caps=False)
+# The sign, enamel on iron, with a screw at either side.
+hb.box((.448, .175, .007), (0, 1.790, .0045), "enamel", bevel=.003, colour="#f3ead6")
+b_ = bmesh.new()
+uv_ = b_.loops.layers.uv.new("UVMap")
+f_ = b_.faces.new([b_.verts.new((x, y, .0084)) for x, y in ((-.218, 1.7048), (.218, 1.7048), (.218, 1.8752), (-.218, 1.8752))])
+for l_, c_ in zip(f_.loops, ((1, 0), (0, 0), (0, 1), (1, 1))):
+    l_[uv_].uv = c_
+f_.normal_update()
+if f_.normal.z < 0:
+    f_.normal_flip()
+hb._take(b_, "hammer_sign", Matrix(), uv="keep", smooth=False)
+for s in (-1, 1):
+    hb.lathe([(.0050, 0), (.0040, .0020), (0, .0026)], (s * .2095, 1.790, .0082), "brass", 10, (90, 0, 0), caps=False)
+# What the small one rests in, on the side of the box, and the ring that its chain is on.
+TINY = Vector((BOX_W + .036, 1.360, .090))
+for y in (-.030, .022):
+    hb.box((.004, .010, .022), (BOX_W + .002, TINY.y + y, TINY.z), "brass", bevel=.001)
+    for s in (-1, 1):
+        hb.tube([(BOX_W + .003, TINY.y + y, TINY.z + s * .009), (TINY.x - .002, TINY.y + y, TINY.z + s * .0105), (TINY.x + .007, TINY.y + y, TINY.z + s * .0085), (TINY.x + .012, TINY.y + y, TINY.z + s * .012)], .0018, "brass", seg=5)
+RING = Vector((.130, BOX_LOW - .012, .090))
+hb.lathe([(.007, 0), (.006, .003), (0, .003)], (RING.x, BOX_LOW, RING.z), "brass", 10, (180, 0, 0), caps=False)
+hb.tube([(RING.x + .009 * math.sin(math.radians(a)), RING.y + .001 + .009 * math.cos(math.radians(a)), RING.z) for a in range(0, 361, 36)], .0018, "brass", seg=5, caps=False)
+
+fh = r.part("fire_hammer", tuple(fh_ @ Vector((0, 1.350, .060))), (0, 90, 0), grab=dict(name="Window breaking hammer", mass=1.8, lands="metal", tags_out=BLUNT, tip=[0, .175, 0], radius=.09, sounds=["metal_1", "metal_0"], volume=.55), loose=True, turned=True, smooth_angle=45)
 fh.lathe([(0, -.250), (.0150, -.248), (.0185, -.236), (.0160, -.200), (.0140, -.120), (.0160, -.040), (.0135, .080), (.0130, .145)], (0, 0, 0), "oak", 10, caps=False, scale=(1, 1, 1.25))
 fh.lathe([(.0148, -.030), (.0172, -.026), (.0150, .060), (.0138, .064)], (0, 0, 0), "lacquer", 10, caps=False, scale=(1, 1, 1.25), colour="#a8382e")
 fh.lathe([(0, 0), (.0235, 0), (.0270, .005), (.0270, .030), (.0205, .040), (.0205, .092), (.0270, .102), (.0270, .127), (.0235, .132), (0, .132)], (.066, .175, 0), "steel", 14, (0, 0, 90), caps=False)
 fh.box((.042, .046, .046), (0, .175, 0), "steel", bevel=.005)
 fh.lathe([(.0150, 0), (.0135, .006), (0, .008)], (0, .1975, 0), "oak", 10, caps=False)
+
+# One link, upright. The chain is made of these (Tether.cs).
+lk = r.part("chain_link", tuple(fh_ @ RING), (0, 90, 0), loose=True, turned=True, smooth_angle=80)
+lk.tube([(.0062 * x, y, 0) for x, y in ((0, .0130), (.72, .0110), (1, .0068), (1, -.0068), (.72, -.0110), (0, -.0130), (-.72, -.0110), (-1, -.0068), (-1, .0068), (-.72, .0110), (0, .0130))], .0021, "brass", seg=5, caps=False)
+
+th = r.part("tiny_hammer", tuple(fh_ @ TINY), (0, 90, 0), grab=dict(name="Very small hammer", use="Break the glass", mass=.12, lands="metal", home_after=4, tags_out=BLUNT, tip=[0, .062, 0], radius=.035, sounds=["tink_3", "tink_4"], volume=.35),
+            tether=dict(at=list(RING - TINY), eye=[0, -.0800, 0], length=.68, pitch=.0216, link="chain_link"), loose=True, turned=True, smooth_angle=45, finest=.003)
+th.lathe([(0, -.074), (.0058, -.073), (.0074, -.066), (.0066, -.040), (.0056, -.005), (.0050, .052)], (0, 0, 0), "lacquer", 12, caps=False, colour="#b9382b")
+th.lathe([(.0062, .038), (.0068, .040), (.0068, .050), (.0060, .053)], (0, 0, 0), "brass", 12, caps=False)
+th.lathe([(0, 0), (.0088, 0), (.0100, .002), (.0100, .010), (.0074, .014), (.0074, .034), (.0100, .038), (.0100, .046), (.0088, .048), (0, .048)], (0, .062, -.024), "brass", 14, (90, 0, 0), caps=False)
+th.lathe([(.0056, 0), (.0046, .003), (0, .004)], (0, .0715, 0), "brass", 10, caps=False)
+th.tube([(.0062 * math.sin(math.radians(a)), -.0790 + .0062 * math.cos(math.radians(a)), 0) for a in range(0, 361, 36)], .0015, "brass", seg=5, caps=False)
+
+# The glass comes last: it has to do with both hammers. What is left of it are teeth in the frame.
+GW, GH, GAT = BOX_W - .036, (BOX_TOP - BOX_LOW) / 2 - .036, tuple(fh_ @ Vector((0, MID, BOX_D + .004)))
+teeth = r.part("hammer_glass_broken", GAT, (0, 90, 0), loose=True)
+bite = random.Random(108)
+for side_ in range(4):
+    a_, b_ = (GW, GH) if side_ % 2 == 0 else (GH, GW)          # half as long as this side, and how far away it is
+    x = -a_
+    while x < a_ - .004:
+        w_ = min(bite.uniform(.024, .075), a_ - x)
+        tip_ = (x + w_ * bite.uniform(.15, .85), -b_ + (bite.uniform(.030, .110) if bite.random() < .55 else bite.uniform(.008, .026)))
+        tri = [Vector((px, py, 0)) for px, py in ((x, -b_), (x + w_, -b_), tip_)]
+        tri = [Matrix.Rotation(math.pi / 2 * side_, 3, "Z") @ q for q in tri]
+        teeth.mesh([tuple(q + Vector((0, 0, z))) for z in (-.0018, .0018) for q in tri], [(0, 2, 1), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)], "glass_clear", closed=False, smooth=False)
+        x += w_
+r.part("hammer_glass", GAT, (0, 90, 0), loose=True, shatter=dict(broken="hammer_glass_broken", guards="fire_hammer", key="tiny_hammer", count=70, mends=600)).box((2 * GW, 2 * GH, .0036), (0, 0, 0), "glass_clear", bevel=0)
 
 # -- what the walls wear, up to where a hand reaches, and the undersides of the galleries -------------------------------------------
 # An arcade of 1927 had pressed linoleum on its walls as high as a chair's back, a rail over that, mouldings on the plaster above,
@@ -4683,6 +4791,74 @@ for q_ in (NW, NE, SE, SW):
     for turned_ in (False, True):
         for a, b_ in (((C_IN, IN), (C_OUT, OUT)), ((13.21, IN), (13.21, OUT)), ((15.63, IN), (15.63, OUT)), ((18.05, IN), (18.05, OUT)), ((END - .05, IN), (END - .05, OUT))):
             batten([a[::-1], b_[::-1]] if turned_ else [a, b_], .085 if a[0] < 19 else .055, .034 if a[0] < 19 else .024)
+
+
+# The four corners: Pixel's flat panels are upholstered, a channel between every two of his bars, and his carpets are woven.
+WOOL = {NW: ("#3f86a8", "#173a52", "#d9b36a"), SW: ("#3f9a72", "#174a38", "#d9b36a"), NE: ("#d8583c", "#6e2118", "#efc68a"), SE: ("#7a4fc0", "#2c1a57", "#f09ac8")}     # the ground, the band, the line
+
+
+def turned_by(m):
+    return (0, math.degrees(math.atan2(m.col[2].x, m.col[2].z)), 0)
+
+
+def channels(p, m, wide, tint, trim):
+    """A padded panel, m being the middle of its foot with +z out of it: ten channels, whose seams are where the bars are."""
+    y0, y1, deep, each, nu = .962, 4.212, .026, wide / 10, 6
+    rows = ((0, 0), (.010, .52), (.035, .88), (.080, 1))
+    ys = [(y0 + d, k) for d, k in rows] + [(y1 - d, k) for d, k in rows[::-1]]
+    b = bmesh.new()
+    for c in range(10):
+        x0 = -wide / 2 + each * c
+        grid = [[b.verts.new((x0 + each * i / nu, y, .003 + (deep * k * math.sin(math.pi * i / nu) ** .62 if 0 < i < nu else 0))) for i in range(nu + 1)] for y, k in ys]
+        for low, up_ in zip(grid, grid[1:]):
+            for i in range(nu):
+                b.faces.new([low[i], low[i + 1], up_[i + 1], up_[i]])
+    b.normal_update()
+    p._take(b, "lounge_velvet", m, colour=tint)
+    for y in (y0, y1):
+        p.box((wide + .044, .030, .034), tuple(m @ Vector((0, y, .013))), trim, turned_by(m), bevel=.006)
+    for s in (-1, 1):
+        p.box((.030, y1 - y0 - .030, .034), tuple(m @ Vector((s * (wide / 2 + .007), (y0 + y1) / 2, .013))), trim, turned_by(m), bevel=.006, spin_uv=1)
+
+
+def woven(p, m, long, deep, tints):
+    """A carpet on the floor of m, its long side along x: a dark band, a line, a dark band, a line, and the field."""
+    ground, dark, line = tints
+
+    def ring(k, y):
+        a, c, rad = long / 2 - k, deep / 2 - k, max(.012, .125 - k)
+        return [Vector((sx * (a - rad) + math.cos(math.radians(t)) * rad, y, sz * (c - rad) + math.sin(math.radians(t)) * rad))
+                for sx, sz, t0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)) for t in (t0, t0 + 30, t0 + 60, t0 + 90)]
+    steps = ((.016, .0005, dark), (.020, .0050, dark), (.110, .0055, line), (.128, .0055, dark), (.300, .0055, line), (.312, .0055, None))
+    loops = [ring(k, y) for k, y, _ in steps]
+    n = len(loops[0])
+    for i in range(len(steps) - 1):
+        b = bmesh.new()
+        lo, hi = [b.verts.new(v) for v in loops[i]], [b.verts.new(v) for v in loops[i + 1]]
+        for j in range(n):
+            b.faces.new([lo[j], hi[j], hi[(j + 1) % n], lo[(j + 1) % n]])
+        b.normal_update()
+        if sum(f_.normal.y for f_ in b.faces) < 0:
+            bmesh.ops.reverse_faces(b, faces=b.faces[:])
+        p._take(b, "lounge_band", m, smooth=False, colour=steps[i][2])
+    b = bmesh.new()
+    f_ = b.faces.new([b.verts.new(v) for v in loops[-1]])
+    f_.normal_update()
+    if f_.normal.y < 0:
+        f_.normal_flip()
+    # Whole hares: the lattice starts from the middle, and they stand the right way up for whoever comes in.
+    back = m.inverted()
+    p._take(b, "lounge", m, smooth=False, colour=ground, uv_all=lambda c: ((back @ c).x / .80 + .5, -(back @ c).z / .80 + .5))
+
+
+for q_ in (NW, NE, SE, SW):
+    p = r.part("lounge_wall", (0, 0, 0), smooth_angle=62)
+    rug_ = r.part("lounge_rug", (0, 0, 0))
+    dress, trim = mix(WOOL[q_][0], "#101418", .22), WEAR[q_][1]
+    for wall_, at, rug_at, wide in (("x", (15.5, PANEL), (15.5, 7.72), 6.30), ("z", (PANEL, 15.5), (7.72, 15.5), 6.30), ("both", (16.132 / math.sqrt(2),) * 2, (14.034 / math.sqrt(2),) * 2, 4.30)):
+        yaw = facing(q_, wall_)
+        channels(p, place((at[0] * q_[0], 0, at[1] * q_[1]), (0, yaw, 0)), wide, dress, trim)
+        woven(rug_, place((rug_at[0] * q_[0], RUG, rug_at[1] * q_[1]), (0, yaw, 0)), wide - .11, 3.24, WOOL[q_])
 
 
 def radiator(p, n):

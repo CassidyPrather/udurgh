@@ -12,6 +12,7 @@ Shader "Udurgh/Water"
         _WaveSpeed ("Wave speed", Float) = 0.25
         _RingSpeed ("Ring speed, metres a second", Float) = 0.9
         _RingLife ("Ring life, seconds", Float) = 2.2
+        _Thin ("How far the vertex alpha thins it", Range(0,1)) = 0
         [Normal] [NoScaleOffset] _BumpMap ("Waves", 2D) = "bump" {}
     }
     SubShader
@@ -31,10 +32,10 @@ Shader "Udurgh/Water"
             #pragma multi_compile_fragment _ UNITY_SPECCUBE_BOX_PROJECTION
             #include "Udurgh.cginc"
             float4 _Color, _Deep, _Glow, _Rings[8];
-            float _Glossiness, _WaveSize, _WaveHeight, _WaveSpeed, _RingSpeed, _RingLife;
+            float _Glossiness, _WaveSize, _WaveHeight, _WaveSpeed, _RingSpeed, _RingLife, _Thin;
             sampler2D _BumpMap;
-            struct v2f { float4 pos : SV_POSITION; float3 world : TEXCOORD0; UNITY_FOG_COORDS(1) UNITY_VERTEX_OUTPUT_STEREO };
-            v2f vert (appdata_base v)
+            struct v2f { float4 pos : SV_POSITION; float3 world : TEXCOORD0; float thin : TEXCOORD2; UNITY_FOG_COORDS(1) UNITY_VERTEX_OUTPUT_STEREO };
+            v2f vert (appdata_full v)
             {
                 v2f o;
                 UNITY_SETUP_INSTANCE_ID(v);
@@ -42,6 +43,7 @@ Shader "Udurgh/Water"
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
                 o.pos = UnityWorldToClipPos(o.world);
+                o.thin = lerp(1, v.color.a, _Thin);
                 UNITY_TRANSFER_FOG(o, UdurghFogFrom(o.world));
                 return o;
             }
@@ -72,7 +74,7 @@ Shader "Udurgh/Water"
                 colour += UdurghReflection(i.world, n, view, 1 - _Glossiness) * fresnel;
                 colour += LightVolumeSpecular(0.04, _Glossiness * 0.9, n, view, L0, L1r, L1g, L1b);
                 colour += _Glow.rgb * crest + light * crest * 0.35;
-                float alpha = saturate(lerp(_Deep.a, _Color.a, facing) + fresnel + crest * 0.4);
+                float alpha = saturate(lerp(_Deep.a, _Color.a, facing) + fresnel + crest * 0.4) * smoothstep(0, 1, i.thin);
                 UNITY_APPLY_FOG(i.fogCoord, colour);
                 return float4(colour, alpha);
             }

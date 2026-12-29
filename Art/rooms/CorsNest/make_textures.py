@@ -7,6 +7,8 @@ leafage_cut.png   sprays to cut out, stalk at the bottom: oak | beech / a tuft f
 litter_cut.png    single leaves, stalk at the bottom, four by four: ivy / fallen oak / fallen beech and maple / more of both
 plumes_x.jpg      four feathers lying along x, quill at the left: owl, kite, jay, dove
 textiles_big.jpg  left half: the blanket, its feet at the bottom. Right half: cushions, two by four. And textiles_big_n.jpg
+frond_cut.png     one frond of a fern, stalk at the bottom, pale, for the leaves have their own colours
+down_c.jpg        wool and down, in locks, pale; and down_n.jpg
 laid_c.jpg        rope; withy_c.jpg: the bark of a thin stick; each with its _n
 """
 import math
@@ -325,32 +327,54 @@ def woven(design, per=4, seed=1, twill=False, rough=.10):
 def textiles():
     hexa = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)], np.float32)
     cream, green, rust, dark, gold, blue = map(hexa, ("#dccaa0", "#356450", "#a9532f", "#1f3a33", "#c79543", "#3f6f86"))
-    # The blanket: 256 threads across, 512 along. Stripes run along it, as they always did, and birds between them.
-    d = np.zeros((512, 256, 3), np.float32) + green
+    # The blanket: 512 threads across, 1024 along. Stripes run along it, as they always did, and birds between them.
+    d = np.zeros((1024, 512, 3), np.float32) + green
     at = 0
     for c, wide in ((cream, .05), (green, .16), (rust, .05), (cream, .06), (rust, .05), (green, .26), (rust, .05), (cream, .06), (rust, .05), (green, .16), (cream, .05)):
-        a, b = round(at * 256), round((at + wide) * 256)
+        a, b = round(at * 512), round((at + wide) * 512)
         d[:, a:b] = c
         at += wide
-    bird = ["....##.........", "...####........", ".#######.......", "...######......", "...########....", "...##########..", "....###########", ".....######..##", "......##.......", "......#........"]
-    bird = np.array([[q == "#" for q in row] for row in bird])
-    def stamp(shape, x, y, colour, k=1):
-        s = np.repeat(np.repeat(shape, k, 0), k, 1)
-        for j, i in zip(*np.nonzero(s)):
-            if 0 <= y + j < 512:
-                d[y + j, x + i] = colour
-    small = np.array([[abs(i - 3) + abs(j - 3) <= 3 and abs(i - 3) + abs(j - 3) != 1 for i in range(7)] for j in range(7)])
-    for n in range(12):  # turned to lie along it
-        stamp(np.rot90(bird) if n % 2 else np.rot90(bird)[:, ::-1], 112 + 12 * (n % 2), 12 + n * 42, cream if n % 3 else gold, 2)
+
+    def bird(w=62, h=44):
+        """One that walks: a body like a drop, a cocked tail, a beak. 1 is the bird, 2 its wing and its eye, that are left out of it."""
+        im = Image.new("L", (w * 8, h * 8), 0)
+        p = ImageDraw.Draw(im)
+        at_ = lambda q: [(x * 8, y * 8) for x, y in q]
+        p.polygon(at_([(3, 9), (9, 5), (24, 19), (18, 27)]), fill=90)  # tail
+        p.ellipse([15 * 8, 13 * 8, 45 * 8, 34 * 8], fill=90)
+        p.polygon(at_([(33, 18), (43, 6), (51, 13), (44, 27)]), fill=90)  # neck
+        p.ellipse([41 * 8, 2 * 8, 53 * 8, 14 * 8], fill=90)
+        p.polygon(at_([(51, 5), (60, 9), (51, 11)]), fill=90)
+        for x, dx in ((27, -2), (35, 1)):
+            p.line(at_([(x, 32), (x + dx, 41), (x + dx + 5, 42)]), fill=90, width=14)
+        p.polygon(at_([(19, 20), (34, 18), (37, 23), (29, 29), (22, 27)]), fill=200)  # wing
+        p.line(at_([(19, 22), (35, 22)]), fill=90, width=8)
+        p.line(at_([(21, 25.5), (33, 25.5)]), fill=90, width=8)
+        p.ellipse([47 * 8, 6 * 8, 49.6 * 8, 8.6 * 8], fill=200)
+        a = np.asarray(im.resize((w, h), Image.BOX), np.float32)
+        return np.where(a > 150, 2, np.where(a > 42, 1, 0))
+
+    def stamp(shape, x, y, *colours):
+        for j, i in zip(*np.nonzero(shape)):
+            if 0 <= y + j < 1024:
+                d[y + j, x + i] = colours[shape[j, i] - 1]
+    small = np.array([[1 if 5 < abs(i - 8) + abs(j - 8) <= 8 else 2 if abs(i - 8) + abs(j - 8) <= 2 else 0 for i in range(17)] for j in range(17)])
+    one = bird()
+    for n in range(11):  # turned to lie along it, and going to and fro
+        walks = np.rot90(one) if n % 2 else np.rot90(one)[:, ::-1]
+        c = cream if n % 3 else gold
+        stamp(walks, 234, 22 + n * 92, c, rust if n % 3 else dark)
+        for x in (226, 283):
+            stamp(small[4:13, 4:13] * 0 + (np.add.outer(abs(np.arange(9) - 4), abs(np.arange(9) - 4)) <= 3), x - 5, 22 + n * 92 + 70, rust, rust)
     for n in range(26):
-        for x in (26, 222):
-            stamp(small, x, 6 + n * 20, gold if n % 2 else cream)
-    for n in range(0, 512, 6):  # beads of the other colour along the narrow stripes
-        for x in (56, 69, 184, 197):
-            d[n:n + 3, x - 1:x + 1] = dark
-    for a, b in ((0, 7), (505, 512)):
+        for x in (54, 442):
+            stamp(small, x - 8 + 8 * (x > 256), 12 + n * 39, gold if n % 2 else cream, rust)
+    for n in range(0, 1024, 12):  # beads of the other colour along the narrow stripes
+        for x in (112, 138, 374, 400):
+            d[n:n + 6, x - 2:x + 2] = dark
+    for a, b in ((0, 14), (1010, 1024)):
         d[a:b] = d[a:b] * .55 + rust * .45
-    left = woven(d, 4, 1)
+    left = woven(d, 2, 1)
 
     def cushion(k):
         e = np.zeros((128, 128, 3), np.float32)
@@ -380,9 +404,9 @@ def textiles():
         return e
     cells = []
     for row in range(4):
-        front = cushion(row)
-        back = np.zeros_like(front) + front.mean((0, 1)) * (.9 + .1 * (np.arange(128) // 2 % 2))[None, :, None]
-        cells.append([woven(front, 4, 10 + row, row % 2 == 1), woven(back.astype(np.float32), 4, 20 + row, True)])
+        front = np.repeat(np.repeat(cushion(row), 2, 0), 2, 1)
+        back = np.zeros_like(front) + front.mean((0, 1)) * (.9 + .1 * (np.arange(256) // 4 % 2))[None, :, None]
+        cells.append([woven(front, 2, 10 + row, row % 2 == 1), woven(back.astype(np.float32), 2, 20 + row, True)])
     c = np.concatenate([left[0], np.concatenate([np.concatenate([q[0] for q in row], 1) for row in cells])], 1)
     high = np.concatenate([left[1], np.concatenate([np.concatenate([q[1] for q in row], 1) for row in cells])], 1)
     # Worn: a little faded in patches.
@@ -398,6 +422,84 @@ def relief(high, k, name):
     n = np.dstack([-dx, -dy, np.ones_like(high)])
     n /= np.linalg.norm(n, axis=2, keepdims=True)
     save(n / 2 + .5, name, quality=88)
+
+
+def down():
+    """Wool and down: hairs that all run the way their neighbours do, in curls, and lie in soft heaps."""
+    S = 1024
+    r = np.random.default_rng(8)
+    soft = lambda size: (lambda q: (q - q.mean()) / q.std())(ndimage.gaussian_filter(r.standard_normal((S, S)).astype(np.float32), size, mode="wrap"))
+    turn = soft(34) * 1.5 + soft(90) * 1.2 + soft(14) * .35
+    dx, dy = np.cos(turn), np.sin(turn)
+    y0, x0 = np.mgrid[:S, :S].astype(np.float32)
+
+    def hairs(noise_, long):
+        """The noise drawn out along the way that they lie."""
+        total, weight = noise_.copy(), 1.
+        for way in (1, -1):
+            x, y = x0.copy(), y0.copy()
+            for i in range(long):
+                iy, ix = (y + .5).astype(int) % S, (x + .5).astype(int) % S
+                x, y = x + way * dx[iy, ix], y + way * dy[iy, ix]
+                k = 1 - i / long
+                total += k * ndimage.map_coordinates(noise_, [y, x], order=1, mode="grid-wrap")
+                weight += k
+        total /= weight
+        return (total - total.mean()) / total.std()
+    fine, locks = hairs(soft(.7), 26), hairs(soft(3.2), 46)
+    # Where the hairs turn sharply one lock ends and the next begins, and it is dark between them.
+    bend = np.hypot(ndimage.sobel(dx, 0, mode="wrap") + ndimage.sobel(dy, 0, mode="wrap"), ndimage.sobel(dx, 1, mode="wrap") + ndimage.sobel(dy, 1, mode="wrap"))
+    gap = ndimage.gaussian_filter(step(bend, .28, .75), 2.0, mode="wrap")
+    heaps = soft(26)
+    high = .30 * fine + .75 * locks + .9 * heaps - 1.6 * gap
+    c = .76 * (1 + .075 * fine + .085 * locks + .045 * heaps - .20 * gap)
+    save(np.dstack([c, c * .985, c * .955]), "down_c.jpg", quality=86)
+    relief(ndimage.gaussian_filter(.26 * fine + .9 * locks + 5.0 * heaps - 1.4 * gap, .8, mode="wrap"), .55, "down_n.jpg")
+
+
+def frond():
+    """Male fern: some twenty-eight pairs of leaflets, the longest a third of the way up, and each cut nearly to its rib into lobes."""
+    W, H, K = 512, 1024, 3
+    im = Image.new("RGBA", (W * K, H * K), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    r = random.Random(5)
+    tint = lambda k: tuple(int(max(0, min(255, 255 * k * q))) for q in (.93, 1, .86)) + (255,)
+    n = 28
+    todo = []
+    for i in range(n):
+        t = i / (n - 1)
+        reach = (.52 + .48 * min(1, t / .30)) if t < .30 else (1 - ((t - .30) / .70) ** 1.7) * .985 + .03
+        for side in (-1, 1):
+            todo.append((.085 + .885 * t ** .96 + .006 * (side > 0), side, reach * W * .485, 78 - 34 * t, t))
+    todo.sort(key=lambda q: -q[0])  # the lower over the upper
+    for up, side, long, ang, t in todo:
+        x0, y0 = W / 2, H * (1 - up)
+        a = math.radians(ang + r.uniform(-3, 3))
+        go, thick = (side * math.sin(a), -math.cos(a)), H * .885 / n * (.60 - .16 * t)
+        nrm = (-go[1], go[0])
+        k0 = r.uniform(.84, 1.0)
+        lobes = max(4, int(long / 13))
+        sag = r.uniform(-.02, .05) * long
+        mid = lambda f: (x0 + go[0] * long * f, y0 + go[1] * long * f + sag * f * f)
+        for j in range(lobes, -1, -1):
+            f = j / (lobes + .6)
+            c = mid(f)
+            half = thick * (1 - f ** 2.6) ** .8 * (.80 if j == 0 else 1) + 1.2
+            wide = long / lobes * .62
+            for s in (-1, 1):
+                k = k0 * (.80 + .22 * f + .05 * s * side) * r.uniform(.95, 1.05)
+                tip = (c[0] + nrm[0] * s * half + go[0] * half * .42, c[1] + nrm[1] * s * half + go[1] * half * .42)
+                q = []
+                for m in range(13):  # a blunt lobe, leaning towards the end
+                    b = math.pi * m / 12
+                    e = math.sin(b) ** .55
+                    w = math.cos(b) * wide
+                    q.append(((c[0] + (tip[0] - c[0]) * e + go[0] * w) * K, (c[1] + (tip[1] - c[1]) * e + go[1] * w) * K))
+                d.polygon(q, fill=tint(k))
+                d.line([(c[0] * K, c[1] * K), ((c[0] + (tip[0] - c[0]) * .8) * K, (c[1] + (tip[1] - c[1]) * .8) * K)], fill=tint(k * .80), width=K)
+        d.line([tuple(v * K for v in mid(0)), tuple(v * K for v in mid(.93))], fill=tint(.62), width=int(2.2 * K))
+    d.polygon([(W / 2 * K - 7 * K, H * K), (W / 2 * K + 7 * K, H * K), (W / 2 * K + 1.5 * K, H * .03 * K), (W / 2 * K - 1.5 * K, H * .03 * K)], fill=(150, 142, 96, 255))
+    keep(im.resize((W, H), Image.LANCZOS), "frond_cut.png")
 
 
 def small():
@@ -427,4 +529,6 @@ if __name__ == "__main__":
     sheets()
     plumes()
     textiles()
+    down()
+    frond()
     small()

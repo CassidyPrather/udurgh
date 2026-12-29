@@ -140,17 +140,18 @@ def neon():
     s = 6
     time = t(s)
     x = sum(np.sin(2 * np.pi * 120 * k * time) / k ** 1.3 for k in range(1, 24, 2)) * (1 + 0.05 * np.sin(2 * np.pi * time))
-    save("loop_neon", band(x, 300, 6000), 0.25)
+    # The filter starts from silence, so the turn that is kept is one it has already heard.
+    save("loop_neon", band(np.tile(x, 2), 300, 6000)[len(x):], 0.25)
 
 
 def crowd():
     """A stage before the show: air, a sub, and one synth pad breathing at 99 to the minute."""
-    s = 60 / 99 * 24
-    time = t(s)
-    x = band(pink(s), 80, 500) * 0.12
+    s, over = 60 / 99 * 24, 2
+    time = t(s + over)
+    x = band(pink(s + over), 80, 500) * 0.12
     for f, start in [(146.83, 0), (220, 0), (293.66, 1), (369.99, 1), (440, 2), (554.37, 2)]:
-        x += strings(f, s, 0.7) * (0.5 + 0.5 * np.sin(2 * np.pi * time / (s / 3) + start * 2)) * 0.05
-    save("loop_stage", x, 0.4)
+        x += strings(f, s + over, 0.7) * (0.5 + 0.5 * np.sin(2 * np.pi * time / (s / 3) + start * 2)) * 0.05
+    save("loop_stage", loop(x, s, over), 0.4)
 
 
 def hall():

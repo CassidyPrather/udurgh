@@ -51,6 +51,7 @@ public class Relay : UdonSharpBehaviour
     public VRCContactSender[] mouths;
 
     private bool _awake = true;
+    private bool _shut;
     private bool _flies;
     private int _drops;
     private float _quiet;
@@ -119,7 +120,17 @@ public class Relay : UdonSharpBehaviour
         foreach (VRCContactReceiver ear in ears)
             if (ear != null) ear.enabled = near;
         foreach (VRCContactSender mouth in mouths)
-            if (mouth != null) mouth.enabled = near;
+            if (mouth != null) mouth.enabled = near && !_shut;
+    }
+
+    /// <summary>From the glass that it lies behind: it goes back there, cannot be taken, and does not touch the glass from inside.</summary>
+    public void Shut(bool shut)
+    {
+        _shut = shut;
+        pickup.pickupable = !shut;
+        foreach (VRCContactSender mouth in mouths)
+            if (mouth != null) mouth.enabled = _awake && !shut;
+        if (shut && home != Vector3.zero && Networking.IsOwner(gameObject) && (transform.position - home).sqrMagnitude > 0.0001f) _Return();
     }
 
     /// <summary>Somebody's hand, on their own machine.</summary>

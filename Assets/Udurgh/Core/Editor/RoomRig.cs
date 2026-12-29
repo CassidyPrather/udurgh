@@ -49,7 +49,7 @@ namespace Udurgh.Editor
         public void Dress(GameObject go, JObject o)
         {
             // These have to do with what the others make of it.
-            var last = new[] { "burn", "freeze" }.Concat(o["grab"] != null ? new[] { "shatter" } : new string[0]).ToArray();
+            var last = new[] { "burn", "freeze", "tether" }.Concat(o["grab"] != null ? new[] { "shatter" } : new string[0]).ToArray();
             foreach (var word in o.Properties().OrderBy(p => last.Contains(p.Name)).Select(p => new KeyValuePair<string, JToken>(p.Name, p.Value)).ToArray())
             {
                 var s = word.Value as JObject ?? new JObject();
@@ -95,6 +95,7 @@ namespace Udurgh.Editor
                     case "collector": Collector(go, s); break;
                     case "launcher": Launcher(go, s); break;
                     case "bow": Bow(go, s); break;
+                    case "tether": Tether(go, s); break;
                     case "whereabouts": Whereabouts(go, s); break;
                 }
             }
@@ -192,7 +193,7 @@ namespace Udurgh.Editor
                 r.cooldown = F(s, "cooldown", 0.1f);
                 if (s["sounds"] != null)
                 {
-                    r.clips = s["sounds"].Select(n => Clip((string)n)).Where(c => c != null).ToArray();
+                    r.clips = Takes(s["sounds"].Select(n => (string)n).ToList()).Select(Clip).Where(c => c != null).ToArray();
                     r.voice = Voice(go, F(s, "volume", 0.7f), F(s, "reach", 8));
                     r.pitchSpread = F(s, "pitch", 0.07f);
                 }
@@ -401,6 +402,8 @@ namespace Udurgh.Editor
                 g.carried = go.GetComponent<VRCPickup>();
                 g.relay = go.GetComponent<Relay>();
             });
+            if (s["guards"] != null) Udon.Add<Shatter>(keeper, g => g.guarded = Made[(string)s["guards"]].GetComponent<Relay>());
+            if (s["key"] != null) Udon.Add<Tether>(((Tether)Made[(string)s["key"]].GetComponent<Relay>().target).gameObject, t => t.glass = glass);
             var zone = new JObject { ["size"] = Arr(Vector3.Max(size, Vector3.one * 0.08f)), ["at_local"] = Arr(centre), ["volume"] = 0.35f,
                 ["sounds"] = of == "wood" ? new JArray("wood_0", "wood_1") : of == "china" || of == "plaster" ? new JArray("china_0", "china_1") : new JArray("tink_0", "tink_1", "tink_2") };
             var r = Listen(keeper, zone, glass, "_Touched", "_Struck");
@@ -629,6 +632,34 @@ namespace Udurgh.Editor
             if (s["cold"] != null) sender.collisionTags.Add("Cold");
             sender.contentTypes = DynamicsUsageFlags.Everything;
             _ = pickup;
+        }
+
+        /// <summary>s: at (where the chain starts) and eye (where it ends), both in the space of the thing; length; link (a part, one
+        /// link standing upright), pitch (metres from one link to the next). On something with grab, which comes first.</summary>
+        private void Tether(GameObject go, JObject s)
+        {
+            var brain = new GameObject(go.name + " tether");
+            brain.transform.SetParent(Logic, false);
+            brain.transform.SetPositionAndRotation(go.transform.TransformPoint(V(s["at"], Vector3.zero)), go.transform.rotation);
+            GameObject link = Made[(string)s["link"]];
+            GameObjectUtility.SetStaticEditorFlags(link, 0);
+            float length = F(s, "length", 0.6f);
+            var links = new Transform[Mathf.Max(2, Mathf.RoundToInt(length / F(s, "pitch", 0.022f)))];
+            for (int i = 0; i < links.Length; i++)
+            {
+                links[i] = (i == 0 ? link : UnityEngine.Object.Instantiate(link, link.transform.parent)).transform;
+                if (i > 0) links[i].name = $"{link.name} {i}";
+            }
+            var tether = Udon.Add<Tether>(brain, t =>
+            {
+                t.relay = go.GetComponent<Relay>();
+                t.anchor = brain.transform;
+                t.eye = V(s["eye"], Vector3.zero);
+                t.length = length;
+                t.links = links;
+            });
+            tether.Lay(go.transform);
+            Udon.Add<Relay>(go, l => l.target = tether);
         }
 
         private void Grab(GameObject go, JObject s)
@@ -2195,6 +2226,18 @@ namespace Udurgh.Editor
         }
 
         /// <summary>A shared sound, or with "Id/name" one from that room's own Audio folder.</summary>
+        /// <summary>A room that asks for two of these does not mind which, and gets every take there is. One alone is a choice.</summary>
+        private static List<string> Takes(List<string> names)
+        {
+            foreach (string kind in new[] { "cloth_", "wood_", "tink_", "metal_", "rustle_" })
+            {
+                if (names.Count(n => n.StartsWith(kind)) < 2) continue;
+                for (int i = 0; System.IO.File.Exists(Audio + kind + i + ".ogg"); i++)
+                    if (!names.Contains(kind + i)) names.Add(kind + i);
+            }
+            return names;
+        }
+
         public static AudioClip Clip(string name)
         {
             string path = name.Contains("/") ? RoomTools.Rooms + name.Replace("/", "/Audio/") : Audio + name;

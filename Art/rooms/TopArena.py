@@ -1020,7 +1020,7 @@ for v in (.010, .985):                         # the binding, coming off along o
 for i in range(3):
     a = i / 3 + .1
     rail(SH, [TILT @ V(cos(TAU * a) * .014, -.028, sin(TAU * a) * .014), TILT @ V(cos(TAU * a) * .06, .11, sin(TAU * a) * .06), shade_at(a, 1)], .0022, "tarnished", 5)
-r.light(tuple(place(LAMP_AT, (0, LAMP_YAW, 0)) @ (TOP_ + V(0, .10, 0))), "#ffb878", 1.2, 6, bulb=.14)
+r.light(tuple(place(LAMP_AT, (0, LAMP_YAW, 0)) @ (TOP_ + V(0, .10, 0))), "#ffb878", 2.4, 6, bulb=.14)
 r.collider((.10, 1.5, .10), tuple(V(*LAMP_AT) + UP * .75))
 
 # -- three tops, and what lets them go ----------------------------------------------------------------------------------------------
@@ -1320,12 +1320,12 @@ for s in (-1, 1):
 
 # -- light, air, and where people arrive ----------------------------------------------------------------------------------------
 KEY = V(1.2, 3.62, 7.2)
-r.light(tuple(KEY), "#e9ecff", 7, 15, bulb=.7)
+r.light(tuple(KEY), "#e9ecff", 4.4, 15, bulb=.7)
 f.home_mat(r, (0, .004, .80), 0, "velvet_green", "brass_dull")
 r.spot("tops", (CX, BOTTOM, CZ), name="tops", profile=[[round(a, 4), round(b, 4)] for a, b in PROFILE], wide=.30, tops=["top_a", "top_b", "top_c"], cords=["cord_a", "cord_b", "cord_c"])
 r.spawn((0, 0, 1.3))
 r.spot("probe", (0, 1.7, CZ), size=[12.4, 6, 11.9], centre=[0, .3, 0], resolution=256)
-r.air(ambient="#3f4658", bounds=((0, 1.9, CZ), (12.6, 6, 12.0)))
+r.air(ambient="#333a4a", bounds=((0, 1.9, CZ), (12.6, 6, 12.0)))
 _l = r._line
 
 

@@ -1204,7 +1204,7 @@ for i, s, y in ((LEFT, 2.4, 1.35), (LEFT, 2.05, 3.0), (LEFT, .7, 3.3), (FAR, 2.4
 sc = D((S0 + S1) / 2 - .22, (SB + ST) / 2, -.05)
 elev, yaw_ = 45, 13
 way_ = Vector((math.sin(math.radians(yaw_)) * math.cos(math.radians(elev)), -math.sin(math.radians(elev)), math.cos(math.radians(yaw_)) * math.cos(math.radians(elev))))
-r.light(tuple(sc - way_ * 6.0), "#ffecd0", 15, 30, "spot", rot=(elev, yaw_, 0), angle=30, bulb=.06, look=11)
+r.light(tuple(sc - way_ * 6.0), "#ffecd0", 9.5, 30, "spot", rot=(elev, yaw_, 0), angle=30, bulb=.06, look=11)
 r.light(tuple(D((S0 + S1) / 2, SB + .20, .16)), "#fff3e4", 1.9, 7, "area", rot=(28, OPEN, 0), size=(S1 - S0 - .3, .30), look=2.4)
 r.light((1.86, 2.5, -.50), "#fff3e4", 2.3, 7, "area", rot=(4, -14, 0), size=(.40, 4.4), look=2.6)
 shaft = r.part("shaft", loose=True, lm=0, floats=True)

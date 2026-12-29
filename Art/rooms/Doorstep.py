@@ -794,7 +794,7 @@ for x in (-.39, -.13, .13, .39):
 scarf = part("scarf", tuple(hm @ Vector((.13, 1.795, .072))), (0, hy, 0), turned=True, swing=dict(sounds=["cloth_0", "cloth_1"], volume=.3, stiffness=16, damping=1.4, push=24, limit=16, radius=.22, at_local=[0, -.40, .02]), smooth_angle=70)
 BANDS = ("#a63d2f", "#efe0c2", "#1f4f73", "#efe0c2", "#c9862f", "#efe0c2")
 BAND, ROWS = .072, 2                                            # a band is eight stitches tall
-for s, n, z_ in ((-1, 12, .030), (1, 10, .006)):
+for s, n, z_ in ((-1, 12, .046), (1, 10, .004)):
     long = n * BAND
     def tail(u, v, s=s, long=long, z_=z_):
         wide = lerp(.050, .160, ease(v * 2.6)) * (1 + .03 * noise.noise(Vector((v * 6, s, 0))))

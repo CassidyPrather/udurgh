@@ -373,6 +373,52 @@ def paint():
     keep("cupboard_n.jpg", bumps(soft(H, .7), .55))
 
 
+def lounge():
+    """The rugs in the four corners: hares and suns by turns in a lattice, cut a little higher than the ground, in one colour of wool."""
+    y, x = np.mgrid[0:N, 0:N] + .5
+    x, y = x / N, 1 - y / N
+    at = lambda px, py, shapes, k=1.0: [[(px + a * k, py + b * k) for a, b in s] for s in shapes]
+    hare = [lens(-.150, -.012, .120, .030, .125, .012), disc(.126, .050, .038, r2=.032), lens(.114, .068, .024, .140, .034, -.006), lens(.126, .074, .064, .162, .030, -.006),
+            lens(.075, -.012, .205, -.052, .034, .010), lens(.060, -.030, .165, -.088, .030, .008), lens(-.085, .002, -.215, -.070, .060, -.020), lens(-.150, -.036, -.262, -.082, .028, .006), disc(-.158, .026, .021)]
+    rays = [lens(math.cos(a) * .078, math.sin(a) * .078, math.cos(a) * (.205 if k % 2 else .160), math.sin(a) * (.205 if k % 2 else .160), .026) for k, a in ((k, math.pi * k / 8) for k in range(16))]
+    high = drawn(at(.5, .5, hare) + [q for px in (0, 1) for py in (0, 1) for q in at(px, py, rays + [disc(0, 0, .052)])], wrap=False)
+    a, b = (x + y) % 1 - .5, (x - y) % 1 - .5         # between the hares and the suns, which sit on the corners
+    lines = np.minimum(np.abs(a), np.abs(b))
+    line = (lines < .011) | ((lines > .030) & (lines < .037))
+    up = raised(high, 9)
+    pile = .55 * cloud(N, N, .15, 60, 512) + .45 * cloud(N, N, .7, 8, 200)
+    trod = cloud(N, N, 1.9, 1, 7)
+    tone = .72 + .22 * smooth(0, .5, up) + .16 * line + .030 * pile + .022 * trod
+    edge = np.clip(soft(high.astype(np.float32), 4) * (1 - high) * 2.2, 0, 1)
+    tone = tone * (1 - .28 * edge)
+    keep("lounge_c.jpg", np.ones((N, N, 3)) * np.clip(tone, 0, 1)[..., None] * np.array([1, .992, .975]))
+    keep("lounge_n.jpg", bumps(soft(6.0 * up + 2.4 * line.astype(np.float32), 1.5) + 1.1 * pile, .32))
+
+
+def hammer_sign():
+    """Over the box with the hammer in it, on the second gallery. Rita's words."""
+    from PIL import ImageDraw, ImageFont
+    w, h = 1024, 400
+    im = Image.new("RGB", (w, h), "#f3ead6")
+    d = ImageDraw.Draw(im)
+
+    def font(size, weight="Bold SemiCondensed"):
+        f = ImageFont.truetype("bahnschrift.ttf", size)
+        f.set_variation_by_name(weight)
+        return f
+
+    def line(text, y, wide, colour, most):
+        size = next(s for s in range(most, 10, -1) if d.textlength(text, font=font(s)) <= wide)
+        d.text((w / 2, y), text, font=font(size), fill=colour, anchor="mm")
+    d.rounded_rectangle((14, 14, w - 15, h - 15), 30, outline="#a8281f", width=9)
+    d.rounded_rectangle((14, 14, w - 15, 186), 30, fill="#a8281f")
+    d.rectangle((14, 150, w - 15, 186), fill="#a8281f")
+    line("WINDOW BREAKING HAMMER", 103, 900, "#fbf3e0", 96)
+    line("BREAK GLASS", 250, 900, "#221c1a", 92)
+    line("IN CASE OF EMERGENCY", 334, 900, "#221c1a", 62)
+    keep("hammer_sign_x.jpg", np.asarray(im, np.float32) / 255, 93)
+
+
 if __name__ == "__main__":
-    for name in sys.argv[1:] or ("tin", "dado", "bark", "leaves", "paint"):
+    for name in sys.argv[1:] or ("tin", "dado", "bark", "leaves", "paint", "lounge", "hammer_sign"):
         globals()[name]()

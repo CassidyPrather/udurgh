@@ -36,6 +36,7 @@ public class Reactor : UdonSharpBehaviour
     [HideInInspector] public bool byPlayer;
 
     private float _again;
+    private int _last;
 
     public override void OnContactEnter(ContactEnterInfo contactInfo)
     {
@@ -54,7 +55,9 @@ public class Reactor : UdonSharpBehaviour
         if (voice != null && clips != null && clips.Length > 0)
         {
             voice.pitch = 1f + Random.Range(-pitchSpread, pitchSpread);
-            voice.PlayOneShot(clips[Random.Range(0, clips.Length)], Mathf.Lerp(quietest, 1f, strength));
+            // Any but the one just heard: the same recording twice running is what sounds like a machine.
+            if (clips.Length > 1) _last = (_last + Random.Range(1, clips.Length)) % clips.Length;
+            voice.PlayOneShot(clips[_last], Mathf.Lerp(quietest, 1f, strength));
         }
         if (burst != null)
         {

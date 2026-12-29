@@ -32,7 +32,7 @@
   },
   "book": {
    "tex": "cloth",
-   "tile": 0.4,
+   "tile": 0.13,
    "gloss": 0.2,
    "colour": [2.4, 2.4, 2.4]
   },
@@ -77,15 +77,15 @@
    "colour": "#ffffff"
   },
   "fleece": {
-   "tex": "teddy",
-   "tile": 0.34,
+   "tex": "down",
+   "tile": 0.62,
    "gloss": 0.05,
-   "wrap": 0.6,
-   "colour": "#f3e6d6"
+   "wrap": 0.7,
+   "colour": "#ffffff"
   },
   "foliage": {
-   "tex": "leaves_cut",
-   "cutout": 0.45,
+   "tex": "frond_cut",
+   "cutout": 0.42,
    "gloss": 0.22,
    "wrap": 0.8,
    "sway": 0.07,
@@ -279,7 +279,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["boards_old"],
-   "tris": 4166,
+   "tris": 4170,
    "solid": true
   },
   {
@@ -294,46 +294,46 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["twig", "boards_old", "iron"],
-   "tris": 9614,
+   "tris": 9604,
    "solid": true
   },
   {
    "name": "roof",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["shingle"],
-   "tris": 9006
+   "mats": ["boards_old", "shingle"],
+   "tris": 6302
   },
   {
    "name": "branches",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["trunk", "twig_pale", "twig", "plank"],
-   "tris": 9433,
+   "mats": ["trunk", "twig_pale", "plank", "withy"],
+   "tris": 10937,
    "solid": true
   },
   {
    "name": "old_tree",
    "at": [2.1, 0.0, 5.3],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["old_oak", "trunk", "brass", "cherry", "copper", "twig_pale"],
-   "tris": 8256,
+   "mats": ["old_oak", "brass", "cherry", "copper", "trunk", "heart"],
+   "tris": 9300,
    "solid": true
   },
   {
    "name": "moss",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["moss", "trunk"],
-   "tris": 2274,
+   "mats": ["moss", "laid"],
+   "tris": 2472,
    "lm": 0.4
   },
   {
    "name": "nest",
    "at": [-1.95, 0.0, 5.35],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["withy", "fleece", "textile", "cloth_", "feather", "moss", "book", "steel", "plume"],
-   "tris": 24780,
+   "mats": ["withy", "fleece", "plume", "textile", "cloth_", "feather", "moss", "book", "steel"],
+   "tris": 25843,
    "solid": true,
    "lm": 0
   },
@@ -407,7 +407,7 @@
    "at": [4.5211, 1.4, 4.6055],
    "rot": [0.0, -99.982, -22.0],
    "mats": ["blade", "brass", "grip", "brass_line", "cherry"],
-   "tris": 1760,
+   "tris": 2188,
    "grab": {
     "name": "Sword",
     "mass": 1.2,
@@ -424,7 +424,7 @@
    "at": [4.4025, 1.42, 5.279],
    "rot": [0.0, -99.982, 5.0],
    "mats": ["blade", "iron", "leather", "ink", "green_gem"],
-   "tris": 1846,
+   "tris": 2460,
    "grab": {
     "name": "Sword",
     "mass": 1.2,
@@ -440,8 +440,8 @@
    "name": "sword_3",
    "at": [4.2886, 1.48, 5.9265],
    "rot": [0.0, -99.982, 25.0],
-   "mats": ["blade", "brass_dull", "rope", "ink", "amber_gem"],
-   "tris": 2198,
+   "mats": ["blade", "brass_dull", "ink", "brass_line", "amber_gem"],
+   "tris": 2442,
    "grab": {
     "name": "Sword",
     "mass": 1.2,
@@ -457,15 +457,15 @@
    "name": "hangings",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["rope"],
-   "tris": 1448
+   "mats": ["laid"],
+   "tris": 2392
   },
   {
    "name": "gourd",
    "at": [1.55, 3.35, 7.55],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["laid", "gourd_skin", "rope", "twig", "gourd_in"],
-   "tris": 4128,
+   "mats": ["laid", "gourd_skin", "gourd_in", "twig"],
+   "tris": 5035,
    "swing": {
     "sounds": ["wood_0", "wood_1"],
     "volume": 0.4,
@@ -506,15 +506,15 @@
    "name": "window_frames",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["plank", "twig", "rope"],
-   "tris": 2464
+   "mats": ["plank", "withy", "twig_pale", "laid"],
+   "tris": 3114
   },
   {
    "name": "shelves",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["plank", "twig", "iron"],
-   "tris": 2412,
+   "mats": ["plank", "withy", "twig_pale"],
+   "tris": 2346,
    "solid": true,
    "lm": 0
   },
@@ -522,8 +522,8 @@
    "name": "finds",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["book", "paper", "brass_dull", "twig", "twig_pale", "shell_egg", "glass_amber", "glass_blue", "brass", "brass_line", "copper"],
-   "tris": 7198
+   "mats": ["book", "paper", "brass_dull", "withy", "shell_egg", "glass_amber", "twig_pale", "glass_blue", "brass", "brass_line", "copper"],
+   "tris": 11221
   },
   {
    "name": "trinket",
@@ -647,16 +647,16 @@
    "name": "balcony",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["boards_old", "trunk", "rope", "twig"],
-   "tris": 10342,
+   "mats": ["boards_old", "trunk", "laid", "withy"],
+   "tris": 13865,
    "solid": true
   },
   {
    "name": "hanging_perch",
    "at": [-1.6, 3.3, 8.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["rope", "trunk", "laid"],
-   "tris": 1595,
+   "mats": ["laid", "trunk"],
+   "tris": 2603,
    "swing": {
     "sounds": ["creak_0", "creak_1"],
     "volume": 0.3,
@@ -672,8 +672,8 @@
    "name": "bone_chime",
    "at": [2.35, 3.0, 8.35],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["twig", "rope", "ivory", "plume", "feather", "glass_blue", "shell_egg", "copper"],
-   "tris": 3109,
+   "mats": ["withy", "rope", "ivory", "plume", "feather", "glass_blue", "shell_egg", "copper"],
+   "tris": 3173,
    "swing": {
     "sounds": ["wood_0", "wood_1", "tink_0"],
     "volume": 0.5,
@@ -688,8 +688,8 @@
    "name": "lantern",
    "at": [-0.35, 4.6, 3.35],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["laid", "twig", "twig_pale", "amber_lamp"],
-   "tris": 3075,
+   "mats": ["laid", "twig", "withy", "amber_lamp"],
+   "tris": 3857,
    "swing": {
     "sounds": ["wood_0"],
     "volume": 0.3,
@@ -709,8 +709,8 @@
    "name": "overgrowth",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["twig", "ivy", "foliage", "ivory", "paper", "gourd", "shell_egg"],
-   "tris": 14200,
+   "mats": ["withy", "ivy", "foliage", "ivory", "paper", "gourd", "shell_egg"],
+   "tris": 17385,
    "lm": 0
   },
   {
@@ -772,7 +772,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["heart", "trunk"],
-   "tris": 9586,
+   "tris": 8496,
    "lm": 0.1
   },
   {
@@ -788,7 +788,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["valley"],
-   "tris": 482,
+   "tris": 480,
    "lm": 0.1
   },
   {
@@ -796,7 +796,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["far_canopy"],
-   "tris": 1396,
+   "tris": 1652,
    "loose": true
   },
   {
@@ -840,8 +840,8 @@
    "name": "porch_books",
    "at": [-1.4, 0.0, -0.5],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["book", "paper", "brass_dull"],
-   "tris": 456,
+   "mats": ["book", "brass_dull", "paper"],
+   "tris": 940,
    "porch": true,
    "solid": true
   },
@@ -850,7 +850,7 @@
    "at": [-1.4, 0.2474, -0.5],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["twig", "withy", "shell_egg"],
-   "tris": 3044,
+   "tris": 3494,
    "porch": true
   }
  ],
@@ -1094,5 +1094,5 @@
    [11, 9, 14]
   ]
  },
- "triangles": 177114
+ "triangles": 194617
 }

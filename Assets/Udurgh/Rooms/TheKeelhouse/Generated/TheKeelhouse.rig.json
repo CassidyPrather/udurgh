@@ -243,7 +243,8 @@
     "_Deep": "#150d1c@0.80",
     "_WaveSize": 0.9,
     "_WaveHeight": 0.03,
-    "_WaveSpeed": 0.2
+    "_WaveSpeed": 0.2,
+    "_Thin": 1
    },
    "colour": "#4a3f52"
   },
@@ -441,7 +442,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["puddle"],
-   "tris": 320,
+   "tris": 11520,
    "loose": true
   },
   {
@@ -1767,5 +1768,5 @@
   ],
   "edge": 3
  },
- "triangles": 184644
+ "triangles": 195844
 }

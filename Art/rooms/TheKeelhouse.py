@@ -42,7 +42,7 @@ r.mat("cream", "#f0e2c6", tex="cloth", tile=.6, gloss=.2, wrap=.9, twosided=True
 r.mat("stripe", "#b0322b", tex="cloth", tile=.6, gloss=.2, wrap=.9, twosided=True)
 r.mat("sail", "#ffffff", tex="sail", tile=1.0, gloss=.12, wrap=.9, relief=.9, twosided=True)
 r.mat("pitch", "#c9ae90", tex="rust", tile=.35, gloss=.66, relief=1.4)
-r.mat("puddle", shader="Water", colour="#4a3f52", alpha=.42, props={"_Deep": "#150d1c@0.80", "_WaveSize": .9, "_WaveHeight": .03, "_WaveSpeed": .2})
+r.mat("puddle", shader="Water", colour="#4a3f52", alpha=.42, props={"_Deep": "#150d1c@0.80", "_WaveSize": .9, "_WaveHeight": .03, "_WaveSpeed": .2, "_Thin": 1})
 r.mat("prism", "#2f7f79", gloss=.92, glow="#48c4b6", power=.16)
 r.mat("quilt", "#ffffff", tex="cloth", tile=.5, gloss=.12, wrap=.8)
 r.mat("flag", "#ffffff", tex="cloth", tile=.4, gloss=.15, wrap=.9, twosided=True, sway=.05)
@@ -236,8 +236,12 @@ def worn(q):
     return most
 
 
+ROWS = set()
+
+
 def board(x0, x1, z, tone, wet):
     """One board, a little hollow on top and never quite as wide at one end as at the other."""
+    ROWS.add(round(z, 4))
     n = max(2, round((x1 - x0) / .78))
     o1, o2, turn, wide = own.uniform(0, 5), own.uniform(0, 5), own.choice((-1, 1)), .143
     ends = [own.uniform(-.004, .004) for _ in range(2)]
@@ -331,7 +335,13 @@ wet_ = r.part("puddles", loose=True)
 for i, (x, z, a, b) in enumerate(PUDDLES):
     # Rain, or somebody with a bucket. It lies in the hollows of the boards, so it is longer than it is wide, and has no even edge.
     edge = lambda t: 1 + .34 * noise.noise(Vector((math.cos(t) * 1.6 + i * 9, math.sin(t) * 1.6, 0))) + .12 * noise.noise(Vector((math.cos(t) * 3.4 + i * 9, math.sin(t) * 3.4, 3)))
-    wet_.sheet(lambda u, v: (x + math.cos(TAU * u) * a * v * edge(TAU * u), .0022, z - math.sin(TAU * u) * b * v * edge(TAU * u)), 64, 1, "puddle", uv_scale=(1, 1))
+    # It stops at every seam, as what gets that far runs through, and it is a film at its rim.
+    for zb in sorted(ROWS):
+        if abs(zb - z) < b * 1.5 + .14:
+            def film(q, zb=zb):
+                dx, dz = (q.x - x) / a, (q.z - z) / b
+                return .02 + .98 * smooth((edge(math.atan2(-dz, dx)) - math.hypot(dx, dz)) / .30) * smooth((.136 - abs(q.z - zb)) / .026)
+            wet_.sheet(lambda u, v: (x + (2 * u - 1) * a * 1.5, .0012, zb + (2 * v - 1) * .136), 36, 10, "puddle", uv_scale=(1, 1), sway=film)
 r.collider((7.6, .3, 19.0), (0, -.15, 8.55))
 iron = r.part("ironwork", solid=True)
 stations = [-3.4 + i * 1.5 for i in range(0, 14, 2)] + [END - .02]

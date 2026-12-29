@@ -133,6 +133,12 @@
    "relief": 0.8,
    "colour": "#ffffff"
   },
+  "hammer_sign": {
+   "tex": "hammer_sign_x",
+   "relief": false,
+   "gloss": 0.6,
+   "colour": "#ffffff"
+  },
   "homeworld": {
    "tex": "homeworld_x",
    "relief": false,
@@ -159,6 +165,27 @@
    "tile": 0.55,
    "gloss": 0.04,
    "colour": "#8a6a54"
+  },
+  "lounge": {
+   "tex": "lounge",
+   "tile": 0.8,
+   "gloss": 0.06,
+   "wrap": 0.35,
+   "colour": "#ffffff"
+  },
+  "lounge_band": {
+   "tex": "carpet",
+   "tile": 0.7,
+   "gloss": 0.05,
+   "wrap": 0.35,
+   "colour": "#ffffff"
+  },
+  "lounge_velvet": {
+   "tex": "cloth",
+   "tile": 0.46,
+   "gloss": 0.16,
+   "wrap": 0.75,
+   "colour": "#ffffff"
   },
   "moon": {
    "glow": "#ffe0a8",
@@ -252,9 +279,11 @@
    "colour": "#ffe2a8"
   },
   "wee_wall": {
-   "glow": "#ff9d45",
-   "power": 0.16,
-   "colour": "#5a3a22"
+   "glow": "#ffffff",
+   "glowtex": "wee_room_x",
+   "power": 0.8,
+   "gloss": 0,
+   "colour": "#000000"
   }
  },
  "nodes": [
@@ -263,7 +292,7 @@
    "at": [-22.455, 2.5675, 0.0],
    "rot": [0.0, 90.0, 0.0],
    "mats": ["deco_blue_gloss", "brass", "lamp_glass"],
-   "tris": 695,
+   "tris": 752,
    "lm": 1.5
   },
   {
@@ -286,28 +315,28 @@
    "at": [15.0, 14.906, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "lamp_glass", "deco_glass"],
-   "tris": 1586
+   "tris": 1584
   },
   {
    "name": "chandelier_2",
    "at": [-15.0, 14.906, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "lamp_glass", "deco_glass"],
-   "tris": 1584
+   "tris": 1585
   },
   {
    "name": "chandelier_3",
    "at": [0.0, 14.906, 15.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "lamp_glass", "deco_glass"],
-   "tris": 1586
+   "tris": 1583
   },
   {
    "name": "chandelier_4",
    "at": [0.0, 14.906, -15.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "lamp_glass", "deco_glass"],
-   "tris": 1584
+   "tris": 1585
   },
   {
    "name": "bowl",
@@ -328,7 +357,7 @@
    "at": [0.0, 13.655, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "lamp_glass"],
-   "tris": 965
+   "tris": 966
   },
   {
    "name": "pendants",
@@ -676,14 +705,14 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["limestone", "ink", "deco_blue", "brass", "ivory", "walnut", "verdigris"],
-   "tris": 1244
+   "tris": 1242
   },
   {
    "name": "lift",
    "at": [22.206, 0.0, 0.0],
    "rot": [0.0, -90.0, 0.0],
    "mats": ["ink", "brass_dull", "brass", "ivory", "lamp_glass"],
-   "tris": 8162
+   "tris": 8450
   },
   {
    "name": "floor_mark",
@@ -703,7 +732,7 @@
    "at": [20.079, 11.1675, 0.0],
    "rot": [0.0, 90.0, 0.0],
    "mats": ["brass", "velvet_blue"],
-   "tris": 829,
+   "tris": 831,
    "touch": {
     "sounds": ["ding"],
     "volume": 0.3,
@@ -780,7 +809,7 @@
    "at": [18.75, 0.4475, -4.2],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["verdigris_gloss", "loam", "brass_dull", "brass"],
-   "tris": 714,
+   "tris": 712,
    "solid": true
   },
   {
@@ -830,7 +859,7 @@
    "at": [-4.2, 0.4475, 18.75],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["deco_blue_gloss", "loam", "brass_dull", "brass"],
-   "tris": 704,
+   "tris": 702,
    "solid": true
   },
   {
@@ -855,7 +884,7 @@
    "at": [-8.15, 0.4475, 4.15],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["verdigris_gloss", "loam", "brass_dull", "brass"],
-   "tris": 702,
+   "tris": 704,
    "solid": true
   },
   {
@@ -880,7 +909,7 @@
    "at": [-17.15, 0.4475, -4.2],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["enamel", "loam", "brass_dull", "brass"],
-   "tris": 692,
+   "tris": 696,
    "solid": true
   },
   {
@@ -905,7 +934,7 @@
    "at": [-4.15, 0.4475, -8.15],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["deco_blue_gloss", "loam", "brass_dull", "brass"],
-   "tris": 702,
+   "tris": 698,
    "solid": true
   },
   {
@@ -930,7 +959,7 @@
    "at": [4.2, 0.4475, -18.75],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["verdigris_gloss", "loam", "brass_dull", "brass"],
-   "tris": 708,
+   "tris": 710,
    "solid": true
   },
   {
@@ -1006,7 +1035,7 @@
    "at": [3.95, 0.4475, -8.25],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "deco_blue_gloss", "loam", "enamel"],
-   "tris": 709,
+   "tris": 711,
    "solid": true
   },
   {
@@ -1023,21 +1052,21 @@
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "brass", "soft"],
-   "tris": 5222
+   "tris": 5208
   },
   {
    "name": "cafe_tables",
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "brass", "oak", "enamel", "leaf_dark", "lacquer"],
-   "tris": 6113
+   "tris": 6116
   },
   {
    "name": "kitchen",
    "at": [19.908, 0.4475, 7.45],
    "rot": [0.0, -90.0, 0.0],
    "mats": ["lacquer", "cupboard", "brass_dull", "brass", "ink", "walnut", "enamel", "tile_wall", "iron", "crt", "steel", "cream", "board", "towel"],
-   "tris": 6279,
+   "tris": 6474,
    "solid": true
   },
   {
@@ -1057,7 +1086,7 @@
    "at": [19.908, 0.4475, 7.45],
    "rot": [0.0, -90.0, 0.0],
    "mats": ["copper", "brass", "iron", "steel"],
-   "tris": 1050
+   "tris": 1047
   },
   {
    "name": "copper_pan",
@@ -1149,7 +1178,7 @@
    "at": [19.718, 1.4065, 7.1286],
    "rot": [0.0, -90.0, 0.0],
    "mats": ["copper", "brass"],
-   "tris": 846,
+   "tris": 842,
    "solid": true,
    "touch": {
     "sounds": ["plate_1"],
@@ -1200,7 +1229,7 @@
    "at": [19.908, 0.4475, 7.45],
    "rot": [0.0, -90.0, 0.0],
    "mats": ["walnut", "brass", "enamel", "oak", "steel", "glass_amber", "iron"],
-   "tris": 7085
+   "tris": 7196
   },
   {
    "name": "china_plates",
@@ -1293,14 +1322,14 @@
    "at": [9.9094, 0.474, 9.9094],
    "rot": [0.0, 225.0, 0.0],
    "mats": ["ink", "walnut", "oak", "brass", "marble_white", "brass_dull", "steel", "iron", "enamel", "soft", "paint"],
-   "tris": 3694
+   "tris": 3757
   },
   {
    "name": "espresso_machine",
    "at": [9.4356, 1.578, 10.4539],
    "rot": [0.0, 225.0, 0.0],
    "mats": ["steel", "ink", "iron", "brass", "enamel", "cream", "neon", "walnut", "glass_amber", "choc"],
-   "tris": 3341,
+   "tris": 3597,
    "touch": {
     "sounds": ["hiss"],
     "burst": "smoke",
@@ -1534,7 +1563,7 @@
    "at": [-19.908, 0.4475, -7.5],
    "rot": [0.0, 90.0, 0.0],
    "mats": ["marble_black", "limestone", "verdigris_gloss", "brass", "brick", "walnut", "iron", "bark", "bread", "ember"],
-   "tris": 2228,
+   "tris": 2288,
    "solid": true
   },
   {
@@ -1571,7 +1600,7 @@
    "at": [-19.368, 1.829, -6.78],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "cream", "ink"],
-   "tris": 480
+   "tris": 478
   },
   {
    "name": "mantel_candle_2",
@@ -1585,7 +1614,7 @@
    "at": [-19.368, 1.829, -8.12],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "cream", "ink"],
-   "tris": 478
+   "tris": 476
   },
   {
    "name": "stocking",
@@ -1639,24 +1668,24 @@
    "name": "sofa",
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["brass", "soft", "linen"],
-   "tris": 2037,
+   "mats": ["brass", "soft", "lounge", "plush"],
+   "tris": 2695,
    "lm": 0
   },
   {
    "name": "sofa_2",
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["brass", "soft", "linen"],
-   "tris": 2017,
+   "mats": ["brass", "soft", "lounge", "plush"],
+   "tris": 2711,
    "lm": 0
   },
   {
    "name": "sofa_3",
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["brass", "soft", "linen"],
-   "tris": 2035,
+   "mats": ["brass", "soft", "lounge", "plush"],
+   "tris": 2694,
    "lm": 0
   },
   {
@@ -1664,7 +1693,7 @@
    "at": [-17.98, 0.476, -8.72],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ash_char", "ash_heap"],
-   "tris": 598,
+   "tris": 512,
    "loose": true
   },
   {
@@ -1672,7 +1701,7 @@
    "at": [-17.98, 0.474, -8.72],
    "rot": [0.0, -46.0, 0.0],
    "mats": ["brass", "soft"],
-   "tris": 1054,
+   "tris": 1052,
    "solid": true,
    "lm": 0,
    "burn": {
@@ -1687,7 +1716,7 @@
    "at": [-17.98, 0.476, -6.63],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ash_char", "ash_heap"],
-   "tris": 604,
+   "tris": 528,
    "loose": true
   },
   {
@@ -1695,7 +1724,7 @@
    "at": [-17.98, 0.474, -6.63],
    "rot": [0.0, -118.0, 0.0],
    "mats": ["brass", "soft"],
-   "tris": 1087,
+   "tris": 1071,
    "solid": true,
    "lm": 0,
    "burn": {
@@ -1707,10 +1736,10 @@
   },
   {
    "name": "hearth_rug",
-   "at": [-17.72, 0.47, -7.66],
+   "at": [-17.72, 0.4755, -7.66],
    "rot": [0.0, 6.0, 0.0],
    "mats": ["velvet_green", "carpet_cream"],
-   "tris": 504
+   "tris": 558
   },
   {
    "name": "lounge_stools",
@@ -1724,42 +1753,42 @@
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "brass", "oak", "bread", "lacquer", "cream"],
-   "tris": 3216
+   "tris": 4465
   },
   {
    "name": "bookcase",
    "at": [-15.5, 0.4475, 9.772],
    "rot": [0.0, 180.0, 0.0],
    "mats": ["ink", "walnut", "brass", "oak", "lacquer", "deco_blue_gloss", "enamel"],
-   "tris": 2532
+   "tris": 3117
   },
   {
    "name": "bookcase_2",
    "at": [-13.09, 0.4475, -9.772],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "walnut", "brass", "oak", "lacquer", "verdigris_gloss", "enamel", "ceri_pink"],
-   "tris": 1753
+   "tris": 2071
   },
   {
    "name": "bookcase_3",
    "at": [-9.772, 0.4475, -18.47],
    "rot": [0.0, 90.0, 0.0],
    "mats": ["ink", "walnut", "brass", "oak", "lacquer", "enamel", "deco_blue_gloss", "ceri_pink"],
-   "tris": 2643
+   "tris": 3200
   },
   {
    "name": "mirror_frame",
    "at": [-7.5, 0.4475, -19.908],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "brass", "deco_blue_gloss"],
-   "tris": 582
+   "tris": 581
   },
   {
    "name": "mirror_lamp",
    "at": [-9.12, 2.3475, -19.908],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "lamp_glass"],
-   "tris": 334,
+   "tris": 374,
    "lamp": {
     "bulb": "lamp_glass",
     "light": {
@@ -1776,7 +1805,7 @@
    "at": [-5.88, 2.3475, -19.908],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "lamp_glass"],
-   "tris": 334,
+   "tris": 374,
    "lamp": {
     "bulb": "lamp_glass",
     "light": {
@@ -1811,7 +1840,7 @@
    "at": [10.427, 2.9975, -12.3871],
    "rot": [0.0, -45.0, 0.0],
    "mats": ["neon_teal", "ink", "steel"],
-   "tris": 778,
+   "tris": 776,
    "lamp": {
     "bulb": "neon_teal",
     "text": "Neon",
@@ -1829,35 +1858,35 @@
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["lacquer", "ink", "steel", "neon", "brass", "arcade_print", "arcade_lit"],
-   "tris": 5156
+   "tris": 5130
   },
   {
    "name": "cabinets_2",
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["lacquer", "ink", "steel", "neon", "brass", "arcade_print", "arcade_lit"],
-   "tris": 5128
+   "tris": 5144
   },
   {
    "name": "cabinets_3",
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["lacquer", "ink", "steel", "neon", "brass", "arcade_print", "arcade_lit"],
-   "tris": 2587
+   "tris": 2572
   },
   {
    "name": "arcade_stools",
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "brass", "soft"],
-   "tris": 6516
+   "tris": 6510
   },
   {
    "name": "claw_machine",
    "at": [19.42, 0.4475, -7.4],
    "rot": [0.0, -90.0, 0.0],
    "mats": ["ink", "enamel", "brass", "cream", "deco_blue_gloss", "steel", "black", "neon", "neon_pink", "neon_teal"],
-   "tris": 1707,
+   "tris": 1808,
    "solid": true
   },
   {
@@ -2031,7 +2060,7 @@
    "at": [7.5, 0.4475, -19.908],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "lacquer", "brass", "marble_black", "brass_dull", "plush", "ceri_pink"],
-   "tris": 6028,
+   "tris": 6014,
    "solid": true
   },
   {
@@ -2046,14 +2075,14 @@
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "brass", "oak", "walnut", "lacquer"],
-   "tris": 1738
+   "tris": 1868
   },
   {
    "name": "chessmen",
    "at": [-15.5, 1.243, 7.48],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["lacquer", "brass"],
-   "tris": 4296,
+   "tris": 5266,
    "loose": true,
    "turned": true,
    "board_game": {
@@ -2145,18 +2174,18 @@
    "at": [-7.82, 0.474, 15.5],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["walnut", "brass", "soft", "black", "towel"],
-   "tris": 3051
+   "tris": 3048
   },
   {
    "name": "cue_rack",
-   "at": [-9.818, 0.474, 15.5],
+   "at": [-9.788, 0.474, 15.5],
    "rot": [0.0, 90.0, 0.0],
    "mats": ["walnut", "brass", "ink", "bread", "cream", "paint"],
-   "tris": 848
+   "tris": 835
   },
   {
    "name": "cue",
-   "at": [-9.74, 0.8665, 15.56],
+   "at": [-9.71, 0.8665, 15.56],
    "rot": [-1.2, 90.0, 0.0],
    "mats": ["ink", "brass", "bread", "cream"],
    "tris": 130,
@@ -2176,7 +2205,7 @@
   },
   {
    "name": "cue_2",
-   "at": [-9.74, 0.8665, 15.68],
+   "at": [-9.71, 0.8665, 15.68],
    "rot": [-1.2, 90.0, 0.0],
    "mats": ["ink", "brass", "bread", "cream"],
    "tris": 130,
@@ -2199,14 +2228,14 @@
    "at": [-7.82, 1.359, 15.5],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["enamel"],
-   "tris": 2568,
+   "tris": 2688,
    "loose": true,
    "turned": true,
    "pool": {
     "cues": ["cue", "cue_2"],
     "length": 1.45,
     "triangle": {
-     "at": [-1.968, 0.225, 0.0],
+     "at": [-1.938, 0.225, 0.0],
      "size": [0.08, 0.32, 0.38]
     }
    }
@@ -2216,7 +2245,7 @@
    "at": [-7.5, 2.1775, 19.908],
    "rot": [0.0, 180.0, 0.0],
    "mats": ["walnut", "velvet_green", "ink", "board", "steel"],
-   "tris": 1960,
+   "tris": 1948,
    "touch": {
     "tags": ["Projectile", "Weapon", "Hand", "Finger"],
     "sounds": ["wood_1"],
@@ -2231,7 +2260,7 @@
    "at": [-8.25, 2.0775, 19.908],
    "rot": [0.0, 180.0, 0.0],
    "mats": ["walnut", "brass"],
-   "tris": 436
+   "tris": 439
   },
   {
    "name": "dart",
@@ -2321,20 +2350,20 @@
    "at": [-19.908, 0.4475, 7.5],
    "rot": [0.0, 90.0, 0.0],
    "mats": ["ink", "walnut", "brass", "velvet_blue", "brass_dull", "velvet_red", "velvet_green", "carpet_cream", "ceri_pink"],
-   "tris": 1922,
+   "tris": 1993,
    "solid": true
   },
   {
    "name": "chalkboard",
-   "at": [9.817, 1.6175, 16.9],
+   "at": [9.788, 1.6175, 16.9],
    "rot": [0.0, -90.0, 1.1],
    "mats": ["lacquer", "walnut", "brass"],
-   "tris": 444,
+   "tris": 429,
    "solid": true
   },
   {
    "name": "chalk_marks",
-   "at": [9.783, 1.6175, 16.9],
+   "at": [9.754, 1.6175, 16.9],
    "rot": [0.0, -90.0, 1.1],
    "mats": ["chalk"],
    "tris": 2,
@@ -2348,7 +2377,7 @@
   },
   {
    "name": "chalk_stick",
-   "at": [9.732, 1.0558, 16.7107],
+   "at": [9.703, 1.0558, 16.7107],
    "rot": [0.0, -90.0, 89.6],
    "mats": ["lacquer"],
    "tris": 76,
@@ -2365,7 +2394,7 @@
   },
   {
    "name": "chalk_stick_2",
-   "at": [9.726, 1.0581, 16.8307],
+   "at": [9.697, 1.0581, 16.8307],
    "rot": [0.0, -90.0, 91.6],
    "mats": ["lacquer"],
    "tris": 76,
@@ -2382,7 +2411,7 @@
   },
   {
    "name": "chalk_stick_3",
-   "at": [9.72, 1.06, 16.9307],
+   "at": [9.691, 1.06, 16.9307],
    "rot": [0.0, -90.0, 93.6],
    "mats": ["lacquer"],
    "tris": 76,
@@ -2399,7 +2428,7 @@
   },
   {
    "name": "sponge",
-   "at": [9.732, 1.0867, 17.4603],
+   "at": [9.703, 1.0867, 17.4603],
    "rot": [0.0, -84.0, 0.0],
    "mats": ["soft"],
    "tris": 196,
@@ -2419,7 +2448,7 @@
    "at": [-19.1, 0.9905, 6.35],
    "rot": [90.0, -110.0, 0.0],
    "mats": ["paint", "cedar_wood"],
-   "tris": 922,
+   "tris": 950,
    "grab": {
     "name": "Fan",
     "mass": 0.08,
@@ -2438,7 +2467,7 @@
    "at": [8.35, 2.1675, 19.908],
    "rot": [0.0, 180.0, 0.0],
    "mats": ["deco_blue", "brass", "deco_blue_gloss", "ink", "white"],
-   "tris": 774
+   "tris": 784
   },
   {
    "name": "board_ready",
@@ -2453,7 +2482,7 @@
    "at": [6.15, 0.4475, 19.908],
    "rot": [0.0, 180.0, 0.0],
    "mats": ["deco_blue", "brass", "deco_blue_gloss"],
-   "tris": 680
+   "tris": 698
   },
   {
    "name": "way_globe",
@@ -2473,7 +2502,7 @@
    "at": [6.36, 3.8835, 19.5],
    "rot": [8.0, 180.0, 0.0],
    "mats": ["deco_blue", "brass", "deco_blue_gloss", "ink", "steel", "brass_dull"],
-   "tris": 1135,
+   "tris": 1202,
    "turned": true
   },
   {
@@ -2481,7 +2510,7 @@
    "at": [5.47, 0.4475, 18.14],
    "rot": [0.0, 105.0, 0.0],
    "mats": ["ink", "brass", "deco_blue_gloss", "lacquer", "deco_blue", "white", "bread", "rope", "lamp_glass"],
-   "tris": 1905,
+   "tris": 1992,
    "solid": true
   },
   {
@@ -2569,7 +2598,7 @@
    "at": [0.0, 0.4475, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ecru", "walnut", "paint_gloss", "brass_dull", "backstage_glow", "backstage", "soft", "lacquer", "iron", "ink", "brass", "linen", "bulb_warm"],
-   "tris": 4478
+   "tris": 4538
   },
   {
    "name": "runner",
@@ -2592,7 +2621,7 @@
    "at": [22.458, 1.9975, 0.0],
    "rot": [0.0, -90.0, 0.0],
    "mats": ["brass", "verdigris_gloss", "ink", "deco_blue_gloss", "brass_dull"],
-   "tris": 3218
+   "tris": 3188
   },
   {
    "name": "hares_up",
@@ -2622,7 +2651,7 @@
    "at": [0.3, 0.4475, 16.75],
    "rot": [0.0, 14.0, 0.0],
    "mats": ["oak", "brass", "soft", "loam"],
-   "tris": 3776,
+   "tris": 3884,
    "solid": true,
    "lm": 0
   },
@@ -2688,7 +2717,7 @@
    "at": [-11.9, 1.8075, -4.897],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass_dull", "enamel", "brass", "ink"],
-   "tris": 420,
+   "tris": 478,
    "lm": 0.5
   },
   {
@@ -2696,7 +2725,7 @@
    "at": [-11.9, 1.7125, -4.861],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["enamel"],
-   "tris": 58,
+   "tris": 82,
    "loose": true,
    "press": {
     "message": "_Talk",
@@ -2718,7 +2747,7 @@
    "at": [20.08, 6.3075, -1.24],
    "rot": [0.0, 90.0, 0.0],
    "mats": ["brass_dull", "enamel", "brass", "ink"],
-   "tris": 420,
+   "tris": 478,
    "lm": 0.5
   },
   {
@@ -2726,7 +2755,7 @@
    "at": [20.116, 6.2125, -1.24],
    "rot": [0.0, 90.0, 0.0],
    "mats": ["enamel"],
-   "tris": 58,
+   "tris": 82,
    "loose": true,
    "press": {
     "message": "_Talk",
@@ -2748,7 +2777,7 @@
    "at": [20.08, 10.8075, -0.84],
    "rot": [0.0, 90.0, 0.0],
    "mats": ["brass_dull", "enamel", "brass", "ink"],
-   "tris": 420,
+   "tris": 478,
    "lm": 0.5
   },
   {
@@ -2756,7 +2785,7 @@
    "at": [20.116, 10.7125, -0.84],
    "rot": [0.0, 90.0, 0.0],
    "mats": ["enamel"],
-   "tris": 58,
+   "tris": 82,
    "loose": true,
    "press": {
     "message": "_Talk",
@@ -2778,7 +2807,7 @@
    "at": [-11.61, 1.8075, -4.897],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass_dull", "enamel", "brass", "ink"],
-   "tris": 495,
+   "tris": 559,
    "lm": 0.5
   },
   {
@@ -2786,7 +2815,7 @@
    "at": [-11.61, 1.7375, -4.861],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["enamel"],
-   "tris": 313,
+   "tris": 358,
    "loose": true,
    "press": {
     "message": "_Restore",
@@ -2800,7 +2829,7 @@
    "at": [-12.59, 1.8075, -4.897],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass_dull", "enamel", "ink", "brass"],
-   "tris": 1208,
+   "tris": 1416,
    "lm": 0.5
   },
   {
@@ -2808,7 +2837,7 @@
    "at": [-12.19, 1.7375, -4.857],
    "rot": [0.0, 0.0, 40.0],
    "mats": ["deco_blue_gloss", "brass"],
-   "tris": 94,
+   "tris": 124,
    "turned": true,
    "loose": true,
    "comfort": {
@@ -2823,7 +2852,7 @@
    "at": [-12.39, 1.7375, -4.857],
    "rot": [0.0, 0.0, 40.0],
    "mats": ["deco_blue_gloss", "brass"],
-   "tris": 94,
+   "tris": 124,
    "turned": true,
    "loose": true,
    "comfort": {
@@ -2838,7 +2867,7 @@
    "at": [-12.59, 1.7375, -4.857],
    "rot": [0.0, 0.0, 50.0],
    "mats": ["deco_blue_gloss", "brass"],
-   "tris": 94,
+   "tris": 124,
    "turned": true,
    "loose": true,
    "comfort": {
@@ -2853,7 +2882,7 @@
    "at": [-12.79, 1.7375, -4.857],
    "rot": [0.0, 0.0, 40.0],
    "mats": ["deco_blue_gloss", "brass"],
-   "tris": 94,
+   "tris": 124,
    "turned": true,
    "loose": true,
    "comfort": {
@@ -2868,7 +2897,7 @@
    "at": [-12.99, 1.7375, -4.857],
    "rot": [0.0, 0.0, 40.0],
    "mats": ["deco_blue_gloss", "brass"],
-   "tris": 94,
+   "tris": 124,
    "turned": true,
    "loose": true,
    "comfort": {
@@ -2883,7 +2912,7 @@
    "at": [12.165, 2.0075, 4.897],
    "rot": [0.0, 180.0, 0.0],
    "mats": ["lacquer", "brass", "deco_blue_gloss", "homeworld", "white", "enamel"],
-   "tris": 850
+   "tris": 849
   },
   {
    "name": "licence_plaque",
@@ -2911,7 +2940,7 @@
    "at": [-19.55, 0.4475, 4.897],
    "rot": [0.0, 180.0, 0.0],
    "mats": ["lacquer", "brass_dull", "brass", "ink", "plates", "deco_blue_gloss", "walnut", "board"],
-   "tris": 1552,
+   "tris": 2009,
    "solid": true
   },
   {
@@ -2919,7 +2948,7 @@
    "at": [-19.298, 1.6925, 4.837],
    "rot": [0.0, 180.0, 0.0],
    "mats": ["wee_wall", "ink", "wee_lamp", "board"],
-   "tris": 376,
+   "tris": 366,
    "lm": 0.6,
    "hole": {
     "way": "letterbox",
@@ -2935,7 +2964,7 @@
    "at": [-19.55, 0.4475, -4.897],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["walnut", "brass", "soft", "enamel", "board", "velvet_blue", "lacquer", "brass_dull", "oak", "ink", "deco_blue_gloss", "iron"],
-   "tris": 3220,
+   "tris": 3224,
    "solid": true
   },
   {
@@ -2943,7 +2972,7 @@
    "at": [19.35, 0.4475, 4.897],
    "rot": [0.0, 180.0, 0.0],
    "mats": ["ink", "steel", "iron", "deco_blue_gloss", "enamel", "brass", "lacquer", "cream", "board", "soft", "bread"],
-   "tris": 1955,
+   "tris": 1954,
    "solid": true
   },
   {
@@ -2951,7 +2980,7 @@
    "at": [20.55, 0.4475, -4.897],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "velvet_red", "ink", "brass_dull", "lacquer", "board"],
-   "tris": 1502,
+   "tris": 1504,
    "solid": true
   },
   {
@@ -2959,7 +2988,7 @@
    "at": [17.6, 0.4475, -7.4],
    "rot": [0.0, 90.0, 0.0],
    "mats": ["plush", "ink", "neon_pink", "steel", "brass"],
-   "tris": 3658,
+   "tris": 3673,
    "loose": true,
    "floats": true,
    "collector": {
@@ -3338,7 +3367,7 @@
    "at": [0.0, 9.4475, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["deco_blue", "brass_dull", "deco_blue_gloss", "brass"],
-   "tris": 2776,
+   "tris": 2778,
    "lm": 0
   },
   {
@@ -3538,8 +3567,8 @@
    "name": "prints_2",
    "at": [0.0, 9.4475, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["walnut", "prints", "ink", "brass_dull", "brass", "lacquer"],
-   "tris": 1370,
+   "mats": ["walnut", "prints", "ink", "brass_dull", "brass"],
+   "tris": 1020,
    "lm": 0.5
   },
   {
@@ -3554,7 +3583,7 @@
    "at": [0.0, 0.4475, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass"],
-   "tris": 974,
+   "tris": 970,
    "lm": 0
   },
   {
@@ -3569,7 +3598,7 @@
    "at": [0.0, 4.9475, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass"],
-   "tris": 994,
+   "tris": 992,
    "lm": 0
   },
   {
@@ -3577,7 +3606,7 @@
    "at": [0.0, 4.9475, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["rope", "steel", "brass_dull", "washing", "oak"],
-   "tris": 8345,
+   "tris": 8657,
    "loose": true,
    "floats": true
   },
@@ -3646,7 +3675,7 @@
    "at": [0.0, 9.4475, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["iron", "velvet_blue", "brass", "deco_blue", "walnut", "brass_dull"],
-   "tris": 5830,
+   "tris": 5837,
    "solid": true,
    "floats": true
   },
@@ -3706,7 +3735,7 @@
    "at": [0.0, -3.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "enamel"],
-   "tris": 288,
+   "tris": 328,
    "loose": true
   },
   {
@@ -3782,13 +3811,24 @@
    "turned": true
   },
   {
+   "name": "hammer_box",
+   "at": [-22.462, 9.4475, -2.45],
+   "rot": [0.0, 90.0, 0.0],
+   "mats": ["lacquer", "brass", "ink", "enamel", "hammer_sign"],
+   "tris": 1414,
+   "touch": {
+    "sounds": ["metal_0"],
+    "volume": 0.25
+   }
+  },
+  {
    "name": "fire_hammer",
-   "at": [-22.406, 10.8675, -2.45],
+   "at": [-22.402, 10.7975, -2.45],
    "rot": [0.0, 90.0, 0.0],
    "mats": ["oak", "lacquer", "steel"],
    "tris": 496,
    "grab": {
-    "name": "Hammer",
+    "name": "Window breaking hammer",
     "mass": 1.8,
     "lands": "metal",
     "tags_out": ["Weapon", "Damage", "DamageBlunt"],
@@ -3799,6 +3839,66 @@
    },
    "loose": true,
    "turned": true
+  },
+  {
+   "name": "chain_link",
+   "at": [-22.372, 10.4555, -2.58],
+   "rot": [0.0, 90.0, 0.0],
+   "mats": ["brass"],
+   "tris": 100,
+   "loose": true,
+   "turned": true
+  },
+  {
+   "name": "tiny_hammer",
+   "at": [-22.372, 10.8075, -2.666],
+   "rot": [0.0, 90.0, 0.0],
+   "mats": ["lacquer", "brass"],
+   "tris": 560,
+   "grab": {
+    "name": "Very small hammer",
+    "use": "Break the glass",
+    "mass": 0.12,
+    "lands": "metal",
+    "home_after": 4,
+    "tags_out": ["Weapon", "Damage", "DamageBlunt"],
+    "tip": [0, 0.062, 0],
+    "radius": 0.035,
+    "sounds": ["tink_3", "tink_4"],
+    "volume": 0.35
+   },
+   "tether": {
+    "at": [-0.08600001037120819, -0.35199999809265137, 0.0],
+    "eye": [0, -0.08, 0],
+    "length": 0.68,
+    "pitch": 0.0216,
+    "link": "chain_link"
+   },
+   "loose": true,
+   "turned": true
+  },
+  {
+   "name": "hammer_glass_broken",
+   "at": [-22.338, 10.7975, -2.45],
+   "rot": [0.0, 90.0, 0.0],
+   "mats": ["glass_clear"],
+   "tris": 272,
+   "loose": true
+  },
+  {
+   "name": "hammer_glass",
+   "at": [-22.338, 10.7975, -2.45],
+   "rot": [0.0, 90.0, 0.0],
+   "mats": ["glass_clear"],
+   "tris": 12,
+   "loose": true,
+   "shatter": {
+    "broken": "hammer_glass_broken",
+    "guards": "fire_hammer",
+    "key": "tiny_hammer",
+    "count": 70,
+    "mends": 600
+   }
   },
   {
    "name": "wall_dress",
@@ -3857,11 +3957,67 @@
    "tris": 346
   },
   {
+   "name": "lounge_wall",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["lounge_velvet", "verdigris_gloss"],
+   "tris": 4059
+  },
+  {
+   "name": "lounge_rug",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["lounge_band", "lounge"],
+   "tris": 522
+  },
+  {
+   "name": "lounge_wall_2",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["lounge_velvet", "walnut"],
+   "tris": 4123
+  },
+  {
+   "name": "lounge_rug_2",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["lounge_band", "lounge"],
+   "tris": 522
+  },
+  {
+   "name": "lounge_wall_3",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["lounge_velvet", "deco_blue_gloss"],
+   "tris": 4124
+  },
+  {
+   "name": "lounge_rug_3",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["lounge_band", "lounge"],
+   "tris": 522
+  },
+  {
+   "name": "lounge_wall_4",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["lounge_velvet", "verdigris_gloss"],
+   "tris": 4043
+  },
+  {
+   "name": "lounge_rug_4",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["lounge_band", "lounge"],
+   "tris": 522
+  },
+  {
    "name": "radiator",
    "at": [-4.9, 0.4475, 12.22],
    "rot": [0.0, 90.0, 0.0],
    "mats": ["lacquer", "brass_dull", "walnut"],
-   "tris": 1369,
+   "tris": 1439,
    "solid": true,
    "touch": {
     "sounds": ["metal_0"],
@@ -3873,7 +4029,7 @@
    "at": [12.22, 0.4475, -4.9],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["lacquer", "brass_dull", "walnut"],
-   "tris": 1363,
+   "tris": 1427,
    "solid": true,
    "touch": {
     "sounds": ["metal_0"],
@@ -3918,7 +4074,7 @@
   {
    "at": [-15, 40, 12],
    "colour": [1.0, 0.8796223968878317, 0.7011018919329731],
-   "power": 46,
+   "power": 13,
    "reach": 90,
    "kind": "spot",
    "rot": [60.77101391109244, 127.64762064010765, 0],
@@ -3926,7 +4082,7 @@
    "angle": 27,
    "bulb": 0.05,
    "cookie": "stained_x.jpg",
-   "bounce": 1.6
+   "bounce": 4.0
   },
   {
    "at": [0, 15.4, 0],
@@ -4842,7 +4998,7 @@
    "bulb": 0.2
   },
   {
-   "at": [8.517000198364258, 3.217205047607422, 16.86928367614746],
+   "at": [8.48799991607666, 3.217205047607422, 16.86928367614746],
    "colour": [1.0, 0.7912979403326302, 0.5271151257058131],
    "power": 1.6,
    "reach": 3.2,
@@ -8012,5 +8168,5 @@
    "size": [2.06, 2.03]
   }
  ],
- "triangles": 346318
+ "triangles": 375765
 }

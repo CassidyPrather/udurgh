@@ -1,6 +1,13 @@
 {
  "id": "MikuStage",
  "materials": {
+  "amp_cloth": {
+   "tex": "amp_cloth",
+   "tile": 0.09,
+   "gloss": 0.08,
+   "relief": 0.5,
+   "colour": "#ffffff"
+  },
   "ash_char": {
    "gloss": 0.3,
    "colour": "#17120f"
@@ -273,12 +280,6 @@
    "gloss": 0.25,
    "colour": "#eef2f0"
   },
-  "speaker": {
-   "tex": "cloth",
-   "tile": 0.4,
-   "gloss": 0.12,
-   "colour": "#15181c"
-  },
   "stage_black": {
    "gloss": 0.75,
    "colour": "#232b36"
@@ -407,7 +408,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["foam"],
-   "tris": 1920,
+   "tris": 5376,
    "lm": 0.6
   },
   {
@@ -415,7 +416,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["housing", "neon_teal", "chrome", "edging", "neon_pink"],
-   "tris": 4450
+   "tris": 4446
   },
   {
    "name": "short_tube",
@@ -465,8 +466,8 @@
    "name": "breakers",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["duct", "cab", "edging", "key_white", "rubber", "tie", "chrome", "bottle_red", "tape_white"],
-   "tris": 1964
+   "mats": ["duct", "edging", "tape_white", "rubber", "tie", "chrome", "bottle_red"],
+   "tris": 2156
   },
   {
    "name": "bills",
@@ -481,7 +482,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["stage_black", "duct", "rubber"],
-   "tris": 2804,
+   "tris": 2551,
    "lm": 0.5
   },
   {
@@ -1162,7 +1163,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["sign_face", "housing", "sign_tube", "chrome", "neon_pink", "truss", "cable"],
-   "tris": 5961
+   "tris": 5941
   },
   {
    "name": "level_bar",
@@ -1637,7 +1638,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["truss", "stage_side", "chrome", "housing", "screen_lit", "rubber", "neon_teal", "cable", "neon_pink", "key_white"],
-   "tris": 15504
+   "tris": 15635
   },
   {
    "name": "beam",
@@ -1653,7 +1654,7 @@
    "at": [-5.7, 0.0, 9.2],
    "rot": [0.0, 156.0, 0.0],
    "mats": ["rubber", "cab", "edging", "housing", "cone", "chrome", "neon_pink", "gig_paper", "tape_teal", "neon_teal", "cable"],
-   "tris": 9954,
+   "tris": 10546,
    "solid": true,
    "touch": {
     "sounds": ["bell_deep"],
@@ -1667,7 +1668,7 @@
    "at": [5.7, 0.0, 9.2],
    "rot": [0.0, 204.0, 0.0],
    "mats": ["rubber", "cab", "edging", "housing", "cone", "chrome", "neon_pink", "gig_paper", "tape_teal", "neon_teal", "cable"],
-   "tris": 9956,
+   "tris": 10546,
    "solid": true,
    "touch": {
     "sounds": ["bell_deep"],
@@ -1689,38 +1690,38 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cable"],
-   "tris": 2723
+   "tris": 3440
   },
   {
    "name": "guitar_amp",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["chrome", "rubber", "tolex", "key_white", "speaker", "neon_pink", "cable"],
-   "tris": 4107,
+   "mats": ["chrome", "rubber", "tolex", "key_white", "amp_cloth", "housing", "neon_pink", "cable"],
+   "tris": 3873,
    "solid": true
   },
   {
    "name": "bass_amp",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["chrome", "rubber", "tolex", "key_white", "grille", "truss", "neon_teal", "cable"],
-   "tris": 4152,
+   "mats": ["chrome", "rubber", "tolex", "key_white", "amp_cloth", "housing", "truss", "neon_teal", "cable"],
+   "tris": 3854,
    "solid": true
   },
   {
    "name": "drums",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["velvet_blue", "ribbon_teal", "shell_teal", "chrome", "skin", "shell_pink", "rubber", "housing", "truss", "speaker", "cymbal", "tolex", "maple"],
-   "tris": 16107,
+   "mats": ["velvet_blue", "ribbon_teal", "shell_teal", "shell_pink", "skin", "chrome", "rubber", "housing", "truss", "stage_side", "cymbal", "tolex", "maple"],
+   "tris": 17842,
    "solid": true
   },
   {
    "name": "keyboard",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["housing", "rubber", "chrome", "maple", "key_white", "screen_lit", "tie", "truss", "neon_teal"],
-   "tris": 3211,
+   "mats": ["housing", "rubber", "chrome", "maple", "key_white", "screen_lit", "tie", "truss", "neon_teal", "cab"],
+   "tris": 3277,
    "solid": true
   },
   {
@@ -1766,7 +1767,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["housing", "ribbon_teal", "chrome", "neon_teal", "rubber", "tie", "neon_pink", "cable", "key_white", "shell_teal"],
-   "tris": 2010
+   "tris": 1834
   },
   {
    "name": "stage_box",
@@ -1804,8 +1805,8 @@
    "name": "mixing_desk",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["cab", "edging", "chrome", "housing", "rubber", "desk_top", "punched", "maple", "gig_paper", "tie", "cable"],
-   "tris": 9559,
+   "mats": ["cab", "housing", "chrome", "rubber", "edging", "desk_top", "punched", "maple", "gig_paper", "tie", "cable"],
+   "tris": 10918,
    "solid": true
   },
   {
@@ -1848,8 +1849,8 @@
    "name": "case_table",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["cab", "edging", "chrome", "housing", "rubber", "gig_paper", "key_white", "ribbon_teal"],
-   "tris": 1927,
+   "mats": ["cab", "housing", "chrome", "rubber", "edging", "gig_paper", "key_white", "ribbon_teal"],
+   "tris": 3761,
    "solid": true
   },
   {
@@ -2162,14 +2163,14 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["truss", "rubber", "chrome"],
-   "tris": 3816,
+   "tris": 5152,
    "solid": true
   },
   {
    "name": "riser",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["stage_side", "stage_black", "speaker", "neon_teal"],
+   "mats": ["stage_side", "stage_black", "neon_teal"],
    "tris": 335,
    "solid": true
   },
@@ -2178,7 +2179,7 @@
    "at": [5.2, 0.0, 5.3],
    "rot": [0.0, -62.0, 0.0],
    "mats": ["stage_black", "velvet_blue", "neon_pink", "ribbon_teal", "tie"],
-   "tris": 3829,
+   "tris": 7742,
    "solid": true
   },
   {
@@ -2498,22 +2499,22 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["tread", "rubber", "stage_black", "neon_teal", "truss", "chrome"],
-   "tris": 2226,
+   "tris": 2236,
    "lm": 0.7
   },
   {
    "name": "catwalk_rails",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["truss", "rubber", "cable"],
-   "tris": 997
+   "mats": ["truss", "rubber", "cable", "chrome", "tape_pink"],
+   "tris": 2623
   },
   {
    "name": "steps",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["stage_black", "tread", "rubber", "neon_pink", "neon_teal", "truss"],
-   "tris": 1259,
+   "mats": ["stage_black", "chrome", "tread", "rubber", "neon_pink", "neon_teal", "truss"],
+   "tris": 3090,
    "lm": 0.7
   },
   {
@@ -2521,7 +2522,7 @@
    "at": [6.2432, 2.78, 9.5096],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["housing", "lens_pink", "chrome"],
-   "tris": 479,
+   "tris": 575,
    "lamp": {
     "bulb": "lens_pink",
     "light": {
@@ -2539,7 +2540,7 @@
    "at": [4.6941, 2.78, 10.6537],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["housing", "lens_teal", "chrome"],
-   "tris": 478,
+   "tris": 574,
    "lamp": {
     "bulb": "lens_teal",
     "light": {
@@ -2556,8 +2557,8 @@
    "name": "follow_spot",
    "at": [5.0422, 4.72, 10.5009],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["housing", "lens_teal", "chrome", "rubber"],
-   "tris": 1044,
+   "mats": ["housing", "rubber", "edging", "chrome", "lens_teal", "tie", "shell_teal", "key_white"],
+   "tris": 2643,
    "lamp": {
     "bulb": "lens_teal",
     "light": {
@@ -2575,7 +2576,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["housing", "neon_teal", "chrome", "cable"],
-   "tris": 1323
+   "tris": 1313
   },
   {
    "name": "over_door",
@@ -2618,7 +2619,7 @@
    "at": [1.38, 0.3, -0.46],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["neon_teal", "neon_pink", "housing", "chrome", "cable"],
-   "tris": 2763,
+   "tris": 2693,
    "porch": true,
    "lamp": {
     "bulb": "neon_teal",
@@ -3035,5 +3036,5 @@
    [15.6, 8, 15]
   ]
  },
- "triangles": 189143
+ "triangles": 209257
 }

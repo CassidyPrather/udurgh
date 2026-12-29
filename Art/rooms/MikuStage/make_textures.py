@@ -147,8 +147,20 @@ def brick():
     each, tip, tilt = (dice.normal(0, 1, up * across)[key] for _ in range(3))
     high = face * (1 + .10 * each + .07 * tilt * ((u % 1) - .5) * 2 + .05 * tip * ((y * up) % 1 - .5) * 2) + .040 * rough + .022 * fine
     runs = cloud(n, n, 1.2, 2, 90, (7, 1))
-    tone = .80 + .030 * each + .022 * cloud(n, n, 1.7, 1, 12) + .012 * runs + .014 * fine
-    tone *= .76 + .24 * ramp(face, .1, .9)
+    tone = .80 + .024 * each + .022 * cloud(n, n, 1.7, 1, 12) + .012 * runs + .014 * fine
+    # It is all one coat of paint, joints and all. They are only darker where the brick above keeps the light off them, and
+    # there is a pale line along the top of each brick, where dust lies and the paint has rubbed.
+    joint = 1 - ramp(face, .1, .9)
+    shade_ = np.zeros((n, n))
+    for k in range(1, 9):
+        shade_ += np.roll(face, k, 0) / 8
+    tone *= 1 - joint * (.05 + .30 * np.clip(shade_, 0, 1) ** 1.5 + .05 * cloud(n, n, 1.4, 2, 40))
+    lit = np.clip(face - np.roll(face, 3, 0), 0, 1)
+    tone += .10 * lit * (.6 + .4 * ramp(cloud(n, n, 1.2, 4, 80), -.5, 1.2))
+    full = ramp(cloud(n, n, 1.5, 2, 24), .7, 1.5) * joint  # joints that the paint has filled
+    tone += .09 * full
+    soot = ramp(cloud(n, n, 1.8, 1, 10), .3, 2.2)
+    tone *= 1 - .10 * soot
     a = np.dstack([tone, tone, tone])
     # Where something has been knocked against it: the coat before, and in a few places the brick.
     hurt = cloud(n, n, 1.0, 5, 160) * .7 + cloud(n, n, 1.9, 1, 9) * .55 + .45 * (face - .5)
@@ -181,11 +193,25 @@ def foam():
     t = np.abs(((y * k) % 1) - .5) * 2  # 0 on the ridge, 1 in the valley
     high = 1 - np.sqrt(t * t + .012)
     skin = cloud(n, n, .3, 30, 256)
-    tone = .30 + .62 * np.clip(high, 0, 1) ** .8 + .045 * skin + .02 * cloud(n, n, 1.8, 1, 8)
+    tone = .34 + .54 * np.clip(high, 0, 1) ** .7 + .045 * skin + .03 * cloud(n, n, 1.8, 1, 8)  # the wedges are really there: this is only how far down the light gets
     edge = np.minimum(np.minimum(x, 1 - x), np.minimum(y, 1 - y)) * n
     tone *= .35 + .65 * ramp(edge, .5, 5)
     keep("wedge_foam_c.jpg", tone)
-    keep("wedge_foam_n.jpg", bumps(high * n / k / 2 * .78 + skin * .35, .5))
+    keep("wedge_foam_n.jpg", bumps(skin * .8, .5))
+
+
+def weave():
+    """What is stretched over the front of an amplifier: black yarn with a pale one now and then, 9 cm of it."""
+    n, k = 512, 30
+    y, x = (np.mgrid[0:n, 0:n] + .5) / n * k
+    over_ = (np.floor(x) + np.floor(y)) % 2
+    round_ = lambda q: 1 - np.abs((q % 1) - .5) * 1.7
+    high = np.where(over_ == 0, round_(y) * (.6 + .4 * round_(x)), round_(x) * (.6 + .4 * round_(y)))
+    pale = (dice.random((k, k)) < .085)[np.floor(y).astype(int), np.floor(x).astype(int)]
+    each = dice.normal(0, 1, (k, k))[np.floor(y).astype(int), np.floor(x).astype(int)]
+    tone = (.10 + .10 * high + .010 * each) + pale * (.15 * high)
+    keep("amp_cloth_c.jpg", np.dstack([tone * .96, tone, tone * 1.02]))
+    keep("amp_cloth_n.jpg", bumps(high * 3.2, .5))
 
 
 def perf():
@@ -551,7 +577,7 @@ def console():
     keep("desk_glow_x.jpg", np.asarray(lit.resize((n, n), Image.LANCZOS), np.float32) / 255, 92)
 
 
-ALL = (floor, brick, warnex, foam, perf, deck, metal, tile, meter, paper, console)
+ALL = (floor, brick, warnex, foam, weave, perf, deck, metal, tile, meter, paper, console)
 want = sys.argv[1:]
 for f in ALL:
     if not want or f.__name__ in want:

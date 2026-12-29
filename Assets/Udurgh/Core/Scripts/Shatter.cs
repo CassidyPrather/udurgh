@@ -30,6 +30,9 @@ public class Shatter : UdonSharpBehaviour
     [Tooltip("The way through it, in its own space. Zero for a thing that has no front.")]
     public Vector3 through;
 
+    [Tooltip("What lies behind it. Nobody can take that while this is whole, and this does not mend while somebody has it.")]
+    public Relay guarded;
+
     [Header("Only for something that is picked up")]
     public VRCPickup carried;
     public Relay relay;
@@ -68,6 +71,13 @@ public class Shatter : UdonSharpBehaviour
         Break(true);
     }
 
+    /// <summary>From what is there to break it.</summary>
+    public void _Smash()
+    {
+        _at = shards != null ? shards.transform.position : transform.position;
+        Break(true);
+    }
+
     private void Break(bool all)
     {
         if (_state >= 2) return;
@@ -89,6 +99,12 @@ public class Shatter : UdonSharpBehaviour
     public void _Restore()
     {
         if (!Networking.IsOwner(gameObject) || _state == 0) return;
+        if (guarded != null && guarded.pickup.IsHeld)
+        {
+            _due = Time.time + 29.9f;
+            SendCustomEventDelayedSeconds(nameof(_Mend), 30f);
+            return;
+        }
         _state = 0;
         RequestSerialization();
         Change();
@@ -135,6 +151,7 @@ public class Shatter : UdonSharpBehaviour
         if (cracked != null) cracked.SetActive(_state == 1);
         if (broken != null) broken.SetActive(_state == 2);
         if (blocker != null) blocker.enabled = _state != 2;
+        if (guarded != null) guarded.Shut(_state != 2);
         if (carried == null) return;
         if (_state == 2)
         {
