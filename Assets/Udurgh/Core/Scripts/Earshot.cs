@@ -119,7 +119,7 @@ public class Earshot : UdonSharpBehaviour
             if (!Utilities.IsValid(one) || one.isLocal || one == _up) continue;
             Vector3 at = one.GetPosition();
             float walk = mine + Vector3.Distance(at, _there.position);
-            if (walk > Far || much <= 0f || director.Find(at) != room)
+            if (walk > Far || much <= 0f || !director.rooms[room].Contains(at))
             {
                 Plain(one);
                 continue;

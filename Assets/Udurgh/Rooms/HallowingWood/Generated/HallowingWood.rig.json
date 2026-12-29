@@ -826,7 +826,7 @@
    "tris": 1016,
    "swing": {
     "stands": true,
-    "sounds": ["chime_0"],
+    "sounds": ["bar_0"],
     "stiffness": 160,
     "damping": 5,
     "push": 90,
@@ -843,7 +843,7 @@
    "tris": 989,
    "swing": {
     "stands": true,
-    "sounds": ["chime_1"],
+    "sounds": ["bar_1"],
     "stiffness": 160,
     "damping": 5,
     "push": 90,
@@ -860,7 +860,7 @@
    "tris": 989,
    "swing": {
     "stands": true,
-    "sounds": ["chime_2"],
+    "sounds": ["bar_2"],
     "stiffness": 160,
     "damping": 5,
     "push": 90,
@@ -877,7 +877,7 @@
    "tris": 1016,
    "swing": {
     "stands": true,
-    "sounds": ["chime_3"],
+    "sounds": ["bar_3"],
     "stiffness": 160,
     "damping": 5,
     "push": 90,
@@ -894,7 +894,7 @@
    "tris": 989,
    "swing": {
     "stands": true,
-    "sounds": ["chime_4"],
+    "sounds": ["bar_4"],
     "stiffness": 160,
     "damping": 5,
     "push": 90,
@@ -911,7 +911,7 @@
    "tris": 989,
    "swing": {
     "stands": true,
-    "sounds": ["chime_5"],
+    "sounds": ["bar_5"],
     "stiffness": 160,
     "damping": 5,
     "push": 90,
@@ -1131,7 +1131,7 @@
    "mats": ["hw_kit", "white", "steel", "iron", "ink"],
    "tris": 3376,
    "touch": {
-    "sounds": ["click", "chime_1", "chime_3", "chime_4"],
+    "sounds": ["click", "key_1", "key_3", "key_4"],
     "burst": "notes",
     "count": 6,
     "volume": 0.45

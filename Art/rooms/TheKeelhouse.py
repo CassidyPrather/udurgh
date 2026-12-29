@@ -1136,7 +1136,7 @@ b.lathe([(.020, -.79), (.016, -.735), (.010, -.705)], (0, 0, 0), "rope", 10)
 JELLIES = [(-4.35, 1.75, 4.1, .30), (4.55, 1.55, 3.2, .34), (3.95, 1.60, 12.9, .38), (-3.95, 1.45, 14.1, .36), (-5.9, 2.7, 9.3, .50), (6.4, 2.9, 7.3, .46), (-7.4, 1.5, 6.2, .40), (5.6, 1.1, 15.6, .44), (-1.6, 2.4, 20.4, .48)]
 for i, (x, y, z, s) in enumerate(JELLIES):
     j = r.part("jelly", (x, y, z), floats=True, idle=dict(bob=[.12, .28, .12], rock=[7, 0, 7], period=rng.uniform(6, 11), offset=rng.random()),
-               touch=dict(sounds=[f"chime_{i % 6}"], volume=.5, pitch=.02, burst="stars", burstcolour="#a8e4ff", count=14))
+               touch=dict(sounds=[f"glow_{i % 6}"], volume=.5, pitch=.02, burst="stars", burstcolour="#a8e4ff", count=14))
     LAPPETS = 8
 
     def bell(u, v, k=1.0, lift=0.0):

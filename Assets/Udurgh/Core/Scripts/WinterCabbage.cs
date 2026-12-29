@@ -73,6 +73,11 @@ public class WinterCabbage : UdonSharpBehaviour
         if (_stared >= stare) _fading = 0.001f;
     }
 
+    private void OnEnable()
+    {
+        if (_out && hum != null) hum.Play();
+    }
+
     private void Fade(float gone)
     {
         _block.SetFloat("_Fade", Mathf.Clamp01(gone));

@@ -1494,7 +1494,7 @@ Mesh:
     m_Center: {x: 0.00042115152, y: 0.064000085, z: -0.000000037252903}
     m_Extent: {x: 0.028578863, y: 0.06399973, z: 0.028788574}
   m_MeshUsageFlags: 0
-  m_CookingOptions: 30
+  m_CookingOptions: 16
   m_BakedConvexCollisionMesh: 
   m_BakedTriangleCollisionMesh: 
   m_MeshMetrics[0]: 1
@@ -4319,7 +4319,7 @@ Mesh:
     m_Center: {x: 0.00042127073, y: 0.064000085, z: -0.000000037252903}
     m_Extent: {x: 0.028578445, y: 0.06399973, z: 0.028788574}
   m_MeshUsageFlags: 0
-  m_CookingOptions: 30
+  m_CookingOptions: 16
   m_BakedConvexCollisionMesh: 
   m_BakedTriangleCollisionMesh: 
   m_MeshMetrics[0]: 1

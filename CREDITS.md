@@ -66,7 +66,7 @@ their own pages at the Internet Archive and Wikimedia Commons.
 | [Designer's Choice, Musical](https://archive.org/details/Designers-Choice-Collection-Musical), by Nicholas A. Judy | `loop_moon` |
 | [Smodinkna pečina, vodne kapljice](https://commons.wikimedia.org/wiki/File:Smodinkna_pečina,_vodne_kapljice.flac), by Bojan Marušič | `loop_pools` in `Rooms/AlienBloom` |
 
-The other sounds are made by [`Art/sound/synth.py`](Art/sound/synth.py), and the other pictures by the scripts in
+The other sounds are made by [`Art/sound/synth.py`](Art/sound/synth.py) and [`Art/sound/tuned.py`](Art/sound/tuned.py), and the other pictures by the scripts in
 `Art/lib/`.
 
 ## Installed, not included

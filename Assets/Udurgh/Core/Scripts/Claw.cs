@@ -158,6 +158,9 @@ public class Claw : UdonSharpBehaviour
     /// <summary>From the prizes' Relays: the local player has picked one up. It ought to have come out at the flap.</summary>
     public void _Taken()
     {
+        // From here on its Relay sees to it.
+        for (int i = 0; i < prizes.Length; i++)
+            if (Mine(i)) _homeAt[i] = 0f;
         for (int i = 0; i < prizes.Length; i++)
         {
             if (!Mine(i) || !Inside(transform.InverseTransformPoint(prizes[i].position))) continue;

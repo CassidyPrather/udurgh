@@ -22,20 +22,34 @@ public class Whereabouts : UdonSharpBehaviour
     public float every = 1f;
 
     private float _next;
+    private int _mark;
+    private int _count;
     private readonly VRCPlayerApi[] _people = new VRCPlayerApi[100];
 
     private void OnEnable()
     {
         _next = 0f;
+        _mark = 0;
     }
 
     private void Update()
     {
-        if (Time.time < _next || director == null) return;
-        _next = Time.time + every;
-        int count = Mathf.Min(VRCPlayerApi.GetPlayerCount(), _people.Length);
-        VRCPlayerApi.GetPlayers(_people);
-        for (int m = 0; m < marks.Length; m++)
+        if (director == null || marks.Length == 0) return;
+        if (_mark >= marks.Length)
+        {
+            if (Time.time < _next) return;
+            _mark = 0;
+        }
+        if (_mark == 0)
+        {
+            _next = Time.time + every;
+            _count = Mathf.Min(VRCPlayerApi.GetPlayerCount(), _people.Length);
+            VRCPlayerApi.GetPlayers(_people);
+        }
+        // Everybody against every mark is a lot for one frame.
+        int count = _count;
+        int last = Mathf.Min(_mark + 3, marks.Length);
+        for (int m = _mark; m < last; m++)
         {
             bool found = false;
             int room = rooms[m];
@@ -48,5 +62,6 @@ public class Whereabouts : UdonSharpBehaviour
                 }
             if (marks[m].activeSelf != found) marks[m].SetActive(found);
         }
+        _mark = last;
     }
 }

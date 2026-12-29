@@ -464,7 +464,7 @@
    "mats": ["gold", "star_glow"],
    "tris": 396,
    "swing": {
-    "sounds": ["chime_0"],
+    "sounds": ["comb_0"],
     "volume": 0.45,
     "stiffness": 14,
     "damping": 0.9,
@@ -483,7 +483,7 @@
    "mats": ["gold", "cotton"],
    "tris": 396,
    "swing": {
-    "sounds": ["chime_1"],
+    "sounds": ["comb_1"],
     "volume": 0.45,
     "stiffness": 14,
     "damping": 0.9,
@@ -502,7 +502,7 @@
    "mats": ["gold", "star_glow"],
    "tris": 393,
    "swing": {
-    "sounds": ["chime_2"],
+    "sounds": ["comb_2"],
     "volume": 0.45,
     "stiffness": 14,
     "damping": 0.9,
@@ -521,7 +521,7 @@
    "mats": ["gold", "cotton"],
    "tris": 393,
    "swing": {
-    "sounds": ["chime_3"],
+    "sounds": ["comb_3"],
     "volume": 0.45,
     "stiffness": 14,
     "damping": 0.9,
@@ -540,7 +540,7 @@
    "mats": ["gold", "star_glow"],
    "tris": 393,
    "swing": {
-    "sounds": ["chime_4"],
+    "sounds": ["comb_4"],
     "volume": 0.45,
     "stiffness": 14,
     "damping": 0.9,
@@ -559,7 +559,7 @@
    "mats": ["gold", "cotton"],
    "tris": 393,
    "swing": {
-    "sounds": ["chime_5"],
+    "sounds": ["comb_5"],
     "volume": 0.45,
     "stiffness": 14,
     "damping": 0.9,
@@ -578,7 +578,7 @@
    "mats": ["gold", "star_glow"],
    "tris": 396,
    "swing": {
-    "sounds": ["chime_0"],
+    "sounds": ["comb_0"],
     "volume": 0.45,
     "stiffness": 14,
     "damping": 0.9,
@@ -597,7 +597,7 @@
    "mats": ["gold", "cotton"],
    "tris": 396,
    "swing": {
-    "sounds": ["chime_1"],
+    "sounds": ["comb_1"],
     "volume": 0.45,
     "stiffness": 14,
     "damping": 0.9,
@@ -616,7 +616,7 @@
    "mats": ["gold", "star_glow"],
    "tris": 393,
    "swing": {
-    "sounds": ["chime_2"],
+    "sounds": ["comb_2"],
     "volume": 0.45,
     "stiffness": 14,
     "damping": 0.9,
@@ -635,7 +635,7 @@
    "mats": ["gold", "cotton"],
    "tris": 396,
    "swing": {
-    "sounds": ["chime_3"],
+    "sounds": ["comb_3"],
     "volume": 0.45,
     "stiffness": 14,
     "damping": 0.9,
@@ -654,7 +654,7 @@
    "mats": ["gold", "star_glow"],
    "tris": 393,
    "swing": {
-    "sounds": ["chime_4"],
+    "sounds": ["comb_4"],
     "volume": 0.45,
     "stiffness": 14,
     "damping": 0.9,
@@ -673,7 +673,7 @@
    "mats": ["gold", "cotton"],
    "tris": 396,
    "swing": {
-    "sounds": ["chime_5"],
+    "sounds": ["comb_5"],
     "volume": 0.45,
     "stiffness": 14,
     "damping": 0.9,
@@ -692,7 +692,7 @@
    "mats": ["gold", "star_glow"],
    "tris": 396,
    "swing": {
-    "sounds": ["chime_0"],
+    "sounds": ["comb_0"],
     "volume": 0.45,
     "stiffness": 14,
     "damping": 0.9,
@@ -823,7 +823,7 @@
    "tris": 40,
    "water": {
     "deep": 0.2,
-    "sounds": ["chime_0", "splash_1", "chime_3"]
+    "sounds": ["comb_0", "splash_1", "comb_3"]
    },
    "loose": true
   },
@@ -839,7 +839,7 @@
     "period": 4
    },
    "touch": {
-    "sounds": ["chime_2"],
+    "sounds": ["comb_2"],
     "volume": 0.3,
     "burst": "stars",
     "count": 4
@@ -858,7 +858,7 @@
     "period": 5
    },
    "touch": {
-    "sounds": ["chime_3"],
+    "sounds": ["comb_3"],
     "volume": 0.3,
     "burst": "stars",
     "count": 4
@@ -877,7 +877,7 @@
     "period": 6
    },
    "touch": {
-    "sounds": ["chime_4"],
+    "sounds": ["comb_4"],
     "volume": 0.3,
     "burst": "stars",
     "count": 4
@@ -1018,7 +1018,7 @@
     "colour": "#ff91af",
     "power": 0.7,
     "fade": 2.4,
-    "sounds": ["chime_0"],
+    "sounds": ["comb_0"],
     "volume": 0.3,
     "tags": ["Foot", "Hand", "Finger"],
     "size": [1.02, 0.3, 0.8999999999999999]
@@ -1035,7 +1035,7 @@
     "colour": "#c9b2f0",
     "power": 0.7,
     "fade": 2.4,
-    "sounds": ["chime_1"],
+    "sounds": ["comb_1"],
     "volume": 0.3,
     "tags": ["Foot", "Hand", "Finger"],
     "size": [1.122, 0.3, 0.99]
@@ -1052,7 +1052,7 @@
     "colour": "#a9dcff",
     "power": 0.7,
     "fade": 2.4,
-    "sounds": ["chime_2"],
+    "sounds": ["comb_2"],
     "volume": 0.3,
     "tags": ["Foot", "Hand", "Finger"],
     "size": [1.224, 0.3, 1.08]
@@ -1069,7 +1069,7 @@
     "colour": "#ffd9a0",
     "power": 0.7,
     "fade": 2.4,
-    "sounds": ["chime_3"],
+    "sounds": ["comb_3"],
     "volume": 0.3,
     "tags": ["Foot", "Hand", "Finger"],
     "size": [0.918, 0.3, 0.81]
@@ -1086,7 +1086,7 @@
     "colour": "#b4ecd9",
     "power": 0.7,
     "fade": 2.4,
-    "sounds": ["chime_4"],
+    "sounds": ["comb_4"],
     "volume": 0.3,
     "tags": ["Foot", "Hand", "Finger"],
     "size": [0.85, 0.3, 0.75]
@@ -1320,7 +1320,7 @@
     "damping": 1.2,
     "push": 9,
     "limit": 10,
-    "sounds": ["chime_4"],
+    "sounds": ["comb_4"],
     "volume": 0.4
    }
   },

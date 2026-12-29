@@ -169,7 +169,7 @@
    "mats": ["brass", "bauble"],
    "tris": 654,
    "swing": {
-    "sounds": ["chime_1", "tink_1"],
+    "sounds": ["jar_1", "tink_1"],
     "volume": 0.3,
     "stiffness": 26,
     "damping": 1.1,
@@ -186,7 +186,7 @@
    "mats": ["brass", "bauble"],
    "tris": 532,
    "swing": {
-    "sounds": ["chime_2", "tink_1"],
+    "sounds": ["jar_2", "tink_1"],
     "volume": 0.3,
     "stiffness": 26,
     "damping": 1.1,
@@ -227,7 +227,7 @@
    "mats": ["brass", "bauble"],
    "tris": 372,
    "swing": {
-    "sounds": ["chime_4", "tink_1"],
+    "sounds": ["jar_4", "tink_1"],
     "volume": 0.3,
     "stiffness": 26,
     "damping": 1.1,
@@ -244,7 +244,7 @@
    "mats": ["brass", "bauble"],
    "tris": 372,
    "swing": {
-    "sounds": ["chime_5", "tink_1"],
+    "sounds": ["jar_5", "tink_1"],
     "volume": 0.3,
     "stiffness": 26,
     "damping": 1.1,
@@ -261,7 +261,7 @@
    "mats": ["brass", "bauble"],
    "tris": 466,
    "swing": {
-    "sounds": ["chime_0", "tink_1"],
+    "sounds": ["jar_0", "tink_1"],
     "volume": 0.3,
     "stiffness": 26,
     "damping": 1.1,
@@ -302,7 +302,7 @@
    "mats": ["brass", "bauble"],
    "tris": 466,
    "swing": {
-    "sounds": ["chime_2", "tink_1"],
+    "sounds": ["jar_2", "tink_1"],
     "volume": 0.3,
     "stiffness": 26,
     "damping": 1.1,
@@ -319,7 +319,7 @@
    "mats": ["brass", "bauble"],
    "tris": 372,
    "swing": {
-    "sounds": ["chime_3", "tink_1"],
+    "sounds": ["jar_3", "tink_1"],
     "volume": 0.3,
     "stiffness": 26,
     "damping": 1.1,
@@ -336,7 +336,7 @@
    "mats": ["brass", "bauble"],
    "tris": 706,
    "swing": {
-    "sounds": ["chime_4", "tink_1"],
+    "sounds": ["jar_4", "tink_1"],
     "volume": 0.3,
     "stiffness": 26,
     "damping": 1.1,
@@ -377,7 +377,7 @@
    "mats": ["brass", "star_gold"],
    "tris": 168,
    "swing": {
-    "sounds": ["chime_0", "tink_1"],
+    "sounds": ["jar_0", "tink_1"],
     "volume": 0.3,
     "stiffness": 26,
     "damping": 1.1,
@@ -394,7 +394,7 @@
    "mats": ["paint_gloss"],
    "tris": 364,
    "swing": {
-    "sounds": ["chime_1", "tink_1"],
+    "sounds": ["jar_1", "tink_1"],
     "volume": 0.3,
     "stiffness": 26,
     "damping": 1.1,
@@ -411,7 +411,7 @@
    "mats": ["brass", "bauble"],
    "tris": 372,
    "swing": {
-    "sounds": ["chime_2", "tink_1"],
+    "sounds": ["jar_2", "tink_1"],
     "volume": 0.3,
     "stiffness": 26,
     "damping": 1.1,
@@ -452,7 +452,7 @@
    "mats": ["brass", "bauble"],
    "tris": 532,
    "swing": {
-    "sounds": ["chime_4", "tink_1"],
+    "sounds": ["jar_4", "tink_1"],
     "volume": 0.3,
     "stiffness": 26,
     "damping": 1.1,
@@ -469,7 +469,7 @@
    "mats": ["brass", "bauble"],
    "tris": 706,
    "swing": {
-    "sounds": ["chime_5", "tink_1"],
+    "sounds": ["jar_5", "tink_1"],
     "volume": 0.3,
     "stiffness": 26,
     "damping": 1.1,
@@ -486,7 +486,7 @@
    "mats": ["brass", "bauble"],
    "tris": 372,
    "swing": {
-    "sounds": ["chime_0", "tink_1"],
+    "sounds": ["jar_0", "tink_1"],
     "volume": 0.3,
     "stiffness": 26,
     "damping": 1.1,
@@ -540,7 +540,7 @@
     "period": 9
    },
    "touch": {
-    "sounds": ["chime_5", "chime_2"],
+    "sounds": ["comb_5", "comb_2"],
     "volume": 0.6,
     "burst": "stars",
     "count": 30,

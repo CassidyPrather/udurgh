@@ -178,6 +178,13 @@ public class Cook : UdonSharpBehaviour
     {
         if (_state == _shown) return;
         bool eaten = _shown != 255 && _state == Gone;
+        // There is nothing left to hold.
+        if (_state == Gone)
+        {
+            if (pickup.IsHeld && Networking.IsOwner(pickup.gameObject)) pickup.Drop();
+            pickup.pickupable = false;
+        }
+        else if (_shown == Gone) pickup.pickupable = true;
         _shown = _state;
         for (int i = 0; i < looks.Length; i++)
             if (looks[i] != null) looks[i].SetActive(i == _state);

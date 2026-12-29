@@ -64,6 +64,9 @@ namespace Udurgh.Editor
         public static GameObject Build(string id)
         {
             string folder = Rooms + id + "/Generated";
+            // Blender may have written these a moment ago, and Unity goes on handing out what it read before that.
+            AssetDatabase.ImportAsset($"{folder}/{id}.fbx");
+            if (AssetDatabase.IsValidFolder(Rooms + id + "/Textures")) AssetDatabase.ImportAsset(Rooms + id + "/Textures", ImportAssetOptions.ImportRecursive);
             var rig = JObject.Parse(File.ReadAllText($"{folder}/{id}.rig.json"));
             var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{folder}/{id}.fbx");
             var meshes = new Dictionary<string, MeshFilter>();
@@ -167,8 +170,8 @@ namespace Udurgh.Editor
                 foreach (var one in branch.GetComponentsInChildren<Collider>(true))
                 {
                     if (one.isTrigger || one.transform.IsChildOf(solid)) continue;
-                    var owner = one.GetComponentInParent<VRC.Udon.UdonBehaviour>(true);
-                    if (owner != null && owner.gameObject != c.Root) continue;
+                    // What only answers to being touched goes as well: it feels that with something else.
+                    if (one.GetComponentsInParent<VRC.Udon.UdonBehaviour>(true).Any(u => u.gameObject != c.Root && !(UdonSharpEditor.UdonSharpEditorUtility.GetProxyBehaviour(u) is Reactor))) continue;
                     if (one.GetComponentInParent<Rigidbody>(true) != null || loose.Any(t => one.transform.IsChildOf(t))) continue;
                     var go = Child(solid.gameObject, one.name).gameObject;
                     go.transform.SetPositionAndRotation(one.transform.position, one.transform.rotation);

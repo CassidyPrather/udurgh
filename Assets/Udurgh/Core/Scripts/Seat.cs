@@ -44,6 +44,42 @@ public class Seat : UdonSharpBehaviour
         Rise();
     }
 
+    // Nor who sat down before it woke.
+    private void OnEnable()
+    {
+        if (swinger != null || idle != null) SendCustomEventDelayedSeconds(nameof(_Anybody), 0.5f);
+    }
+
+    public void _Anybody()
+    {
+        if (_who >= 0 || !gameObject.activeInHierarchy) return;
+        VRCPlayerApi[] people = new VRCPlayerApi[VRCPlayerApi.GetPlayerCount()];
+        VRCPlayerApi.GetPlayers(people);
+        foreach (VRCPlayerApi one in people)
+        {
+            if (!In(one)) continue;
+            _who = one.playerId;
+            Hold(1);
+            SendCustomEventDelayedSeconds(nameof(_Still), 1f);
+            return;
+        }
+    }
+
+    /// <summary>It may only have been somebody who stood there, and nobody says when they go.</summary>
+    public void _Still()
+    {
+        if (_who < 0) return;
+        if (In(VRCPlayerApi.GetPlayerById(_who))) SendCustomEventDelayedSeconds(nameof(_Still), 1f);
+        else Rise();
+    }
+
+    private bool In(VRCPlayerApi one)
+    {
+        if (!Utilities.IsValid(one)) return false;
+        Vector3 off = one.GetPosition() - transform.position;
+        return off.x * off.x + off.z * off.z < 0.2f && Mathf.Abs(off.y) < 1f;
+    }
+
     private void Rise()
     {
         if (_who < 0) return;

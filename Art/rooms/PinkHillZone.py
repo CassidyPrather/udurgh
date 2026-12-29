@@ -11,226 +11,38 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
 import bmesh
-import bpy
-import numpy as np
 from mathutils import Matrix, Vector, noise
+from mathutils.geometry import delaunay_2d_cdt
 
 import flora
 import furniture as f
 import horizon
-from kit import REPO, Room, mix, place, rgb
+from kit import Room, mix, place, rgb
 
 r = Room("PinkHillZone", seed=12)
 rng = r.random
 TAU = 2 * math.pi
 
 # ---------------------------------------------------------------- what it is knitted from
-# Drawn once and kept: throw one away to have it drawn again.
-TEXTURES = REPO / "Assets/Udurgh/Rooms/PinkHillZone/Textures"
-
-
-def keep(name, colour, alpha=None):
-    """colour[v][u], v upwards, 0 to 1."""
-    h, w = colour.shape[:2]
-    TEXTURES.mkdir(parents=True, exist_ok=True)
-    image = bpy.data.images.new(name, w, h, alpha=alpha is not None)
-    whole = np.dstack([colour, np.ones((h, w)) if alpha is None else alpha]).clip(0, 1).astype(np.float32)
-    image.pixels.foreach_set(whole.ravel())
-    image.filepath_raw = str(TEXTURES / name)
-    image.file_format = "PNG" if name.endswith("png") else "JPEG"
-    image.save(quality=91)
-    bpy.data.images.remove(image)
-
-
-def keep_relief(name, height, k):
-    dx, dy = np.roll(height, -1, 1) - np.roll(height, 1, 1), np.roll(height, -1, 0) - np.roll(height, 1, 0)
-    n = np.dstack([-dx * k, -dy * k, np.ones_like(height)])
-    keep(name, n / np.linalg.norm(n, axis=2, keepdims=True) * .5 + .5)
-
-
-def missing(name):
-    return not (TEXTURES / name).exists()
-
-
-def across(n):
-    line = (np.arange(n) + .5) / n
-    return np.meshgrid(line, line)
-
-
-def draw_hill():
-    """Rows of big crocheted stitches, two plies in each, in rose, blush, wine and gold."""
-    n, rows, cols = 2048, 32, 40
-    bands = "d9849c d9849c cf6f8d e3a5b4 e3a5b4 e9bcc4 b4506f 8a3355 d9849c c9a45e d9849c e3a5b4 cf6f8d b4506f 6a3f66 cf6f8d".split()
-    paint = np.array([[int(b[i:i + 2], 16) / 255 for i in (0, 2, 4)] for b in bands], np.float32)
-    shade = np.random.default_rng(5).uniform(.87, 1.09, (rows, cols)).astype(np.float32)
-    x, y = (v.astype(np.float32) for v in across(n))
-    x, y = x * cols, y * rows
-    colour = np.broadcast_to(np.array([.36, .15, .22], np.float32), (n, n, 3)).copy()
-    height = np.full((n, n), .1, np.float32)
-    for dr in (-1, 0, 1, 2, -2):
-        row = np.floor(y) + dr
-        inside = (row % rows).astype(int)
-        for dc in (-1, 0, 1):
-            half = .5 * (inside % 2)
-            col = np.floor(x - half) + dc
-            cx = col + half + .5
-            cy = row + .5 + .55 * np.sin(cx / cols * TAU * 2 + inside * TAU / rows * 2)
-            slant = np.where(inside % 2, .28, -.28)
-            a = (x - cx) / .60
-            b = (y - cy - slant * a) / .56
-            d = a * a + b * b
-            top = np.sqrt(np.clip(1 - d, 0, 1)) * .8 + .2
-            # Two plies turning about each other, and the fibres in them.
-            ply = np.abs(np.sin((b * 1.15 + a * .55) * math.pi))
-            hair = .5 + .5 * np.sin((b * 11 + a * 4.5) * math.pi + np.sin(a * 6) * .6)
-            lift = top * (.80 + .20 * ply) + .02 * hair
-            here = (d < 1) & (lift > height)
-            c = paint[(inside // 2) % len(bands)] * shade[inside, (col % cols).astype(int)][..., None]
-            light = (.60 + .44 * top) * (.86 + .14 * ply) * (.93 + .07 * hair)
-            colour[here] = (c * light[..., None])[here]
-            height[here] = lift[here]
-    keep("hill_big.jpg", colour)
-    half = height.reshape(n // 2, 2, n // 2, 2).mean((1, 3))
-    keep_relief("hill_big_n.jpg", half, 3.2)
-
-
-def draw_knit():
-    """Stocking stitch: columns of Vs, 12 wide and 16 tall. No colour of its own."""
-    n = 1024
-    x, y = across(n)
-    x, y = x * 12, y * 16
-    s = np.abs(x % 1 - .5)
-    height, tone = np.full((n, n), .05), np.full((n, n), .42)
-    lean = math.radians(24)
-    for dy in (-1, 0, 1):
-        px, py = s - .25, (y % 1) - .5 - dy
-        a, b = px * math.sin(lean) + py * math.cos(lean), px * math.cos(lean) - py * math.sin(lean)
-        d = (a / .74) ** 2 + (b / .235) ** 2
-        top = np.sqrt(np.clip(1 - d, 0, 1))
-        hair = .5 + .5 * np.cos((b * 21 + a * 4) * TAU / 2)
-        lift = top * .9 + .04 * hair - a * .12
-        here = (d < 1) & (lift > height)
-        height[here] = lift[here]
-        tone[here] = ((.62 + .36 * top) * (.92 + .08 * hair))[here]
-    keep("knit_c.jpg", np.dstack([tone] * 3))
-    keep_relief("knit_n.jpg", height, 4)
-
-
-def draw_woven():
-    """Plain weave seen close: the weft goes along u, over one thread and under the next."""
-    n, many = 1024, 24
-    u, v = across(n)
-    x, y = u * many, v * many
-    height, tone = np.zeros((n, n)), np.full((n, n), .35)
-    odd = (np.floor(x) + np.floor(y)) % 2
-    for weft in (0, 1):
-        run, off = (x, y) if weft else (y, x)
-        a, b = run % 1 - .5, off % 1 - .5
-        up = np.where(odd == weft, 1.0, .0)
-        body = np.sqrt(np.clip(1 - (b / (.52 if weft else .42)) ** 2, 0, 1))
-        lift = body * (.55 + .45 * np.where(up > 0, np.cos(a * math.pi), -np.cos(a * math.pi) * .9))
-        hair = .5 + .5 * np.cos(TAU * (b * 5 + run * 1.0))
-        here = lift > height
-        height[here] = lift[here]
-        tone[here] = ((.56 + .42 * lift) * (.90 + .10 * hair) * (1 if weft else .82))[here]
-    keep("woven_c.jpg", np.dstack([tone] * 3))
-    keep_relief("woven_n.jpg", height, 4)
-
-
-def draw_cord():
-    """Rope, unrolled: u goes round it and v along it."""
-    n = 512
-    u, v = across(n)
-    f_ = (3 * (v - u)) % 1
-    top = np.sqrt(np.clip(1 - (2 * f_ - 1) ** 2, 0, 1))
-    hair = .5 + .5 * np.cos(TAU * (17 * u + 4 * v))
-    fine = .5 + .5 * np.cos(TAU * (41 * u + 9 * v))
-    tone = (.42 + .54 * top ** .7) * (.88 + .08 * hair + .04 * fine)
-    keep("cord_c.jpg", np.dstack([tone] * 3))
-    keep_relief("cord_n.jpg", top * 1.0 + .06 * hair + .02 * fine, 5)
-
-
-def draw_strand():
-    """Yarn wound side by side, along v."""
-    n, many = 1024, 26
-    u, v = across(n)
-    w = u + .006 * np.sin(TAU * (v + 3 * u)) + .003 * np.sin(TAU * (3 * v + 5 * u))
-    which = np.floor(w * many).astype(int) % many
-    f_ = (w * many) % 1
-    top = np.sqrt(np.clip(1 - (2 * f_ - 1) ** 2, 0, 1))
-    tint = np.random.default_rng(3).uniform(.80, 1.0, many)[which]
-    ply = .5 + .5 * np.cos(TAU * (2 * f_ + 22 * v + which * .37))
-    tone = (.46 + .5 * top ** .8) * tint * (.88 + .12 * ply)
-    keep("strand_c.jpg", np.dstack([tone] * 3))
-    keep_relief("strand_n.jpg", top + .12 * ply * top, 5)
-
-
-def draw_strings():
-    """Leaves that are string: a fan, a tassel, a sprig, and a fuller fan, on nothing."""
-    n, cell = 1024, 512
-    alpha, tone = np.zeros((n, n)), np.full((n, n), .8)
-    dice = np.random.default_rng(8)
-
-    def string(ox, oy, points, w0, w1):
-        points = np.array(points, float)
-        steps = 260
-        t = np.linspace(0, 1, steps)
-        a, b, c = points
-        line = ((1 - t) ** 2)[:, None] * a + (2 * t * (1 - t))[:, None] * b + (t ** 2)[:, None] * c
-        shade = dice.uniform(.72, 1)
-        for i, (x, y) in enumerate(line):
-            w = w0 + (w1 - w0) * t[i]
-            px, py, k = x * cell, y * cell, int(w) + 2
-            x0, x1, y0, y1 = int(max(2, px - k)), int(min(cell - 2, px + k + 1)), int(max(0, py - k)), int(min(cell - 2, py + k + 1))
-            if x1 <= x0 or y1 <= y0:
-                continue
-            gx, gy = np.meshgrid(np.arange(x0, x1) + .5 - px, np.arange(y0, y1) + .5 - py)
-            d = np.sqrt(gx * gx + gy * gy)
-            cover = np.clip(w - d + .5, 0, 1)
-            block = (slice(oy + y0, oy + y1), slice(ox + x0, ox + x1))
-            twist = .88 + .12 * math.sin(i * .9)
-            tone[block] = np.where(cover > .3, shade * twist * (1 - .35 * np.clip(d / w, 0, 1) ** 2) * (.72 + .28 * t[i]), tone[block])
-            alpha[block] = np.maximum(alpha[block], cover)
-
-    def fan(ox, oy, many, wide):
-        for i in dice.permutation(many):
-            a = (i / (many - 1) - .5) * wide + dice.uniform(-.03, .03)
-            ln = dice.uniform(.74, .97) * (1 - .16 * abs(a))
-            string(ox, oy, [(.5, 0), (.5 + math.sin(a) * ln * .5, ln * .5 * math.cos(a)), (.5 + math.sin(a * 1.12) * ln * .98, math.cos(a * 1.12) * ln)], 7, 4.2)
-    fan(0, cell, 23, 1.75)
-    fan(cell, 0, 31, 2.1)
-    for i in range(17):
-        x = .5 + (i - 8) * .045
-        string(cell, cell, [(.5 + (i - 8) * .012, 0), (x, .3), (x + dice.uniform(-.03, .03), dice.uniform(.75, .97))], 7, 5)
-    string(0, 0, [(.5, 0), (.51, .5), (.5, .97)], 8, 4)
-    for i in range(26):
-        y, s = .08 + i * .031, 1 if i % 2 else -1
-        ln = .44 * (1 - y) ** .6 + .04
-        string(0, 0, [(.5, y), (.5 + s * ln * .6, y + .03), (.5 + s * ln, y + .14)], 6, 4)
-    keep("strings_cut.png", np.dstack([tone] * 3), alpha)
-
-
-for first, draw in (("hill_big.jpg", draw_hill), ("knit_c.jpg", draw_knit), ("woven_c.jpg", draw_woven), ("cord_c.jpg", draw_cord), ("strand_c.jpg", draw_strand), ("strings_cut.png", draw_strings)):
-    if missing(first):
-        draw()
-
+# The pictures of wool are drawn by PinkHillZone/make_textures.py. The grey ones are lifted here, to be as light as white was.
+lifted = lambda k, c="#ffffff": tuple(v * k for v in rgb(c))
 strings = r.mat("strings", (2.3, 2.3, 2.3), tex="strings_cut", cutout=.45, gloss=.12, wrap=.9, sway=.06, twosided=True, relief=False)
 r.mat("sky_teal", shader="Sky", props={
     "_Top": "#2f8494*0.85", "_Middle": "#6fb7b8*0.95", "_Low": "#f3cfae*1.08", "_Curve": 1.25, "_BakeBoost": 0.62,
     "_Clouds": "#ffe9da*0.95@0.7", "_CloudScale": 1.5, "_CloudSpeed": 0.012})
 r.mat("hill", (1.24, 1.22, 1.24), tex="hill_big", tile=5.5, gloss=.08, relief=1.0, wrap=.4)
-r.mat("knit", "#ffffff", tex="knit", tile=.62, gloss=.08, relief=1.0, wrap=.5)
-r.mat("woven", "#ffffff", tex="woven", tile=.55, gloss=.08, relief=1.0, wrap=.5)
-r.mat("wool", "#ffffff", tex="strand", tile=.24, gloss=.1, relief=1.0, wrap=.6)
-r.mat("yarn", "#ffffff", tex="strand", tile=.30, gloss=.1, relief=1.0, wrap=.6)
-r.mat("thread", "#ffffff", gloss=.15, wrap=.6)
-r.mat("cord", "#ffffff", tex="cord", tile=.36, gloss=.1, relief=1.0, wrap=.5)
-r.mat("cord_fine", "#ffffff", tex="cord", tile=.10, gloss=.1, relief=.8, wrap=.5)
+r.mat("knit", lifted(1.24), tex="knit", tile=.62, gloss=.08, relief=1.0, wrap=.5)
+r.mat("woven", lifted(1.11), tex="woven", tile=.55, gloss=.08, relief=1.0, wrap=.5)
+r.mat("yarn", lifted(1.15), tex="strand", tile=.30, gloss=.1, relief=1.0, wrap=.6)
+r.mat("pile", lifted(1.25), tex="pile", tile=.42, gloss=.05, relief=1.0, wrap=.9)
+r.mat("thread", lifted(1.22), tex="cord", tile=.042, gloss=.1, relief=False, wrap=.6)
+r.mat("cord", lifted(1.25), tex="cord", tile=.36, gloss=.1, relief=1.0, wrap=.5)
+r.mat("cord_fine", lifted(1.25), tex="cord", tile=.10, gloss=.1, relief=.8, wrap=.5)
 r.mat("bone", "#ffffff", gloss=.55)
 r.mat("lit_paper", "#3a2412", glow="#ffb863", power=.95)
-r.mat("bark_plum", "#6d4a78", tex="strand", tile=1.0, gloss=.18, relief=1.3)
-r.mat("bark_gold", "#dcae6c", tex="strand", tile=1.0, gloss=.2, relief=1.3)
-r.mat("bark_rose", "#b0544c", tex="strand", tile=1.0, gloss=.18, relief=1.3)
+r.mat("bark_plum", lifted(1.15, "#6d4a78"), tex="strand", tile=1.0, gloss=.18, relief=1.3)
+r.mat("bark_gold", lifted(1.15, "#dcae6c"), tex="strand", tile=1.0, gloss=.2, relief=1.3)
+r.mat("bark_rose", lifted(1.15, "#b0544c"), tex="strand", tile=1.0, gloss=.18, relief=1.3)
 
 ROSE, WINE, BLUSH, PLUM, SAGE, GOLD, RED = "#c9547a", "#8f2c4e", "#e3a9b6", "#5b3a6b", "#94a782", "#d9a548", "#cc4a4a"
 THREADS = (ROSE, WINE, GOLD, BLUSH, PLUM, RED, SAGE)
@@ -279,13 +91,70 @@ def hoop(p, points, thick, mat, axis=(0, 1, 0), seg=6, **kw):
 
 
 def round_limb(p, centre, along, radius, thick, colour, mat="cord", n=18, seg=6, tilt=0.0):
-    """A binding pulled tight round a limb."""
+    """A binding pulled tight round a limb. Gives the line it takes."""
     d = Vector(along).normalized()
     side = d.cross(Vector((.31, .2, .93))).normalized()
     up = d.cross(side)
     c = Vector(centre)
     reach = radius + thick * .55
-    hoop(p, [c + (side * math.cos(a) + up * math.sin(a)) * reach + d * tilt * math.sin(a) for a in (TAU * k / n for k in range(n))], thick, mat, d, seg, colour=colour)
+    line = [c + (side * math.cos(a) + up * math.sin(a)) * reach + d * tilt * math.sin(a) for a in (TAU * k / n for k in range(n))]
+    hoop(p, line, thick, mat, d, seg, colour=colour)
+    return line
+
+
+def knot(p, at, out, down, thick, colour, mat="cord"):
+    """Where a binding is tied: over, under, and two ends that hang and have begun to fray."""
+    at, out, down = Vector(at), Vector(out).normalized(), Vector(down).normalized()
+    side, t = out.cross(down).normalized(), thick
+    middle = at + out * t * .55
+    hoop(p, [middle + (out * math.cos(a) + (down - side * .35).normalized() * math.sin(a)) * t * 1.55 for a in (TAU * k / 10 for k in range(10))], t * .92, mat, side + down * .35, seg=6, colour=colour)
+    for s in (-1, 1):
+        ends = [at + out * a * t + side * s * b * t + down * c * t for a, b, c in ((.5, .2, .2), (1.2, 1.3, .9), (1.1, 1.9 + .3 * s, 3.4), (.95, 1.5, 5.8 + 1.4 * s), (.95, 1.4, 6.7 + 1.4 * s))]
+        p.tube(smooth(ends, 2), [t * k for k in (.9, .9, .9, .88, .86, .85, .92, 1.15, .55)], mat, seg=6, colour=colour)
+
+
+def coil(p, points, thick, middle, mat, colour):
+    """A course of rope that lies level: round where people see it, and plain on the side towards the middle."""
+    pts = [Vector(q) for q in points]
+    around, tile, b = max(1, round(TAU * thick / r.tile(mat))), r.tile(mat), bmesh.new()
+    uv, sides_ = b.loops.layers.uv.new("UVMap"), (-100, -70, -42, -14, 14, 42, 70, 100, 150, 210)
+    rings, run = [], [0]
+    for i, q in enumerate(pts):
+        d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        out = Vector((0, 1, 0)).cross(d).normalized()
+        out = out if out.dot(q - Vector(middle)) > 0 else -out
+        up = Vector((0, 1, 0))
+        rings.append([b.verts.new(q + (out * math.cos(math.radians(a)) + up * math.sin(math.radians(a))) * thick) for a in sides_])
+        run.append(run[-1] + (pts[min(i + 1, len(pts) - 1)] - q).length)
+    n = len(sides_)
+    for i in range(len(pts) - 1):
+        for k in range(n):
+            j = (k + 1) % n
+            face = b.faces.new([rings[i][k], rings[i][j], rings[i + 1][j], rings[i + 1][k]])
+            for l, (a, v) in zip(face.loops, ((sides_[k], i), (sides_[j] + 360 * (j == 0), i), (sides_[j] + 360 * (j == 0), i + 1), (sides_[k], i + 1))):
+                l[uv].uv = (a / 360 * around, run[v] / tile)
+    for ring in (rings[0], rings[-1]):
+        b.faces.new(ring)
+    bmesh.ops.recalc_face_normals(b, faces=b.faces[:])
+    if b.calc_volume(signed=True) < 0:
+        bmesh.ops.reverse_faces(b, faces=b.faces[:])
+    p._take(b, mat, Matrix(), uv="keep", colour=colour, soft_to=80)
+
+
+def wind(p, since, k=1.0, turned=True):
+    """The wool goes round and round a stick and not along it, and is k times as fine as the bark of a tree."""
+    p.bm.faces.ensure_lookup_table()
+    for face in p.bm.faces[since:]:
+        for l in face.loops:
+            l[p.uv].uv = (l[p.uv].uv.yx if turned else l[p.uv].uv) * k
+
+
+def tassel(p, at, long, colour, tie=GOLD, lean=(0, 0), thick=1.0):
+    """Ends of wool, tied off below the head."""
+    at, k_ = Vector(at), long / .17 * thick
+    down = Vector((lean[0], -long, lean[1]))
+    neck = (at + down * .27).y
+    p.tube([at + down * k for k in (0, .10, .27, .40, 1)], [.007 * k_, .018 * k_, .010 * k_, .019 * k_, .026 * k_], "yarn", seg=5, colour=lambda c: tie if abs(c.y - neck) < long * .05 else colour)
 
 
 def slab(p, point, nu, nv, mat, thick, uv_scale, **kw):
@@ -332,21 +201,23 @@ def dye(p, since, tint):
             l[p.col] = (*c, l[p.col][3])
 
 
-def burst(p, at, size, rng, count=26, colour=ROSE, tip=BLUSH, up=0.0, cells=(0, 3), heart=0.0):
+def burst(p, at, size, rng, count=26, colour=ROSE, tip=BLUSH, up=0.0, cells=(0, 3), heart=0.0, more=0):
     """String leaves, all from one knot. heart: how big a ball of wool the knot is, so that a crown has a shape from far
     off, light above and dark beneath, and not only a haze of ends."""
     if heart:
         shade, reach = mix(colour, "#5a1c3c", .35), size * heart
-        p.ball(reach, at, "yarn", seg=6, rough=.16, colour=lambda c: mix(shade, tip, .62 * max(0, min(1, .5 + (c.y - at[1]) / reach * .55)) ** 1.3))
+        p.ball(reach, at, "pile", seg=6, rough=.16, colour=lambda c: mix(shade, tip, .62 * max(0, min(1, .5 + (c.y - at[1]) / reach * .55)) ** 1.3))
     else:
         p.ball(size * .08, at, "yarn", seg=4, colour=mix(colour, "#201018", .3))
-    for i in range(count):
-        y = 1 - 2 * (i + .5) / count
+    for i in range(count + more):
+        if i == count:
+            rng = random.Random(round(sum(at) * 1e5))      # these few came later, and nothing that grows after them is to move
+        y = 1 - 2 * (i + .5) / (count + more)
         y = y + (1 - y) * up
         d = Vector((0, y, 0))
         pitch, yaw = -math.degrees(math.asin(max(-1, min(1, d.y)))), i * 137.508 + rng.uniform(-9, 9)
         s = size * rng.uniform(.82, 1.16)
-        c = mix(colour, tip, max(0, min(1, .10 + .30 * (y + 1) + rng.uniform(-.12, .2))))
+        c = mix(mix(colour, tip, max(0, min(1, .10 + .30 * (y + 1) + rng.uniform(-.12, .2)))), "#3a1030", .4 * max(0, -y))
         root = tuple(q + rng.uniform(-.045, .045) for q in at)
         flora.leaf(p, root, (pitch + rng.uniform(-8, 8), yaw, rng.uniform(-70, 70)), s, s * .95, strings, mix(c, "#4a1830", .22), bend=.16, fold=.10,
                    tip=mix(c, tip, .3), sway=.8, nu=1, nv=2, cell=rng.choice(cells))
@@ -363,11 +234,11 @@ def flower(p, at, size, colour, heart=GOLD, rot=(0, 0, 0)):
             wide = (.10 + .34 * math.sin(math.pi * min(1, .12 + .80 * v)) ** .7) * (1 if v < 1 else .75)
             t = (u - .5) * 2
             return turn_ @ Vector((t * wide * size, size * (.10 + .16 * v * v + .10 * t * t * v + .07 * t), size * (.08 + .98 * v - .10 * t * t * v)))
-        slab(p, petal, 2, 4, "yarn", size * .09, (.5, .6), colour=colour)
+        slab(p, petal, 2, 3, "yarn", size * .09, (.5, .6), colour=colour)
     p.lathe([(0, .02), (.24, .06), (.27, .15), (.17, .27), (0, .31)], at, "yarn", 10, rot, scale=(size, size, size), colour=heart)
 
 
-r.mat("petal", (1.45, 1.45, 1.45), tex="strand", tile=.16, gloss=.08, relief=.8, wrap=.8, sway=.02, twosided=True)
+r.mat("petal", (1.66, 1.66, 1.66), tex="strand", tile=.16, gloss=.08, relief=.8, wrap=.8, sway=.02, twosided=True)
 
 
 def bloom(p, foot, tall, size, colour, heart, lean, yaw):
@@ -513,7 +384,7 @@ for away, top, stripes, haze, trees in (
         far.fir((x, top(a) * .90 - .3, z), (0, 2, 10), high, high * far.rng.uniform(.24, .32), rgb("#123f3c"), rgb("#4f9480"), tiers=5, tips=3)
 far.done()
 # They are knitted too, in stitches a good metre wide: with nothing on them they looked like sand.
-r.rig["materials"]["far_hills"].update(glowtex="knit_c", relief=False, power=1.72)
+r.rig["materials"]["far_hills"].update(glowtex="knit_c", relief=False, power=2.13)
 for face in far.part.bm.faces:
     q = face.calc_center_median()
     away, middle = math.hypot(q.x, q.z - 10), math.atan2(q.x, q.z - 10)
@@ -546,7 +417,7 @@ def course(i):
 
 HUT = (WINE, ROSE, GOLD, ROSE, PLUM, BLUSH, RED, SAGE, WINE, GOLD, ROSE, PLUM, BLUSH, RED)
 for i in range(14):
-    hut.tube([q[:3] for q in smooth(course(i), 3)], COIL, "cord", seg=8, colour=HUT[i])
+    coil(hut, [q[:3] for q in smooth(course(i), 3)], COIL, (0, .12 + i * STEP, -1.1), "cord", HUT[i])
 # A flat place for the bolt, on two battens let into the coils: nothing screws to wool.
 board = r.part("lock_board", smooth_angle=40)
 for x in (-1.205, -1.035):
@@ -600,16 +471,16 @@ for i in range(40):
     x, y, z = thatch(i / 40, v)
     last.append((x * .985, y - .152, (z - PEAK[1]) * .985 + PEAK[1]))
 hoop(hut, last, COIL, "cord", seg=7, colour=GOLD)
-slab(roof, lambda u, v: thatch(1 - u, v * .97), 44, 9, "knit", .05, (18, 4), colour="#ffffff")
+slab(roof, lambda u, v: thatch(1 - u, v * .97), 40, 8, "knit", .05, (18, 4), colour="#ffffff")
 LAYERS = (ROSE, ROSE, PLUM, BLUSH, BLUSH, ROSE, WINE, WINE, ROSE, BLUSH, PLUM, ROSE)
 dye(roof, 0, lambda c: LAYERS[int(12 * max(0, min(.999, up_roof(c))))])
 hoop(roof, [tuple(Vector(thatch(i / 54, 0)) + Vector((0, .0, 0))) for i in range(54)], .062, "cord", seg=8, colour=GOLD)
 top = tuple(Vector(thatch(0, 1)) + Vector((0, .20, 0)))
-roof.ball(.17, top, "yarn", seg=14, colour="#9a6a24")
+roof.ball(.19, top, "pile", seg=14, rough=.12, colour="#c08a34")
 burst(roof, top, .30, rng, 60, "#e2a443", "#ffe9ac")
 for i in range(0, 54, 2):
     q = Vector(thatch((i + .5) / 54, 0))
-    roof.tube([tuple(q), tuple(q + Vector((q.x * .012, -.09, (q.z + 1.4) * .012))), tuple(q + Vector((q.x * .02, -.17, (q.z + 1.4) * .02)))], [.024, .03, .022], "yarn", seg=6, colour=THREADS[i // 2 % 7])
+    tassel(roof, q - Vector((0, .035, 0)), .21, THREADS[i // 2 % 7], THREADS[(i // 2 + 2) % 7], (q.x * .02, (q.z + 1.4) * .02), 1.1)
 frame = r.doorframe("bark_gold", "brass")
 for face in frame.bm.faces:
     # The strands run along the lintel, not up it.
@@ -671,21 +542,26 @@ for i in range(5):
     for k, (off, far, g_) in enumerate(((-16, 2.9, .17), (24, 2.3, .13))):
         # They start well inside the trunk, or the end of one shows as a cut.
         x, _, z = polar(a0 + off * .2, foot.xz.length - .12, 0)
-        line = [(x, level(tx + x, tz + z) - ty + g_ * .3 + .46, z, g_ * .9)]
+        line = [(x, level(tx + x, tz + z) - ty + g_ * .3 + .74, z, g_ * .20)]
         for s in range(7):
             q = s / 6
             d = foot.xz.length + .10 + far * q
             x, _, z = polar(a0 + off * (.3 + q) + 8 * math.sin(q * 4 + i * 2 + k) * q, d, 0)
             thick = g_ * (1 - q) ** .8 + .03
             y = level(tx + x, tz + z) - ty + thick * .30 + .02 * math.sin(q * 7 + i)
-            line.append((x, y + .40 * (1 - q) ** 7 - .16 * ease((q - .55) / .45), z, thick * (1 + .3 * (1 - q) ** 5)))
-        limb(t, line, BARK[i], steps=2, seg=8)
+            line.append((x, y + .40 * (1 - q) ** 7 - .16 * ease((q - .55) / .45), z, thick * (1 + .3 * (1 - q) ** 5) * (1 if s else .62)))
+        limb(t, line, BARK[i], steps=2, seg=7)
 # Tied: each trunk by itself near the ground, then all of them together with a rope that touches only the ones it can reach.
 for i in range(5):
     for k, h in enumerate((.17, .235, .30)):
         h += .012 * ((i * 7 + k * 3) % 5)
         c = trunk(i, h)
-        round_limb(t, c, trunk(i, h + .02) - trunk(i, h - .02), girth(h), .042 - .006 * k, THREADS[(i * 3 + k * 2) % 7], n=19, seg=6, tilt=.05 * (1 if k % 2 else -1))
+        up_, tint_ = (trunk(i, h + .02) - trunk(i, h - .02)).normalized(), THREADS[(i * 3 + k * 2) % 7]
+        line = round_limb(t, c, up_, girth(h), .042 - .006 * k, tint_, n=22, seg=6, tilt=.05 * (1 if k % 2 else -1))
+        if k == 1:
+            # Tied on the outside, a little to one side.
+            q = max(line, key=lambda q: Vector((q.x + q.z * .4, 0, q.z - q.x * .4)).length)
+            knot(t, q + (q - c).normalized() * .01, q - c, -up_, .036, tint_)
 
 
 def girdle(h, tilt, face):
@@ -719,7 +595,11 @@ def girdle(h, tilt, face):
 
 
 for k, (h, tilt, c) in enumerate(((.42, .16, GOLD), (.47, -.12, RED), (.55, .15, SAGE), (.63, -.16, BLUSH), (.70, .12, GOLD))):
-    hoop(t, girdle(h, tilt, k * 1.9)[::-1], .036, "cord", seg=7, colour=c)
+    line = [Vector(q) for q in girdle(h, tilt, k * 1.9)[::-1]]
+    hoop(t, line, .036, "cord", seg=7, colour=c)
+    if k == 2:
+        q = max(line, key=lambda q: q.x * .3 - q.z)      # where people come from
+        knot(t, q, (q.x, 0, q.z), (q.x * .16, -1, q.z * .16), .034, c)
 # String leaves, on twigs, on the boughs.
 loose_ends = []
 for n, (i, whole) in enumerate(boughs):
@@ -733,17 +613,34 @@ for n, (i, whole) in enumerate(boughs):
         rise = rng.uniform(.45, .85)
         mid = (q[0] + dx * ln * .55, q[1] + rise * .35, q[2] + dz * ln * .55)
         end = (q[0] + dx * ln, q[1] + rise, q[2] + dz * ln)
-        limb(crown, [(*q[:3], min(q[3] * .7, .05)), (*mid, .032), (*end, .014)], BARK[i], steps=2, seg=6)
+        limb(crown, [(*q[:3], min(q[3] * .7, .05)), (*mid, .032), (*end, .014)], BARK[i], steps=2, seg=5)
         # Rose for the most part, with coral, orchid and a little sage in it.
         c, c2 = (("#e04a74", "#ffa6b6"), ("#d2488a", "#fbaecf"), ("#a9bc88", "#eef0c6"), ("#ea7058", "#ffc8a2"), ("#e04a74", "#ffb0ba"), ("#b95aac", "#efbbe4"), ("#d2488a", "#ffbccb"))[(n * 5 + k * 3) % 7]
-        burst(crown, end, rng.uniform(1.38, 1.74), rng, 17, c, c2, up=.12, heart=.40)
+        burst(crown, end, rng.uniform(1.38, 1.74), rng, 17, c, c2, up=.03, heart=.40, more=2)
         if k % 2 == 0:
-            burst(crown, mid, rng.uniform(1.12, 1.38), rng, 11, mix(c, "#8a2a50", .2), c2, up=.25, heart=0 if k == 2 else .36)
+            burst(crown, mid, rng.uniform(1.12, 1.38), rng, 11, mix(c, "#8a2a50", .2), c2, more=2, up=.06, heart=0 if k == 2 else .36)
         loose_ends.append((end, c))
 
 # ---------------------------------------------------------------- the looms: a warp hung from the boughs, and cloth on its way up it
-ROW = 3.0 / 54
-HARE = ("..x.x..", "..x.x..", "..x.x..", "..xxx..", ".xxxxo.", ".xxxx..", "xxxxxx.", "xxxxxxx", ".xx.xxx")
+THREAD, ROW = .55 / 24, .55 / 30      # one rib of the cloth, and two picks of the weft: the least that can be another colour
+
+
+def hare(x, y):
+    """It sits up, with its back to the left. What colour it is at a place, if it is there at all; metres from its middle, at the foot."""
+    def inside(cx, cy, rx, ry, lean=0.0):
+        a, dx, dy = math.radians(lean), x - cx, y - cy
+        return ((dx * math.cos(a) + dy * math.sin(a)) / rx) ** 2 + ((dy * math.cos(a) - dx * math.sin(a)) / ry) ** 2
+    if math.hypot(x - .145, y - .335) < .016:
+        return "#4a2a58"
+    if min(inside(.075, .500, .013, .075, 8), inside(.150, .500, .010, .070, -7)) < 1:
+        return "#e3a0ae"
+    haunch = inside(-.085, .125, .135, .128)
+    if .78 < haunch < 1.12 and x > -.04 and y > .06:
+        return "#dcbfae"
+    if min(haunch, inside(.060, .175, .092, .165, 12), inside(.118, .322, .084, .066, -12), inside(.070, .490, .032, .112, 8), inside(.150, .490, .029, .106, -7),
+           inside(.115, .028, .075, .030), inside(-.03, .024, .150, .026)) < 1:
+        return "#fbf3e4"
+    return "#ffffff" if math.hypot(x + .225, y - .115) < .042 else None
 
 
 def picture(n, x, y, wide, cols):
@@ -761,11 +658,13 @@ def picture(n, x, y, wide, cols):
     hills = (((.70, .10, 2.3, 2.0), "#7f9a72", "#a9bb8c"), ((1.02, .15, 2.9, .3), "#d9a548", "#f0cd7c"), ((1.36, .20, 1.9, 4.4), WINE, ROSE), ((1.70, .20, 2.6, 2.6), "#dd7ba6", "#f3b9c6"),
              ((2.02, .20, 1.7, .4), "#8a6aa6", "#b79ac6")) if n == 0 else (((.72, .09, 2.6, 1.0), "#4f7564", "#7fa283"), ((1.02, .14, 2.2, 3.3), "#b85a3f", "#e39a62"), ((1.36, .16, 2.9, .2), "#7a3458", "#b4597c"))
     here = [base + tall_ * math.sin(x * fast + off) for (base, tall_, fast, off), _, _ in hills]
+    # Where two colours meet, every other row of the one goes on a little into the other, which is how weavers shade.
+    comb = .042 * (math.floor(y / ROW) % 2)
     # A hare, on the second hill, which is where it always is.
     hx_ = -.52 if n == 0 else 0
-    i, j = math.floor((x - hx_) / .0688 + 3.5), math.floor((y - (hills[1][0][0] + hills[1][0][1] * math.sin(hx_ * hills[1][0][2] + hills[1][0][3])) + .045) / ROW)
-    if 0 <= i < 7 and 0 <= j < len(HARE) and HARE[-1 - j][i] != ".":
-        return "#fbf3e4" if HARE[-1 - j][i] == "x" else "#5b3a6b"
+    fur = hare(x - hx_, y - (hills[1][0][0] + hills[1][0][1] * math.sin(hx_ * hills[1][0][2] + hills[1][0][3])) + .045)
+    if fur:
+        return fur
     for k, (line, (_, body, edge)) in enumerate(zip(here, hills)):
         # Firs stand on the hill, and in front of the one behind it.
         for tx_, at_, high in ((-1.18, 1, .52), (-.92, 1, .40), (1.02, 0, .46), (.92, 2, .50), (1.16, 2, .36), (-.86, 3, .34)) if n == 0 else ((.44, 1, .42), (.62, 0, .40), (-.95, 0, .42), (.95, 1, .36)):
@@ -774,14 +673,85 @@ def picture(n, x, y, wide, cols):
                 if 0 <= up_ < 1 and abs(x - tx_) < (.035 if up_ < .16 else high * .34 * (1 - up_) + .05 * (1 - (up_ * 3.2) % 1)):
                     return ("#7a4038" if up_ < .16 else "#2f6154") if n == 0 else ("#2d2140" if up_ < .16 else "#2c4a50")
         if y < line:
-            return edge if line - y < .075 else mix(body, edge, .45) if .19 < line - y < .24 else body
+            return edge if line - y < .050 + comb else mix(body, edge, .45) if .19 < line - y < .235 else body
     if n == 0:
-        far = math.hypot(x + 1.02, (y - 2.28) * 1.02)
-        return GOLD if far < .27 else "#ec8a4e" if far < .345 else "#f6c79c" if far < .41 or y < 2.10 + .1 * math.sin(x * 3) else "#74b3b0" if (y * 1.6 + .2 * math.sin(x * 4)) % .5 > .1 else "#a5cfc4"
+        far = math.hypot(x + 1.02, (y - 2.28) * 1.02) + comb * .5
+        return GOLD if far < .27 else "#ec8a4e" if far < .355 else "#f6c79c" if far < .43 or y < 2.10 + .1 * math.sin(x * 3) else "#74b3b0" if (y * 1.6 + .2 * math.sin(x * 4)) % .5 > .1 else "#a5cfc4"
     far, bite = math.hypot(x - .80, y - 1.50), math.hypot(x - .72, y - 1.55)
     if far < .19 and bite > .135:
         return "#fbe9c0"
-    return "#e9c46a" if (math.floor(x / .0688) * 7 + math.floor(y / ROW) * 13) % 53 == 0 else "#3a2f66" if y < 1.62 else "#2b2452"
+    i, j = math.floor(x / .0688), math.floor(y / .0556)
+    star = (i * 7 + j * 13) % 53 == 0 and abs(x - (i + .5) * .0688) < .026 and abs(y - (j + .5) * .0556) < .022
+    return "#e9c46a" if star else "#3a2f66" if y < 1.56 + comb * 2 else "#2b2452"
+
+
+def tapestry(p, wide, paint, fell, ripple, thick):
+    """A cloth as it comes off the loom: its colours change only between one thread and the next, and its upper edge goes up in steps. A
+    colour is one field however large, so a fine picture has no more faces than a coarse one had."""
+    many = round(wide / THREAD)
+    step = wide / many
+    tops = [round(fell((i + .5) / many) / ROW) for i in range(many)]
+    cell = [[paint(-wide / 2 + (i + .5) * step, (j + .5) * ROW) for j in range(tops[i])] for i in range(many)]
+    what = lambda i, j: cell[i][j] if 0 <= i < many and 6 <= j < tops[i] else None        # the lowest is inside the roll
+    # Every line between two colours, in as long pieces as there are.
+    lines = []
+    for i in range(many + 1):
+        start = None
+        for j in range(max(tops) + 1):
+            differs = what(i - 1, j) != what(i, j)
+            if differs and start is None:
+                start = j
+            if not differs and start is not None:
+                lines.append(((i, start), (i, j)))
+                start = None
+    for j in range(max(tops) + 1):
+        start = None
+        for i in range(many + 1):
+            differs = what(i, j - 1) != what(i, j)
+            if differs and start is None:
+                start = i
+            if not differs and start is not None:
+                lines.append(((start, j), (i, j)))
+                start = None
+    number, edges = {}, []
+    for a, b in lines:
+        edges.append((number.setdefault(a, len(number)), number.setdefault(b, len(number))))
+    for i in range(6, many, 12):          # and some places between, for it to hang in folds
+        for j in range(9, tops[i] - 3, 16):
+            number.setdefault((i, j), len(number))
+    dots, _, faces, *_ = delaunay_2d_cdt([Vector((i, j * ROW / step)) for i, j in number], edges, [], 0, 1e-4)
+    b = bmesh.new()
+    uv, tints = b.loops.layers.uv.new("UVMap"), []
+    sides_ = []
+    for out in (thick / 2, -thick / 2):
+        sides_.append([b.verts.new((-wide / 2 + q.x * step, q.y * step, ripple(q.x / many, q.y * step) + out)) for q in dots])
+    used = {}
+
+    def face(corners, tint):
+        made = b.faces.new(corners)
+        for l in made.loops:
+            l[uv].uv = l.vert.co.x / .55 + many / 48, l.vert.co.y / .55
+        tints.append(tint)
+    for tri in faces:
+        middle = sum((dots[k] for k in tri), Vector((0, 0))) / 3
+        tint = what(math.floor(middle.x), math.floor(middle.y * step / ROW))
+        if tint is None:
+            continue
+        a, c, d = (dots[k] for k in tri)
+        tri = list(tri) if (c - a).cross(d - a) > 0 else list(tri)[::-1]
+        face([sides_[0][k] for k in tri], tint)
+        face([sides_[1][k] for k in tri[::-1]], tint)
+        for k, m in zip(tri, [*tri[1:], tri[0]]):
+            used[k, m] = tint
+    for (k, m), tint in used.items():
+        if (m, k) not in used:
+            face([sides_[0][m], sides_[0][k], sides_[1][k], sides_[1][m]], tint)
+    since = len(p.bm.faces)
+    p._take(b, "woven", Matrix(), uv="keep", colour="#ffffff")
+    p.bm.faces.ensure_lookup_table()
+    for made, tint in zip(p.bm.faces[since:], tints):
+        for l in made.loops:
+            l[p.col] = (*rgb(tint), 0)
 
 
 BLUSH_DARK = "#d98a72"
@@ -795,16 +765,10 @@ for n, (ang, wide, tall, cols) in enumerate(LOOMS):
     half = wide / 2
     fell = lambda u: tall * (.60 + .25 * math.sin(u * 6.6 + .5 + n * 2.2) + .13 * math.sin(u * 13 + n))
     ripple = lambda u, y: .07 * math.sin(u * 5 + y * 1.1) * min(1, y / .5) * max(0, 1 - y / HIGH)
-    across_, up_ = round(wide / .0688), 54     # three threads by two: a stitch of tapestry
-    since = len(w.bm.faces)
-    slab(w, lambda u, v: ((.5 - u) * wide, min(fell(1 - u), .13 + 3.0 * v), ripple(1 - u, min(fell(1 - u), .13 + 3.0 * v)) + .015), across_, up_, "woven", .03, (wide / .55, 3.0 / .55), colour="#ffffff")
-
-    def pattern(c, n=n, cols=cols, wide=wide):
-        return picture(n, c.x, c.y, wide, cols)
-    dye(w, since, pattern)
+    tapestry(w, wide, lambda x, y: picture(n, x, y, wide, cols), fell, ripple, .026)
     # The beam the cloth is wound on, held down by two crooked pegs.
-    w.cyl(.085, wide + .56, (half + .28, .10, 0), "bark_gold", seg=14, rot=(0, 0, 90), bevel=.015)
-    w.cyl(.112, wide + .03, (half + .015, .10, 0), "woven", seg=16, rot=(0, 0, 90), colour=cols[0])
+    w.cyl(.085, wide + .56, (half + .28, .10, 0), "bark_gold", seg=16, rot=(0, 0, 90), bevel=.015)
+    w.cyl(.112, wide + .03, (half + .015, .10, 0), "woven", seg=20, rot=(0, 0, 90), colour=cols[0])
     for s in (-1, 1):
         x = s * (half + .17)
         w.tube(smooth([(x, -.35, .13), (x, .10, .125), (x, .215, .06), (x, .205, -.06), (x, .10, -.125), (x, -.35, -.13)], 3), .032, "bark_plum", seg=8)
@@ -826,12 +790,16 @@ for n, (ang, wide, tall, cols) in enumerate(LOOMS):
         w.tube([(x, y, ripple(u, y)), *near, (x, 3.42, -s * .034), (x, 3.92, s * .034), (x, HIGH, .062 * s)], .0105 if gold else .0065, "cord_fine" if gold else "thread",
                seg=6 if gold else 5, caps=False, colour=GOLD if gold else (PLUM, "#74456f", "#4b3766", WINE)[i // 3 % 4])
     for y, c in ((3.42, "bark_rose"), (3.92, "bark_gold")):
+        since = len(w.bm.faces)
         w.cyl(.028, wide + .5, (half + .25, y, 0), c, seg=10, rot=(0, 0, 90), bevel=.008)
+        wind(w, since, 4)
     # The small one has been left where a spark can get at it. What it hangs from is too high up to go with it.
     gone = r.part("weaving_burnt", (cx, y0, cz), (0, ang, 0), loose=True, **ROUND) if n else None
     for w in (w, gone) if n else (w,):
         w.cyl(.062, wide + .66, (half + .33, HIGH, 0), "bark_gold", seg=14, rot=(0, 0, 90), bevel=.014)
-        w.cyl(.071, wide + .02, (half + .01, HIGH, 0), "cord_fine", seg=14, rot=(0, 0, 90), colour=PLUM)
+        since = len(w.bm.faces)
+        w.cyl(.071, wide + .02, (half + .01, HIGH, 0), "yarn", seg=14, rot=(0, 0, 90), colour=PLUM)
+        wind(w, since)
         # What the beam hangs from: a rope at each end, up to the bough that comes over it.
         for s in (-1, 1):
             x = s * (half + .22)
@@ -942,9 +910,10 @@ hx, hz = HARP
 hy = level(hx, hz)
 turn = (0, 35, 0)
 harp = r.part("harp_frame", (hx, hy, hz), turn, solid=True, **ROUND)
-neck = limb(harp, [(-1.36, .12, 0, .10), (-1.50, .75, 0, .095), (-1.42, 1.55, 0, .085), (-1.02, 2.32, 0, .080), (-.35, 2.66, 0, .076), (.35, 2.52, 0, .072), (.95, 2.10, 0, .070), (1.38, 1.90, 0, .066), (1.62, 2.02, 0, .046), (1.60, 2.20, 0, .02)], "bark_gold", steps=4, seg=14)
-body = limb(harp, [(-1.62, .20, 0, .10), (-1.30, .19, 0, .135), (-.6, .17, 0, .15), (.2, .19, 0, .145), (.95, .27, 0, .12), (1.36, .40, 0, .09), (1.60, .60, 0, .05)], "bark_plum", steps=4, seg=16)
+neck = limb(harp, [(-1.36, .12, 0, .10), (-1.50, .75, 0, .095), (-1.42, 1.55, 0, .085), (-1.02, 2.32, 0, .080), (-.35, 2.66, 0, .076), (.35, 2.52, 0, .072), (.95, 2.10, 0, .070), (1.38, 1.90, 0, .066), (1.62, 2.02, 0, .046), (1.60, 2.20, 0, .02)], "bark_gold", steps=4, seg=12)
+body = limb(harp, [(-1.62, .20, 0, .10), (-1.30, .19, 0, .135), (-.6, .17, 0, .15), (.2, .19, 0, .145), (.95, .27, 0, .12), (1.36, .40, 0, .09), (1.60, .60, 0, .05)], "bark_plum", steps=4, seg=13)
 limb(harp, [(1.30, .34, 0, .075), (1.44, 1.0, 0, .058), (1.40, 1.92, 0, .055)], "bark_rose", steps=5, seg=12)
+wind(harp, 0, 2, turned=False)
 # It stands on two feet, tied on.
 for x in (-.95, .80):
     limb(harp, [(x, -.03, -.46, .035), (x, .035, -.25, .05), (x + .01, .055, 0, .055), (x, .035, .25, .05), (x, -.03, .46, .035)], "bark_rose", steps=4, seg=10)
@@ -978,7 +947,7 @@ for i in range(12):
     z1, foot = .103, y0 + g0 * .82
     harp.ball(.022, (x, foot + .004, g0 * .52), "yarn", seg=8, colour=c)
     at = m @ Vector((x + .016, y1 - .01, z1))
-    s = r.part("string", tuple(at), turn, swing=dict(sounds=[f"chime_{i % 6}"], pitch=0.0 if i < 6 else 0.01, volume=.6, stiffness=420, damping=5, limit=3, push=22, burst="petals", count=3, reach=14, margin=.05), **ROUND)
+    s = r.part("string", tuple(at), turn, swing=dict(sounds=[f"thread_{i % 6}"], pitch=0.0 if i < 6 else 0.01, volume=.6, stiffness=420, damping=5, limit=3, push=22, burst="petals", count=3, reach=14, margin=.05), **ROUND)
     s.tube([(0, 0, 0), (-.016, foot - y1 + .01, g0 * .52 - z1)], .0095 - .0003 * i, "cord_fine", seg=8, caps=False, colour=c)
 
 # ---------------------------------------------------------------- yarn to sit on, yarn to throw
@@ -1024,26 +993,48 @@ for i in range(5):  # wool does not so much burn as curl up
     left.tube(smooth([(dx + math.cos(t * 1.9 + i) * .05 * (1 - t * .14), lift + .012 * t, dz + math.sin(t * 1.9 + i) * .05 * (1 - t * .14)) for t in range(5)], 2), .010, "charred", seg=5)
 
 
-def wound(b, at, size, colour, seed=0, bands=4):
-    """A ball of wool: strands laid side by side, round and round, every which way."""
-    at = Vector(at)
+def wound(b, at, size, colour, seed=0, bands=3, loose=0, seg=26):
+    """A ball of wool: strands laid side by side, round and round, every which way. loose: how many of the last turns lie by
+    themselves, and 2 is that and the end of the wool, which has come down."""
+    at, fine = Vector(at), size / .125
     # Six patches, each wound across the last.
     for k, (way, side) in enumerate(((0, 1), (0, -1), (1, 1), (1, -1), (2, 1), (2, -1))):
         def patch(u, v, way=way, side=side):
             q = [math.tan((u - .5) * math.pi / 2), math.tan((v - .5) * math.pi / 2) * side]
             q.insert(way, side)
-            return at + Vector(q).normalized() * size * .97
-        b.sheet(patch if way == 1 else (lambda u, v: patch(v, u)), 4, 4, "wool", uv_scale=((1, 1), (1.3, .8), (.8, 1.2))[k % 3], uv_at=(k * .17, k * .31),
-                colour=mix(colour, "#1c0d18", .04 * (k % 3)))
-    # And bands of it that went on last, over those.
+            return at + Vector(q).normalized() * size * .965
+        b.sheet(patch if way == 1 else (lambda u, v: patch(v, u)), 5 if loose else 4, 5 if loose else 4, "yarn", uv_scale=(.80 * fine, .80 * fine), uv_at=(k * .17, k * .31), colour=mix(colour, "#1c0d18", .06 * (k % 3)))
+    # And bands of it that went on last, each over the one before: round in the middle, and in among the others along its edges.
+    turns, wide_ = [rotation3(seed * 47 + k * 71 + 20, k * 137 + seed * 23) for k in range(bands)], lambda k: 1.02 - .16 * (k % 3)
+    swell = lambda f_, k: .872 + .140 * max(0, math.cos(f_ * math.pi)) ** .42 + .013 * k      # f_: from the middle, half is the edge
     for k in range(bands):
-        turn_ = rotation3(seed * 47 + k * 71 + 20, k * 137 + seed * 23)
+        def band(u, v, k=k):
+            lift, a = (u - .5) * wide_(k), TAU * v
+            return at + turns[k] @ Vector((math.cos(a) * math.cos(lift), math.sin(lift), -math.sin(a) * math.cos(lift))) * size * swell(u - .5, k)
+        b.sheet(band, 4, seg, "yarn", uv_scale=(.46 * fine, max(1, round(3 * fine))), uv_at=(k * .23, 0), colour=mix(colour, "#ffffff", .07 * (k % 3)))
+    if not loose:
+        return
 
-        def band(u, v, turn_=turn_, k=k):
-            lift, a = (u - .5) * (.86 - .1 * (k % 3)), TAU * v
-            out = size * (.89 + .125 * math.cos((u - .5) * 2.9) ** .6) * (1 + .014 * (k - 1))
-            return at + turn_ @ Vector((math.cos(a) * math.cos(lift), math.sin(lift), -math.sin(a) * math.cos(lift))) * out
-        b.sheet(band, 4, 16, "wool", uv_scale=(.42, 3), uv_at=(k * .23, 0), colour=mix(colour, "#ffffff", .05 * (k % 3)))
+    def on(d):
+        """A place on the outside of all that, the way d points."""
+        out = .965
+        for k in range(bands):
+            f_ = math.asin(max(-1, min(1, (turns[k].inverted() @ d).y))) / wide_(k)
+            out = max(out, swell(f_, k) if abs(f_) < .5 else 0)
+        return at + d * (out * size + .003 * fine)
+    # The last turn goes over the top by itself; and with loose=2 the end of it has come off and lies on the ground.
+    a = seed * 1.9 + .6
+    way_, side_ = Vector((math.sin(a), 0, math.cos(a))), Vector((math.cos(a), 0, -math.sin(a)))
+    line, over_ = [], (Vector((0, 1, 0)) + side_ * .45).normalized()
+    for k in range(17):
+        t = math.radians(214 - 252 * k / 16)
+        line.append(on((way_ * math.cos(t) + over_ * math.sin(t) + side_ * .10 * math.sin(3 * t)).normalized()))
+    line[0] = at + (line[0] - at) * .93
+    if loose > 1:
+        line += [at + (way_ * out + side_ * off + Vector((0, y, 0))) * size for out, off, y in ((.86, -.36, -.84), (.99, -.36, -.965), (1.30, -.26, -.98), (1.66, .02, -.98), (1.78, .36, -.98), (1.58, .62, -.98), (1.34, .54, -.98), (1.30, .30, -.98))]
+    else:
+        line[-1] = at + (line[-1] - at) * .93
+    b.tube(line, .0044 * fine, "thread", seg=5, caps=loose > 1, colour=mix(colour, "#ffffff", .14), soft_to=80)
 
 
 def rotation3(x, y):
@@ -1051,23 +1042,32 @@ def rotation3(x, y):
 
 
 for i, (x, z) in enumerate([(-1.42, 4.55), (-.75, 4.95), (-.15, 4.50), (-1.05, 5.45), (.55, 5.30), (-.32, 5.95)]):
-    b = r.part("yarn_ball", (x, level(x, z) + .1235, z), grab=dict(name="Yarn", free=True, mass=.2, sounds=["cloth_0", "cloth_1"], volume=.5), touch=dict(sounds=["cloth_0", "cloth_1"], volume=.3), **ROUND)
-    wound(b, (0, 0, 0), .125, THREADS[i], i)
+    b = r.part("yarn_ball", (x, level(x, z) + .127, z), grab=dict(name="Yarn", free=True, mass=.2, sounds=["cloth_0", "cloth_1"], volume=.5), touch=dict(sounds=["cloth_0", "cloth_1"], volume=.3), **ROUND)
+    wound(b, (0, 0, 0), .125, THREADS[i], i, loose=2 if i % 2 == 0 else 1)
 
 # The basket they came out of: one rope, coiled, like the hut.
 bx, bz = -2.05, 5.05
 basket = r.part("basket", (bx, level(bx, bz), bz), solid=True, touch=dict(sounds=["creak_0", "creak_1"], volume=.25), **ROUND)
+STRAW = ("#e2c08a", "#e2c08a", "#d3aa70", ROSE, "#e2c08a", "#d3aa70", "#e2c08a", PLUM, "#e2c08a", "#d3aa70")
+belly = lambda i: .235 + .085 * math.sin(i / 9 * 2.2) - .02 * i / 9
 for i in range(10):
-    k = i / 9
-    rr = .235 + .085 * math.sin(k * 2.2) - .02 * k
-    hoop(basket, [(math.sin(a) * rr, .028 + i * .046, math.cos(a) * rr) for a in (TAU * q / 22 for q in range(22))], .0275, "cord_fine", seg=5, colour=("#e2c08a", "#e2c08a", "#d3aa70", ROSE, "#e2c08a", "#d3aa70", "#e2c08a", PLUM, "#e2c08a", "#d3aa70")[i])
+    hoop(basket, [(math.sin(a) * belly(i), .028 + i * .046, math.cos(a) * belly(i)) for a in (TAU * q / 32 for q in range(29))], .0275, "cord_fine", seg=6, colour=STRAW[i])
+    # Each turn is sewn to the one below it, between the stitches of the last.
+    for k in range(13 if i else 0):
+        a, high = TAU * (k + .5 * (i % 2)) / 13 + i * .02, .028 + i * .046
+        basket.tube([(math.sin(a + d) * (belly(i) + out), high + y, math.cos(a + d) * (belly(i) + out)) for d, out, y in ((-.030, .008, -.029), (-.014, .0275, -.012), (.014, .0275, .012), (.030, .008, .029))],
+                    .0056, "thread", seg=4, caps=False, colour=WINE)
 basket.cyl(.235, .035, (0, .006, 0), "cord_fine", seg=28, colour="#d3aa70")
+# The handles go in under the last turn but one, and are bound where they come out.
 for s in (-1, 1):
-    basket.tube(smooth([(s * .285, .38, -.09), (s * .325, .50, -.07), (s * .335, .565, 0), (s * .325, .50, .07), (s * .285, .38, .09)], 4), .02, "cord_fine", seg=7, colour="#d3aa70")
+    basket.tube(smooth([(s * .290, .336, -.080), (s * .314, .376, -.086), (s * .342, .455, -.086), (s * .347, .530, -.055), (s * .349, .558, 0), (s * .347, .530, .055), (s * .342, .455, .086), (s * .314, .376, .086), (s * .290, .336, .080)], 3), .0185, "cord_fine", seg=8, colour="#d3aa70")
+    for e in (-1, 1):
+        for k in range(3):
+            round_limb(basket, (s * (.3355 + .003 * k), .428 + k * .015, e * (.0885 - .0007 * k)), (s * .006, .07, -e * .004), .0185, .0062, WINE, "thread", 10, 4)
 wound(basket, (-.10, .145, .06), .12, RED, 7, 0)
 wound(basket, (.13, .16, -.02), .11, SAGE, 8, 0)
 wound(basket, (-.02, .16, -.14), .10, GOLD, 9, 0)
-wound(basket, (.02, .335, -.02), .115, PLUM, 10, 3)
+wound(basket, (.02, .335, -.02), .115, PLUM, 10, 3, 1)
 wound(basket, (-.13, .335, .10), .085, BLUSH, 11, 3)
 for (x0, y0, z0), (x1, y1, z1), c in (((.02, .22, .02), (.24, .80, -.16), "bark_rose"), ((.08, .24, .02), (-.02, .84, -.20), "bark_gold")):
     # They come out, and they have points. Its middle is where a hand goes; the point is down in the wool.
@@ -1133,7 +1133,9 @@ for i, (x, z) in enumerate(PLAN):
     for y, c in ((.42 + .07 * i, GOLD), (2.30 - .06 * i, (RED, GOLD, RED, SAGE)[i])):
         for k in range(3):
             round_limb(own, (x, y + k * .038, z), (0, 1, 0), .125 - .025 * (y + .45) / 3.5, .020, c, "cord_fine", 12, 4)
-own.tube([WALLS[0](DOOR - HALF, -.05), *(WALLS[0](a, y) for a, y in arch), WALLS[0](DOOR + HALF, -.05)], .062, "bark_gold", seg=9)
+since = len(own.bm.faces)
+own.tube([WALLS[0](DOOR - HALF, -.05), *(WALLS[0](a, y) for a, y in arch), WALLS[0](DOOR + HALF, -.05)], .062, "bark_gold", seg=11)
+wind(own, since, 3)
 own.prism(PLAN, .33, (0, -.26, 0), "planks_dark")
 # Windows, none of them level with another. The paper in them is lit from inside.
 panes = r.part("holdfast_panes", (hx, hy, hz), (0, HOUSE_YAW, 0), loose=True)
@@ -1144,17 +1146,23 @@ for i, a, y, wide, high, lean_ in ((0, .72, 1.42, .38, .46, 3), (1, 1.95, 1.72, 
     # Brightest at the foot, where the lamp is, and half drawn curtains that the light comes through.
     inv_ = m_.inverted()
     lit = lambda c, high=high, inv_=inv_: mix("#ffffff", "#f0bd90", max(0, min(1, (inv_ @ c).y / high + .5)))
-    panes.box((wide, high, .076), q_(0, 0, 0), "lit_paper", turned_, bevel=0, colour=lit)
+    panes.box((wide, high, .090), q_(0, 0, 0), "lit_paper", turned_, bevel=0, colour=lit)
     for s in (-1, 1):
         for front in (1, -1):
-            panes.sheet(lambda u, v: q_(s * (wide / 2 - (.02 if v < .55 else 0) - u * wide * (.20 + .24 * max(0, v - .30) / .7) - .010 * math.sin(v * 7)) , (v - .5) * high, front * (.047 + .003 * math.cos(u * 14))) if s * front < 0 else
-                        q_(s * (wide / 2 - (1 - u) * wide * (.20 + .24 * max(0, v - .30) / .7) - .010 * math.sin(v * 7)), (v - .5) * high, front * (.047 + .003 * math.cos((1 - u) * 14))),
+            panes.sheet(lambda u, v: q_(s * (wide / 2 - (.02 if v < .55 else 0) - u * wide * (.20 + .24 * max(0, v - .30) / .7) - .010 * math.sin(v * 7)) , (v - .5) * high, front * (.051 + .003 * math.cos(u * 14))) if s * front < 0 else
+                        q_(s * (wide / 2 - (1 - u) * wide * (.20 + .24 * max(0, v - .30) / .7) - .010 * math.sin(v * 7)), (v - .5) * high, front * (.051 + .003 * math.cos((1 - u) * 14))),
                         5, 4, "lit_paper", uv_scale=(1, 1), colour=lambda c, lit=lit: mix(lit(c), "#c24a50", .5))
+    # Sticks with wool wound round them: the upright ones, then those that lie.
+    since = len(own.bm.faces)
     for s in (-1, 1):
-        own.box((.060, high + .11, .150), q_(s * (wide / 2 + .012), 0, 0), "bark_gold", turned_, bevel=.010)
-        own.box((wide + .16, .060, .160), q_(.01 * s, s * (high / 2 + .012), 0), "bark_gold", turned_, bevel=.010)
+        own.box((.060, high + .11, .150), q_(s * (wide / 2 + .012), 0, 0), "bark_gold", turned_, bevel=.016)
     own.box((.026, high + .02, .124), q_(.02, 0, 0), "bark_gold", turned_, bevel=0)
+    wind(own, since, 3.2)
+    since = len(own.bm.faces)
+    for s in (-1, 1):
+        own.box((wide + .16, .060, .160), q_(.01 * s, s * (high / 2 + .012), 0), "bark_gold", turned_, bevel=.016)
     own.box((wide + .02, .026, .118), q_(0, .03, 0), "bark_gold", turned_, bevel=0)
+    wind(own, since, 3.2, turned=False)
 
 # It has been mended before. A band of pattern goes round the foot of it, there are patches, and each is sewn on by somebody else.
 def band(w, a0, a1):
@@ -1174,8 +1182,8 @@ def band(w, a0, a1):
     own.tube([w(a0, .652, .046), w((a0 + a1) / 2, .658, .046), w(a1, .652, .046)], .017, "cord_fine", seg=6, colour=BLUSH)
 
 
-def patch(w, a, y, wide, high, turn_, colour, thread, mat="knit"):
-    m_ = w.m @ place((a, y, 0), (0, 0, turn_))
+def patch(w, a, y, wide, high, turn_, colour, thread, mat="knit", up=0):
+    m_ = w.m @ place((a, y, up), (0, 0, turn_))
     skew = lambda u, v: ((.5 - u) * wide * (1 + .10 * (v - .5)), (v - .5) * high + .02 * math.sin(u * 5), 0)
     slab(own, lambda u, v: m_ @ (Vector(skew(u, v)) + Vector((0, 0, .055))), 2, 2, mat, .03, (max(1, round(wide / .3)) * .5, high * 1.7), colour=colour)
     for k in range(4):
@@ -1185,7 +1193,8 @@ def patch(w, a, y, wide, high, turn_, colour, thread, mat="knit"):
             u, v = ((f_, 0), (1, f_), (f_, 1), (0, f_))[k]
             q, out = Vector(skew(u, v)), Vector(((0, -1, 0), (-1, 0, 0), (0, 1, 0), (1, 0, 0))[k])
             along_ = Vector((out.y, -out.x, 0)) * .012 * (1 if i % 3 else -1)
-            own.tube([m_ @ (q - out * .026 - along_ + Vector((0, 0, .056))), m_ @ (q + Vector((0, 0, .062))), m_ @ (q + out * .022 + along_ + Vector((0, 0, .040)))], .0055, "thread", seg=4, caps=False, colour=thread)
+            # Over the edge: up out of the patch, and down into the wall.
+            own.tube([m_ @ (q + out * d + along_ * k + Vector((0, 0, z))) for d, k, z in ((-.030, -1, .050), (-.020, -.7, .063), (.006, .1, .062), (.022, .9, .036))], .0070, "thread", seg=4, caps=False, colour=thread)
 
 
 for i, w in enumerate(WALLS):
@@ -1193,7 +1202,7 @@ for i, w in enumerate(WALLS):
         band(w, a0, a1)
 patch(WALLS[0], 1.24, 1.06, .32, .36, 5, "#d9a548", WINE)
 patch(WALLS[1], .62, 1.42, .52, .44, -6, "#7f9a72", "#f3e9d6")
-patch(WALLS[1], 1.02, 1.22, .34, .30, 9, ROSE, GOLD, "woven")
+patch(WALLS[1], 1.02, 1.22, .34, .30, 9, ROSE, GOLD, "woven", .013)      # half over the last one
 patch(WALLS[2], .70, 1.55, .46, .52, 4, "#dd7ba6", PLUM)
 patch(WALLS[2], 1.95, 1.18, .60, .40, -5, "#5f7fae", "#f3e9d6")
 patch(WALLS[3], 1.85, 1.62, .44, .50, 6, "#b85a3f", GOLD)
@@ -1283,10 +1292,10 @@ for i in range(4):
     n = round((b - a).length / .24)
     for k in range(n):
         q = a.lerp(b, (k + .5) / n)
-        rug.tube([tuple(q), tuple(q + Vector((0, -.17 - .03 * (k % 2), 0)))], [.016, .024], "yarn", seg=5, colour=THREADS[(k + i) % 7])
+        tassel(rug, q - Vector((0, .028, 0)), .19 + .035 * (k % 2), THREADS[(k + i) % 7], THREADS[(k + i + 3) % 7])
 rope(RIDGE, .058, GOLD)
 for q in (*EAVES, *RIDGE):
-    rug.ball(.078, tuple(q), "yarn", seg=10, colour=GOLD)
+    rug.ball(.088, tuple(q), "pile", seg=12, rough=.10, colour=GOLD)
 
 # The needles: in at the ground on one side, across, and out through the rug on the other.
 pins = r.part("needles", (hx, hy, hz), (0, HOUSE_YAW, 0), solid=True, touch=dict(sounds=["metal_0", "wood_1"], volume=.35, size=[4.2, 1.5, .5], at_local=[0, .9, -.06]), **ROUND)
@@ -1309,8 +1318,19 @@ for s, z, top_y, c in ((1, .14, 6.75, RED), (-1, -.24, 6.45, RED)):
     round_limb(pins, high - lean * .35, lean, .062, .024, c, "cord_fine", 14, 5)
     # Stitched where it goes through anything.
     wall = next(q for q in (low + lean * k / 100 for k in range(400)) if (q.x - WALLS[1 if s < 0 else 3].a.x) * -s <= .02)
-    for q in (hole, hole + lean * .05, wall - lean * .06):
+    for q in (hole, hole + lean * .05):
         round_limb(pins, q, lean, .060, .026, c, "cord_fine", 12, 4)
+    # Where it goes into the wall the hole is oversewn, like a buttonhole.
+    w = WALLS[1 if s < 0 else 3]
+    flat = (Vector(w(0, 0, 1)) - Vector(w(0, 0, 0))).normalized()
+    q = low + lean * ((Vector(w(0, 0, .040)) - low).dot(flat) / lean.dot(flat))
+    long_ = (lean - flat * lean.dot(flat)).normalized()
+    wide_, stretch = flat.cross(long_), 1 / abs(lean.dot(flat))
+    rim = lambda a, k: q + (long_ * math.cos(a) * stretch + wide_ * math.sin(a)) * k
+    hoop(pins, [rim(TAU * k / 20, .068) + flat * .006 for k in range(20)], .017, "cord_fine", flat, seg=6, colour=c)
+    for k in range(20):
+        a = TAU * k / 20
+        pins.tube([rim(a, .057) + flat * .010, rim(a + .03, .071) + flat * .027, rim(a + .07, .098) + flat * -.004], .0085, "thread", seg=4, caps=False, colour=c)
     # And the end of the thread, out through the wall and pegged down where anybody can pluck it.
     peg = Vector((-s * 3.02, 0, z + .34 * s))
     peg.y = ground(peg.x, peg.z)
@@ -1319,7 +1339,7 @@ for s, z, top_y, c in ((1, .14, 6.75, RED), (-1, -.24, 6.45, RED)):
     pitch, yaw_ = math.degrees(math.acos(d.normalized().y)), math.degrees(math.atan2(d.x, d.z))
     m_ = house_at @ place(tuple(peg), (0, yaw_, 0)) @ place((0, 0, 0), (pitch, 0, 0))
     e = m_.to_3x3()
-    line = r.part("tail", tuple(house_at @ (peg + Vector((0, .05, 0)))), (0, HOUSE_YAW, 0), touch=dict(sounds=["chime_0", "chime_2", "chime_4"] if s > 0 else ["chime_1", "chime_3", "chime_5"], volume=.55, burst="petals", count=5, reach=14,
+    line = r.part("tail", tuple(house_at @ (peg + Vector((0, .05, 0)))), (0, HOUSE_YAW, 0), touch=dict(sounds=["thread_0", "thread_2", "thread_4"] if s > 0 else ["thread_1", "thread_3", "thread_5"], volume=.55, burst="petals", count=5, reach=14,
                                                                                                         size=[abs(d.x) * .8, d.y * .8, .22], at_local=[d.x / 2, d.y / 2, d.z / 2]), **ROUND)
     line.tube([(0, 0, 0), tuple(d - Vector((0, .05, 0)))], .017, "cord_fine", seg=7, colour=c)
     line.tube([(s * .05, -.30, 0), (-s * .03, .16, 0)], .030, "bark_gold", seg=8)
@@ -1327,10 +1347,12 @@ for s, z, top_y, c in ((1, .14, 6.75, RED), (-1, -.24, 6.45, RED)):
 
 # Over the door is what they are mending: a warp with three wefts in it, and more to come.
 w = WALLS[0]
-frame_ = r.part("mending_frame", (hx, hy, hz), (0, HOUSE_YAW, 0), touch=dict(sounds=[f"chime_{k}" for k in range(6)], volume=.4, burst="petals", count=4, size=[w.long - .5, .8, .35], at_local=list(w(w.long / 2, 2.58, .20))), **ROUND)
+frame_ = r.part("mending_frame", (hx, hy, hz), (0, HOUSE_YAW, 0), touch=dict(sounds=[f"thread_{k}" for k in range(6)], volume=.4, burst="petals", count=4, size=[w.long - .5, .8, .35], at_local=list(w(w.long / 2, 2.58, .20))), **ROUND)
 LO, HI, OUT = 2.36, 2.90, .20
 for y, c in ((LO, "bark_gold"), (HI, "bark_rose")):
+    since = len(frame_.bm.faces)
     frame_.tube([w(.22, y, OUT), w(w.long - .22, y + .03, OUT)], .034, c, seg=10)
+    wind(frame_, since, 4)
     for a in (.36, w.long - .36):
         frame_.tube([w(a, y + .015, -.02), w(a, y + .015, OUT)], .026, "bark_plum", seg=8)
 many = 21
@@ -1338,8 +1360,14 @@ for k in range(many):
     a = .44 + (w.long - .88) * k / (many - 1)
     frame_.tube([w(a, LO, OUT), w(a, (LO + HI) / 2, OUT + .008 * (1 if k % 2 else -1)), w(a, HI + .015, OUT)], .0105, "cord_fine", seg=5, caps=False, colour=GOLD if k % 5 == 2 else BONE)
 for j, c in enumerate((ROSE, BONE, WINE)):
-    sag = lambda u, j=j: LO + .085 + .088 * j + .014 * math.sin(u * 7 + j * 2)
-    slab(frame_, lambda u, v: Vector(w(.40 + (w.long - .80) * u, sag(u) + (v - .5) * .074, OUT + .012 + .016 * math.cos(math.pi * (u * (many + 1) + j)))), 33, 1, "yarn", .014, (6, .3), colour=c)
+    # As thick as a thumb, hardly spun, over one thread and under the next: a turn at each and a place between each two.
+    line = []
+    for k in range(-1, 3 * many - 1):
+        a = .44 + (w.long - .88) * k / 3 / (many - 1)
+        line.append(w(a, LO + .080 + .072 * j + .012 * math.sin(a * 2.6 + j * 2), OUT + .021 * math.cos(math.pi * (k / 3 + j))))
+    since = len(frame_.bm.faces)
+    frame_.sweep([(.017 * math.sin(a), .037 * math.cos(a)) for a in (-TAU * q / 6 for q in range(6))], line, "yarn", smooth_path=True, colour=c)
+    wind(frame_, since)
 
 # The door is a cloth, hitched to one side.
 cloth = r.part("door_cloth", tuple(house_at @ Vector(w(DOOR - .22, 2.10, -.075))), (0, HOUSE_YAW + w.yaw, 0), swing=dict(sounds=["cloth_0", "cloth_1"], volume=.4, stiffness=16, damping=1.8, push=16, limit=24), loose=True, **ROUND)
@@ -1366,7 +1394,7 @@ for a in (.70, 2.10):
     shelf.tube([w(a, 1.22, -.03), w(a, 1.485 + (a - 1.40) * .028, -.22)], .022, "bark_plum", seg=8)
 for k in range(8):
     a, size = .58 + .232 * k, (.082, .094, .076, .090)[k % 4]
-    wound(shelf, w(a, 1.5155 + (a - 1.40) * .028 + size * .955, -.15), size, THREADS[(k * 3) % 7], 20 + k, k % 2)
+    wound(shelf, w(a, 1.5155 + (a - 1.40) * .028 + size * .955, -.15), size, THREADS[(k * 3) % 7], 20 + k, 1, seg=18)
 # A rug, skeins on a rail, and a stool with what they put down when they went out: tea, and most of a square.
 snug = r.part("snug", (hx, hy, hz), (0, HOUSE_YAW, 0), touch=dict(sounds=["cloth_0", "wood_0"], volume=.3, size=[.5, .6, .5], at_local=[.62, .38, -.30]), smooth_angle=60)
 rag_rug(snug, (.02, .071, .10), .80, .58, 12, (WINE, "#f0dcc0", ROSE, PLUM, GOLD, "#5f7fae", "#f0dcc0", ROSE))
@@ -1384,7 +1412,7 @@ snug.lathe([(.12, .405), (.165, .418), (.172, .436), (.160, .452), (0, .455)], (
 snug.lathe([(0, .002), (.030, 0), (.037, .010), (.040, .080), (.037, .084), (.033, .078), (.031, .066)], (sx_ + .075, .455, sz_ - .055), "bone", 18, caps=False, colour="#5f7fae")
 snug.lathe([(.032, .066), (0, .067)], (sx_ + .075, .455, sz_ - .055), "bone", 18, caps=False, colour="#8a4a22")
 snug.tube(smooth([(sx_ + .112, .524, sz_ - .055), (sx_ + .143, .518, sz_ - .055), (sx_ + .143, .484, sz_ - .055), (sx_ + .112, .474, sz_ - .055)], 3), .0055, "bone", seg=6, colour="#5f7fae")
-slab(snug, lambda u, v: (sx_ - .135 + .17 * u, .466 + .012 * math.sin(u * 5 + v * 3) - max(0, v - .62) ** 1.5 * .55, sz_ - .06 + .25 * min(v, .82)), 6, 9, "knit", .008, (.5, .5), colour="#e08a55")
+slab(snug, lambda u, v: (sx_ - .135 + .17 * u, .4735 + .012 * math.sin(u * 5 + v * 3) - max(0, v - .62) ** 1.5 * .55, sz_ - .06 + .25 * min(v, .82)), 6, 9, "knit", .008, (.5, .5), colour="#e08a55")
 for d, c in ((-.012, "bark_rose"), (.012, "bark_gold")):
     snug.tube([(sx_ - .19, .484, sz_ - .060 + d), (sx_ + .05, .486, sz_ - .062 - d)], [.0045, .0045], c, seg=7)
     snug.ball(.010, (sx_ - .19, .484, sz_ - .060 + d), c, seg=8)
@@ -1432,14 +1460,14 @@ def yarn_tree(x, z, tall, wide, bark, colour, tip, seed):
     top = None
     for i in range(3):
         line = []
-        for k in range(13):
-            h = k / 12
+        for h in (0, .035, .07, .11, .16, .22, .29, .36, .43, .5, .58, .66, .74, .82, .91, 1):
             a = TAU * i / 3 + h * 7.5 + seed
             thick = .115 * (1 - .45 * h) + .10 * max(0, 1 - h / .12) ** 2
             out = thick * 1.12 + .16 * max(0, 1 - h / .18) ** 2
             line.append((math.sin(a) * out + .25 * math.sin(h * 2.6 + seed) * h, -.25 + h * (tall + .25), math.cos(a) * out + .20 * math.sin(h * 3 + seed * 2) * h, thick))
         limb(p, line, bark, steps=1, seg=9)
         top = line[-1]
+    wind(p, 0, 2, turned=False)
     hub = (.25 * math.sin(2.6 + seed), tall, .20 * math.sin(3 + seed * 2))
     for k in range(3):
         round_limb(p, (hub[0], tall - .22 + k * .075, hub[2]), (0, 1, 0), .135, .04, THREADS[(seed + k * 2) % 7], n=14)
@@ -1449,8 +1477,8 @@ def yarn_tree(x, z, tall, wide, bark, colour, tip, seed):
         ln = wide * rng.uniform(.8, 1.1)
         q = [(hub[0] + math.sin(a) * ln * d, hub[1] + yy, hub[2] + math.cos(a) * ln * d) for d, yy in ((0, -.06), (.35, .55), (.72, .72), (1, .50))]
         limb(leaves, [(*q[0], .055), (*q[1], .042), (*q[2], .028), (*q[3], .012)], bark, steps=2, seg=6)
-        burst(leaves, q[3], .68, rng, 13, colour, tip, up=.1, heart=.42)
-        burst(leaves, q[2], .76, rng, 12, mix(colour, "#301030", .15), tip, up=.3, heart=.40)
+        burst(leaves, q[3], .68, rng, 13, colour, tip, up=.02, heart=.42, more=1)
+        burst(leaves, q[2], .76, rng, 12, mix(colour, "#301030", .15), tip, up=.08, heart=.40, more=1)
         if i % 2:
             burst(leaves, q[1], .66, rng, 10, colour, tip, up=.45)
     burst(leaves, (hub[0], hub[1] + .16, hub[2]), .8, rng, 16, colour, tip, up=.6, heart=.44)
@@ -1460,7 +1488,7 @@ yarn_tree(-7.6, 4.0, 3.5, 1.7, "bark_gold", "#ec9a5c", "#ffe0b4", 1)
 yarn_tree(-8.2, 14.0, 4.3, 2.0, "bark_plum", "#c9509a", "#fbb6d4", 2)
 yarn_tree(9.6, 13.6, 3.9, 1.8, "bark_rose", "#a9c088", "#f4f2c4", 3)
 # Pines at the edge, going up into the light: knitted skirts on a pole, each let down over the next, bound off along the hem.
-r.mat("skirt", "#ffffff", tex="knit", tile=.62, gloss=.06, relief=1.0, wrap=.8, sway=.03, twosided=True)
+r.mat("skirt", lifted(1.24), tex="knit", tile=.62, gloss=.06, relief=1.0, wrap=.8, sway=.03, twosided=True)
 HEM = (0, .48, .93, 1)
 
 
@@ -1469,7 +1497,7 @@ def pine(p, at, tall, wide, dice, dark, tip, hem, tiers):
     lean, way = dice.uniform(.01, .045) * tall, dice.uniform(0, TAU)
     pole = lambda h: Vector((x + math.sin(way) * lean * max(0, h / tall) ** 1.6, y + h, z + math.cos(way) * lean * max(0, h / tall) ** 1.6))
     foot = .035 * tall ** .8 + .06
-    p.tube([pole(-.4), pole(.0), pole(.25), pole(tall * .5), pole(tall * .98)], [foot * 1.7, foot * 1.45, foot * 1.05, foot * .7, foot * .28], "bark_rose", seg=8, caps=False)
+    p.tube([pole(-.4), pole(.0), pole(.25), pole(tall * .5), pole(tall * .98)], [foot * 1.7, foot * 1.45, foot * 1.05, foot * .7, foot * .28], "bark_rose", seg=6, caps=False)
     bare = dice.uniform(.13, .19)
     for t in range(tiers):
         f = t / tiers
@@ -1480,7 +1508,7 @@ def pine(p, at, tall, wide, dice, dark, tip, hem, tiers):
         table, top, under = {}, pole(head), pole(low)
 
         def cloth(u, v):
-            v = HEM[round(v * 3)]
+            v = HEM[round(v * 3)] if t < 2 else (0, .93, 1)[round(v * 2)]      # what the next one up hides
             a = TAU * u
             lobe = 0 if round(u * n * 3) % 3 == 0 else 1                            # round scallops, with a nick between two
             out = reach * (.05 + .95 * v ** 1.12) * (1 - (.15 - .15 * lobe) * v ** 2)
@@ -1490,14 +1518,14 @@ def pine(p, at, tall, wide, dice, dark, tip, hem, tiers):
             rims.append(q) if v == 1 else None
             return q
         rims, since = [], len(p.bm.faces)
-        p.sheet(cloth, n * 3, 3, "skirt", uv_scale=(max(2, round(reach * 1.7)), max(1, (head - low + reach) * .42)), colour=lambda c: table[tuple(c)], sway=lambda c: .5 * (c.y - y) / tall)
+        p.sheet(cloth, n * 3, 3 if t < 2 else 2, "skirt", uv_scale=(max(2, round(reach * 1.7)), max(1, (head - low + reach) * .42)), colour=lambda c: table[tuple(c)], sway=lambda c: .5 * (c.y - y) / tall)
         rims = {tuple(q) for q in rims}
         p.bm.faces.ensure_lookup_table()
         for face in p.bm.faces[since:]:
             if any(tuple(v.co) in rims for v in face.verts):
                 for l in face.loops:
                     l[p.col] = (*rgb(hem), l[p.col][3])
-    p.ball(.05 * wide + .06, tuple(pole(tall)), "yarn", seg=6, colour=hem)
+    p.ball(.05 * wide + .07, tuple(pole(tall)), "pile", seg=6, colour=hem)
 
 
 pines = r.part("pines", lm=.12, **ROUND)
@@ -1535,6 +1563,7 @@ while made < 105:
                    tip=mix(pink, "#ffffff", .15), sway=.6, nu=1, nv=2, cell=rng.choice((0, 1, 1)))
 # And small flowers in companies.
 meadow = r.part("meadow", lm=0, **ROUND)
+pegs = [tuple((place((cx, 0, cz), (0, ang, 0)) @ Vector((s * (wide / 2 + .17), 0, 0))).xz) for ang, wide, _, _ in LOOMS for cx, cz in (round_tree(ang, 4.6),) for s in (-1, 1)]
 for (x0, z0), many, colour, heart in (((-2.7, 2.2), 5, "#fff1dc", GOLD), ((2.9, 1.4), 4, "#8fa7e6", "#fff1dc"), ((-5.6, 5.4), 6, "#ffd0a6", RED), ((4.3, 6.4), 5, "#fff1dc", RED), ((-1.2, 8.1), 4, "#8fa7e6", GOLD), ((-3.6, 12.2), 6, "#f7a3bf", GOLD),
                                       ((4.2, 11.0), 5, "#ffd0a6", RED), ((1.0, 15.2), 5, "#fff1dc", GOLD), ((8.8, 7.6), 5, "#8fa7e6", "#fff1dc"), ((-7.6, 9.6), 5, "#fff1dc", GOLD)):
     done = 0
@@ -1543,10 +1572,15 @@ for (x0, z0), many, colour, heart in (((-2.7, 2.2), 5, "#fff1dc", GOLD), ((2.9, 
         if done == many or not free(x, z, -.25):
             continue
         done += 1
+        for peg in pegs:
+            # Clear of the pegs that hold the beams down.
+            near = math.dist((x, z), peg)
+            if near < .55:
+                x, z = (p_ + (q_ - p_) * .55 / max(near, .01) for p_, q_ in zip(peg, (x, z)))
         bloom(meadow, (x, level(x, z), z), rng.uniform(.14, .30), rng.uniform(.075, .11), mix(colour, "#ffffff", rng.uniform(0, .25)), heart, rng.uniform(.25, .75), 180 + math.degrees(math.atan2(x, z - 2)) + rng.uniform(-70, 70))
 # Crocheted flowers, that nod.
 for i, (x, z) in enumerate([(-2.9, 3.0), (3.0, 2.3)]):
-    fl = r.part("flowers", (x, level(x, z) - .02, z), swing=dict(stands=True, sounds=[f"chime_{i}"], stiffness=120, damping=4, push=80, burst="petals", volume=.35, margin=.05), loose=True, **ROUND)
+    fl = r.part("flowers", (x, level(x, z) - .02, z), swing=dict(stands=True, sounds=[f"thread_{i}"], stiffness=120, damping=4, push=80, burst="petals", volume=.35, margin=.05), loose=True, **ROUND)
     for k in range(4):
         a, tall = k * 2.4 + i, .22 + .055 * ((k * 3 + i) % 5)
         ex, ez = math.sin(a) * .13, math.cos(a) * .13
@@ -1576,7 +1610,7 @@ p.lathe([(0, 0), (.17, .004), (.20, .030), (.19, .062), (.07, .085), (.040, .12)
 p.tube([(0, .08, 0), (0, .60, 0), (.012, 1.24, 0)], [.030, .024, .013], "bark_rose", seg=10)
 cop = smooth([(.030, .13), (.105, .20), (.158, .34), (.168, .48), (.140, .66), (.085, .86), (.034, 1.03)], 3)
 since = len(p.bm.faces)
-p.lathe(cop, (0, 0, 0), "wool", 22, colour="#ffffff")
+p.lathe(cop, (0, 0, 0), "yarn", 22, colour="#ffffff")
 dye(p, since, lambda c: (ROSE, BLUSH, PLUM, GOLD, "#dd7ba6", WINE)[math.floor(c.y * 11 + math.atan2(c.x, c.z) / TAU) % 6])
 p.lathe([(.024, 1.045), (.052, 1.060), (.052, 1.080), (.020, 1.095)], (.009, 0, 0), "bark_gold", 16)
 # The end of it goes once more round, through a needle, and the needle through the wool.

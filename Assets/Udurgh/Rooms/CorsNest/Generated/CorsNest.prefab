@@ -7707,6 +7707,7 @@ MonoBehaviour:
   mends: 600
   blows: {fileID: 0}
   through: {x: 0, y: 0, z: 0}
+  guarded: {fileID: 0}
   carried: {fileID: 0}
   relay: {fileID: 0}
 --- !u!114 &7997763395132834821
@@ -25668,6 +25669,7 @@ MonoBehaviour:
   mends: 600
   blows: {fileID: 0}
   through: {x: 0.0020330357, y: 0.9999974, z: -0.0010873582}
+  guarded: {fileID: 0}
   carried: {fileID: 0}
   relay: {fileID: 0}
 --- !u!114 &3802835924334197216
@@ -47356,6 +47358,7 @@ MonoBehaviour:
   mends: 600
   blows: {fileID: 0}
   through: {x: 0.0026527296, y: 0.999996, z: 0.00096686615}
+  guarded: {fileID: 0}
   carried: {fileID: 0}
   relay: {fileID: 0}
 --- !u!114 &4264004762930746611

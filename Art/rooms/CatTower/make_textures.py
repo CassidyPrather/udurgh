@@ -43,21 +43,23 @@ def bumps(height, k):
 
 
 def sisal():
-    """Sixteen turns of three-ply rope, lying close. The plies cross each turn at a slant; hairs stick to all of it."""
+    """Sixteen turns of three-ply rope, lying close. The plies cross each turn at a slant, and are as long as a real lay is: about as
+    wide as the rope is thick. CatTower.py has the same wander, where the turns stand out."""
     n, turns = 1024, 16
     y, x = (np.mgrid[0:n, 0:n] + .5) / n
-    wander = .10 * cloud(n, n, 2.2, 1, 5, (1, 3))
+    wander = .09 * np.sin(2 * np.pi * (x + .1)) + .05 * np.sin(4 * np.pi * x + 2)
     row = y * turns + wander
     t = (row % 1) - .5
     which = np.floor(row) % turns
     round_ = np.sqrt(np.clip(1 - (t / .5) ** 2, 0, 1))
     shift = dice.uniform(0, 1, turns)[which.astype(int)]
-    ply = ((x * 44 + t * 1.15 + shift) % 1) - .5
-    lay = np.sqrt(np.clip(1 - (ply / .53) ** 2, 0, 1))
-    hairs = cloud(n, n, .35, 30, 420, (1, 3.2))
-    high = round_ * (.62 + .38 * lay) + .035 * hairs
+    slant = x * 17 + .85 * np.arcsin(np.clip(t / .5, -1, 1)) / np.pi * 2 * .62
+    ply = ((slant + shift + .03 * cloud(n, n, 1.6, 3, 40)) % 1) - .5
+    lay = np.sqrt(np.clip(1 - (ply / .54) ** 2, 0, 1))
+    hairs = .7 * cloud(n, n, .35, 30, 420, (1.6, 1)) + .5 * cloud(n, n, .5, 60, 460, (1, 3))
+    high = round_ * (.66 + .34 * lay) + .030 * hairs
     each = dice.uniform(-.035, .035, turns)[which.astype(int)]
-    tone = .40 + .54 * round_ ** .8 * (.72 + .28 * lay) + .045 * hairs + each + .03 * cloud(n, n, 1.6, 2, 24)
+    tone = .38 + .56 * round_ ** .8 * (.58 + .42 * lay ** .8) + .040 * hairs + each + .03 * cloud(n, n, 1.6, 2, 24)
     keep("sisal_c.jpg", np.dstack([tone, tone * (.955 + .02 * round_), tone * (.86 + .05 * round_)]))
     keep("sisal_n.jpg", bumps(high * 7, .55))
 

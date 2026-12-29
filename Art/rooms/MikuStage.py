@@ -720,7 +720,7 @@ for i in range(-4, 5):
         if z - .45 < SZ + 1.4 - 2.8 * math.sqrt(max(0, 1 - (min(5.1, abs(x) + .45) / 5.2) ** 2)) + .12:
             continue
         pink = (i + j) % 2 == 0
-        t = r.part("tile", (x, SH + .012, z), flash=dict(colour="#ff5fae" if pink else "#6ffff0", power=1.0, fade=1.1, sounds=[f"chime_{(i + 4 + j * 2) % 6}"], volume=.28, tags=["Foot", "Hand", "Finger"], size=[.86, .3, .86], cooldown=.25), loose=True, lm=0)
+        t = r.part("tile", (x, SH + .012, z), flash=dict(colour="#ff5fae" if pink else "#6ffff0", power=1.0, fade=1.1, sounds=[f"key_{(i + 4 + j * 2) % 6}"], volume=.28, tags=["Foot", "Hand", "Finger"], size=[.86, .3, .86], cooldown=.25), loose=True, lm=0)
         strip(t, [[(sx * w_, y, sz * w_) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for w_, y in ((.43, -.014), (.43, .008), (.424, .014))], "tile_pink" if pink else "tile_glass", caps=True, uv_all=lambda co, s=1 - 2 * (n % 2): (co.x * s / .86 + .5, co.z * s / .86 + .5))
         n += 1
 print("tiles", n)
@@ -940,7 +940,7 @@ TILT = 24
 for s in (-1, 1):
     mic.box((.006, .034, .020), (s * .0105, 1.334, 0), "rubber", bevel=.002, segments=2)
 mic.lathe([(.0045, -.0175), (.0045, .0175)], (0, 1.340, 0), "chrome", 10, (0, 0, 90))
-mh = r.part("mic_head", (0, SH + 1.41, 10.02), grab=dict(name="Microphone", mass=.3, sounds=["metal_1"], home_after=25), touch=dict(sounds=["chime_4", "chime_5"], volume=.4, burst="notes", count=5))
+mh = r.part("mic_head", (0, SH + 1.41, 10.02), grab=dict(name="Microphone", mass=.3, sounds=["metal_1"], home_after=25), touch=dict(sounds=["key_4", "key_5"], volume=.4, burst="notes", count=5))
 # Lying in its clip, along a line tilted up at the singer.
 ax = V((0, math.sin(math.radians(TILT)), math.cos(math.radians(TILT))))
 nx = V((0, math.cos(math.radians(TILT)), -math.sin(math.radians(TILT))))
@@ -2032,7 +2032,7 @@ dl.lathe([(.0112, .044), (.0070, .054), (0, .056)], tuple(neck[-1]), "desk_bulb"
 
 peg = tray @ V((.471, .085, -.20))
 ds.tube([peg, tray @ V((.520, .088, -.20))], .006, "chrome", seg=7)
-hp = r.part("headphones", tuple(tray @ V((.500, .092, -.20))), (0, 17, 0), grab=dict(name="Headphones", mass=.25, home_after=40, sounds=["cloth_1"]), touch=dict(sounds=["chime_1", "chime_3"], volume=.2, cooldown=1))
+hp = r.part("headphones", tuple(tray @ V((.500, .092, -.20))), (0, 17, 0), grab=dict(name="Headphones", mass=.25, home_after=40, sounds=["cloth_1"]), touch=dict(sounds=["key_1", "key_3"], volume=.2, cooldown=1))
 arc_ = [(0, -.088 + .088 * math.sin(a), .080 * math.cos(a)) for a in [math.radians(-12 + 204 * j / 14) for j in range(15)]]
 strip(hp, [[(sx * .014, y * (1 - k_) + -.088 * k_, z * (1 - k_)) for sx, k_ in ((-1, 0), (1, 0), (1, .035), (-1, .035))] for _, y, z in arc_], "housing", caps=True)
 strip(hp, [[(sx * .017, y * (1 - k_) + -.088 * k_, z * (1 - k_)) for sx, k_ in ((-1, .035), (1, .035), (1, .10), (-1, .10))] for _, y, z in arc_[3:12]], "tolex", caps=True)
@@ -2388,7 +2388,7 @@ for i in range(13):
     x, y, z = (-1) ** i * rng.uniform(3.8, 6.4), rng.uniform(2.9, 5.6), rng.uniform(2.6, 7.6)
     if math.dist((x, z), (LS[0], LS[2])) < 2.1:
         y = min(y, 3.6)
-    N_ = r.part("floating_note", (x, y, z), (0, rng.uniform(-40, 40), 0), floats=True, idle=dict(bob=[.05, .16, .05], rock=[0, 14, 7], period=rng.uniform(4, 8), offset=rng.random()), flash=dict(colour="#ffffff", power=1.0, fade=1.4, sounds=[f"chime_{i % 6}"], volume=.5, burst="notes", count=3), lm=0)
+    N_ = r.part("floating_note", (x, y, z), (0, rng.uniform(-40, 40), 0), floats=True, idle=dict(bob=[.05, .16, .05], rock=[0, 14, 7], period=rng.uniform(4, 8), offset=rng.random()), flash=dict(colour="#ffffff", power=1.0, fade=1.4, sounds=[f"key_{i % 6}"], volume=.5, burst="notes", count=3), lm=0)
     mt = "neon_teal" if i % 3 else "neon_pink"
     heads = [(0, 0), (-.30, -.03)] if i % 2 else [(0, 0)]
     for hx, hy in heads:

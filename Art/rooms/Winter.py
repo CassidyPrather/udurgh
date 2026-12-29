@@ -566,7 +566,7 @@ for k, tier in enumerate(tiers[:-1]):
                 if where is None:
                     continue
                 p, along, thick = where
-                g = r.part("bauble", tuple(p), swing=dict(sounds=[f"chime_{near % 6}", "tink_1"], volume=.3, stiffness=26, damping=1.1, push=40, limit=40, margin=.05), loose=True)
+                g = r.part("bauble", tuple(p), swing=dict(sounds=[f"jar_{near % 6}", "tink_1"], volume=.3, stiffness=26, damping=1.1, push=40, limit=40, margin=.05), loose=True)
                 goes.append(g.name)
                 ornament(g, (0, 0, 0), kind, rad, colour, along, 16, thick)
             else:
@@ -627,7 +627,7 @@ for n_, i in ((0, 1), (0, 4), (1, 2), (2, 5)):
 # -- Ceri asked to be on top of the tree. Pixel was supposed to. Here we are. -----------------------------
 PERCH = 9.52
 top = r.part("ceri", (0, PERCH, 0), (0, -90, 0), idle=dict(rock=[0, 7, 0], period=9),
-             touch=dict(sounds=["chime_5", "chime_2"], volume=.6, burst="stars", count=30, reach=30, radius=.8, at_local=[0, .5, 0]))
+             touch=dict(sounds=["comb_5", "comb_2"], volume=.6, burst="stars", count=30, reach=30, radius=.8, at_local=[0, .5, 0]))
 # A brass collar goes down over the leader; ribs come up from it to carry the seat.
 top.lathe([(.050, -.40), (.058, -.395), (.058, -.36), (.045, -.35), (.045, -.10), (.075, -.055), (.16, -.030), (.245, -.012), (.258, .004), (.250, .018), (.225, .022), (0, .022)], (0, 0, 0), "brass", 24, caps=False)
 top.lathe([(.036, -.40), (.050, -.40)][::-1], (0, 0, 0), "brass", 20, caps=False)

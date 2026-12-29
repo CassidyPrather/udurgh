@@ -4680,6 +4680,8 @@ th.lathe([(0, 0), (.0088, 0), (.0100, .002), (.0100, .010), (.0074, .014), (.007
 th.lathe([(.0056, 0), (.0046, .003), (0, .004)], (0, .0715, 0), "brass", 10, caps=False)
 th.tube([(.0062 * math.sin(math.radians(a)), -.0790 + .0062 * math.cos(math.radians(a)), 0) for a in range(0, 361, 36)], .0015, "brass", seg=5, caps=False)
 
+# Thin, and clean: what is behind it is the point. The clear glass of the galleries has the whole corridor in it.
+CASE = r.mat("case_glass", "#eef6f4", shader="Glass", alpha=.025, props={"_Shine": .4})
 # The glass comes last: it has to do with both hammers. What is left of it are teeth in the frame.
 GW, GH, GAT = BOX_W - .036, (BOX_TOP - BOX_LOW) / 2 - .036, tuple(fh_ @ Vector((0, MID, BOX_D + .004)))
 teeth = r.part("hammer_glass_broken", GAT, (0, 90, 0), loose=True)
@@ -4694,7 +4696,9 @@ for side_ in range(4):
         tri = [Matrix.Rotation(math.pi / 2 * side_, 3, "Z") @ q for q in tri]
         teeth.mesh([tuple(q + Vector((0, 0, z))) for z in (-.0018, .0018) for q in tri], [(0, 2, 1), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)], "glass_clear", closed=False, smooth=False)
         x += w_
-r.part("hammer_glass", GAT, (0, 90, 0), loose=True, shatter=dict(broken="hammer_glass_broken", guards="fire_hammer", key="tiny_hammer", count=70, mends=600)).box((2 * GW, 2 * GH, .0036), (0, 0, 0), "glass_clear", bevel=0)
+r.part("hammer_glass", GAT, (0, 90, 0), loose=True, shatter=dict(broken="hammer_glass_broken", guards="fire_hammer", key="tiny_hammer", count=70, mends=600)).mesh(
+    [(x, y, z) for z in (.0018, -.0018) for x, y in ((-GW, -GH), (GW, -GH), (GW, GH), (-GW, GH))],
+    [(0, 1, 2, 3)] + [(i, i + 4, (i + 1) % 4 + 4, (i + 1) % 4) for i in range(4)], CASE, closed=False, smooth=False)  # no back: one sheet of haze is enough
 
 # -- what the walls wear, up to where a hand reaches, and the undersides of the galleries -------------------------------------------
 # An arcade of 1927 had pressed linoleum on its walls as high as a chair's back, a rail over that, mouldings on the plaster above,

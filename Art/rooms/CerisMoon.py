@@ -1013,7 +1013,7 @@ r.spot("glow", (sx - .15, 1.8, sz - .5), colour="#ffe2b0", power=1.6, reach=3.6,
 # Stars on strings, tied to the hoops. Each has a note.
 for i, (ring, deg, end) in enumerate(((2, 20, 2.62), (2, 110, 2.36), (2, 205, 2.52), (2, 290, 2.74), (1, -62, 2.50), (1, -8, 2.38), (1, 72, 2.44), (1, 100, 2.85), (1, 140, 2.60), (1, 188, 2.40), (1, 236, 2.70), (0, 128, 2.62), (0, 222, 2.72))):
     top = dome(math.radians(deg), HOOPS[ring])
-    s = r.part("star", tuple(top), swing=dict(sounds=[f"chime_{i % 6}"], volume=.45, stiffness=14, damping=.9, push=18, limit=18, burst="stars", count=5, margin=.05), lm=0)
+    s = r.part("star", tuple(top), swing=dict(sounds=[f"comb_{i % 6}"], volume=.45, stiffness=14, damping=.9, push=18, limit=18, burst="stars", count=5, margin=.05), lm=0)
     size = rng.uniform(.09, .15)
     drop = top.y - end
     hoop(s, (0, 0, 0), .020, .0035, "gold", 10, (0, -deg, 90), 4)
@@ -1158,9 +1158,9 @@ for i in range(9):
         star(pool, (math.cos(a) * d, .040, math.sin(a) * d), (90, 50 * i, 0), q * 1.5, "crystal")
     else:
         pool.lathe([(q, -.012), (q * 1.02, .002), (q * .88, .013), (q * .55, .021), (0, .024)], (math.cos(a) * d, .030, math.sin(a) * d), "pearl", 14, (4, 40 * i, 5), scale=(1.2, 1, 1), caps=False)
-r.part("dream_water", (px, .17, pz), water=dict(deep=.2, sounds=["chime_0", "splash_1", "chime_3"]), loose=True).lathe([(.80, 0), (0, .001)], (0, 0, 0), "water_dream", 40, caps=False)
+r.part("dream_water", (px, .17, pz), water=dict(deep=.2, sounds=["comb_0", "splash_1", "comb_3"]), loose=True).lathe([(.80, 0), (0, .001)], (0, 0, 0), "water_dream", 40, caps=False)
 for i in range(3):
-    fl = r.part("float_star", (px + .34 * math.cos(i * 2.1), .19, pz + .34 * math.sin(i * 2.1)), idle=dict(bob=[.02, .02, .02], spin=[0, 9, 0], period=4 + i), touch=dict(sounds=[f"chime_{i + 2}"], volume=.3, burst="stars", count=4), floats=True)
+    fl = r.part("float_star", (px + .34 * math.cos(i * 2.1), .19, pz + .34 * math.sin(i * 2.1)), idle=dict(bob=[.02, .02, .02], spin=[0, 9, 0], period=4 + i), touch=dict(sounds=[f"comb_{i + 2}"], volume=.3, burst="stars", count=4), floats=True)
     star(fl, (0, 0, 0), (90, 40 * i, 0), .085, "star_glow")
 r.spot("bits", (px, .5, pz), of="bubbles", size=[1, .5, 1], rate=2)
 
@@ -1289,7 +1289,7 @@ for i, (x, z, c, y) in enumerate(((-.50, 7.60, "#cdb8f2", 140), (1.12, 7.72, "#b
 
 # Rugs like clouds, that light up underfoot.
 for i, (x, z, s, c) in enumerate(((-.62, 2.95, .60, "#ff91af"), (.72, 3.32, .66, "#c9b2f0"), (-.30, 4.32, .72, "#a9dcff"), (1.10, 4.72, .54, "#ffd9a0"), (-1.52, 3.95, .50, "#b4ecd9"))):
-    p = r.part("cloud_step", (x, .002, z), flash=dict(colour=c, power=.7, fade=2.4, sounds=[f"chime_{i}"], volume=.3, tags=["Foot", "Hand", "Finger"], size=[s * 1.7, .3, s * 1.5]), loose=True)
+    p = r.part("cloud_step", (x, .002, z), flash=dict(colour=c, power=.7, fade=2.4, sounds=[f"comb_{i}"], volume=.3, tags=["Foot", "Hand", "Finger"], size=[s * 1.7, .3, s * 1.5]), loose=True)
     # The outline is the furthest edge of a ring of circles.
     humps = [(math.cos(k / 7 * 6.283 + i) * s * .50, math.sin(k / 7 * 6.283 + i) * s * .40, s * (.36 + .06 * math.sin(k * 2.3 + i))) for k in range(7)]
     n = 64
@@ -1634,7 +1634,7 @@ r.air(ambient="#c39ac0", fog="#e6b4d6", density=.006, bounds=((0, 3, 4.7), (10.4
 
 # -- on the landing: a small moon, on a small cloud, on a short lead ------------------------------------------------------------------
 
-p = r.part("porch_moon", (-1.38, 0, -.50), porch=True, swing=dict(stands=True, stiffness=12, damping=1.2, push=9, limit=10, sounds=["chime_4"], volume=.4))
+p = r.part("porch_moon", (-1.38, 0, -.50), porch=True, swing=dict(stands=True, stiffness=12, damping=1.2, push=9, limit=10, sounds=["comb_4"], volume=.4))
 cloud(p, billows([(0, .13, 0, .155), (.15, .09, .05, .11), (-.16, .09, .02, .12), (.07, .10, -.12, .11), (-.07, .09, .12, .11), (.05, .24, .02, .09), (-.08, .20, -.03, .08), (.21, .05, -.03, .07), (-.22, .05, .06, .07)], 3, .036), 1000, .016, "#d3bffc", floor=0, reach=.12)
 hx = -.028
 p.curve([(0, .24, 0), (.018, .46, 0), (-.012, .66, 0), (hx, .822, 0)], .0075, "gold", seg=10, steps=5)

@@ -43,6 +43,12 @@ public class DontLook : UdonSharpBehaviour
         orchestra.volume = 0f;
     }
 
+    // The hall was asleep while its people were in some room, and a sound does not go on by itself after that.
+    private void OnEnable()
+    {
+        if (_playing) orchestra.Play();
+    }
+
     private void Update()
     {
         if (Looked())

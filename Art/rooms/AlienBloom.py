@@ -315,7 +315,7 @@ ground = g
 SEA = [0, 7, 13, 20, 28, 38, 49, 61]
 r.part("sea", (0, -.62, 7), water=dict(deep=1, volume=.5), loose=True).sheet(lambda u, v: (math.cos(6.28319 * u) * SEA[round(v * 7)], 0, -math.sin(6.28319 * u) * SEA[round(v * 7)]), 40, 7, "tide", uv_scale=(1, 1))
 for i, (px, pz, pr) in enumerate(((-3.6, 5.2, 1.50), (3.5, 6.6, 1.20), (-2.4, 11.0, 1.25))):
-    r.part("pool", (px, -.13, pz), water=dict(deep=.4, sounds=["splash_0", f"chime_{i * 2}", "splash_2"]), **(dict(freeze=dict(ice="pool_ice", thaws=180)) if i == 0 else {}), loose=True).lathe([(pr, 0), (0, .001)], (0, 0, 0), "tidepool", 40, caps=False)
+    r.part("pool", (px, -.13, pz), water=dict(deep=.4, sounds=["splash_0", f"glow_{i * 2}", "splash_2"]), **(dict(freeze=dict(ice="pool_ice", thaws=180)) if i == 0 else {}), loose=True).lathe([(pr, 0), (0, .001)], (0, 0, 0), "tidepool", 40, caps=False)
     r.light((px - .03 * pr, -.22, pz + .02 * pr), ("#58f0d8", "#ff9ad0", "#7ab0ff")[i], .32, 2.6, bulb=.25)  # something down there shines
 
 # Basalt, which cools into columns here as it does on Earth.
@@ -548,7 +548,7 @@ def tints(kind, seed):
     return inner, outer
 
 
-def flower(name, at, size, n, kind, lean=(0, 0), big=False, note="chime_2", open_=80):
+def flower(name, at, size, n, kind, lean=(0, 0), big=False, note="glow_2", open_=80):
     """Petals round a heart, each hinged at its own base. Shut, they wind round one another like a hibiscus bud."""
     tilt = place(at, (0, lean[1], 0)) @ place((0, 0, 0), (lean[0], 0, 0)) @ place((0, 0, 0), (0, -lean[1], 0))
     names, within = [], []
@@ -648,7 +648,7 @@ for i, ((x, z), s, kind) in enumerate(SMALL):
         q = Vector((sx, foot + .012, sz)) + m.to_3x3() @ Vector((0, 0, s * .055))
         blade(stems, s * rng.uniform(.95, 1.35), s * .21, [(0, 18), (.5, 58), (1, 124)], lambda q_, v: mix("#1f7a6a", "#8fe8c0", ease(v) * .6 + .2 * abs(q_)), lambda q_, v: mix("#54407e", "#3f9a80", v), "leaf_alien",
               m=Matrix.Translation(q) @ m, nu=6, nv=8, cup=2.2, rr=s * .2, ruffle=.014, thick=.02, claw=.10)
-    flower("bloom", tuple(top), s, 6 + i % 3, kind, (lean, yaw), note=f"chime_{i % 6}")
+    flower("bloom", tuple(top), s, 6 + i % 3, kind, (lean, yaw), note=f"glow_{i % 6}")
     if i < 5:
         r.light(tuple(top + Vector((0, s, 0))), KINDS[kind][1], .5, 4, bulb=.12)
 
@@ -676,7 +676,7 @@ for i in range(60):
     if reeds >= 15 or not free(x, z, .1):
         continue
     pink = reeds % 3 == 0
-    n = r.part("reed", (x, level(x, z), z), flash=dict(slot="bead_pink" if pink else "bead", colour="#ff9ad6" if pink else "#a8fff0", power=1.6, fade=2.2, sounds=[f"chime_{i % 6}"], volume=.32, size=[.42, 1.3, .42], at_local=[0, .6, 0], cooldown=.25), lm=.3)
+    n = r.part("reed", (x, level(x, z), z), flash=dict(slot="bead_pink" if pink else "bead", colour="#ff9ad6" if pink else "#a8fff0", power=1.6, fade=2.2, sounds=[f"glow_{i % 6}"], volume=.32, size=[.42, 1.3, .42], at_local=[0, .6, 0], cooldown=.25), lm=.3)
     reeds += 1
     first = rng.uniform(0, 6.28)
     heap(x, z, .27, .045)
@@ -860,7 +860,7 @@ for i in range(6):
     x, y, z = math.cos(a) * rng.uniform(2.9, 5.2), rng.uniform(2.35, 3.3), 7 + math.sin(a) * rng.uniform(2.9, 5.2)
     if math.hypot(x - bx, z - bz) < 2.9:
         y += .9
-    s = r.part("drifter", (x, y, z), idle=dict(bob=[.3, .22, .3], spin=[0, 14, 0], rock=[8, 0, 8], period=rng.uniform(7, 13), offset=rng.random()), flash=dict(slot="bead", colour="#c8fff4", power=1.8, fade=2.5, sounds=[f"chime_{(i * 2) % 6}"], volume=.5, burst="stars", count=8), floats=True, loose=True, smooth_angle=80)
+    s = r.part("drifter", (x, y, z), idle=dict(bob=[.3, .22, .3], spin=[0, 14, 0], rock=[8, 0, 8], period=rng.uniform(7, 13), offset=rng.random()), flash=dict(slot="bead", colour="#c8fff4", power=1.8, fade=2.5, sounds=[f"glow_{(i * 2) % 6}"], volume=.5, burst="stars", count=8), floats=True, loose=True, smooth_angle=80)
     R = (.26, .20, .23, .29, .19, .24)[i]
     # The bell: over the crown, round the frilled hem, and back up inside.
     turn = [(0, .70, 0), (.20, .685, .1), (.42, .61, .22), (.64, .47, .37), (.82, .27, .53), (.94, .04, .69), (.995, -.17, .83), (1.0, -.29, .93), (.955, -.36, 1), (.90, -.29, .97), (.82, .00, .7), (.52, .28, .4), (0, .40, 0)]
@@ -1082,7 +1082,7 @@ def bed(at, dark, pale, n=5, size=.17):
 # This is cold enough: a fruit that keeps the winter in.
 q = clearing(-1.62, 4.85)
 bed(q, "#1f4a7a", "#bfe6f4")
-ff = r.part("frost_fruit", (q[0], q[1] + .012, q[2]), grab=dict(name="Frost fruit", mass=.2, tags_out=["Cold", "Freezer"], tip=[0, .055, 0], radius=.075, sounds=["tink_1", "chime_3"], volume=.4, home_after=90))
+ff = r.part("frost_fruit", (q[0], q[1] + .012, q[2]), grab=dict(name="Frost fruit", mass=.2, tags_out=["Cold", "Freezer"], tip=[0, .055, 0], radius=.075, sounds=["tink_1", "glow_3"], volume=.4, home_after=90))
 ff.lathe([(0, 0), (.028, .005), (.048, .026), (.054, .052), (.047, .080), (.027, .100), (0, .107)], (0, 0, 0), "rime", 14, caps=False, colour=lambda c: mix("#5fa8d8", "#f2fcff", max(0, min(1, c.y * 7 + .5 * noise.noise(c * 60)))))
 for k in range(13):
     t, a = 1 - 2 * (k + .8) / 14, k * 2.4
@@ -1209,7 +1209,7 @@ flora.pot(p, (0, 0, 0), .20, .30, "basalt")
 for k in range(9):
     a = k * 2.4
     p.ball(.018 + .006 * (k % 3), (math.cos(a) * (.05 + .013 * k), .272, math.sin(a) * (.05 + .013 * k)), "bead", (1, .7, 1), 8)
-g = r.part("porch_bud", (-1.40, .27, -.50), porch=True, swing=dict(stands=True, stiffness=10, damping=1.0, push=11, limit=14, sounds=["chime_2", "chime_4"], volume=.4))
+g = r.part("porch_bud", (-1.40, .27, -.50), porch=True, swing=dict(stands=True, stiffness=10, damping=1.0, push=11, limit=14, sounds=["glow_2", "glow_4"], volume=.4))
 for k, (lean, tall, z, kind) in enumerate(((.16, .60, .02, "coral"), (-.14, .45, -.05, "blue"), (.03, .32, .10, "violet"))):
     top = Vector((lean, tall, z))
     limb(g, [(lean * .15, -.02, z * .5), (lean * .3, tall * .55, z), top], [.015, .011, .010], "stalk", seg=10, steps=6, ribs=5, deep=.08, twist=1, colour=lambda u, a: mix("#54407e", "#46a88c", ease(u * 2)))

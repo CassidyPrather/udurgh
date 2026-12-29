@@ -343,7 +343,7 @@
    "tris": 3230,
    "loose": true,
    "swing": {
-    "sounds": ["chime_4", "tink_0"],
+    "sounds": ["jar_4", "tink_0"],
     "volume": 0.25,
     "stiffness": 40,
     "damping": 1.2,
@@ -552,7 +552,7 @@
    "loose": true,
    "solid": true,
    "touch": {
-    "sounds": ["chime_4"],
+    "sounds": ["comb_4"],
     "volume": 0.25,
     "size": [0.7, 0.7, 0.1]
    }

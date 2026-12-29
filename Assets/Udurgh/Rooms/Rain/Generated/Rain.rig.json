@@ -977,7 +977,7 @@
    "mats": ["glass_clear", "rainwater", "rope"],
    "tris": 264,
    "touch": {
-    "sounds": ["chime_4"],
+    "sounds": ["jar_4"],
     "volume": 0.45,
     "cooldown": 0.25
    },
@@ -990,7 +990,7 @@
    "mats": ["glass_clear", "rainwater", "rope"],
    "tris": 264,
    "touch": {
-    "sounds": ["chime_2"],
+    "sounds": ["jar_2"],
     "volume": 0.45,
     "cooldown": 0.25
    },
@@ -1003,7 +1003,7 @@
    "mats": ["glass_clear", "rainwater", "rope"],
    "tris": 264,
    "touch": {
-    "sounds": ["chime_0"],
+    "sounds": ["jar_0"],
     "volume": 0.45,
     "cooldown": 0.25
    },
@@ -1016,7 +1016,7 @@
    "mats": ["glass_clear", "rainwater", "rope"],
    "tris": 264,
    "touch": {
-    "sounds": ["chime_1"],
+    "sounds": ["jar_1"],
     "volume": 0.45,
     "cooldown": 0.25
    },
@@ -1029,7 +1029,7 @@
    "mats": ["glass_clear", "rainwater", "rope"],
    "tris": 264,
    "touch": {
-    "sounds": ["chime_3"],
+    "sounds": ["jar_3"],
     "volume": 0.45,
     "cooldown": 0.25
    },
@@ -1055,7 +1055,7 @@
    "tris": 1590,
    "solid": true,
    "touch": {
-    "sounds": ["chime_0"],
+    "sounds": ["pail_0"],
     "volume": 0.45,
     "cooldown": 0.3
    }
@@ -1082,7 +1082,7 @@
    "tris": 1180,
    "solid": true,
    "touch": {
-    "sounds": ["chime_2"],
+    "sounds": ["pail_2"],
     "volume": 0.45,
     "cooldown": 0.3
    }
@@ -1109,7 +1109,7 @@
    "tris": 1280,
    "solid": true,
    "touch": {
-    "sounds": ["chime_4"],
+    "sounds": ["pail_4"],
     "volume": 0.45,
     "cooldown": 0.3
    }

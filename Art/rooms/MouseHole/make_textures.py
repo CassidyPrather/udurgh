@@ -266,22 +266,24 @@ def knit():
             d = np.hypot(u - a[0] - c * ab[0], v - a[1] - c * ab[1])
             side = ((u - a[0]) * ab[1] - (v - a[1]) * ab[0]) / math.hypot(*ab)
             lay = np.abs(np.sin(math.pi * (t * 3.2 + s * side * 3.4)))
-            h = np.sqrt(np.clip(1 - (d / .205) ** 2, 0, 1)) * (.72 + .28 * np.sin(math.pi * c)) * (.80 + .20 * lay ** .6)
+            h = np.sqrt(np.clip(1 - (d / .262) ** 2, 0, 1)) * (.72 + .28 * np.sin(math.pi * c)) * (.80 + .20 * lay ** .6)
             tone = np.where(h > high, .82 + .18 * lay + .05 * np.sin(TAU * (t * 3.2 + s * side * 3.4) * 4), tone)
             high = np.maximum(high, h)
     fuzz = strokes(n, n, 1500, (14, 70), (.6, 1.2), .28, None, (.35, 1))
-    keep("knit_c.jpg", (.40 + .50 * high) * np.maximum(tone, .75) + .15 * fuzz)
+    keep("knit_c.jpg", (.46 + .46 * high) * np.maximum(tone, .80) + .13 * fuzz)
     bumps("knit_n.jpg", high * 26 + fuzz * 1.4, .55)
 
 
 def fuzz():
-    """Cotton wool, felt and dust: hairs on hairs."""
+    """Cotton wool, felt and dust: hairs on hairs, each much finer than the thing is lumpy."""
     n = 512
-    layers = [strokes(n, n, 1500, (60, 260), (.9, 1.9), .20, None, (.25, 1)) for _ in range(3)]
+    layers = [strokes(n, n, 2300, (90, 320), (.45, 1.0), .11, None, (.2, 1)) for _ in range(3)]
     top = np.maximum(np.maximum(layers[0], layers[1] * .8), layers[2] * .6)
     lump = cloud(n, n, 2.0, 2, 14)
-    keep("fuzz_c.jpg", .80 + .15 * top + .035 * lump)
-    bumps("fuzz_n.jpg", top * 3.0 + lump * 3.4, .6)
+    lock = strokes(n, n, 700, (120, 380), (5, 14), .10, None, (.3, 1))      # where they lie together
+    lock = np.asarray(Image.fromarray((np.tile(lock, (3, 3)) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(8)), np.float64)[n:2 * n, n:2 * n] / 255
+    keep("fuzz_c.jpg", .74 + .21 * top + .04 * lock + .020 * lump)
+    bumps("fuzz_n.jpg", top * 2.6 + lock * 7.0 + lump * 1.5, .55)
 
 
 def leather():
@@ -332,17 +334,18 @@ def satin():
 
 
 def worn():
-    """Paint, enamel, horn and brass that have been in a pocket: scratches, and what has settled in them."""
+    """Paint, enamel, horn and brass that have been in a pocket: hairlines, most of them one way, and what has settled in a
+    few of them. Shallow, or it reads as cracked."""
     n = 512
-    fine = strokes(n, n, 420, (30, 240), (.5, .9), .03, None, (.2, .8))
-    deep = strokes(n, n, 34, (50, 300), (.9, 1.7), .05, None, (.6, 1))
+    fine = np.maximum(strokes(n, n, 520, (60, 420), (.45, .75), .006, (.5, .35), (.15, .6)), strokes(n, n, 300, (40, 260), (.45, .75), .008, None, (.1, .5)))
+    deep = strokes(n, n, 15, (40, 210), (.6, 1.1), .010, None, (.5, 1))
     pits = np.zeros((n, n))
-    for _ in range(70):
-        r = .8 + min(4, dice.exponential(.9))
+    for _ in range(46):
+        r = .8 + min(3, dice.exponential(.7))
         stamp(pits, dice.uniform(0, n), dice.uniform(0, n), r, lambda p, q: np.maximum(p, np.clip(1 - q * q, 0, 1)))
     haze = cloud(n, n, 1.9, 1, 16)
-    keep("worn_c.jpg", .90 + .045 * haze + .05 * fine - .17 * deep - .26 * pits)
-    bumps("worn_n.jpg", -fine * .35 - deep * 1.5 - pits * 2 + haze * .5, .6)
+    keep("worn_c.jpg", .91 + .032 * haze + .05 * fine - .10 * deep - .18 * pits)
+    bumps("worn_n.jpg", -fine * .30 - deep * .65 - pits * 1.3 + haze * .5, .6)
 
 
 def enamel():
@@ -351,8 +354,8 @@ def enamel():
     lump, fine = cloud(n, n, 1.5, 3, 80), cloud(n, n, .8, 30)
     d = lump + .14 * fine
     bare, stain = smooth(1.98, 2.05, d), smooth(1.35, 2.05, d + .10 * cloud(n, n, 1.4, 4, 60))
-    scratch = strokes(n, n, 260, (30, 220), (.5, 1.0), .03, None, (.2, .8))
-    deep = strokes(n, n, 16, (40, 200), (.9, 1.6), .05, None, (.6, 1))
+    scratch = strokes(n, n, 260, (30, 220), (.5, 1.0), .006, None, (.2, .8))
+    deep = strokes(n, n, 13, (40, 170), (.7, 1.2), .008, None, (.5, 1))
     a = paint("#27594f", "#3a7a6c", .5 + .16 * cloud(n, n, 1.8, 1, 14)) * (1 + .10 * scratch)[..., None]
     a = lerp(a, hexed("#6a4a2c"), (stain * .45)[..., None])
     a = lerp(a, paint("#4a2a18", "#a05c2c", .5 + .25 * fine), bare[..., None])
@@ -391,18 +394,33 @@ def patina():
 
 
 def dimple():
-    """The dents of a thimble, in threes. Four across and two rows up."""
-    h, w = 111, 256
+    """The dents of a thimble, in threes. Four across and two rows up. Which way a dent goes is hard to see in a picture, so it
+    says so twice: dark, most of all under its upper lip, and with a lip that has been rubbed bright."""
+    h, w = 222, 512
     x, y = grid(h, w)
-    high = np.zeros((h, w))
+    high, tone = np.zeros((h, w)), np.full((h, w), .90)
     for i in range(-1, 6):
         for j in range(-1, 3):
-            cx, cy = (i + (j % 2) * .5 + .25) * 64, (j + .5) * 55.5
-            d = np.hypot((x * w - cx), (y * h - cy)) / 25
-            high = np.minimum(high, -np.sqrt(np.clip(1 - d * d, 0, 1)) * 13)
-    haze = cloud(h, w, 1.6, 1, 20)
-    keep("dimple_c.jpg", .92 + .034 * high + .03 * haze)
+            dx, dy = x * w - (i + (j % 2) * .5 + .25) * 128, y * h - (j + .5) * 111
+            d = np.hypot(dx, dy) / 50
+            high = np.minimum(high, -np.sqrt(np.clip(1 - d * d, 0, 1)) * 24)
+            pit = lerp(.66, .20, smooth(-38, 30, dy)) * (.80 + .20 * np.clip(d, 0, 1) ** 2)
+            tone = np.where(d < 1, lerp(pit, 1.0, smooth(.90, 1.0, d)), np.where(d < 1.16, np.maximum(tone, .90 + .10 * smooth(1.16, 1.02, d)), tone))
+    keep("dimple_c.jpg", tone + .025 * cloud(h, w, 1.6, 1, 20))
     bumps("dimple_n.jpg", high, .75)
+
+
+def pulp():
+    """Card, as it is under the print: grey pulp with whatever went into the vat still in it. Half a metre."""
+    n = 512
+    lay = strokes(n, n, 2600, (10, 70), (.5, 1.3), .16, (0, .55), (.2, 1))
+    flock = cloud(n, n, 1.2, 6, 120)
+    a = paint("#cfc9be", "#f6f3ec", .58 + .11 * flock + .20 * (lay - .4))
+    for c, count, big in (("#6d6358", 240, (4, 15)), ("#8f6a4a", 90, (4, 13)), ("#5d7486", 34, (6, 18))):
+        bit = strokes(n, n, count, big, (.7, 1.5), .22, None, (.4, 1), 2)
+        a = lerp(a, hexed(c), (bit * .55)[..., None])
+    keep("pulp_c.jpg", a)
+    bumps("pulp_n.jpg", lay * .9 + flock * .55, .6)
 
 
 def aspen():
@@ -455,28 +473,38 @@ def leaf():
     n = 768
     x, y = grid(n, n)
     u, side = np.abs(x - .5) * 2, np.sign(x - .5)
-    pts = dice.uniform(-.05, 1.05, (1500, 2))
+    # The smallest net of all, from points that are one to a square and nowhere in it.
+    m = 74
+    jx, jy = dice.uniform(0, 1, (m + 4, m + 4)), dice.uniform(0, 1, (m + 4, m + 4))
+    gx, gy = x * m, y * m * 1.25 % m
     one, two = np.full((n, n), 1e9), np.full((n, n), 1e9)
-    for px, py in pts:
-        d = np.hypot((x - px), (y - py) * 1.9)
-        two = np.where(d < one, one, np.minimum(two, d))
-        one = np.minimum(one, d)
-    net = smooth(.0055, .0010, two - one)
-    vein = np.zeros((n, n))
+    for ox in (-1, 0, 1):
+        for oy in (-1, 0, 1):
+            cx, cy = np.floor(gx).astype(int) + ox, np.floor(gy).astype(int) + oy
+            d = np.hypot(gx - cx - jx[cy + 2, cx + 2], gy - cy - jy[cy + 2, cx + 2])
+            two = np.where(d < one, one, np.minimum(two, d))
+            one = np.minimum(one, d)
+    net = smooth(.16, .03, two - one)
+    vein, rung, wander = np.zeros((n, n)), np.zeros((n, n)), cloud(n, n, 1.8, 2, 20)
     for s in (-1, 1):
-        for k in range(10):
-            y0 = .03 + k * .090 + (s > 0) * .035
-            line = y0 + .16 * u ** 1.25 + .05 * u * u
-            wide = .0062 * (1 - .75 * u) * (1 - .3 * y0)
-            vein = np.maximum(vein, np.where(side == s, smooth(wide * 1.7, wide * .5, np.abs(y - line)), 0))
+        for k in range(11):
+            y0 = .01 + k * .084 + (s > 0) * .030
+            line = lambda k_: .01 + k_ * .084 + (s > 0) * .030 + .20 * u ** 1.3 + .05 * u ** 4
+            wide = .0056 * (1 - .72 * u) * (1 - .3 * y0)
+            vein = np.maximum(vein, np.where(side == s, smooth(wide * 1.7, wide * .5, np.abs(y - line(k))), 0))
+            # Rungs from each of them to the next.
+            between = (side == s) & (y > line(k)) & (y < line(k + 1))
+            step = np.abs((u * 11 + .10 * wander + (y - line(k)) * 9 + dice.uniform(0, 1)) % 1 - .5)
+            rung = np.where(between, smooth(.055, .015, step), rung)
     mid = smooth(.030, .012, u * (1 + y))
     blot = cloud(n, n, 1.7, 1, 30)
     a = paint("#8f4f22", "#cf9a42", .52 + .26 * blot - .32 * smooth(.6, 1, u))
     a = lerp(a, hexed("#4b2814"), (smooth(1.35, 1.9, cloud(n, n, 1.4, 3, 40)) * .8)[..., None])
-    a = lerp(a, a * .66, net[..., None])
+    a = lerp(a, a * .80, net[..., None])
+    a = lerp(a, hexed("#c08a48"), (rung * .42)[..., None])
     a = lerp(a, hexed("#dcb06a"), (np.maximum(vein, mid) * .75)[..., None])
     keep("leaf_x_c.jpg", a)
-    high = vein * 5 + mid * 9 - net * 1.6 + blot * 1.3
+    high = vein * 5 + rung * 1.8 + mid * 9 - net * .8 + blot * 1.3
     bumps("leaf_x_n.jpg", high, .7)
 
 
@@ -617,7 +645,7 @@ def coins():
     bumps("coins_n.jpg", high * 15 + haze * .25 - scratch * .5, .8)
 
 
-ALL = [pine, aspen, lime, gnaw, wound, twist, braid, knit, fuzz, leather, checks, satin, worn, enamel, crumb, patina, dimple, striker, bulb, leaf, label, ruler, coins]
+ALL = [pine, aspen, lime, gnaw, wound, twist, braid, knit, fuzz, leather, checks, satin, worn, enamel, crumb, patina, dimple, pulp, striker, bulb, leaf, label, ruler, coins]
 if __name__ == "__main__":
     for f in ALL:
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]:

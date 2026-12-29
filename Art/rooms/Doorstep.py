@@ -657,7 +657,7 @@ for k, q in enumerate(SCONCE):
 # -- the lamp ------------------------------------------------------------------------------------------------------------------------------------
 top = high(C.x, C.z)
 LAMP = Vector((C.x, top - .30, C.z))
-lamp = part("ceiling_lamp", (C.x, top, C.z), swing=dict(sounds=["chime_4", "tink_0"], volume=.25, stiffness=40, damping=1.2, push=8, limit=4, radius=.3, at_local=[0, -.28, 0]), smooth_angle=40)
+lamp = part("ceiling_lamp", (C.x, top, C.z), swing=dict(sounds=["jar_4", "tink_0"], volume=.25, stiffness=40, damping=1.2, push=8, limit=4, radius=.3, at_local=[0, -.28, 0]), smooth_angle=40)
 lamp.lathe([(0, -.062), (.018, -.060), (.032, -.049), (.098, -.045), (.107, -.038), (.116, -.026), (.118, -.014), (.145, -.011), (.150, .02)], (0, 0, 0), "step_gilt", 24, colour=GILT)
 for k in range(3):
     a = TAU * k / 3 + .4
@@ -965,7 +965,7 @@ for y, e in ((.4425, .0065), (.3770, .0025)):                 # piping
     bench.tube(line_, .0052, "step_cord", 6, _smooth=True, colour="#c0904a")
 r.spot("seat", tuple(bm_ @ Vector((0, .475, .22))), (0, by, 0), name="bench seat")
 
-hare = part("moon_hare", tuple(bm_ @ Vector((0, 1.70, .004))), (0, by, 0), solid=True, touch=dict(sounds=["chime_4"], volume=.25, size=[.7, .7, .1]), smooth_angle=50)
+hare = part("moon_hare", tuple(bm_ @ Vector((0, 1.70, .004))), (0, by, 0), solid=True, touch=dict(sounds=["comb_4"], volume=.25, size=[.7, .7, .1]), smooth_angle=50)
 HR = .335
 hare.lathe([(HR + .042, 0), (HR + .044, .015), (HR + .037, .025), (HR + .034, .033), (HR + .023, .0385), (HR + .012, .033), (HR + .006, .023), (HR - .001, .011)], (0, 0, 0), "step_gilt", 56, (90, 0, 0), caps=False, colour=GILT)
 

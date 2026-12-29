@@ -193,15 +193,15 @@ def fluff(p, spots, mat, colour=None):
     p.mesh(pts, faces, mat, closed=False, colour=colour)
 
 
-def nap(p, spots, mat, colour=None):
+def nap(p, spots, mat, colour=None, both=True):
     """The ends of a pile, along the edges of what it covers: spots are (root, way, length, width, which way the thing faces).
-    They take the light as the thing itself does, whichever side they are seen from."""
+    They take the light as the thing itself does, whichever side they are seen from. both: they have a back as well."""
     b, facing = bmesh.new(), {}
     for root, way, long, wide, out in spots:
         way, out = V(way).normalized(), V(out).normalized()
         side = way.cross(out)
         side = (side if side.length > .15 else way.orthogonal()).normalized() * wide / 2
-        for s in (1, -1):
+        for s in (1, -1) if both else (1,):
             q = [b.verts.new(c) for c in (V(root) - side * s, V(root) + side * s, V(root) + way * long)]
             for v in q:
                 facing[tuple(v.co)] = out
@@ -209,17 +209,17 @@ def nap(p, spots, mat, colour=None):
     p._take(b, mat, Matrix(), colour=colour, normal=lambda co: facing[tuple(co)])
 
 
-def wisps(p, threads, mat="thread", n=3):
+def wisps(p, threads, mat="thread", n=3, fine=.55, lie=1.0):
     """Threads that have come out, each a ribbon that curls: (root, way, length, width, how far it curls in radians, which way
-    is out, colour)."""
+    is out, colour). fine: how much thinner the end of one is. lie: less, and they curl along what they are on, not off it."""
     pts, faces, tint = [], [], {}
     for root, way, long, wide, curl, out, c in threads:
         q, d, out = V(root), V(way).normalized(), V(out).normalized()
-        axis = (out * mess.uniform(-1, 1) + d.cross(out) * mess.uniform(-1, 1) + V([mess.uniform(-.4, .4) for _ in range(3)])).normalized()
+        axis = (out * mess.uniform(-1, 1) + d.cross(out) * mess.uniform(-1, 1) * lie + V([mess.uniform(-.4, .4) * lie for _ in range(3)])).normalized()
         k = len(pts)
         for i in range(n + 1):
             side = d.cross(out)
-            side = (side if side.length > .15 else d.orthogonal()).normalized() * wide / 2 * (1 - .55 * (i / n) ** 3)
+            side = (side if side.length > .15 else d.orthogonal()).normalized() * wide / 2 * (1 - fine * (i / n) ** 3)
             pts += [q - side, q + side]
             q = q + d * long / n
             d = (Matrix.Rotation(curl / n * mess.uniform(.5, 1.5), 3, axis) @ d).normalized()
@@ -241,8 +241,8 @@ def moult(p, at, out, wide, n=11, colours=("#ddd0ba", "#cfae84", "#c2bab0")):
         t = turn + mess.gauss(0, .22)
         way, across = a * cos(t) + b * sin(t), a * -sin(turn) + b * cos(turn)
         root = at + across * wide * .5 * ((i + .5) / n - .5 + mess.gauss(0, .06)) + out * mess.uniform(.004, .010) - way * wide * mess.uniform(.3, .7)
-        some.append((root, way + out * mess.uniform(.0, .16), wide * mess.uniform(.7, 1.3), mess.uniform(.0032, .0050), 1.1 + mess.gauss(0, .5), out, mix(c, "#8d8070", mess.uniform(0, .35))))
-    wisps(p, some)
+        some.append((root, way + out * mess.uniform(.0, .07), wide * mess.uniform(.7, 1.3), mess.uniform(.0024, .0036), 1.5 + mess.gauss(0, .6), out, mix(c, "#8d8070", mess.uniform(0, .35))))
+    wisps(p, some, n=4, fine=.8, lie=.12)
 
 
 def bald(p, lie, wide, tall, seed, colour, edge, mat="backing", rows=15, across=10):
@@ -271,21 +271,40 @@ def bald(p, lie, wide, tall, seed, colour, edge, mat="backing", rows=15, across=
     return [(b, y) for y, a, b in sides_] + [(a, y) for y, a, b in sides_[::-1]]
 
 
-def ball_of_hair(p, at, rad, colour, n=850, core=.89):
-    """A pompom: wool cut short, all of it pointing outwards, and every end of it blunt."""
-    root, tip = mix(colour, "#241a12", .24), mix(colour, "#ffffff", .12)
-    p.ball(rad * core, at, "tuft", seg=14, rough=.04, colour=mix(colour, "#241a12", .12))
-    at, b = V(at), bmesh.new()
+def ball_of_hair(p, at, rad, colour, n=1150, mat="tuft"):
+    """A pompom: wool cut short, all of it pointing outwards. A dark heart with lumps in it, and strands that stand out of
+    that in tufts, pale at the ends, close enough together that the heart is only seen between them."""
+    own, at = random.Random(n), V(at)
+    pale, dark, turn = mix(colour, "#fff4dc", .30), mix(colour, "#1a120c", .30), own.uniform(0, 9)
+    lump = lambda d: rad * (.915 + .045 * noise.noise(d * 3.1 + V((turn, 0, 0))) + .030 * noise.noise(d * 8 + V((0, turn, 0))))
+    seg = 24 if rad > .1 else 14
+    b = bmesh.new()
+    bmesh.ops.create_uvsphere(b, u_segments=seg, v_segments=seg // 2, radius=1)
+    for v in b.verts:
+        v.co = at + v.co.normalized() * lump(v.co.normalized())
+    p._take(b, mat, Matrix(), colour=mix(dark, colour, .30), soft_to=180)
+    b, tone = bmesh.new(), {}
+    key = lambda co: tuple(round(c, 4) for c in co)
+    wide = rad * 1.25 / math.sqrt(n)
     for i in range(n):
         y = 1 - 2 * (i + .5) / n
         q = math.sqrt(1 - y * y)
-        d = V((q * cos(i * 2.39996), y, q * sin(i * 2.39996)))
-        d = (d + V([rng.uniform(-.13, .13) for _ in range(3)])).normalized()
-        side = d.cross(V([rng.uniform(-1, 1) for _ in range(3)])).normalized() * rad * .034
-        a, e = at + d * rad * core * .96, at + (d + side * 2.4 / rad * rng.uniform(-1, 1)).normalized() * rad * rng.uniform(.97, 1.05)
-        for s in (1, -1):                # both sides of it have the light of the ball, not of a leaf
-            b.faces.new([b.verts.new(c) for c in (a - side * s, a + side * s, e + side * s * .72, e - side * s * .72)])
-    p._take(b, "tuft", Matrix(), colour=lambda co: mix(root, tip, max(0, min(1, ((co - at).length / rad - core) / (1 - core)))), normal=lambda co: (co - at).normalized())
+        d = (V((q * cos(i * 2.39996), y, q * sin(i * 2.39996))) + V([own.gauss(0, .8 / math.sqrt(n)) for _ in range(3)])).normalized()
+        tuft = V([noise.noise(d * 5 + V((k * 7 + turn, 0, k))) for k in range(3)]) * .30
+        way = (d + tuft + V([own.gauss(0, .07) for _ in range(3)])).normalized()
+        a = d.orthogonal().normalized()
+        c, spin = d.cross(a), own.uniform(0, tau)
+        foot = at + d * (lump(d) - rad * .02)
+        ends = [foot + (a * cos(spin + tau * k / 3) + c * sin(spin + tau * k / 3)) * wide for k in range(3)]
+        tip = foot + way * (rad * own.uniform(.97, 1.04) - (foot - at).length)
+        ring = [b.verts.new(e) for e in ends]
+        top = b.verts.new(tip)
+        shade = own.random()
+        tone[key(tip)] = mix(pale, colour, shade)
+        for k in range(3):
+            tone[key(ends[k])] = mix(colour, dark, .25 + .6 * shade)
+            b.faces.new((ring[k], ring[(k + 1) % 3], top))
+    p._take(b, mat, Matrix(), colour=lambda co: tone.get(key(co), dark), soft_to=180, normal=lambda co: (co - at).normalized())
 
 
 def smoother(p, draw):
@@ -410,7 +429,7 @@ def holed(p, w, h, at, rad, thick, out, inside, n=40, colour=None, colour2=None,
     pts = [(x, y, thick) for x, y in edge + hole]
     p.mesh(pts, [(i, (i + 1) % m, (i + 1) % m + m, i + m) for i in range(m)], inside, closed=False, colour=colour2)
     pts = [(x, y, z) for z in (-.02, thick) for x, y in hole]
-    p.mesh(pts, [(i, i + m, (i + 1) % m + m, (i + 1) % m) for i in range(m)], out, closed=False, colour=colour)
+    p.mesh(pts, [(i, i + m, (i + 1) % m + m, (i + 1) % m) for i in range(m)], inside, closed=False, colour=colour2)
 
 
 def sun_way():
@@ -703,39 +722,47 @@ def tpart(name, **kw):
     return r.part(name, (TX, 0, TZ), (0, TYAW, 0), **kw)
 
 
-tw = tpart("tower", lm=1.4, smooth_angle=60)
+tw = tpart("tower", lm=1.4, smooth_angle=60, finest=.012)
 stapled, edges = [], {}               # what the finer parts of it hang on: staples, and the ends of the pile
 BASE, T1, T2, T3, T4, T5 = .17, 1.20, 2.37, 3.52, 4.55, 5.44     # the height of each floor
 THICK = .14
 
 
-def hairy(pts, top, thick, colour, rad=.17, m=Matrix(), gap=.054):
-    """Pile that shows along the edge of a board."""
+def hairy(pts, top, thick, colour, rad=.17, m=Matrix(), close=.0095, soft=.05, where=lambda d: True):
+    """The pile where it stands up against whatever is behind it: along the upper edge of a board, in locks that lean one way
+    and then the other. close: how far from one end to the next. where: on which sides, by which way they face."""
     line = [(V((q.x + d.x * rad, 0, q.y + d.y * rad)), V((d.x, 0, d.y))) for q, d in rounded(pts, rad)]
-    turn, some = m.to_3x3(), edges.setdefault(colour, [])
+    turn, some, run = m.to_3x3(), edges.setdefault(colour, []), 0
     for (a, da), (b, db) in zip(line, line[1:] + line[:1]):
-        for _ in range(int((b - a).length / gap + mess.random())):
-            t, up = mess.random(), mess.random()
+        far = (b - a).length
+        while run < far:
+            t = run / far
+            run += close * mess.uniform(.6, 1.4)
             d = da.lerp(db, t).normalized()
-            along_ = V((-d.z, 0, d.x)) * mess.uniform(-.7, .7)
-            y, out = (top - .012, (d + V((0, 1, 0))).normalized()) if up < .5 else (top - thick * mess.uniform(.25, .95), d)
-            root = a.lerp(b, t) + V((0, y, 0)) - d * (.022 if up < .5 else -.004)
-            some.append((m @ root, turn @ (d + along_ + V((0, mess.uniform(-.5, .4), 0))), mess.uniform(.028, .058), .013, turn @ out))
+            if not where(d):
+                continue
+            q, f = a.lerp(b, t), math.radians(mess.choice((mess.uniform(5, 40), mess.uniform(40, 85))))
+            out = d * cos(f) + V((0, sin(f), 0))
+            lean = 2.2 * noise.noise(q * 6 + V((0, top + f, 0))) + mess.uniform(-.35, .35)
+            root = q + d * (.006 - soft * (1 - cos(f))) + V((0, top - soft * .8 * (1 - sin(f)), 0)) - out * .005
+            some.append((m @ root, turn @ (V((-d.z, 0, d.x)) * lean + out * mess.uniform(.30, .60) - V((0, .35 * cos(f), 0))), mess.uniform(.022, .042), .0085, turn @ out))
+        run -= far
 
 
-def deck(x0, x1, z0, z1, top, colour=CREAM, thick=THICK, solid=True, under=True):
+def deck(x0, x1, z0, z1, top, colour=CREAM, thick=THICK, solid=True, under=True, where=None):
     some = [] if under else None
     slab(tw, rect(x0, x1, z0, z1), top, thick, "pile", colour=colour, under=some)
     stapled.extend(some or [])
-    hairy(rect(x0, x1, z0, z1), top, thick, colour)
+    if where:
+        hairy(rect(x0, x1, z0, z1), top, thick, colour, where=where)
     if solid:
         tc((x1 - x0, thick, z1 - z0), ((x0 + x1) / 2, top - thick / 2, (z0 + z1) / 2))
 
 
 deck(-2.38, 2.42, -1.78, 1.80, BASE, DEEP_TEAL, .165, under=False)
-deck(.86, 2.28, .50, 1.66, T1)
-deck(-1.66, .82, -1.60, .62, T2)
-deck(-2.44, -1.675, -1.60, -.36, T2)          # a corner that sticks out as far as the sofa
+deck(.86, 2.28, .50, 1.66, T1, where=lambda d: d.z < .5)
+deck(-1.66, .82, -1.60, .62, T2, where=lambda d: d.z < .2 and d.x > -.8)
+deck(-2.44, -1.675, -1.60, -.36, T2, where=lambda d: d.z < .2)          # a corner that sticks out as far as the sofa
 deck(-2.10, -.74, .635, 1.72, T2)
 deck(.86, 2.24, -1.66, -.48, T3)
 deck(.82, 2.26, 1.02, 2.04, T4)
@@ -749,15 +776,16 @@ def ramp(a, b, wide=.80, colour=CREAM):
     some = []
     into(tw, m, lambda: slab(tw, rect(-wide / 2, wide / 2, -.03, n + .03), 0, .105, "pile", rad=.10, colour=colour, soft=.035, under=some, middle=(.12,)))
     stapled.extend((m @ q, m.to_3x3() @ d) for q, d in some)
-    hairy(rect(-wide / 2, wide / 2, -.03, n + .03), 0, .105, colour, .10, m)
     into(tw, m, lambda: tw.box((wide - .22, .018, n - .16), (0, .002, n / 2), "sisal", bevel=.006))
+    for s_ in (-1, 1):                   # bound down both sides
+        into(tw, m, lambda: tw.tube([(s_ * (wide / 2 - .112), .010, z) for z in (.075, n - .075)], .0155, "rope", 6, ends="round"))
     k = max(3, round(n / .34))
     for i in range(k):
         z = n * (i + .5) / k
         into(tw, m, lambda z=z: tw.tube([(-wide / 2 + .125, .018, z), (wide / 2 - .125, .018, z)], .020, "rope", 6, ends="round"))
         for _ in range(9):                # hind feet push off here
             x_, s_ = mess.gauss(0, .13), mess.choice((-1, 1))
-            worn.append((m @ V((x_, .034, z)), m.to_3x3() @ V((mess.uniform(-.8, .8), mess.uniform(.15, .8), s_)), mess.uniform(.03, .10), .0042, mess.uniform(-1.1, 1.1), m.to_3x3() @ V((0, 1, .3 * s_)), mix("#c79a5c", "#f0dcb0", mess.random())))
+            worn.append((m @ V((x_, .034, z)), m.to_3x3() @ V((mess.uniform(-.8, .8), mess.uniform(.15, .8), s_)), mess.uniform(.02, .06), .0030, mess.uniform(-1.6, 1.6), m.to_3x3() @ V((0, 1, .3 * s_)), mix("#c79a5c", "#f0dcb0", mess.random())))
     pitch, yaw = tilt(a, b)
     mid = m @ V((0, -.052, n / 2))
     tc((wide, .105, n + .10), tuple(mid), (pitch, yaw, 0))
@@ -774,8 +802,41 @@ posts = tpart("tower_posts", lm=.8, touch=dict(sounds=["CatTower/scratch_0", "Ca
 PR = .195
 
 
-def post(x, z, y0, y1, hurt=(), rad=PR):
-    """hurt: (height, which way in degrees, how far up and down)."""
+TURN = .60 / 16                        # from one turn of the rope to the next, as make_textures.py draws them
+STRAY = lambda x: .09 * sin(tau * (x + .1)) + .05 * sin(tau * 2 * x + 2)    # and how far each wanders, in turns: the same as there
+
+
+def wound(p, x, z, y0, y1, rad, shade, deep, n=20):
+    """Rope round a post. deep: from where to where every turn of it stands out; elsewhere only the picture of it does."""
+    rows, top, m = [(0, 0, 0)], (y1 - y0) / TURN, 0       # in turns: how high, whether it strays, how far it stands out
+    here = lambda t: max([0] + [min(1, (t * TURN + y0 - a) / .10, (b - t * TURN - y0) / .10) for a, b in deep])
+    while (m := m + 1) < top - 1.2:
+        k = here(m)
+        if k > 0:
+            rows += [(m, 1, -.0110 * k), (m + .27, 1, .0020 * k), (m + .73, 1, .0020 * k)]
+        elif m % 9 == 0 or here(m + 1) > 0:
+            rows.append((m, 1, 0))
+    rows.append((top, 0, 0))
+    b = bmesh.new()
+    uv, soft = b.loops.layers.uv.new("UVMap"), b.edges.layers.int.new("soft")
+    grid = []
+    for t, s, g in rows:
+        q = rad * (1 + .010 * noise.noise(V((x * 3, t * TURN * 2.3, z)))) + g
+        grid.append([b.verts.new((x + cos(tau * i / n) * q, y0 + (t + s * STRAY(2 * i / n)) * TURN, z + sin(tau * i / n) * q)) for i in range(n)])
+    for (lo, a), (hi, c) in zip(zip(grid, rows), zip(grid[1:], rows[1:])):
+        for i in range(n):
+            j = (i + 1) % n
+            f = b.faces.new((lo[i], hi[i], hi[j], lo[j]))
+            for l, (u, (t, s, _)) in zip(f.loops, ((i, a), (i, c), (i + 1, c), (i + 1, a))):
+                l[uv].uv = (2 * u / n, (t + s * STRAY(2 * u / n)) / 16)
+    creased = {v for ring, (_, _, g) in zip(grid, rows) if g < 0 for v in ring}
+    for e in b.edges:
+        e[soft] = int(not (e.verts[0] in creased and e.verts[1] in creased))
+    p._take(b, "sisal", Matrix(), uv="keep", colour=shade)
+
+
+def post(x, z, y0, y1, hurt=(), rad=PR, deep=()):
+    """hurt: (height, which way in degrees, how far up and down). deep: where somebody's nose gets to it."""
     def shade(co):
         c = V((1, 1, 1))
         for y, a, reach in hurt:
@@ -784,48 +845,62 @@ def post(x, z, y0, y1, hurt=(), rad=PR):
             k = max(0, 1 - abs(co.y - y) / reach) * max(0, side - .1)
             c = c.lerp(V((1.0, .93, .80)) * 1.12, min(1, k * 1.6))
         return tuple(min(1, v * (.90 + .06 * noise.noise(co * 1.3))) for v in c)
-    n = max(2, round((y1 - y0) / .30))
-    posts.lathe([(rad * (1 + .010 * noise.noise(V((x * 3, i * .7, z)))), (y1 - y0) * i / n) for i in range(n + 1)], (x, y0, z), "sisal", 22, caps=False, colour=shade)
+    wound(posts, x, z, y0, y1, rad, shade, deep)
     tc((rad * 1.8, y1 - y0, rad * 1.8), (x, (y0 + y1) / 2, z), (0, 20, 0))
     # The last turn at each end, and the tail of it, tucked in with a staple.
     for y, s in ((y0 + .016, 1), (y1 - .016, -1)):
         coil = [(x + sin(t) * (rad + .013), y + s * .030 * t / tau, z + cos(t) * (rad + .013)) for t in (tau * k / 18 for k in range(20))]
         posts.tube(coil, .0185, "rope", 5, _smooth=True)
+    own = random.Random(round(x * 100) + round(y1 * 1000))
+    straw = lambda: mix("#c08f50", "#f3e0b8", own.random())
     for y, a, reach in hurt:
-        for _ in range(int(190 * reach)):
-            t = math.radians(a) + rng.gauss(0, .40)
-            yy = y + rng.gauss(0, .42) * reach
-            if not y0 + .05 < yy < y1 - .05:
+        # Each place that a claw has caught is a tuft: one strand of the rope, broken, and all of its hairs let go.
+        for _ in range(round(26 * reach)):
+            t, yy = math.radians(a) + own.gauss(0, .36), y + own.gauss(0, .42) * reach
+            if not y0 + .08 < yy < y1 - .08:
                 continue
+            yy = y0 + (math.floor((yy - y0) / TURN) + .5) * TURN
             d = V((sin(t), 0, cos(t)))
-            side = V((d.z, 0, -d.x)) * rng.choice((-1, 1))
-            worn.append((V((x, yy, z)) + d * (rad + .001), side * rng.uniform(.3, 1) + d * rng.uniform(.10, .55) + V((0, rng.uniform(-.8, .3), 0)), .03 + .15 * rng.random() ** 2, rng.uniform(.0032, .0055), rng.uniform(-1.1, 1.1), d, mix("#c08f50", "#f6e6c2", rng.random())))
-        for k in range(round(4 * reach)):    # and whole turns pulled out of line, and let go
-            t, yy = math.radians(a) + rng.uniform(-.40, .40), y + (k + rng.uniform(.2, .8)) / max(1, round(4 * reach)) * 1.7 * reach - .85 * reach
+            side = V((d.z, 0, -d.x)) * own.choice((-1, 1))
+            long, up = own.uniform(.035, .11), own.uniform(-.5, .2)
+            for _ in range(own.randrange(5, 9)):
+                worn.append((V((x, yy + own.gauss(0, .006), z)) + d * (rad - .002) + side * own.gauss(0, .010), side + d * own.uniform(.10, .65) + V((0, up + own.gauss(0, .30), 0)), long * own.uniform(.5, 1.1), own.uniform(.0024, .0040), own.uniform(-1.9, 1.9), d, straw()))
+        for k in range(round(4 * reach)):    # and whole turns gone slack
+            t, yy = math.radians(a) + own.uniform(-.35, .35), y + (k + own.uniform(.2, .8)) / max(1, round(4 * reach)) * 1.7 * reach - .85 * reach
             if not y0 + .15 < yy < y1 - .15:
                 continue
-            out, low, half = rng.uniform(.035, .085), rng.uniform(.02, .11), rng.uniform(.26, .46)
-            line = [(x + sin(t + e * half) * (rad + g), yy - low * dy, z + cos(t + e * half) * (rad + g)) for e, g, dy in ((-1.25, -.014, 0), (-.9, .010, .02), (-.45, out * .75, .55), (0, out, 1), (.45, out * .75, .60), (.9, .010, .05), (1.25, -.014, 0))]
-            posts.curve(line, .0145, "rope", 5, steps=3)
+            yy = y0 + (math.floor((yy - y0) / TURN) + .5) * TURN
+            out, low, half = own.uniform(.030, .060), own.uniform(.012, .040), own.uniform(.42, .60)
+            line = [(x + sin(t + e * half) * (rad + g), yy - low * dy, z + cos(t + e * half) * (rad + g)) for e, g, dy in ((-1.8, -.026, 0), (-1.2, -.010, .01), (-.5, out * .72, .5), (0, out, 1), (.45, out * .75, .62), (1.15, -.008, .03), (1.75, -.026, 0))]
+            posts.curve(line, .0180, "rope", 6, steps=2)
+        if reach > .7:                       # one is through, and its end has come apart like a brush
+            t, yy = math.radians(a) - .25, y + .12
+            line = [(x + sin(t + e) * (rad + g), yy + h, z + cos(t + e) * (rad + g)) for e, g, h in ((-.80, -.026, 0), (-.42, -.008, -.002), (-.08, .035, -.022), (.14, .072, -.062))]
+            posts.curve(line, .0175, "rope", 7, steps=4)
+            tip = V(line[-1])
+            on_ = (tip - V(line[-2])).normalized()
+            for _ in range(26):
+                worn.append((tip - on_ * .012 + V([own.gauss(0, .006) for _ in range(3)]), on_ + V([own.gauss(0, .26) for _ in range(3)]), own.uniform(.05, .11), own.uniform(.003, .005), own.uniform(-1.3, 1.3), V((sin(t), .3, cos(t))), straw()))
 
 
 UNDER = lambda top: top - THICK + .02
 post(2.02, 1.40, BASE - .02, UNDER(T4), [(1.9, 180, .5)])
 post(1.06, 1.46, BASE - .02, UNDER(T1))
-post(2.04, -1.40, BASE - .02, UNDER(T3), [(1.15, 200, .75), (2.5, 180, .3)])
+post(2.04, -1.40, BASE - .02, UNDER(T3), [(1.15, 200, .75), (2.5, 180, .3)], deep=[(.45, 2.0)])
 post(-1.78, 1.40, BASE - .02, T5 - .13, [(3.3, 160, .5)])
-post(-2.16, -.62, BASE - .02, 3.86, [(1.25, 185, .85), (3.05, 160, .45)])
+post(-2.16, -.62, BASE - .02, 3.86, [(1.25, 185, .85), (3.05, 160, .45)], deep=[(.85, 1.9), (3.3, 3.95)])
 # One tail has come right out, and hangs.
 posts.curve([(-2.16 + PR * sin(3.0), 1.02, -.62 + PR * cos(3.0)), (-2.17, 1.00, -.86), (-2.25, .93, -.93), (-2.36, .72, -.95), (-2.35, .48, -.98), (-2.28, .30, -1.03), (-2.12, .195, -1.08), (-1.94, .19, -1.02)], [.017, .018, .018, .018, .018, .018, .018, .019], "rope", 7, steps=5)
 for k in range(16):
-    worn.append(((-1.95, .19, -1.02), (1, mess.uniform(-.25, .5), mess.uniform(-.5, .6)), mess.uniform(.05, .13), .0055, mess.uniform(-.8, .8), (0, 1, 0), mix("#c79a5c", "#f0dcb0", mess.random())))
+    worn.append(((-1.95, .19, -1.02), (1, mess.uniform(-.25, .5), mess.uniform(-.5, .6)), mess.uniform(.05, .13), .0042, mess.uniform(-.8, .8), (0, 1, 0), mix("#c79a5c", "#f0dcb0", mess.random())))
 for x, z in ((2.04, -1.40), (-2.16, -.62)):         # and all of that ends up here
     for k in range(34):
         a, q = mess.uniform(2.2, 5.2), PR + .05 + abs(mess.gauss(0, .16))
         q = V((x + sin(a) * q, BASE + .012, z + cos(a) * q))
         if -2.3 < q.x < 2.34 and q.z > -1.7:
-            worn.append((q, (mess.uniform(-1, 1), .03, mess.uniform(-1, 1)), mess.uniform(.04, .13), .0050, mess.uniform(-1, 1), (0, 1, 0), mix("#b98a4e", "#e9d2a2", mess.random())))
-tw.lathe([(.05, 0), (.215, .004), (.236, .04), (.226, .085), (.17, .115), (.08, .128), (0, .130)], (-2.16, 3.85, -.62), "pile", 24, colour=DEEP_TEAL)
+            worn.append((q, (mess.uniform(-1, 1), .03, mess.uniform(-1, 1)), mess.uniform(.03, .09), .0034, mess.uniform(-2, 2), (0, 1, 0), mix("#b98a4e", "#e9d2a2", mess.random())))
+tw.lathe([(.05, 0), (.205, .002), (.228, .022), (.236, .050), (.228, .082), (.202, .108), (.155, .126), (.09, .134), (.03, .128), (0, .120)], (-2.16, 3.85, -.62), "pile", 30, colour=DEEP_TEAL, soft_to=180)
+tw.lathe([(.030, 0), (.027, .010), (.012, .016), (0, .017)], (-2.16, 3.965, -.62), "pile", 10, colour=CREAM)
 
 # The box with a round door in it. High enough to stand up in, because the hole has to be.
 BX0, BX1, BZ0, BZ1, BY = -1.52, .66, -1.44, .48, 2.245
@@ -835,13 +910,16 @@ con = tpart("condo", lm=1.0, smooth_angle=60)
 con_ = lambda fn: into(con, place((BX0, BASE - .012, BZ0)), fn)
 LIN = "#d9c7a4"
 con_(lambda: holed(con, BW, BH_, (HX, HY), HR, .09, "pile", "fleece", 48, colour=DEEP_TEAL, colour2=LIN))
-into(con, place((BX1, BASE - .012, BZ0 + .004), (0, -90, 0)), lambda: holed(con, BD - .008, BH_, (1.02, 1.28), .34, .09, "pile", "fleece", 28, colour=DEEP_TEAL, colour2=LIN, seed=2))
+into(con, place((BX1, BASE - .012, BZ0 + .004), (0, -90, 0)), lambda: holed(con, BD - .008, BH_, (1.02, 1.28), .34, .09, "pile", "fleece", 40, colour=DEEP_TEAL, colour2=LIN, seed=2))
 into(con, place((BX0, BASE - .012, BZ1), (0, 90, 0)), lambda: panel(con, BD, BH_, "pile", DEEP_TEAL, 3))
 into(con, place((BX1, BASE - .012, BZ1), (0, 180, 0)), lambda: panel(con, BW, BH_, "pile", DEEP_TEAL, 4))
 con.box((.05, BH_ - .004, BD - .012), (BX0 + .073, BASE - .012 + BH_ / 2, (BZ0 + BZ1) / 2), "fleece", bevel=0, colour=LIN)
 con.box((BW - .02, BH_ - .004, .05), ((BX0 + BX1) / 2, BASE - .012 + BH_ / 2, BZ1 - .073), "fleece", bevel=0, colour=LIN)
 for x in (BX0 + .10, BX1 - .09):       # the lining is sewn where its walls meet, and the seam has a cord in it
     con.tube([(x, BASE, BZ1 - .10), (x, BY - .08, BZ1 - .10)], .022, "fleece", 8, colour="#c9b48d")
+con.box((BW - .16, .02, BD - .16), ((BX0 + BX1) / 2, BY - .055, (BZ0 + BZ1) / 2), "fleece", bevel=0, colour=LIN)
+for c, rad in (((BX0 + HX, BASE - .012 + HY, BZ0 + .094), HR + .012), ((BX1 - .094, BASE - .012 + 1.28, BZ0 + 1.024), .35)):    # and round the holes
+    con.tube([(c[0] + cos(t) * rad, c[1] + sin(t) * rad, c[2]) if c[2] < BZ0 + .1 else (c[0], c[1] + sin(t) * rad, c[2] + cos(t) * rad) for t in (tau * i / 44 for i in range(45))], .024, "fleece", 7, _smooth=True, colour="#c9b48d")
 for x in (BX0, BX1):                  # the seams, piped
     for z in (BZ0, BZ1):
         con.tube([(x, BASE - .01 + (BY - BASE) * k / 6, z) for k in range(7)], [.036 + .004 * sin(k * 2.1 + x + z) for k in range(7)], "pile", 10, colour=mix(DEEP_TEAL, "#ffffff", .07))
@@ -859,11 +937,6 @@ for c, rad, fat, ax_ in (((BX0 + HX, BASE - .012 + HY, BZ0 - .012), HR + .02, .0
         ring.append((c[0] + cos(t) * g, c[1] + sin(t) * g, c[2]) if not ax_ else (c[0], c[1] + sin(t) * g, c[2] + cos(t) * g))
     ring[-1] = ring[0]
     con.tube(ring, fat, "fleece", 14, _smooth=True, colour=CREAM)
-    for k in range(round(rad * 190)):
-        t, a = mess.uniform(0, tau), mess.uniform(-2.2, 2.2)      # a: round the roll, from the front of it
-        d = V((cos(t) * sin(a), sin(t) * sin(a), -cos(a))) if not ax_ else V((cos(a), sin(t) * sin(a), cos(t) * sin(a)))
-        q = V((c[0] + cos(t) * rad, c[1] + sin(t) * rad, c[2])) if not ax_ else V((c[0], c[1] + sin(t) * rad, c[2] + cos(t) * rad))
-        edges.setdefault(CREAM, []).append((q + d * (fat - .003), d + V((mess.uniform(-.7, .7), mess.uniform(-.9, .3), mess.uniform(-.7, .7))), mess.uniform(.022, .045), .011, d))
 wt = .09
 for x0, x1, z0, z1 in ((BX0, BX0 + wt, BZ0, BZ1), (BX1 - wt, BX1, BZ0, BZ1), (BX0, BX1, BZ1 - wt, BZ1), (BX0, BX0 + HX - .62, BZ0, BZ0 + wt), (BX0 + HX + .62, BX1, BZ0, BZ0 + wt)):
     tc((x1 - x0, BH_, z1 - z0), ((x0 + x1) / 2, BASE + BH_ / 2, (z0 + z1) / 2))
@@ -896,60 +969,59 @@ ruin = tpart("tower_wear", lm=0, loose=True)
 walls_ = tree_of(con)
 loose_ = []
 for x, deg, y0, wide, tall, n, seed in ((BX0 + .30, 244, 1.02, .38, .98, 62, 5), (BX1 - .30, 120, .80, .28, .62, 30, 8)):
-    lie = round_(walls_, x, BZ0 + .30, deg, y0, .36, .013)
-    rim = bald(ruin, lie, wide, tall, seed, HESSIAN, "#7d7a62", rows=18)
-    for i in range(round(170 * tall)):    # pile hangs over the edge of it
+    lie = round_(walls_, x, BZ0 + .30, deg, y0, .36, .017)
+    rim = bald(ruin, lie, wide, tall, seed, HESSIAN, "#7d7a62", rows=22, across=18)
+    for i in range(round(620 * tall)):    # pile hangs over the edge of it
         j, t = mess.randrange(len(rim)), mess.random()
         a, b = rim[j], rim[(j + 1) % len(rim)]
         px_, py_ = (a[0] + (b[0] - a[0]) * t) * 1.05, (a[1] + (b[1] - a[1]) * t) * 1.03
         q, out = lie(px_, py_)
         to = lie(px_ * .72, py_ * .82 - .03)[0]
-        edges.setdefault(DEEP_TEAL, []).append((q - out * .003, (to - q).normalized() + out * mess.uniform(.05, .5) + V((0, mess.uniform(-.5, .1), 0)), mess.uniform(.030, .058), .012, out))
+        edges.setdefault(DEEP_TEAL, []).append((q + out * mess.uniform(-.005, .004), (to - q).normalized() + out * mess.uniform(.05, .5) + V((0, mess.uniform(-.5, .1), 0)) + V((0, 1, 0)) * mess.gauss(0, .35), mess.uniform(.030, .058), .0085, out))
     for i in range(n):
         px_, py_ = mess.gauss(0, .22) * wide, mess.gauss(0, .27) * tall
         q, out = lie(px_, py_)
-        loose_.append((q, out * mess.uniform(.1, .7) + V((mess.uniform(-.7, .7), mess.uniform(-1, .3), mess.uniform(-.7, .7))), mess.uniform(.05, .20), mess.uniform(.0036, .0065), mess.uniform(-3.8, 3.8), out, mess.choice((HESSIAN, "#e6d3ad", DEEP_TEAL, "#6fa3a8"))))
-wisps(ruin, loose_, n=5)
+        loose_.append((q, out * mess.uniform(.1, .7) + V((mess.uniform(-.7, .7), mess.uniform(-1, .3), mess.uniform(-.7, .7))), mess.uniform(.04, .15), mess.uniform(.0028, .0044), mess.uniform(-3.8, 3.8), out, mess.choice((HESSIAN, "#e6d3ad", DEEP_TEAL, "#6fa3a8"))))
+wisps(ruin, loose_, n=5, fine=.8)
 
-def pad(p, m, wx, wz, thick, mat, colour, dent=.4, n=12, tufts=()):
-    """A cushion that knows who sleeps on it. m puts its middle, underneath, where it goes."""
-    def top(u, v):
-        a, b = u * 2 - 1, v * 2 - 1
-        q = lambda s: math.copysign(1 - (1 - abs(s)) ** 1.7, s)
-        a, b = q(a), q(b)
-        far = (abs(a) ** 5 + abs(b) ** 5) ** .2
-        rim = max(0, 1 - far ** 6) ** .5
-        k = 1 - (1 - 1 / max(1, math.hypot(a, b) / max(1e-6, max(abs(a), abs(b))))) * .52
-        y = thick * (.45 + .55 * rim) - thick * dent * math.exp(-(a * a + b * b) * 2.6) + .010 * noise.noise(V((a * 2.4, b * 2.4, wx)))
-        return m @ V((a * wx / 2 * k, y, b * wz / 2 * k))
-    def side(u, v):
-        i = u * 4
-        s = int(min(3, i))
-        f_ = i - s
-        a, b = ((f_ * 2 - 1, -1), (1, f_ * 2 - 1), (1 - f_ * 2, 1), (-1, 1 - f_ * 2))[s]
-        k = 1 - (1 - 1 / math.hypot(a, b)) * .52
-        q = top((1 + math.copysign(1 - (1 - abs(a)) ** (1 / 1.7), a)) / 2, (1 + math.copysign(1 - (1 - abs(b)) ** (1 / 1.7), b)) / 2)
-        loc = m.inverted() @ q
-        y = loc.y * (1 - v)
-        out = 1 + .030 * sin(math.pi * v)
-        return m @ V((loc.x * out, y, loc.z * out))
-    p.sheet(lambda u, v: top(u, v), n, n, mat, colour=colour, uv_scale=(wx / .42, wz / .42))
-    p.sheet(lambda u, v: side(1 - u, v), 4 * n, 3, mat, colour=colour, uv_scale=(round(2 * (wx + wz) / .42), thick / .42))
+def pad(p, m, wx, wz, thick, mat, colour, dent=.4, seg=28, square=3.4, bead=.016):
+    """A cushion that knows who sleeps on it: two skins that meet in a corded seam. m puts its middle, underneath, where it goes."""
+    way = [(cos(tau * i / seg), sin(tau * i / seg)) for i in range(seg)]
+    rim = [((abs(c) ** square + abs(s) ** square) ** (-1 / square) * c * wx / 2, (abs(c) ** square + abs(s) ** square) ** (-1 / square) * s * wz / 2) for c, s in way]
+    seam = .40 * thick
+    folds = [2 * math.pi * noise.noise(V((wx, wz, k))) for k in range(2)]
+
+    def high(k, i):
+        x, z = rim[i][0] * k, rim[i][1] * k
+        full = max(0, 1 - k ** 3.2) ** .55
+        pulled = .055 * thick * (sin(11 * tau * i / seg + folds[0]) + .7 * sin(7 * tau * i / seg + folds[1])) * k ** 3 * full
+        return V((x, seam + (thick - seam) * full * (1 - dent * math.exp(-k * k * 3.2)) + pulled + .014 * full * noise.noise(V((x * 2.6, z * 2.6, wx))), z))
+    rings = (.20, .40, .58, .74, .86, .94, .985, 1)
+    pts = [m @ (high(0, 0))] + [m @ high(k, i) for k in rings for i in range(seg)]
+    pts += [m @ V((rim[i][0] * k, y, rim[i][1] * k)) for k, y in ((.985, seam * .45), (.93, 0)) for i in range(seg)]
+    row = lambda j, i: 1 + j * seg + i % seg
+    faces = [(0, row(0, i + 1), row(0, i)) for i in range(seg)]
+    faces += [(row(j, i), row(j, i + 1), row(j + 1, i + 1), row(j + 1, i)) for j in range(len(rings) + 1) for i in range(seg)]
+    p.mesh(pts, faces, mat, closed=False, _round=True, colour=colour)
+    line = [m @ V((x * 1.004, seam, z * 1.004)) for x, z in rim]
+    p.tube([*line, line[0]], bead, mat, 5, _smooth=True, colour=mix(colour, "#5a4a36", .18))
 
 
 cc = tpart("condo_cushion", lm=0, touch=dict(sounds=["cloth_0", "cloth_1"], volume=.3))
-pad(cc, place((-.43, BASE - .002, -.44), (0, 4, 0)), 1.86, 1.58, .24, "fleece", "#e9dcc0")
+pad(cc, place((-.43, BASE - .002, -.44), (0, 4, 0)), 1.92, 1.62, .25, "fleece", "#e9dcc0", seg=44)
 r.spot("seat", tuple(tm @ V((-.45, BASE + .17, -.40))), (0, TYAW + 180, 0), name="condo_seat", text="Curl up in the box with the round door")
 
 # The roof has a cushion on it too, and a ball on a spring.
 rc = tpart("roof_cushion", lm=0, touch=dict(sounds=["cloth_0"], volume=.3))
-pad(rc, place((-.52, T2 - .004, -.10), (0, -7, 0)), 1.62, .98, .15, "fleece", OCHRE, .30)
+pad(rc, place((-.52, T2 - .004, -.10), (0, -7, 0)), 1.62, .98, .17, "fleece", OCHRE, .34, seg=44)
 r.spot("seat", tuple(tm @ V((-.45, T2 + .11, -.15))), (0, TYAW + 180, 0), name="roof_seat", text="Sit on the roof")
 sp = tm @ V((.52, T2, .34))
-bo = r.part("spring_ball", tuple(sp), swing=dict(stands=True, sounds=["twang"], volume=.4, stiffness=46, damping=.8, push=60, limit=34), loose=True, smooth_angle=60)
-bo.lathe([(.10, -.004), (.104, .012), (.06, .03), (.035, .05), (0, .052)], (0, 0, 0), "brass_dull", 18, caps=False)
+bo = r.part("spring_ball", tuple(sp), swing=dict(stands=True, sounds=["twang"], volume=.4, stiffness=46, damping=.8, push=60, limit=34), loose=True, smooth_angle=60, finest=.01)
+bo.lathe([(.108, -.004), (.112, .004), (.110, .013), (.102, .018), (.062, .021), (.054, .026), (.050, .040), (.043, .046), (0, .046)], (0, 0, 0), "brass_dull", 30, caps=False)
+for a in (.5, .5 + tau / 3, .5 + 2 * tau / 3):           # screwed down
+    bo.lathe([(.0125, 0), (.0115, .004), (.006, .006), (0, .0062)], (cos(a) * .082, .0185, sin(a) * .082), "steel", 9, caps=False)
 bo.tube([(cos(t) * .034, .03 + .43 * t / (tau * 11), sin(t) * .034) for t in (tau * k / 9 for k in range(100))], .0065, "steel", 5, _smooth=True)
-ball_of_hair(bo, (0, .55, 0), .135, BRICK, 480)
+ball_of_hair(bo, (0, .55, 0), .135, BRICK, 800)
 
 # The hammock hangs between two posts, over the edge.
 A, B = V((-2.10, 3.30, -.42)), V((-1.82, 3.34, 1.20))
@@ -960,28 +1032,50 @@ hx = V((0, 1, 0)).cross(hz).normalized()
 
 
 def sling(u, v, lift=0.0):
-    """u across, v along."""
+    """u across, v along. The cloth is gathered at both ends, so it lies in more and more folds on the way there."""
     a, b = u * 2 - 1, v * 2 - 1
-    wide = .60 * (1 - abs(b) ** 3.2) ** .5 + .055
+    wide = .60 * max(0, 1 - abs(b) ** 2.3) ** 1.05 + .058
     sag = .60 * (1 - b * b) ** .9
     y = -sag + (.34 * (1 - b * b) ** .5 + .02) * abs(a) ** 2.4
-    pleat = .020 * sin(a * 15) * abs(b) ** 5
-    return A.lerp(B, .5 + b * .5 * .80) + hx * (a * wide) + V((0, y + pleat + lift, 0))
+    fold = .034 * cos(a * 12.6) * abs(b) ** 5 + .012 * sin(a * 9 + 2 * b) * abs(b) ** 2 * (1 - abs(b) ** 5)
+    return A.lerp(B, .5 + b * .5 * .80) + hx * (a * wide) + V((0, y + fold + lift, 0))
 
 
-ham.sheet(lambda u, v: sling(u, v), 14, 20, "woven", thick=.030, colour=tuple(v * 1.15 for v in rgb("#c98f3a")))
-ham.sheet(lambda u, v: sling(.04 + u * .92, .12 + v * .76, .060) - hx * ((u * 2 - 1) * .050), 14, 20, "fleece", colour="#f1e6cd", thick=.022)
+CLOTH = tuple(v * 1.15 for v in rgb("#c98f3a"))
+ham.sheet(lambda u, v: sling(1 - u, v), 20, 18, "woven", colour=CLOTH)
+ham.sheet(lambda u, v: sling(u, v, .026), 20, 18, "woven", colour=CLOTH)
+
+
+def lining(u, v, lift=0.0):
+    """Fleece, with its corners rounded, and sewn down all round, so it stands up everywhere but there."""
+    a, b = u * 2 - 1, v * 2 - 1
+    in_ = min(1, 2.2 * max(0, (1 - a * a) * (1 - b * b)) ** .5)
+    q = (.5 + a * math.sqrt(1 - .46 * b * b) * .455, .5 + b * math.sqrt(1 - .46 * a * a) * .43)
+    return sling(*q, .029 + lift + .030 * in_ + .006 * noise.noise(V((u * 5, v * 7, 2))) * in_)
+
+
+ham.sheet(lining, 18, 18, "fleece", colour="#f1e6cd")
+hem = [lining(i / 14, 0) for i in range(14)] + [lining(1, i / 18) for i in range(18)] + [lining(1 - i / 14, 1) for i in range(14)] + [lining(0, 1 - i / 18) for i in range(18)]
+ham.tube([*hem, hem[0]], .013, "woven", 5, colour="#a8742c", _smooth=True)
 for u in (0, 1):
-    ham.tube([sling(u, v / 20, .004) for v in range(21)], .024, "woven", 8, colour="#b57f31", _smooth=True)
-for end, at_, b in ((A, V((-2.16, 0, -.62)), 0), (B, V((-1.78, 0, 1.40)), 1)):
-    tip = [sling(u / 4, b, .0) for u in range(5)]
-    d = (V((at_.x, 0, at_.z)) - V((end.x, 0, end.z))).normalized()
-    knot = V((at_.x, end.y + .10, at_.z)) - d * (PR + .075)
-    for q in tip:
-        ham.tube([q, q.lerp(knot, .5) - V((0, .012, 0)), knot], .010, "yarn", 5, colour="#e9dfc8")
-    posts.tube([knot + V((sin(t) * .045 * d.z, cos(t) * .045, -sin(t) * .045 * d.x)) for t in (tau * k / 16 for k in range(17))], .009, "brass_dull", 7, _smooth=True)
-    for dy in (-.018, .018):
-        posts.tube([V((at_.x, end.y + .145 + dy, at_.z)) + V((sin(t), 0, cos(t))) * (PR + .012) for t in (tau * k / 24 for k in range(25))], .013, "yarn", 6, _smooth=True, colour="#e9dfc8")
+    ham.tube([sling(u, v / 20, .013) for v in range(21)], .024, "woven", 8, colour="#b57f31", _smooth=True)
+for at_, b in ((V((-2.16, 0, -.62)), 0), (V((-1.78, 0, 1.40)), 1)):
+    # Whipped with cord where it is gathered; a loop of that holds a ring, and another round the post holds the ring.
+    end = sling(.5, b, .013)
+    d = V((end.x - at_.x, 0, end.z - at_.z)).normalized()
+    hold = V((at_.x, end.y + .10, at_.z)) + d * (PR + .012)
+    e = (hold - end).normalized()
+    ex = e.cross(V((0, 1, 0))).normalized()
+    ey = ex.cross(e)
+    ham.ball(.052, end + e * .004, "woven", (1, 1, 1), 10, colour="#b57f31")
+    ham.tube([end - e * (.030 - .017 * t / tau) + (ex * cos(t) * 1.12 + ey * sin(t) * .92) * (.058 - .0026 * t / tau) for t in (tau * k / 11 for k in range(45))], .0095, "yarn", 5, colour="#e9dfc8", _smooth=True)
+    far = (hold - end).length
+    link = lambda c, a, b_, long, wide: [c + a * cos(t) * long + b_ * sin(t) * wide for t in (tau * k / 14 for k in range(15))]
+    ham.tube(link(end + e * (far * .28), e, ey, far * .17 + .012, .020), .0085, "yarn", 5, colour="#e9dfc8", _smooth=True)
+    posts.tube(link(end + e * (far * .60), e, ex, .043, .043), .0085, "brass_dull", 7, _smooth=True)
+    posts.tube(link(end + e * (far * .90), e, ey, far * .17 + .012, .020), .0085, "yarn", 5, colour="#e9dfc8", _smooth=True)
+    for dy in (-.011, .011):
+        posts.tube([V((at_.x, hold.y + dy, at_.z)) + V((sin(t), 0, cos(t))) * (PR + .012) for t in (tau * k / 22 for k in range(23))], .0125, "yarn", 5, _smooth=True, colour="#e9dfc8")
 mid = sling(.5, .5)
 hp, hy = tilt(A, B)
 tc((.80, .05, .70), tuple(mid + V((0, -.01, 0))), (0, hy, 0))
@@ -1000,10 +1094,6 @@ top_.mesh(under_, [tuple(range(32))], "plank", closed=False, colour="#d2ae7e")
 for k in range(34):
     a = tau * k / 34 + mess.uniform(-.04, .04)
     stapled.append((V((DX + cos(a) * (DR_ - .155), T5 - .1645, DZ + sin(a) * (DR_ - .155))), V((-sin(a), 0, cos(a)))))
-for k in range(170):
-    a, y = mess.uniform(0, tau), mess.uniform(-.13, -.02)
-    d = V((sin(a), 0, cos(a)))
-    edges.setdefault(CREAM, []).append((V((DX, T5 + y, DZ)) + d * (DR_ + .004), d + V((mess.uniform(-.6, .6), mess.uniform(-.5, .3), mess.uniform(-.6, .6))), mess.uniform(.028, .055), .013, d))
 IN = 92                              # which way the ramp comes in, from +z
 HALF = 31
 rim = []
@@ -1012,13 +1102,7 @@ for i in range(41):
     g = DR_ - .13 + .014 * noise.noise(V((sin(t) * 2.2, cos(t) * 2.2, 4)))
     rim.append((DX + sin(t) * g, T5 + .13 + .015 * noise.noise(V((sin(t) * 1.6, 7, cos(t) * 1.6))), DZ + cos(t) * g))
 top_.tube(rim, [.175 * min(1, .62 + .38 * min(i, 40 - i) / 3) * (1 + .05 * noise.noise(V((i * .7, 3, 0)))) for i in range(41)], "pile", 16, ends="round", _smooth=True, colour=DEEP_TEAL)
-for k in range(330):
-    i, a = mess.randrange(2, 38), mess.uniform(-.6, 2.9)      # over the outside of the roll and its top
-    q, out_ = V(rim[i]).lerp(V(rim[i + 1]), mess.random()), None
-    d = V((q.x - DX, 0, q.z - DZ)).normalized()
-    out_ = d * cos(a) + V((0, sin(a), 0))
-    edges.setdefault(DEEP_TEAL, []).append((q + out_ * .172, out_ + V((mess.uniform(-.8, .8), mess.uniform(-.7, .2), mess.uniform(-.8, .8))), mess.uniform(.03, .06), .013, out_))
-pad(top_, place((DX, T5 - .012, DZ), (0, 20, 0)), 1.36, 1.36, .20, "fleece", "#efe3c9", .45)
+pad(top_, place((DX, T5 - .012, DZ), (0, 20, 0)), 1.40, 1.40, .23, "fleece", "#efe3c9", .42, 40, 2.0)
 for a in (0, 45):
     tc((2 * DR_ * .92, .14, 2 * DR_ * .40), (DX, T5 - .08, DZ), (0, a, 0))
     tc((2 * DR_ * .40, .14, 2 * DR_ * .92), (DX, T5 - .08, DZ), (0, a, 0))
@@ -1033,54 +1117,71 @@ for q, d in stapled:
     fine.tube([q - d * .027, q + d * .027], .0042, "plastic", 3, caps=False, colour="#8d9092")
 fuzz = tpart("tower_fuzz", lm=0, loose=True)
 for c, spots in edges.items():
-    nap(fuzz, spots, "pile", stroked(c, 5, 0))
-wisps(tpart("tower_frays", lm=0, loose=True), worn, "thread", 2)
+    nap(fuzz, spots, "pile", stroked(c, 5, 0), both=False)
+wisps(tpart("tower_frays", lm=0, loose=True), worn, "thread", 3, .88)
 hairs = tpart("cat_hair", lm=0, loose=True)
+beds = [tree_of(q) for q in (cc, rc, top_, tw)]
 for at_, out_, wide in (((-.95, T2 + .10, -.42), (0, 1, 0), .20), ((-.15, T2 + .09, .22), (.1, 1, .1), .17), ((.60, T2 + .004, -1.28), (0, 1, 0), .16), ((-1.35, T5 + .11, 1.72), (.1, 1, 0), .22), ((-1.90, T5 + .09, 1.15), (0, 1, 0), .18),
                         ((1.80, T3 + .004, -1.32), (0, 1, 0), .15), ((1.95, T4 + .004, 1.75), (0, 1, 0), .18), ((-.95, BASE + .16, -.55), (0, 1, 0), .20), ((-.10, BASE + .15, -.15), (0, 1, 0), .15), ((1.9, T1 + .004, 1.35), (0, 1, 0), .15),
-                        ((BX0 + HX - .45, BASE + HY + .77, BZ0 - .055), (-.4, .5, -.8), .13), ((BX0 + HX + .30, BASE + HY - .70, BZ0 - .07), (.1, .3, -1), .15), ((-1.2, BASE + .006, -1.62), (0, 1, 0), .18), ((1.15, BASE + .006, .2), (0, 1, 0), .16)):
-    moult(hairs, at_, out_, wide)
+                        ((-1.2, BASE + .006, -1.62), (0, 1, 0), .18), ((1.15, BASE + .006, .2), (0, 1, 0), .16)):
+    some = [h for h in (t.ray_cast(V(at_) + V((0, .3, 0)), V((0, -1, 0)), .7) for t in beds) if h[0] is not None]
+    if some:
+        hit = max(some, key=lambda h: h[0].y)
+        moult(hairs, hit[0], hit[1] if hit[1].y > 0 else -hit[1], wide)
 
 # What hangs from it.
 q = tm @ V((1.12, T3 - THICK + .01, -1.50))
 pom = r.part("pompom", tuple(q), swing=dict(sounds=["cloth_0", "CatTower/jingle"], volume=.45, stiffness=11, damping=.55, push=26, limit=48, radius=.32, at_local=[0, -1.42, 0]), loose=True)
 pom.tube([(0, .02, 0), (0, -1.24, 0)], .012, "yarn", 6, colour="#e9dfc8")
-ball_of_hair(pom, (0, -1.42, 0), .225, OCHRE, 750)
+ball_of_hair(pom, (0, -1.42, 0), .225, OCHRE, 1500)
+pom.ball(.026, (0, -.006, 0), "yarn", (1, .8, 1), 8, colour="#e9dfc8")       # the knot it hangs by
 q = tm @ V((-.40, T5 - .02, 1.98)).lerp(V((.90, T4 - THICK + .01, 1.10)), 1)
-bird_ = r.part("feather_toy", tuple(q), swing=dict(sounds=["rustle_0", "CatTower/jingle"], volume=.4, stiffness=12, damping=.6, push=26, limit=46, radius=.30, at_local=[0, -1.30, 0]), loose=True)
+bird_ = r.part("feather_toy", tuple(q), swing=dict(sounds=["rustle_0", "CatTower/jingle"], volume=.4, stiffness=12, damping=.6, push=26, limit=46, radius=.30, at_local=[0, -1.30, 0]), loose=True, finest=.008)
 
 
 def feather(p, at, way, long, colour, tip, bend=.25, wide=.16, face=V((0, 0, 1))):
-    """A quill, and a vane on either side of it with a few of its barbs come apart."""
+    """A quill, and a vane on either side of it that comes to a point, with a few of its barbs come apart, and down at the foot."""
     way = V(way).normalized()
     side = way.cross(face).normalized()
     out = side.cross(way)
-    line = [V(at) + way * long * t + out * (bend * long * t * t) for t in (k / 10 for k in range(11))]
-    p.tube(line, [.0085 * (1 - .8 * k / 10) + .001 for k in range(11)], "feathers", 5, colour="#efe5cf", _smooth=True)
+    at_ = lambda t: V(at) + way * long * t + out * (bend * long * t * t)
+    p.tube([at_(k / 8) for k in range(9)], [.0085 * (1 - .85 * k / 8) + .0008 for k in range(9)], "feathers", 5, colour="#efe5cf", _smooth=True)
     own = random.Random(round(long * 1e4) + round(at[0] * 1e3))
+    base_, tone = V(at), lambda co: mix(colour, tip, max(0, min(1, (co - base_).dot(way) / long * 1.5 - .55)))
     for s in (-1, 1):
-        rows = 15
-        pts, faces, cols = [], [], []
-        split = own.sample(range(3, 13), 2)
+        rows, pts, faces = 16, [], []
+        split = {own.randrange(4, 8), own.randrange(10, 14)}
         for k in range(rows + 1):
-            t = .16 + .84 * k / rows
-            i = min(9, int(t * 10))
-            c = line[i].lerp(line[i + 1], t * 10 - i)
-            w = long * wide * (sin(math.pi * min(1, (t - .10) * 1.02)) ** .55) * (.82 if s < 0 else 1)
-            pts += [c, c + side * s * w * .55 + way * long * .05 + out * .010, c + side * s * w + way * long * .11 - out * .004]
+            t = .17 + .83 * k / rows
+            c, q = at_(t), k / rows
+            w = long * wide * (.30 + .70 * min(1, q * 2.6) ** .6) * max(0, 1 - q ** 3.2) ** .75 * (.80 if s < 0 else 1) * own.uniform(.96, 1.04)
+            rake = way * long * (.13 - .07 * q)          # barbs point up the feather
+            for open_ in ((1, .62) if k in split else (1,)):    # where they have parted there is a nick down to near the quill
+                pts += [c, c + side * s * w * .5 * open_ + rake * .45 * open_ + out * .010, c + side * s * w * open_ + rake * open_ - out * .006]
             if k:
-                g = 3 * (k - 1)
-                faces.append((g, g + 3, g + 4, g + 1))
-                if k not in split:
-                    faces.append((g + 1, g + 4, g + 5, g + 2))
-        p.mesh(pts, faces, "feathers", closed=False, _round=True, colour=lambda co, a=V(at), way=way, long=long: mix(colour, tip, max(0, min(1, (co - a).dot(way) / long * 1.5 - .55))))
+                g = len(pts) // 3 - 1 - (1 if k in split else 0)
+                faces += [(3 * g - 3, 3 * g, 3 * g + 1, 3 * g - 2), (3 * g - 2, 3 * g + 1, 3 * g + 2, 3 * g - 1)]
+        faces = [f for f in faces if (pts[f[1]] - pts[f[0]]).length + (pts[f[2]] - pts[f[3]]).length > 1e-4]
+        p.mesh(pts, faces, "feathers", closed=False, _round=True, colour=tone)
+        for k in range(7):                   # down
+            c = at_(.08 + .012 * k)
+            d = side * s + way * own.uniform(.1, .9) + out * own.uniform(-.7, .7)
+            p.mesh([c, c + way * .012, c + d.normalized() * long * own.uniform(.05, .09) + way * .006], [(0, 1, 2)], "feathers", closed=False, colour=mix(colour, "#ffffff", .45))
 
 
 bird_.tube([(0, .02, 0), (0, -1.02, 0)], .010, "yarn", 6, colour="#e9dfc8")
-bird_.lathe([(0, .004), (.020, 0), (.046, -.03), (.050, -.09), (.030, -.13), (0, -.14)][::-1], (0, -1.0, 0), "brass", 14, caps=False)
+bird_.ball(.024, (0, .0, 0), "yarn", (1, .8, 1), 8, colour="#e9dfc8")
+bird_.lathe([(.0605 * cos(math.radians(a)) + g, -.080 + .070 * sin(math.radians(a))) for a, g in ((-84, 0), (-70, 0), (-55, 0), (-40, 0), (-25, 0), (-9, 0), (-5, .0035), (5, .0035), (9, 0), (25, 0), (40, 0), (55, 0), (70, 0), (88, 0))], (0, -.99, 0), "brass", 28, caps=False, soft_to=180)
+bird_.tube([(cos(t) * .016, -.99 + sin(t) * .016, 0) for t in (tau * k / 12 for k in range(13))], .005, "brass", 6, _smooth=True)
+for a in (0, 90):                        # a jingle bell: a cross of slits underneath, and a round hole at the end of each
+    slit = lambda e, w: into(bird_, place((0, -.99 - .080, 0), (0, a, 0)), lambda: bird_.mesh([(w * k, -.0712 * cos(math.radians(e * i / 6)), .0618 * sin(math.radians(e * i / 6))) for i in range(-6, 7) for k in (-1, 1)], [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(12)], "feathers", closed=False, colour="#17120c"))
+    slit(58, .0042)
 for k, (c, c2) in enumerate(((TEAL, "#1d3d44"), (OCHRE, "#7b5423"), ("#efe6d2", "#b98d62"), (BRICK, "#5d2d1f"))):
     t = tau * k / 4 + .4
     feather(bird_, (sin(t) * .02, -1.09, cos(t) * .02), (sin(t) * .42, -1, cos(t) * .42), .46 + .05 * (k % 2), c, c2, .28, .15, V((sin(t), .2, cos(t))))
+
+mess.seed(1812)                       # whatever is done to the tower, the rest of the room stays as it is
+rng.seed(1812)
 
 # -- the rug ------------------------------------------------------------------------------------------------------------
 RX, RZ, RYAW, RW, RD, RT = 1.55, 5.18, -5.0, 6.3, 5.0, .030
@@ -2285,7 +2386,7 @@ into(pp, Matrix(), lambda: pp.lathe([(.047 * (1 + .012 * noise.noise(V((i, 2, 3)
 into(pp, small(.565), lambda: slab(pp, [(cos(tau * i / 8) * .74, sin(tau * i / 8) * .74) for i in range(8)], .17, .17, "pile", .44, colour=CREAM), uv=K)
 po_ = r.part("porch_pompom", tuple(place((-1.38, 0, -.50), (0, 14, 0)) @ V((.105, .572, -.085))), porch=True, loose=True, swing=dict(sounds=["cloth_0", "CatTower/jingle"], volume=.35, stiffness=14, damping=.7, push=30, limit=50))
 po_.tube([(0, 0, 0), (0, -.20, 0)], .0025, "yarn", 5, colour="#e9dfc8")
-ball_of_hair(po_, (0, -.235, 0), .045, OCHRE, 300)
+ball_of_hair(po_, (0, -.235, 0), .045, OCHRE, 280)
 
 # -- light, air, and where people arrive ------------------------------------------------------------------------
 way = sun_way()

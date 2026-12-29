@@ -664,7 +664,7 @@ def mushroom(m, s, at=(0, 0, 0)):
 
 
 for i, (x, z) in enumerate([(-4.6, 4.6), (-4.2, 5.0), (-4.75, 5.2), (2.2, 4.3), (1.8, 4.0), (-4.4, 11.6)]):
-    m = r.part("mushroom", (x, level(x, z), z), swing=dict(stands=True, sounds=[f"chime_{i}"], stiffness=160, damping=5, push=90, burst="dust", volume=0.4, margin=.05))
+    m = r.part("mushroom", (x, level(x, z), z), swing=dict(stands=True, sounds=[f"bar_{i}"], stiffness=160, damping=5, push=90, burst="dust", volume=0.4, margin=.05))
     mushroom(m, .17 + .05 * (i % 3))
 
 # The fire, in a ring of stones on scorched ground.
@@ -931,7 +931,7 @@ for gx, gy, gz, u, v in camp.tarp(rain, ropes, W, D, lambda u, v: 2.42 - .42 * (
 cx, cz = .62, 4.9
 crate = r.part("crate", (cx, level(cx, cz) - .005, cz), (0, 196, 0), solid=True)
 camp.crate(crate, made)
-box_ = r.part("boombox", (cx, level(cx, cz) + .335, cz), (0, 192, 0), touch=dict(sounds=["click", "chime_1", "chime_3", "chime_4"], burst="notes", count=6, volume=.45))
+box_ = r.part("boombox", (cx, level(cx, cz) + .335, cz), (0, 192, 0), touch=dict(sounds=["click", "key_1", "key_3", "key_4"], burst="notes", count=6, volume=.45))
 camp.boombox(box_)
 sides = [c.z for c in load("camp")["cassette"][0] if c.y > .028]
 thin = min(sides), max(sides)

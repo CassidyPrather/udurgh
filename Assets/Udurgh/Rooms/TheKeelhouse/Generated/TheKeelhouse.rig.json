@@ -865,7 +865,7 @@
     "offset": 0.18951156983381545
    },
    "touch": {
-    "sounds": ["chime_0"],
+    "sounds": ["glow_0"],
     "volume": 0.5,
     "pitch": 0.02,
     "burst": "stars",
@@ -887,7 +887,7 @@
     "offset": 0.21936905515740301
    },
    "touch": {
-    "sounds": ["chime_1"],
+    "sounds": ["glow_1"],
     "volume": 0.5,
     "pitch": 0.02,
     "burst": "stars",
@@ -909,7 +909,7 @@
     "offset": 0.285809526871894
    },
    "touch": {
-    "sounds": ["chime_2"],
+    "sounds": ["glow_2"],
     "volume": 0.5,
     "pitch": 0.02,
     "burst": "stars",
@@ -931,7 +931,7 @@
     "offset": 0.3222270308580092
    },
    "touch": {
-    "sounds": ["chime_3"],
+    "sounds": ["glow_3"],
     "volume": 0.5,
     "pitch": 0.02,
     "burst": "stars",
@@ -953,7 +953,7 @@
     "offset": 0.13546197669389237
    },
    "touch": {
-    "sounds": ["chime_4"],
+    "sounds": ["glow_4"],
     "volume": 0.5,
     "pitch": 0.02,
     "burst": "stars",
@@ -975,7 +975,7 @@
     "offset": 0.24662630770700134
    },
    "touch": {
-    "sounds": ["chime_5"],
+    "sounds": ["glow_5"],
     "volume": 0.5,
     "pitch": 0.02,
     "burst": "stars",
@@ -997,7 +997,7 @@
     "offset": 0.8817580671580479
    },
    "touch": {
-    "sounds": ["chime_0"],
+    "sounds": ["glow_0"],
     "volume": 0.5,
     "pitch": 0.02,
     "burst": "stars",
@@ -1019,7 +1019,7 @@
     "offset": 0.1708543455193141
    },
    "touch": {
-    "sounds": ["chime_1"],
+    "sounds": ["glow_1"],
     "volume": 0.5,
     "pitch": 0.02,
     "burst": "stars",
@@ -1041,7 +1041,7 @@
     "offset": 0.4173136685060632
    },
    "touch": {
-    "sounds": ["chime_2"],
+    "sounds": ["glow_2"],
     "volume": 0.5,
     "pitch": 0.02,
     "burst": "stars",

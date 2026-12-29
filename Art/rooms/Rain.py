@@ -1491,7 +1491,7 @@ for s in (.46, 1.18):
     timber(w, (s, 1.25, .014), (s, 1.378, .014), .026, .024, "timber", up=UP, bevel=.004)
     w.curve([(s, 1.262, .026), (s, 1.300, .034), (s, 1.352, .078), (s, 1.374, .128)], [.009, .011, .011, .009], "turned", seg=6, steps=2)
 for i, (s, full) in enumerate(((.40, .052), (.60, .024), (.79, .078), (.99, .064), (1.20, .036))):
-    j_ = r.part("rain_jar", W(jr, 1).q(s, 1.398 + .0096 * (s - .3), .088 + .008 * (-1) ** i), touch=dict(sounds=[f"chime_{4 - (0, 2, 4, 3, 1)[i]}"], volume=.45, cooldown=.25), loose=True)
+    j_ = r.part("rain_jar", W(jr, 1).q(s, 1.398 + .0096 * (s - .3), .088 + .008 * (-1) ** i), touch=dict(sounds=[f"jar_{4 - (0, 2, 4, 3, 1)[i]}"], volume=.45, cooldown=.25), loose=True)
     k = (1.12, 1, 1.18, .95, 1.06)[i]
     j_.lathe([(0, .004), (.032 * k, 0), (.038 * k, .006), (.038 * k, .080 * k), (.031 * k, .094 * k), (.031 * k, .107 * k)], (0, 0, 0), "glass_clear", 14, caps=False)
     j_.lathe([(.0355 * k, .008), (.0355 * k, full * k), (0, full * k)], (0, 0, 0), "rainwater", 14, caps=False)
@@ -1515,7 +1515,7 @@ for x, long, tint, tip in ((-.26, .30, "#8a3f3a", "#e0d4ba"), (-.13, .27, "#8a3f
 
 # Where the roof does not quite work, three things catch it, and each has its note.
 for i, (x, z, rad, hh) in enumerate(((.95, 2.05, .15, .24), (1.55, 5.35, .12, .13), (.24, 5.1, .1, .12))):
-    p = r.part("pail", (x, 0, z), (0, (25, 160, 70)[i], 0), solid=True, touch=dict(sounds=[f"chime_{i * 2}"], volume=.45, cooldown=.3))
+    p = r.part("pail", (x, 0, z), (0, (25, 160, 70)[i], 0), solid=True, touch=dict(sounds=[f"pail_{i * 2}"], volume=.45, cooldown=.3))
     if i == 0:  # a bucket, with ribs, a rolled rim, ears and a handle that has fallen to one side
         p.lathe([(0, .010), (rad * .77, .010), (rad * .78, 0), (rad * .80, 0), (rad * .805, .02), (rad * .872, .085), (rad * .895, .089), (rad * .885, .095), (rad * .93, .155), (rad * .955, .159), (rad * .945, .165), (rad * .99, hh - .008),
                  (rad * 1.03, hh - .009), (rad * 1.045, hh - .002), (rad * 1.03, hh + .004), (rad * .995, hh + .003), (rad * .975, hh - .006), (rad * .78, .016), (0, .016)], (0, 0, 0), "zinc", 28, caps=False)

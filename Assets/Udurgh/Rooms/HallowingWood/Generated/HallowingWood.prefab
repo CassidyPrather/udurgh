@@ -38612,7 +38612,7 @@ MonoBehaviour:
   cooldown: 0.1
   voice: {fileID: 4095948366533708189}
   clips:
-  - {fileID: 8300000, guid: ca02e1735c54ee542a447f138bc43e09, type: 3}
+  - {fileID: 8300000, guid: 9815c09877959ad409d117484e4714fb, type: 3}
   quietest: 0.15
   pitchSpread: 0.07
   burst: {fileID: 1690807432051527437}
@@ -38651,7 +38651,7 @@ MonoBehaviour:
   publicVariablesUnityEngineObjects:
   - {fileID: 7786593776192500432}
   - {fileID: 4095948366533708189}
-  - {fileID: 8300000, guid: ca02e1735c54ee542a447f138bc43e09, type: 3}
+  - {fileID: 8300000, guid: 9815c09877959ad409d117484e4714fb, type: 3}
   - {fileID: 1690807432051527437}
   publicVariablesSerializationDataFormat: 0
 --- !u!82 &4095948366533708189
@@ -136654,9 +136654,9 @@ MonoBehaviour:
   voice: {fileID: 265737455915019229}
   clips:
   - {fileID: 8300000, guid: de5058ff83b4619478b189aeb2e9f8d0, type: 3}
-  - {fileID: 8300000, guid: 9a12a47498e458541b5b2fd87261c690, type: 3}
-  - {fileID: 8300000, guid: 7a0b2affe9e931443af2fab04a2b116a, type: 3}
-  - {fileID: 8300000, guid: 9fe59fcda447a894faa5d391246d2477, type: 3}
+  - {fileID: 8300000, guid: ef686c3c21e2dea43892a398451be2a4, type: 3}
+  - {fileID: 8300000, guid: e14dcc3942a17de41ab4dadd09de2352, type: 3}
+  - {fileID: 8300000, guid: bc92c7d285880884ab0bef3c9c9782ec, type: 3}
   quietest: 0.15
   pitchSpread: 0.07
   burst: {fileID: 362963169078762850}
@@ -136695,9 +136695,9 @@ MonoBehaviour:
   publicVariablesUnityEngineObjects:
   - {fileID: 265737455915019229}
   - {fileID: 8300000, guid: de5058ff83b4619478b189aeb2e9f8d0, type: 3}
-  - {fileID: 8300000, guid: 9a12a47498e458541b5b2fd87261c690, type: 3}
-  - {fileID: 8300000, guid: 7a0b2affe9e931443af2fab04a2b116a, type: 3}
-  - {fileID: 8300000, guid: 9fe59fcda447a894faa5d391246d2477, type: 3}
+  - {fileID: 8300000, guid: ef686c3c21e2dea43892a398451be2a4, type: 3}
+  - {fileID: 8300000, guid: e14dcc3942a17de41ab4dadd09de2352, type: 3}
+  - {fileID: 8300000, guid: bc92c7d285880884ab0bef3c9c9782ec, type: 3}
   - {fileID: 362963169078762850}
   publicVariablesSerializationDataFormat: 0
 --- !u!82 &265737455915019229
@@ -142546,7 +142546,7 @@ MonoBehaviour:
   cooldown: 0.1
   voice: {fileID: 2255057556247540787}
   clips:
-  - {fileID: 8300000, guid: 9a12a47498e458541b5b2fd87261c690, type: 3}
+  - {fileID: 8300000, guid: a98138396809bad4f9aed1190557e4f4, type: 3}
   quietest: 0.15
   pitchSpread: 0.07
   burst: {fileID: 574012804202699619}
@@ -142585,7 +142585,7 @@ MonoBehaviour:
   publicVariablesUnityEngineObjects:
   - {fileID: 141000003026577785}
   - {fileID: 2255057556247540787}
-  - {fileID: 8300000, guid: 9a12a47498e458541b5b2fd87261c690, type: 3}
+  - {fileID: 8300000, guid: a98138396809bad4f9aed1190557e4f4, type: 3}
   - {fileID: 574012804202699619}
   publicVariablesSerializationDataFormat: 0
 --- !u!82 &2255057556247540787
@@ -170876,7 +170876,7 @@ MonoBehaviour:
   cooldown: 0.1
   voice: {fileID: 6691677390713425515}
   clips:
-  - {fileID: 8300000, guid: 9fe59fcda447a894faa5d391246d2477, type: 3}
+  - {fileID: 8300000, guid: b914c1d9f93a99a4b9fd2c9e7c6c287d, type: 3}
   quietest: 0.15
   pitchSpread: 0.07
   burst: {fileID: 649667842860326698}
@@ -170915,7 +170915,7 @@ MonoBehaviour:
   publicVariablesUnityEngineObjects:
   - {fileID: 2167564040041444190}
   - {fileID: 6691677390713425515}
-  - {fileID: 8300000, guid: 9fe59fcda447a894faa5d391246d2477, type: 3}
+  - {fileID: 8300000, guid: b914c1d9f93a99a4b9fd2c9e7c6c287d, type: 3}
   - {fileID: 649667842860326698}
   publicVariablesSerializationDataFormat: 0
 --- !u!82 &6691677390713425515
@@ -205627,7 +205627,7 @@ MonoBehaviour:
   cooldown: 0.1
   voice: {fileID: 1699205096794136093}
   clips:
-  - {fileID: 8300000, guid: 7a0b2affe9e931443af2fab04a2b116a, type: 3}
+  - {fileID: 8300000, guid: f691e5699ffdd0b44a6b7fc779954cf7, type: 3}
   quietest: 0.15
   pitchSpread: 0.07
   burst: {fileID: 4732777974086827637}
@@ -205666,7 +205666,7 @@ MonoBehaviour:
   publicVariablesUnityEngineObjects:
   - {fileID: 4030374113982249599}
   - {fileID: 1699205096794136093}
-  - {fileID: 8300000, guid: 7a0b2affe9e931443af2fab04a2b116a, type: 3}
+  - {fileID: 8300000, guid: f691e5699ffdd0b44a6b7fc779954cf7, type: 3}
   - {fileID: 4732777974086827637}
   publicVariablesSerializationDataFormat: 0
 --- !u!82 &1699205096794136093
@@ -212976,7 +212976,7 @@ MonoBehaviour:
   cooldown: 0.1
   voice: {fileID: 8331395470416735594}
   clips:
-  - {fileID: 8300000, guid: 9d8f9a0341a700848bb2127c717e41fb, type: 3}
+  - {fileID: 8300000, guid: 4057eadd807f39243bb58c786eeb3d99, type: 3}
   quietest: 0.15
   pitchSpread: 0.07
   burst: {fileID: 1931236047103469625}
@@ -213015,7 +213015,7 @@ MonoBehaviour:
   publicVariablesUnityEngineObjects:
   - {fileID: 5833611943904625288}
   - {fileID: 8331395470416735594}
-  - {fileID: 8300000, guid: 9d8f9a0341a700848bb2127c717e41fb, type: 3}
+  - {fileID: 8300000, guid: 4057eadd807f39243bb58c786eeb3d99, type: 3}
   - {fileID: 1931236047103469625}
   publicVariablesSerializationDataFormat: 0
 --- !u!82 &8331395470416735594
@@ -226748,7 +226748,7 @@ MonoBehaviour:
   cooldown: 0.1
   voice: {fileID: 4005415459273533845}
   clips:
-  - {fileID: 8300000, guid: 25252be26122a7f4e96b71002d2fa768, type: 3}
+  - {fileID: 8300000, guid: 526b6071f3ae0e341b5322dfbc8ab8a0, type: 3}
   quietest: 0.15
   pitchSpread: 0.07
   burst: {fileID: 4506777182081872340}
@@ -226787,7 +226787,7 @@ MonoBehaviour:
   publicVariablesUnityEngineObjects:
   - {fileID: 8734860064529631882}
   - {fileID: 4005415459273533845}
-  - {fileID: 8300000, guid: 25252be26122a7f4e96b71002d2fa768, type: 3}
+  - {fileID: 8300000, guid: 526b6071f3ae0e341b5322dfbc8ab8a0, type: 3}
   - {fileID: 4506777182081872340}
   publicVariablesSerializationDataFormat: 0
 --- !u!82 &4005415459273533845
