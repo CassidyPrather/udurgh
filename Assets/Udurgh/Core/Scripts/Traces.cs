@@ -1,8 +1,10 @@
 using UdonSharp;
 using UnityEngine;
 using VRC.Dynamics;
+using VRC.SDK3.UdonNetworkCalling;
 using VRC.SDKBase;
 using VRC.Udon.Common;
+using VRC.Udon.Common.Interfaces;
 
 /// <summary>
 /// A surface that keeps the marks people leave on it for a while: a fogged window for fingers to draw
@@ -11,7 +13,7 @@ using VRC.Udon.Common;
 /// (its trace) shows it. Fingers come from contacts, which everybody feels for themselves. Somebody
 /// at a desk has no fingers, so they draw where they look, and that is sent.
 /// </summary>
-[UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
+[UdonBehaviourSyncMode(BehaviourSyncMode.NoVariableSync)]
 public class Traces : UdonSharpBehaviour
 {
     private const int Marks = 16;
@@ -34,8 +36,6 @@ public class Traces : UdonSharpBehaviour
     public int pixels = 512;
     public AudioSource voice;
     public AudioClip squeak;
-
-    [UdonSynced] private Vector2[] _sent = new Vector2[0];
 
     private RenderTexture _a, _b;
     private MaterialPropertyBlock _block;
@@ -206,24 +206,24 @@ public class Traces : UdonSharpBehaviour
     {
         if (_batched == 0) return;
         _nextSend = Time.time + 0.2f;
-        Networking.SetOwner(Networking.LocalPlayer, gameObject);
-        _sent = new Vector2[_batched];
-        for (int i = 0; i < _batched; i++) _sent[i] = _batch[i];
+        Vector2[] line = new Vector2[_batched];
+        for (int i = 0; i < _batched; i++) line[i] = _batch[i];
         _batched = 0;
-        RequestSerialization();
+        // An event and not a synced field: a field has one owner, and of two people drawing at once one would lose lines.
+        SendCustomNetworkEvent(NetworkEventTarget.Others, nameof(Line), line);
     }
 
-    public override void OnDeserialization()
+    [NetworkCallable(8)]
+    public void Line(Vector2[] line)
     {
-        // What arrives with joining is somebody's old line.
-        if (_marks == null || _sent == null || Time.timeSinceLevelLoad < 5f || !shown.gameObject.activeInHierarchy) return;
-        for (int i = 0; i < _sent.Length; i++)
+        if (_marks == null || line == null || !shown.gameObject.activeInHierarchy) return;
+        for (int i = 0; i < line.Length; i++)
         {
-            if (_sent[i].x >= Lift) continue;
-            bool first = i == 0 || _sent[i - 1].x >= Lift;
+            if (line[i].x >= Lift) continue;
+            bool first = i == 0 || line[i - 1].x >= Lift;
             // The start of a line that goes on is drawn with the rest of it.
-            if (first && i + 1 < _sent.Length && _sent[i + 1].x < Lift) continue;
-            Mark(first ? _sent[i] : _sent[i - 1], _sent[i], 0.013f);
+            if (first && i + 1 < line.Length && line[i + 1].x < Lift) continue;
+            Mark(first ? line[i] : line[i - 1], line[i], 0.013f);
         }
     }
 
