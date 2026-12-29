@@ -64,6 +64,9 @@ r.mat("cymbal", "#e0b95c", tex="cymbal_x", metal=.95, gloss=.68, relief=.6)
 r.mat("skin", "#eef2f0", tex="drum_skin_x", gloss=.25)
 r.mat("shell_teal", "#1fa79f", gloss=.88, metal=.35)
 r.mat("shell_pink", "#d8246f", gloss=.88, metal=.2)
+r.mat("shell_night", "#0a1416", gloss=.9)
+r.mat("burst", "#ffffff", gloss=.92)
+r.mat("pearl", "#8fa3a3", tex="marble_white", tile=.16, gloss=.88)
 r.mat("maple", "#c9a071", tex="wood", tile=.6, gloss=.55)
 r.mat("rosewood", "#3a2620", tex="wood", tile=.4, gloss=.35)
 r.mat("key_white", "#f3f4ee", gloss=.8)
@@ -1167,7 +1170,7 @@ def scrawled(p, m, long, wide, x0, x1, up=.0025):
 
 # The house stacks: a double eighteen that breathes through a slot, a mid with a horn, and a full range on top, each set down a little askew.
 for s in (-1, 1):
-    sp = r.part("speakers", (s * 5.7, 0, 9.2), (0, 180 + s * 24, 0), solid=True, touch=dict(sounds=["bell_deep"], volume=.4, pitch=.3, cooldown=.8))
+    sp = r.part("speakers", (s * 5.7, 0, 9.2), (0, 180 + s * 24, 0), solid=True, touch=dict(sounds=["gong_0"], volume=.4, pitch=.3, cooldown=.8))
     y = 0
     for k, (w, hh, d, twist) in enumerate(((1.15, 1.06, .80, -3), (1.05, .92, .72, 4), (.86, .62, .60, -6))):
         for fx in (-1, 1):
@@ -1625,9 +1628,31 @@ SHAPE = [(0, 0), (.085, .006), (.150, .050), (.174, .125), (.152, .200), (.119, 
          (-.058, .372), (-.084, .394), (-.114, .408), (-.139, .374), (-.124, .305), (-.114, .240), (-.146, .172), (-.166, .102), (-.145, .044), (-.080, .008)]
 
 
-def guitar(p, m, strings, scale, big, mat, guard, mounts):
+def guitar(p, m, strings, scale, big, mat, guard, mounts, burst):
     """It hangs up and down here with its face to +z. The low string is on the +x side."""
-    slab(p, m, [V((x * big, y * big)) for x, y in smooth(SHAPE, 3)], -.0215, .0215, .010, mat, (0, 30, 60, 90))
+    line = [V((x * big, y * big)) for x, y in smooth(SHAPE, 3)]
+    slab(p, m, line, -.0215, .0215, .010, mat, (0, 30, 60, 90))
+    # The front is a burst: nearly black where the edge rolls over, and what it is in the middle.
+    round_ = [line[i] - V(((line[(i + 1) % len(line)] - line[i - 1]).y, -(line[(i + 1) % len(line)] - line[i - 1]).x)).normalized() * .0095 for i in range(len(line))]
+    dark, full, pale = burst
+
+    def front(u, v):
+        q = round_[round(u * len(line)) % len(line)]
+        c = V((0, max(.09 * big, min(.30 * big, q.y))))
+        q = q.lerp(c, (0, .07, .16, .30, .55, .985)[round(v * 5)])
+        return tuple(m @ V((q.x, q.y, .0223)))
+
+    def burnt_in(q, inv=m.inverted()):
+        q = (inv @ V(q)).xy
+        t = max(0, min(1, min((q - e).length for e in round_) / (.115 * big)))
+        return mix(dark, full, min(1, t / .42) ** 1.4) if t < .42 else mix(full, pale, (t - .42) / .58)
+    n0 = len(p.bm.faces)
+    p.sheet(front, len(line), 5, "burst", colour=burnt_in)
+    p.bm.faces.ensure_lookup_table()
+    p.bm.normal_update()
+    top = p.bm.faces[n0:]
+    if sum(g.normal.dot(m.to_3x3() @ V((0, 0, 1))) for g in top) < 0:
+        bmesh.ops.reverse_faces(p.bm, faces=top)
     r_ = lambda d=(0, 0, 0): turn(p, m, d)
     at = lambda x, y, z: tuple(m @ V((x, y, z)))
     yb = .128 * big
@@ -1672,7 +1697,7 @@ def guitar(p, m, strings, scale, big, mat, guard, mounts):
     for y, ang in mounts:
         y = yb + (end - yb) * y
         gap = .0052 if strings == 6 else .0095
-        p.box((gap * 2 * strings + .020, .019, .0075), at(0, y, lift + .0032), "key_white" if guard != "key_white" else "rubber", r_((0, 0, ang)), bevel=.003, segments=2)
+        p.box((gap * 2 * strings + .020, .019, .0075), at(0, y, lift + .0032), "rubber", r_((0, 0, ang)), bevel=.003, segments=2)
         for i in range(strings):
             o = (i - (strings - 1) / 2) * gap * 2
             p.lathe([(.0024, 0), (0, .0012)], at(o * math.cos(math.radians(ang)), y + o * math.sin(math.radians(ang)), lift + .0068), "chrome", 6, r_((90, 0, 0)), caps=False)
@@ -1722,8 +1747,8 @@ def on_stand(name, at, yaw, big, scale, burnt=False, rig=None, **kw):
     return p
 
 
-on_stand("guitar", (1.42, TOP, 11.42), 158, 1.0, .648, rig=dict(solid=True, burn=dict(takes=18, burnt="guitar_burnt", flame=1.3)), strings=6, mat="shell_teal", guard="key_white", mounts=((.22, 9), (.55, 0), (.88, 0)))
-on_stand("bass", (-3.42, TOP, 11.72), 204, 1.10, .864, strings=4, mat="shell_pink", guard=None, mounts=((.30, 0), (.72, 0)))
+on_stand("guitar", (1.42, TOP, 11.42), 158, 1.0, .648, rig=dict(solid=True, burn=dict(takes=18, burnt="guitar_burnt", flame=1.3)), strings=6, mat="shell_night", guard="pearl", mounts=((.22, 9), (.55, 0), (.88, 0)), burst=("#021012", "#0d6f6b", "#38b3a4"))
+on_stand("bass", (-3.42, TOP, 11.72), 204, 1.10, .864, strings=4, mat="shell_night", guard=None, mounts=((.30, 0), (.72, 0)), burst=("#14020a", "#8c1546", "#d8407f"))
 
 # It has been done before, at Monterey, and that one was put out as well.
 own = random.Random(67)

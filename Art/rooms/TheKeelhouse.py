@@ -1234,7 +1234,7 @@ bp.tube([(.03, 1.96, 0), (.40, 1.972, 0)], .012, "marine", seg=8)
 hoop(bp, (.165, 1.825, 0), .070, .010, "marine", n=18, seg=6)
 bp.lathe([(.034, -.018), (.034, .018)], (.48, 1.982, 0), "marine", 14, (0, 0, 90))
 hoop(bp, (.48, 1.940, 0), .026, .008, "iron", V(0, 1, 0), V(0, 0, 1), n=16, seg=7)
-b = r.part("watch_bell", (bx + .48, 1.920, bz), swing=dict(sounds=["bell_deep"], volume=1, reach=40, stiffness=14, damping=.7, push=45, cooldown=.6))
+b = r.part("watch_bell", (bx + .48, 1.920, bz), swing=dict(sounds=["ship_bell"], volume=1, reach=40, stiffness=14, damping=.7, push=45, cooldown=.6))
 hoop(b, (0, -.020, 0), .027, .008, "bell_brass", V(1, 0, 0), UP, n=16, seg=7)
 b.lathe([(.022, -.078), (.022, -.044), (.012, -.038)], (0, 0, 0), "bell_brass", 14, caps=False)
 b.lathe([(0, -.070), (.036, -.0705), (.060, -.075), (.079, -.085), (.091, -.101), (.097, -.122), (.102, -.170), (.114, -.230), (.136, -.290), (.170, -.338), (.196, -.360), (.200, -.370), (.192, -.376), (.176, -.366), (.150, -.336), (.122, -.290), (.102, -.230), (.090, -.170), (.082, -.120), (.060, -.092), (0, -.088)][::-1], (0, 0, 0), "bell_brass", 36, caps=False)
@@ -1559,7 +1559,7 @@ for i, (x, y, z, yaw, tilt) in enumerate(((-.05, .011, -.10, 20, 0), (.06, .013,
 hz = 8.75
 hx = side(-1, hz, .10)
 tilt = math.degrees(math.atan2(side(-1, hz + .3, .10) - side(-1, hz - .3, .10), .6))
-g = r.part("life_ring", (hx + .037, .84, hz), (0, 90 + tilt, 0), touch=dict(sounds=["rubber_0", "bell_deep"], volume=.25), loose=True)
+g = r.part("life_ring", (hx + .037, .84, hz), (0, 90 + tilt, 0), touch=dict(sounds=["rubber_0", "rubber_1"], volume=.25), loose=True)
 
 
 def buoy(p, c, big, small, bands=4):
@@ -1719,7 +1719,7 @@ r.air(ambient="#6a5f8e", fog=AIR, density=.016, bounds=((0, 3, 8.5), (16, 12, 24
 # On the landing: rope, coiled by somebody who knows how, and a ring for people who fall off buildings.
 p = r.part("porch_rope", (-1.38, 0, -.50), porch=True, solid=True)
 coil(p, 0, 0, .21, thick=.024, tail=-1.2, second=False)
-b = r.part("porch_ring", (1.38, 0, -.46), (0, 184, 0), porch=True, touch=dict(sounds=["rubber_0", "bell_deep"], volume=.3))
+b = r.part("porch_ring", (1.38, 0, -.46), (0, 184, 0), porch=True, touch=dict(sounds=["rubber_0", "rubber_1"], volume=.3))
 b.lathe([(.17, 0), (.17, .020), (.13, .032), (.045, .040), (.032, .060), (.026, .92), (.040, .93), (.040, .95), (0, .985)], (0, 0, -.02), "marine", 24, caps=False)
 b.box((.46, .12, .022), (0, .62, .014), "hull", bevel=.005)
 for s in (-1, 1):

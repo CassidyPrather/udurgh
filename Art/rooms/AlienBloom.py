@@ -623,7 +623,7 @@ for i in range(6):
     m.translation = foot
     dark, pale = mix("#1f6a62", "#3a4f9a", (i % 3) / 2), mix("#6fd8b8", "#b08ae0", (i % 2))
     blade(root, rng.uniform(1.35, 1.8), .33, [(0, 22), (.55, 62), (1, 118)], lambda s, v: mix(dark, pale, ease(v * .8) * .7 + .2 * abs(s)), lambda s, v: mix("#54407e", pale, v * .5), "leaf_alien", m=m, nu=8, nv=13, cup=2.4, rr=.35, ruffle=.012, thick=.012, claw=.10)
-flower("great_bloom", (bx, by + .95, bz), 2.35, 9, "violet", (13, 184), big=True, note="bell_deep")
+flower("great_bloom", (bx, by + .95, bz), 2.35, 9, "violet", (13, 184), big=True, note="gong_0")
 r.light((bx, by + 2.6, bz), "#ff8fc0", 3.4, 10, bulb=.4)
 r.spot("glow", (bx, by + 1.7, bz), colour="#ffb36a", power=3, reach=6, bulb=.3)
 SMALL = [((-1.9, 3.6), .50, "blue"), ((2.0, 3.9), .62, "violet"), ((-5.35, 7.9), .75, "coral"), ((5.1, 4.2), .55, "blue"),

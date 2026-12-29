@@ -14,7 +14,7 @@ from kit import Room, mix, place
 import bmesh
 from mathutils import Matrix, Vector, noise
 from mathutils.bvhtree import BVHTree
-from usagi import bunny, star
+from usagi import bunny
 
 r = Room("Winter", seed=25)
 r.rig["dressing"] = True
@@ -57,6 +57,7 @@ def aim(d):
 
 
 # -- the tree -----------------------------------------------------------------------------------------
+fine = random.Random(5)  # for what was added since: the boughs stay where they have always been
 BASE, LOW, TOP, WIDE = .44, 1.50, 9.02, 2.56
 trunk_at = lambda y: Vector((.030 * math.sin(y * .9 + 1), y, .026 * math.sin(y * 1.1))) if y < 8.4 else Vector((.030 * math.sin(y * .9 + 1) * max(0, (9.4 - y)), y, .026 * math.sin(y * 1.1) * max(0, (9.4 - y))))
 trunk_r = lambda y: .026 + .150 * max(0, 1 - y / 9.6) ** .9
@@ -66,7 +67,87 @@ wood = r.part("trunk", lm=0, loose=True)
 wood.tube([trunk_at(y) for y in (BASE, .7, 1, 1.4, 2, 2.8, 3.7, 4.7, 5.7, 6.7, 7.6, 8.4, 9.0, 9.52)],
           [trunk_r(BASE) * 1.12] + [trunk_r(y) for y in (.7, 1, 1.4, 2, 2.8, 3.7, 4.7, 5.7, 6.7, 7.6, 8.4, 9.0, 9.52)], "bark", seg=14)
 t = r.part("tree", lm=0, loose=True, burn=dict(takes=34, burnt="tree_burnt", also=(goes := ["trunk", "tree_lights", "garlands", "baubles"]), flame=2.4, damp=90, size=[4.2, 4.4, 4.2], at_local=[0, 2.8, 0]))
-BRANCH, HAND, ROD, BENT = (0, 0, .5, 1), (.5, .5, .5, .5), (.5, 0, .25, .5), (.75, 0, .25, .5)
+BRANCH, HAND, ROD, SIDE = (0, 0, .5, 1), (.5, .5, .5, .5), (.5, 0, .25, .5), (.75, 0, .25, .5)
+
+
+cards = []
+card = lambda point, nu, nv, mat, **how: cards.append(([[Vector(point(i / nu, j / nv)) for j in range(nv + 1)] for i in range(nu + 1)], how))
+
+
+def lay_cards():
+    """Puts every card of needles on the tree, each turned a little about its own stalk, or let out from it, until it shares no
+    plane with another card or with the wood where they lie over each other. Two that do would flicker."""
+    size, by = .16, {}
+
+    def flat(a, b, c):
+        n = (b - a).cross(c - a)
+        return (a, b, c, n.normalized()) if n.length > 2e-6 else None
+
+    def cut(grid):
+        for i in range(len(grid) - 1):
+            for j in range(len(grid[0]) - 1):
+                a, b, c, d = grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]
+                yield from filter(None, (flat(a, b, c), flat(a, c, d)) if (a - c).length < (b - d).length else (flat(a, b, d), flat(b, c, d)))
+
+    def boxes(q, more=0):
+        lo, hi_ = ([math.floor((f_(p[k] for p in q[:3]) + e) / size) for k in range(3)] for f_, e in ((min, -more), (max, more)))
+        return [(x, y, z) for x in range(lo[0], hi_[0] + 1) for y in range(lo[1], hi_[1] + 1) for z in range(lo[2], hi_[2] + 1)]
+
+    def over(p, q):
+        """How far p is off q's plane, if it is over q."""
+        a, b, c, n = q
+        off = (p - a).dot(n)
+        p = p - n * off
+        return abs(off) if all((v - u).cross(p - u).dot(n) > -1e-5 for u, v in ((a, b), (b, c), (c, a))) else 9
+
+    def spots(q):
+        a, b, c = q[:3]
+        return [a * f + b * g + c * (1 - f - g) for f, g in ((.34, .33), (.8, .1), (.1, .8), (.1, .1), (.45, .45), (.45, .1), (.1, .45))]
+
+    def fights(grid, enough):
+        """How much of it is nearer than enough to something that lies the same way."""
+        bad = 0
+        for q in cut(grid):
+            near = {id(o): o for at in boxes(q, enough) for o in by.get(at, ()) if abs(o[3].dot(q[3])) > .9985}
+            mine = spots(q)
+            for o in near.values():
+                bad += sum(over(p, o) < enough for p in mine) + sum(over(p, q) < enough for p in spots(o))
+        return bad
+
+    def turned_(grid, angle, out):
+        ends = [sum((row[j] for row in grid), Vector()) / len(grid) for j in (0, -1)]
+        root, axis = ends[0], (ends[1] - ends[0]).normalized()
+        turn = Matrix.Rotation(math.radians(angle), 3, axis)
+        away = turn @ axis.cross(grid[-1][0] - grid[0][0]).normalized() * out
+        return [[root + turn @ (p - root) + away for p in row] for row in grid]
+
+    keep = lambda q: [by.setdefault(at, []).append(q) for at in boxes(q)]
+    wood.bm.normal_update()
+    for f in wood.bm.faces:
+        c = [v.co.copy() for v in f.verts]
+        for k in range(1, len(c) - 1):
+            q = flat(c[0], c[k], c[k + 1])
+            if q:
+                keep(q)
+    stayed = left = 0
+    for grid, how in cards:
+        # Higher up they are only ever seen from further off, where it takes more.
+        enough = lerp(.004, .009, smooth((grid[0][0].y - 2.5) / 4))
+        best = None
+        for angle, out in [(0, 0)] + [(s * a_, o) for o in (0, enough * 1.5, -enough * 1.5) for a_ in (7, 12, 18, 25) for s in (1, -1)]:
+            trial = turned_(grid, angle, out) if angle or out else grid
+            bad = fights(trial, enough)
+            if best is None or bad < best[0]:
+                best = bad, trial
+            if not bad:
+                break
+        stayed += best[1] is grid
+        left += best[0] > 0
+        for q in cut(best[1]):
+            keep(q)
+        nu, nv = len(grid) - 1, len(grid[0]) - 1
+        t.sheet(lambda u, v: best[1][round(u * nu)][round(v * nv)], nu, nv, "fir", **how)
+    print(f"[kit] Winter: {len(cards)} cards of needles, {len(cards) - stayed} of them turned out of another's plane, {left} still near one")
 
 
 def spray(at, d, length, cell, light, roll=0, wide=None, droop=.12, roof=.10, nv=2, up=UP):
@@ -80,8 +161,36 @@ def spray(at, d, length, cell, light, roll=0, wide=None, droop=.12, roof=.10, nv
         f = lerp(a, b, max(0, min(1, (co - at).dot(z) / length))) * k
         return min(1, f * (1 + warm)), min(1, f), min(1, f * (1 - warm))
 
-    t.sheet(lambda u, v: at + x * ((u - .5) * w) + z * (length * v) - y * (droop * length * v * v + abs(u - .5) * 2 * roof * w),
-            2, nv if length > .30 and at.y < 5.4 else 1, "fir", colour=tint, sway=lambda co: .25 + .75 * max(0, min(1, (co - at).length / length)), uv_scale=cell[2:], uv_at=cell[:2])
+    card(lambda u, v: at + x * ((u - .5) * w) + z * (length * v) - y * (droop * length * v * v + abs(u - .5) * 2 * roof * w),
+            2, nv if length > .30 and at.y < 3.4 else 1, "fir", colour=tint, sway=lambda co: .25 + .75 * max(0, min(1, (co - at).length / length)), uv_scale=cell[2:], uv_at=cell[:2])
+
+
+def lie(way, f0, f1, wide, cell, light, roof=.12, nv=2, lift=.003, roll=0):
+    """A card of needles that lies along a line, way(f), so that the wood stays in the middle of it wherever it bends. It rises a
+    little on its way, over where the next one starts, or the two would lie in the same place and flicker."""
+    a, b = light
+    rows = []
+    for j in range(nv + 1):
+        f = lerp(f0, f1, j / nv)
+        x, y, _ = frame(way(f + .01) - way(f - .01), roll=roll)
+        rows.append((way(f), x, y))
+
+    def point(u, v):
+        p, x, y = rows[round(v * nv)]
+        return p + x * ((u - .5) * wide) + y * (lift + .012 * v - abs(u - .5) * 2 * roof * wide)
+    shade = lambda co: (lambda f: (f, f, f))(min(1, lerp(a, b, max(0, min(1, (co - rows[0][0]).length / max(.01, (rows[-1][0] - rows[0][0]).length))))))
+    card(point, 2, nv, "fir", colour=shade, sway=lambda co: .25 + .75 * max(0, min(1, (co - rows[0][0]).length / max(.01, (rows[-1][0] - rows[0][0]).length))), uv_scale=cell[2:], uv_at=cell[:2])
+
+
+def stand(way, f0, f1, tall, light, lean=0):
+    """The needles that turn up from a shoot, on edge along it. Seen level, as from the floor, a lying card is only a line."""
+    a, b = light
+    ends = []
+    for f in (f0, f1):
+        _, y, _ = frame(way(f + .01) - way(f - .01), roll=lean)
+        ends.append((way(f), y))
+    shade = lambda co: (lambda f: (f, f, f))(min(1, (a if (co - ends[0][0]).length < (co - ends[1][0]).length else b)))
+    card(lambda u, v: ends[round(v)][0] + ends[round(v)][1] * ((u - .30) * tall), 1, 1, "fir", colour=shade, sway=lambda co: .4, uv_scale=SIDE[2:], uv_at=SIDE[:2])
 
 
 class Bough:
@@ -138,16 +247,21 @@ class Bough:
             tip = lambda f, p=p, out=out, ln=ln, sag=sag: p + out * (ln * f) - UP * (sag * ln * f * f)
             self.twigs.append((s, side, ln, tip))
             k = max(1, math.ceil(ln / .47 - .15)) if self.h < 4.2 else 1
-            if k > 1:
-                stem = [j / k for j in range(k)] + ([.88] if self.h < 2.2 else [])
-                wood.tube([tip(f) for f in stem], [.0056 - .0034 * f for f in stem], "bark", seg=3, caps=False)
+            if self.h < 2.3 and ln > .3:
+                # Its wood shows from below, and where it is too old for needles.
+                wood.tube([tip(0), tip(.36), tip(.72)], [.0050, .0036, .0018], "bark", seg=3, caps=False)
             for j in range(k):
                 f = j / k
                 c = tip(f)
                 size = ln / k * (1.42 if j < k - 1 else 1.02)
                 e = c + out * size
-                spray(c, tip(min(1.2, f + .3)) - c, size, BRANCH if size > .26 else HAND, (self.shade(c), self.shade(e)), roll=side * rng.uniform(-20, 8), droop=sag * .8,
-                      wide=size * (.56 if size > .26 else .85), roof=rng.uniform(.06, .22))
+                lie(tip, f, f + size / ln, size * (.56 if size > .26 else .85), BRANCH if size > .26 else HAND, (self.shade(c), self.shade(e)), rng.uniform(.06, .22),
+                    2 if size > .3 and self.h < 3.4 else 1, roll=side * rng.uniform(-20, 8))
+            if self.h < 5.6:
+                m = max(1, round(ln / .30)) if self.h < 3.4 else 1 if ln > .24 else 0
+                for j in range(m):
+                    a_, b_ = j / m, (j + (1.12 if j < m - 1 else .96)) / m
+                    stand(tip, a_, b_, .118 * min(1, ln / m / .25), (self.shade(tip(a_)) * .92, self.shade(tip(b_))), side * (-1) ** j * fine.uniform(6, 15))
         # Along the bough itself.
         step = .25
         for i in range(max(1, int(L / step))):
@@ -157,6 +271,15 @@ class Bough:
             if s * L + size > L * 1.05:
                 size = max(.2, L * 1.05 - s * L)
             spray(p, d + UP * rng.uniform(.02, .16), size, BRANCH, (self.shade(p), self.shade(p + d * size)), roll=rng.uniform(-28, 28), droop=.16 + self.droop * .3)
+        # The young half of a bough has needles all round, so its wood does not show from above or from the side.
+        s0, m = min(.5, .30 / L + .08), max(1, round(L * .72 / (.27 if self.h < 3.4 else .36)))
+        for i in range(m if self.h < 7 else 0):
+            a_, b_ = lerp(s0, .97, i / m), lerp(s0, .97, (i + 1.14) / m)
+            tall = .125 + self.thick(a_) * 1.2
+            v = self.shade(self.at(a_)), self.shade(self.at(b_))
+            stand(self.at, a_, min(.99, b_), tall, v, (-1) ** i * fine.uniform(10, 26))
+            if self.h < 3.4:
+                lie(self.at, a_, min(.99, b_), .13 + self.thick(a_) * 2, ROD, v, .16, 1, self.thick(a_) + .004)
         # Its tip, which turns up.
         p, d = self.at(.95), self.way(.97)
         size = .20 + .07 * L
@@ -169,7 +292,7 @@ class Bough:
             d = Matrix.Rotation(rng.uniform(-.9, .9), 3, "Y") @ d
             size = rng.uniform(.24, .40) * (.7 + .15 * L)
             v = self.shade(p) * .72
-            spray(p, d * .75 - UP * rng.uniform(.35, .9), size, rng.choice((BRANCH, BRANCH, BENT)), (v * .85, v * 1.1), roll=rng.uniform(-40, 40), droop=.25)
+            spray(p, d * .75 - UP * rng.uniform(.35, .9), size, rng.choice((BRANCH, BRANCH, ROD)), (v * .85, v * 1.1), roll=rng.uniform(-40, 40), droop=.25)
 
 
 tiers = []
@@ -200,6 +323,8 @@ for i in range(11):
     a = i * 2.39996
     d = Vector((math.sin(a), 1.0 + i * .05, math.cos(a)))
     spray(trunk_at(y), d, .27 - i * .008, HAND if i % 2 else BRANCH, (.75, 1), droop=.2, wide=.17)
+
+lay_cards()
 
 # -- what holds it up ---------------------------------------------------------------------------------
 pot = r.part("tub", (0, 0, 0), solid=True)
@@ -232,7 +357,7 @@ SKIRT = 1.98
 # Many small gathers: a few wide ones make a polygon of it.
 gather = lambda a: math.sin(a * 23 + .8 * math.sin(a * 2)) * (.75 + .25 * math.sin(a * 3 + 1))
 folds = lambda a, rad: gather(a) * .012 * smooth((rad - .72) / .9)
-skirt_y = lambda a, rad: .017 + .075 * max(0, 1 - (rad - .72) / .20) ** 2 + folds(a, rad)
+skirt_y = lambda a, rad: .017 + .075 * max(0, min(1.15, 1 - (rad - .72) / .20)) ** 2 + folds(a, rad)
 rim = lambda a: SKIRT * (1 + .0045 * gather(a))
 sk = r.part("skirt")
 
@@ -245,10 +370,10 @@ def cloth(r0, r1, nv, mat, up, nu=138, **kw):
     sk.sheet(point, nu, nv, mat, **kw)
 
 
-cloth(.70, SKIRT, 5, "skirt", 0)
+cloth(.628, SKIRT, 5, "skirt", 0)  # right up to the tub, or one looks in under it
 cloth(1.80, 1.845, 1, "ribbon", .0025, colour="#d9a64e")
 cloth(1.76, 1.772, 1, "ribbon", .0025, colour="#d9a64e")
-sk.tube([(math.cos(a) * rim(a), .026, -math.sin(a) * rim(a)) for a in (2 * math.pi * j / 138 for j in range(139))], .034, "plush", seg=8, caps=False, _smooth=True)
+sk.tube([(math.cos(a) * rim(a), .026, -math.sin(a) * rim(a)) for a in (2 * math.pi * j / 138 for j in range(139))], .034, "plush", seg=7, caps=False, _smooth=True)
 
 # -- the lights: one long string, laid along the boughs -------------------------------------------------
 ff = r.part("tree_lights", (0, 0, 0), lamp=dict(bulb="fairy_warm", handle=.1, notap=True, size=[1.2, .6, 1.2], at_local=[0, 1.32, 0],
@@ -259,14 +384,17 @@ def on_top(b, s, up=.012):
     return b.at(s) + UP * (b.thick(s) + up)
 
 
-def bulb(at, d, big=1.0):
-    k = big
-    m = aim(d)
-    # The ones within reach are rounder, and have their sockets.
+def bulb(at, d):
+    """The old fat kind, 28 mm across and 5 cm of glass on a green socket. Round where people can put their noses to them."""
+    k = 1.0 if at.y < 2.2 else 1.15
+    m, d = aim(d), d.normalized()
+    near = at.y < 2.2
     if at.y < 3.2:
-        ff.cyl(.0085 * k, .022 * k, tuple(at), "leaf_dark", seg=5 if at.y < 2.2 else 3, rot=m, caps=False)
-    shape, seg = ([(.007, .018), (.0155, .031), (.0130, .053), (0, .068)], 5) if at.y < 2.2 else ([(.005, -.001), (.0170, .036), (0, .068)], 4 if at.y < 4 else 3)
-    ff.lathe([(a * k, b * k) for a, b in shape], tuple(at), "fairy_warm", seg, m, caps=False)
+        ff.lathe([(.0088, 0), (.0092, .021), (.0050, .022)] if near else [(.0085 * k, 0), (.0085 * k, .022 * k)], tuple(at), "leaf_dark", 5 if near else 3, m, caps=False)
+    shape, seg = ([(.0066, .020), (.0126, .030), (.0141, .042), (.0098, .060), (0, .069)], 7) if near else ([(0, -.002), (.0145, .030), (.0120, .054), (0, .069)], 5 if at.y < 4 else 4) if at.y < 6.4 else ([(.005, -.001), (.0170, .036), (0, .068)], 3)
+    # Brightest round its middle, where the wire is, and amber down at the neck: glass, not a lump of light.
+    glass = lambda co: mix("#d98a3c", "#ffffff", smooth(((co - at).dot(d) / k - .012) / .030)) if near else mix("#e6a45c", "#ffffff", smooth((co - at).dot(d) / k / .03))
+    ff.lathe([(a * k, b * k) for a, b in shape], tuple(at), "fairy_warm", seg, m, caps=False, colour=glass, soft_to=80)
 
 
 wire, seats = [], []
@@ -297,14 +425,14 @@ flex = [Vector((math.sin(start.a) * .735, .585, math.cos(start.a) * .735)), Vect
 flex += [trunk_at(y) + Vector((math.sin(start.a), 0, math.cos(start.a))) * (trunk_r(y) + .008) for y in (.66, 1.0, 1.36)]
 flex += [on_top(start, s, .004) for s in (.14, .3, .45)]
 line = flex + [p for p, _ in wire]
-ff.tube(line, .0034, "leaf_dark", seg=3, caps=False)
+ff.tube(line, .0030, "leaf_dark", seg=3, caps=False)
 gone, gap = 0, 0
 for p, q in zip([w[0] for w in wire], [w[0] for w in wire][1:]):
     ln = (q - p).length
     while gone < ln:
         c = p + (q - p) * (gone / ln)
         out = Vector((c.x, 0, c.z)).normalized()
-        bulb(c, UP * rng.uniform(.5, 1.1) + out * rng.uniform(.5, 1.1) + Vector((rng.uniform(-.5, .5), 0, rng.uniform(-.5, .5))), 1.25)
+        bulb(c, UP * rng.uniform(.5, 1.1) + out * rng.uniform(.5, 1.1) + Vector((rng.uniform(-.5, .5), 0, rng.uniform(-.5, .5))))
         gone += .48
     gone -= ln
 
@@ -313,44 +441,85 @@ dress = r.part("garlands", loose=True)
 RED, CREAM, GOLD, BLUE, GREEN, PINK = "#b3303f", "#efe6d2", "#d9a64e", "#1f5f86", "#2f7d63", "#e58fb0"
 
 
-def swags(tier, s, fall, up):
-    """Round one tier: over every bough, and down between."""
-    order = sorted(tier, key=lambda b: b.a)
-    pts = []
-    for i, b in enumerate(order):
-        p, q = on_top(b, s, up), on_top(order[(i + 1) % len(order)], s, up)
-        turn = (order[(i + 1) % len(order)].a - b.a) % (2 * math.pi)
-        for j in range(6):
-            f = j / 6
-            flat = p.lerp(q, f)
-            # A chord of a circle cuts inside the needles, so it is let out to the round.
-            rad = lerp(math.hypot(p.x, p.z), math.hypot(q.x, q.z), f)
-            now = math.hypot(flat.x, flat.z)
-            c = flat * 1
-            grow = lerp(1, rad / max(now, .01), .75)
-            c.x, c.z = flat.x * grow, flat.z * grow
-            c.y -= fall * (p - q).length * (1 - (2 * f - 1) ** 2)
-            pts.append((c, 1 - abs(2 * f - 1)))
-    return pts + pts[:1]
+plenty = BVHTree.FromBMesh(t.bm)
+stiff = [BVHTree.FromBMesh(b_) for b_ in (wood.bm, ff.bm)]
+
+
+def drape(a, b, s, up, fall, let_out, n):
+    """From the top of one bough to the top of the next: where it goes, and how freely it hangs there, 0 to 1."""
+    p, q = on_top(a, s, up), on_top(b, s, up)
+    line = []
+    for j in range(n + 1):
+        f = j / n
+        c = p.lerp(q, f)
+        belly = 1 - (2 * f - 1) ** 2
+        # A chord of a circle cuts inside the needles, so it is let out to the round and a bit more.
+        now = math.hypot(c.x, c.z)
+        rad = lerp(now, lerp(math.hypot(p.x, p.z), math.hypot(q.x, q.z), f), .75) + let_out * belly
+        c.x, c.z = c.x * rad / max(now, .01), c.z * rad / max(now, .01)
+        c.y -= fall * (p - q).length * belly
+        line.append((c, smooth(1.5 * (1 - abs(2 * f - 1)))))
+    return line
+
+
+def freest(a, b, s, up, falls, n, skin):
+    """Whichever way down between two boughs has the least in it: no wood or lamp if that can be, and few needles."""
+    best = None
+    for let_out in (.02, .06, .10, .14):
+        for fall in falls:
+            line = drape(a, b, s, up, fall, let_out, n)
+            grid = [q for row in skin(line) for q in row]
+            wide = len(grid) // (n + 1)
+            shape = BVHTree.FromPolygons(grid, [(i * wide + j, i * wide + j + 1, i * wide + wide + j + 1, i * wide + wide + j) for i in range(n) for j in range(wide - 1)])
+            cost = sum(12 * len(shape.overlap(q)) for q in stiff) + len(shape.overlap(plenty)) + 20 * let_out
+            if best is None or cost < best[0]:
+                best = cost, line
+    return best[1]
+
+
+def satin(line, w, phase, across):
+    """A wired ribbon along it: flat and gathered where it goes over a bough, on edge between, cupped, with a wave in it."""
+    rows, m = [], len(line) - 1
+    for j, (c, hang) in enumerate(line):
+        f = j / m
+        out = Vector((c.x, 0, c.z)).normalized()
+        way = (UP * (.12 + .88 * hang) - out * (1 - .86 * hang)).normalized()
+        face = (out * (.12 + .88 * hang) + UP * (1 - .86 * hang)).normalized()
+        twist = .42 * math.sin(2 * math.pi * f + phase) * hang
+        way, face = way * math.cos(twist) + face * math.sin(twist), face * math.cos(twist) - way * math.sin(twist)
+        wide = w * (.58 + .42 * smooth(min(f, 1 - f) * 6))
+        row = []
+        for v in across:
+            q = 2 * v - 1
+            row.append(c + way * (q * wide / 2) + face * (.012 * (1 - q * q) + .008 * hang * q * math.sin(5 * math.pi * f + phase)))
+        rows.append(row)
+    return rows
 
 
 for n in range(1, len(tiers) - 1, 3):
-    pts = swags(tiers[n], .84, .13, .016)
-    w = .105 - .0035 * n
-    m = len(pts) - 1
-
-    def band(u, v, pts=pts, w=w, m=m):
-        c, hang = pts[min(m, round(u * m))]
-        out = Vector((c.x, 0, c.z)).normalized()
-        # Flat over a bough, on edge between two.
-        way = (UP * (.25 + .75 * hang) - out * (1.0 - .8 * hang)).normalized()
-        return c + way * ((v - .5) * w) + out * (.012 * math.cos((v - .5) * 3))
-    for v0, v1, parts, colour in ((0, .09, 1, GOLD), (.09, .91, 2, RED), (.91, 1, 1, GOLD)):
-        dress.sheet(lambda u, v: band(u, lerp(v0, v1, v)), m, parts, "ribbon", colour=colour)
+    order = sorted(tiers[n], key=lambda b: b.a)
+    w = .098 - .0035 * n
+    count = 12 if n < 4 else 8 if n < 6 else 6
+    for i, b in enumerate(order):
+        after = order[(i + 1) % len(order)]
+        phase = i * 2.4 + n
+        across = (0, .06, .5, .94, 1) if n < 7 else (0, .08, .92, 1)
+        last = len(across) - 1
+        line = freest(b, after, .84, .055 if tiers[n][0].h < 7 else .016, (.10, .14, .18), count, lambda q: satin(q, w, phase, across))
+        rows = satin(line, w, phase, across)
+        # Deeper where it is gathered and in the hollow of a wave.
+        deep = {tuple(q): lerp(.52, 1, hang) * (1 - .16 * math.sin(5 * math.pi * j / count + phase) * hang) for j, (row, (_, hang)) in enumerate(zip(rows, line)) for q in row}
+        for k0, k1, colour in ((0, 1, GOLD), (1, last - 1, RED), (last - 1, last, GOLD)):
+            dress.sheet(lambda u, v: rows[round(u * count)][k0 + round(v * (k1 - k0))], count, k1 - k0, "ribbon", colour=lambda co: tuple(min(1, c * deep.get(tuple(co), 1)) for c in mix(colour, colour, 0)))
 
 for n in (2, 6):
-    pts = [p for p, _ in swags(tiers[n], .74, .17, .018)]
-    size, pitch = .0215, .102
+    order = sorted(tiers[n], key=lambda b: b.a)
+    pts = []
+    for i, b in enumerate(order):
+        strip = lambda q: [[c - UP * .018, c, c + UP * .018] for c, _ in q]
+        pts += [c for c, _ in freest(b, order[(i + 1) % len(order)], .74, .040, (.12, .16, .20), 10, strip)][:-1]
+    pts.append(pts[0])
+    size, pitch = .0185, .125
     path, left = [], 0
     for p, q in zip(pts, pts[1:]):
         ln = (q - p).length
@@ -358,32 +527,34 @@ for n in (2, 6):
             path.append((p + (q - p) * (left / ln), (q - p).normalized()))
             left += pitch
         left -= ln
-    line, rad = [], []
+    # Round ones on a cord, which shows between them.
+    shape = ((0, -1), (.82, -.57), (1, 0), (.82, .57), (0, 1)) if n == 2 else ((0, -1), (.88, -.48), (.88, .48), (0, 1))
+    colour = mix(GOLD, CREAM, .25 if n == 2 else .7)
+    dress.tube(pts, .0018, "bauble", seg=3, caps=False, colour=colour)
     for c, d in path:
-        for e, w in ((-1.05, .0032), (0, 1)):
-            line.append(c + d * (size * e))
-            rad.append(size if w == 1 else w)
-    dress.tube(line, rad, "bauble", seg=4, caps=False, colour=mix(GOLD, CREAM, .25 if n == 2 else .7))
+        dress.lathe([(size * a, size * b) for a, b in shape], tuple(c), "bauble", 7 if n == 2 else 5, aim(d), caps=False, colour=colour, soft_to=80)
 
 
 # -- things that hang ------------------------------------------------------------------------------------
-def hook(p, along, at=Vector((0, 0, 0)), thick=.0045, long=.045, fine=True):
+def hook(p, along, at=Vector((0, 0, 0)), thick=.0045, long=.045, fine=True, far=False):
     """A wire over the twig at at, and an eye at the end of it."""
     x = UP.cross(along)
     x = x.normalized() if x.length > .01 else Vector((1, 0, 0))
     e = thick + .0022
-    bends = ((-e * 1.3, -e * 1.2), (-e, e * .2), (0, e), (e, e * .2), (e * .8, -long * .4), (0, -long)) if fine else ((-e, -e), (0, e), (e, 0), (0, -long))
+    bends = ((0, e), (0, -long)) if far else ((-e * 1.3, -e * 1.2), (-e, e * .2), (0, e), (e, e * .2), (e * .8, -long * .4), (0, -long)) if fine else ((-e, -e), (0, e), (e, 0), (0, -long))
     p.tube([at + x * a + UP * b for a, b in bends], .0017, "brass", seg=4 if fine else 3, caps=False)
     return at - UP * long
 
 
-def cap(p, at, rad, fine=True):
+def cap(p, at, rad, fine=True, seg=6):
     """The metal crown of an ornament, and its ring. at is where the hook ends."""
     x, y, z = at
     k = max(.008, rad * .16)
     if fine:
         p.tube([(x + math.cos(a) * k * .8, y - k * .55 + math.sin(a) * k * .8, z) for a in (math.radians(v * 60) for v in range(7))], .0015, "brass", seg=4, caps=False)
-    p.lathe([(k * 1.5, -k * 2.6), (k * 1.55, -k * 1.35), (k * .9, -k * 1.15), (0, -k * 1.1 if fine else 0)], at, "brass", 10 if fine else 6, caps=False)
+    elif seg > 11:
+        p.tube([at, (x, y - k * 1.2, z)], .0017, "brass", seg=3, caps=False)
+    p.lathe([(k * 1.5, -k * 2.6), (k * 1.55, -k * 1.35), (k * .9, -k * 1.15), (0, -k * 1.1 if fine or seg > 11 else 0)], at, "brass", 10 if fine else 9 if seg > 11 else 6, caps=False)
     return y - k * 2.0
 
 
@@ -407,20 +578,40 @@ def ornament(p, at, kind, rad, colour, along, seg, thick=.0045, far=False):
     if kind == "cane":
         x = frame(along)[2]
         k, w = rad * .55, rad * .17
-        path = [Vector((0, -rad * 2.9 * (1 - i / 6), 0)) for i in range(7)] + [Vector((k - k * math.cos(a), k * math.sin(a), 0)) for a in (math.radians(v) for v in (30, 60, 90, 120, 150, 180, 205))]
+        path = [Vector((0, -rad * 2.9, 0)), Vector((0, -rad * 1.4, 0))] + [Vector((k - k * math.cos(a), k * math.sin(a), 0)) for a in (math.radians(v) for v in range(0, 206, 25 if seg > 14 else 41))]
         side = frame(along)[0]
-        put = lambda q: at + side * (q.x - k) + UP * (q.y - k + w + thick)
-        path = [put(q) for q in path]
-        for i in range(len(path) - 1):
-            p.tube([path[i], path[i + 1]], w, "paint_gloss", seg=8 if seg > 13 else 5 if seg > 8 else 4, caps=seg > 13 or i in (0, len(path) - 2), colour=RED if i % 2 else "#fbf6ec")
+        path = [at + side * (q.x - k) + UP * (q.y - k + w + thick) for q in path]
+        runs = [0]
+        for p0, p1 in zip(path, path[1:]):
+            runs.append(runs[-1] + (p1 - p0).length)
+        flat = side.cross(UP)
+
+        def rod(f):
+            s_ = max(0, min(1, f)) * runs[-1]
+            i = max(0, min(len(path) - 2, next((j for j, v in enumerate(runs) if v > s_), len(path)) - 1))
+            g = (s_ - runs[i]) / (runs[i + 1] - runs[i])
+            d = [(path[min(len(path) - 1, j + 1)] - path[max(0, j - 1)]).normalized() for j in (i, i + 1)]
+            return path[i].lerp(path[i + 1], g), d[0].lerp(d[1], g).normalized()
+        bands, round_ = (14, 9) if seg > 14 else (12, 6) if seg > 8 else (8, 4)
+
+        # Its stripes wind round it: every band climbs two of its own widths in going round once, and so meets the next of its colour.
+        for i in range(bands + 2):
+            def stripe(u, v):
+                c, d = rod((i + v + 2 * u - 2) / bands)
+                return c + (d.cross(flat) * math.cos(math.tau * u) + flat * math.sin(math.tau * u)) * w
+            p.sheet(stripe, round_, 1, "paint_gloss", colour=RED if i % 2 else "#fbf6ec")
+        for f in (0, 1):
+            c, d = rod(f)
+            d = d if f else -d
+            p.lathe([(w, 0), (w * .8, w * .45), (0, w * .62)], tuple(c), "paint_gloss", round_, aim(d), caps=False, colour="#fbf6ec")
         return
-    fine = seg > 13
-    end = hook(p, along, at, thick, fine=fine)
+    fine = seg > 14
+    end = hook(p, along, at, thick, fine=fine, far=far)
     if far:
         p.lathe([(rad * .28, -rad * .30), (0, 0)], tuple(end), "brass", 5, caps=False)
         top = end.y - rad * .24
     else:
-        top = cap(p, tuple(end), rad, fine)
+        top = cap(p, tuple(end), rad, fine, seg)
     x, z = end.x, end.z
     if kind == "ball":
         turned(p, (x, top - rad, z), ARC(rad, 0, max(5, seg // 2)), colour, seg)
@@ -431,8 +622,8 @@ def ornament(p, at, kind, rad, colour, along, seg, thick=.0045, far=False):
             turned(p, (x, top - rad, z), ends(ARC(rad * 1.012, 0, 1, s * 24 - 3, s * 24 + 3), rad * .98, True), GOLD, seg)
     elif kind == "drop":
         s = [(0, -2.9), (.05, -2.6), (.16, -2.2), (.42, -1.7), (.72, -1.25), (.86, -.85), (.78, -.45), (.45, -.12), (.16, 0)]
-        s = s if fine else s[::2]
-        turned(p, (x, top, z), [(a * rad, b * rad) for a, b in s], colour, seg)
+        s = s if seg > 9 else s[::2]
+        turned(p, (x, top, z), [(a * rad, b * rad) for a, b in s], colour, seg, soft_to=60)
         if fine:
             turned(p, (x, top, z), [(a * rad, b * rad) for a, b in ((.79, -.99), (.885, -.86), (.80, -.70))], GOLD, seg)
     elif kind == "onion":
@@ -568,11 +759,11 @@ for k, tier in enumerate(tiers[:-1]):
                 p, along, thick = where
                 g = r.part("bauble", tuple(p), swing=dict(sounds=[f"jar_{near % 6}", "tink_1"], volume=.3, stiffness=26, damping=1.1, push=40, limit=40, margin=.05), loose=True)
                 goes.append(g.name)
-                ornament(g, (0, 0, 0), kind, rad, colour, along, 16, thick)
+                ornament(g, (0, 0, 0), kind, rad, colour, along, 20, thick)
             else:
                 rad = {"ball": .078, "band": .078, "drop": .066, "onion": .074, "carrot": .060, "cane": .062, "bell": .056, "star": .082}[kind] * lerp(1, .68, f) * big * rng.uniform(.88, 1.1)
                 kind = "band" if kind == "onion" and k > 4 else kind
-                seg = 11 if k < 2 else 9 if k < 5 else 7
+                seg = 14 if k < 2 else 10 if k < 5 else 7
                 where = find(b, s, j, lambda q, p, along, thick: ornament(q, p, kind, rad, colour, along, seg, thick, k > 4), (p, along, thick))
                 if where is None:
                     continue
@@ -612,14 +803,26 @@ def drift(u, v):
     return math.cos(a) * q, .017 + .075 * max(0, 1 - (q - .72) / .20) ** 2 + (.016 + heap if v < 1 else -.006), math.sin(a) * q
 
 
-bt.sheet(drift, 38, 3, "burnt_ground", colour=lambda co: mix("#2a2624", "#ffffff", max(0, min(1, .72 + 1.4 * noise.noise(co * 2.3)))))
+bt.sheet(drift, 36, 3, "burnt_ground", colour=lambda co: mix("#2a2624", "#ffffff", max(0, min(1, .72 + 1.4 * noise.noise(co * 2.3)))))
+ground = BVHTree.FromBMesh(bt.bm), BVHTree.FromBMesh(sk.bm)
+
+
+def lies(x, z):
+    """How high the ash is there, or the cloth where there is none."""
+    return max(hit.y for hit in (q.ray_cast(Vector((x, .6, z)), Vector((0, -1, 0)))[0] for q in ground) if hit)
+
+
 for i in range(13):  # ends of boughs, as they fell
     a, d, w_ = own.uniform(0, 6.28), own.uniform(.84, 1.2), own.uniform(0, 6.28)
     c, way = Vector((math.cos(a) * d, .090 - .055 * (d - .84) / .36, math.sin(a) * d)), Vector((math.cos(w_), own.uniform(-.1, .2), math.sin(w_))) * own.uniform(.10, .22)
-    bt.tube([c - way, c + way * .3, c + way], [.014, .017, .005], "charred", seg=4)
+    line, thick = [c - way, c + way * .3, c + way], [.014, .017, .005]
+    line[0].y, line[2].y = (lies(p.x, p.z) for p in (line[0], line[2]))  # along the slope it fell on
+    line[1].y = lerp(line[0].y, line[2].y, .65)
+    c = UP * (min(p.y - e * .7 - lies(p.x, p.z) for p, e in zip(line, thick)) + .005)  # sunk a little where it touches
+    bt.tube([p - c for p in line], thick, "charred", seg=4)
 for i in range(6):  # and what will not burn: some of the brass-necked ones, blackened on the side that was down
     a, d = i * 1.13 + .5, 1.0 + .13 * (i % 3)
-    turned(bt, (math.cos(a) * d, .085, math.sin(a) * d), ARC(.068 - .006 * (i % 2), 0, 5), mix(COL[i], "#1a1614", .35), 9, rot=(70 + 30 * i, 50 * i, 0))
+    turned(bt, (math.cos(a) * d, lies(math.cos(a) * d, math.sin(a) * d) + .060 - .006 * (i % 2), math.sin(a) * d), ARC(.068 - .006 * (i % 2), 0, 5), mix(COL[i], "#1a1614", .35), 9, rot=(70 + 30 * i, 50 * i, 0))
 for n_, i in ((0, 1), (0, 4), (1, 2), (2, 5)):
     b = tiers[n_][i]
     ornament(bt, tuple(b.at(.30)), "ball", .070, mix(COL[(n_ + i) % 6], "#1a1614", .45), b.way(.3), 9, b.thick(.3), True)
@@ -629,34 +832,62 @@ PERCH = 9.52
 top = r.part("ceri", (0, PERCH, 0), (0, -90, 0), idle=dict(rock=[0, 7, 0], period=9),
              touch=dict(sounds=["comb_5", "comb_2"], volume=.6, burst="stars", count=30, reach=30, radius=.8, at_local=[0, .5, 0]))
 # A brass collar goes down over the leader; ribs come up from it to carry the seat.
+def gold_star(p, at, rot, rad, thick, waist=.46):
+    """A stuffed star with points that are points, deeper gold out along them than in its middle."""
+    m = place(at, rot)
+    line = []
+    for k in range(5):
+        a = math.pi / 2 + k * math.tau / 5
+        line += [(a - math.pi / 5, waist), (a - .33, waist + .15), (a - .13, .80), (a - .035, .965), (a, 1), (a + .035, .965), (a + .13, .80), (a + .33, waist + .15)]
+    rim = [Vector((math.cos(a) * q, math.sin(a) * q, 0)) * rad for a, q in line]
+    n, pts, faces = len(rim), [m @ q for q in rim], []
+    for side in (1, -1):
+        rows = [list(range(n))]
+        for f in ((.90, .72, .46, 0) if rad > .2 else (.80, .46, 0)):
+            rows.append([])
+            for (a, q), v in zip(line, rim) if f else (((0, 0), Vector()),):
+                rows[-1].append(len(pts))
+                pts.append(m @ (v * f + Vector((0, 0, side * thick / 2 * (1 - f ** 2.4) ** .6 * (1 - .55 * max(0, q - waist) / (1 - waist) * f)))))
+        for o, i in zip(rows, rows[1:]):
+            for k in range(n):
+                j = (k + 1) % n
+                q = (o[k], o[j], i[0]) if len(i) == 1 else (o[k], o[j], i[j], i[k])
+                faces.append(q if side > 0 else q[::-1])
+    c = m @ Vector()
+    p.mesh(pts, faces, "star_gold", _round=True, colour=lambda co: mix("#ffffff", "#f0bd7c", smooth((co - c).length / rad * 1.05)))
+
+
 top.lathe([(.050, -.40), (.058, -.395), (.058, -.36), (.045, -.35), (.045, -.10), (.075, -.055), (.16, -.030), (.245, -.012), (.258, .004), (.250, .018), (.225, .022), (0, .022)], (0, 0, 0), "brass", 24, caps=False)
 top.lathe([(.036, -.40), (.050, -.40)][::-1], (0, 0, 0), "brass", 20, caps=False)
 for i in range(6):
     a = i * math.pi / 3 + .3
-    top.curve([(math.sin(a) * .052, -.33, math.cos(a) * .052), (math.sin(a) * .13, -.235, math.cos(a) * .13), (math.sin(a) * .15, -.13, math.cos(a) * .15), (math.sin(a) * .215, -.022, math.cos(a) * .215)], [.010, .012, .011, .008], "brass", seg=6, steps=2)
+    top.curve([(math.sin(a) * .052, -.33, math.cos(a) * .052), (math.sin(a) * .13, -.235, math.cos(a) * .13), (math.sin(a) * .15, -.13, math.cos(a) * .15), (math.sin(a) * .215, -.022, math.cos(a) * .215)], [.010, .012, .011, .008], "brass", seg=6, steps=4)
     top.ball(.016, (math.sin(a) * .262, .004, math.cos(a) * .262), "star_gold", seg=8)
-top.lathe([(.215, .018), (.236, .034), (.238, .052), (.215, .070), (.12, .078), (0, .076)], (0, 0, 0), "skirt", 24, caps=False)
+top.lathe([(.215, .018), (.236, .034), (.238, .052), (.215, .070), (.12, .078), (0, .076)], (0, 0, 0), "skirt", 32, caps=False)
 bunny(top, (0, .062, 0), 0, .74, "#ffffff", seg=16)
 # The star stands behind on its own stem.
 top.tube([(0, .012, -.215), (0, .10, -.285), (0, .62, -.292)], [.014, .012, .010], "brass", seg=10)
-star(top, (0, .60, -.29), (0, 0, 8), .50, "star_gold", .10, .46)
-star(top, (.185, .425, .205), (-10, 12, -12), .13, "star_gold", .05)
+gold_star(top, (0, .60, -.29), (0, 0, 8), .50, .12)
+gold_star(top, (.185, .425, .205), (-10, 12, -12), .13, .05, .5)
 for s in (-1, 1):
     # Each loop is stuffed: a front and a back that meet at the hem.
     for face in (1, -1):
         def loop(u, v):
             u = 1 - u if s * face > 0 else u
-            fat = (math.sin(math.pi * u) ** .7 * math.sin(math.pi * v)) if 0 < u < 1 and 0 < v < 1 else 0
-            return s * (.012 + .163 * u), .470 + (v - .5) * (.03 + .13 * u), .160 - .030 * u + face * .024 * fat
-        top.sheet(loop, 7, 4, "ceri_pink")
+            # Narrow at the knot, full in the middle and round at the end, with two folds running out of the knot.
+            q = 2 * v - 1
+            tall = .020 + .062 * smooth(u / .55) * math.sqrt(max(0, 1 - max(0, (u - .62) / .38) ** 2.4))
+            fat = math.sin(math.pi * min(1, .06 + u * .94)) ** .6 * math.sqrt(max(0, 1 - q * q)) * (1 - .30 * math.cos(q * 7) ** 2 * (1 - u)) if 0 < u < 1 and 0 < v < 1 else 0
+            return s * (.012 + .163 * u), .470 + q * tall + .010 * u, .160 - .030 * u + face * .026 * fat
+        top.sheet(loop, 9, 8, "ceri_pink")
 top.ball(.032, (0, .470, .155), "ceri_pink", (1, 1, .9), seg=12)
 top.lathe([(.112, .455), (.124, .470), (.112, .485)], (0, 0, .018), "ceri_pink", 20, caps=False)
 r.light((0, 11.52, 0), "#ffd9a0", 1.6, 5, bulb=.5)
 
 
 # -- presents ---------------------------------------------------------------------------------------------
-def bow(p, at, size, yaw, colour, loops=6, tails=2):
-    """Loops of ribbon round a knot, and two ends."""
+def bow(p, at, size, yaw, colour, loops=6, reach=0):
+    """Loops of ribbon round a knot. reach: how much level ground there is for its two ends to lie on."""
     c, wide = Vector(at), size * .30
     for i in range(loops):
         a = math.radians(yaw + 360 * i / loops + 14 * (i % 2))
@@ -667,8 +898,45 @@ def bow(p, at, size, yaw, colour, loops=6, tails=2):
             q = ln * math.sin(math.pi * u) ** .8 if 0 < u < 1 else 0
             th = math.radians(6 + (52 if i % 2 else 74) * u)
             return c + d * (q * math.cos(th)) + UP * (q * math.sin(th) + .004) + s * ((v - .5) * wide * (.35 + .65 * math.sin(math.pi * u)))
-        p.sheet(loop, 7, 1, "ribbon", colour=colour)
+        p.sheet(loop, 9, 1, "ribbon", colour=colour)
     p.ball(size * .12, tuple(c + UP * size * .07), "ribbon", (1, .75, 1), 10, colour=colour)
+    for i in range(2 if reach else 0):
+        # The ends, cut to a swallow's tail.
+        a = math.radians(yaw + 25 + 176 * i)
+        d, s = Vector((math.sin(a), 0, math.cos(a))), Vector((math.cos(a), 0, -math.sin(a)))
+        ln = min(reach, size * (1.05 - .12 * i))
+
+        def end(u, v):
+            q = 2 * v - 1
+            far = ln * u - (wide * .42 * (1 - abs(q)) if u == 1 else 0)
+            return c + d * far + UP * (.003 + .030 * size / .2 * (1 - u) ** 2 + .011 * math.sin(math.pi * u * 2.2) ** 2 * u) + s * (q * wide * (.22 + .22 * min(1, u * 3)) + .012 * math.sin(3 * u))
+        p.sheet(end, 6, 2, "ribbon", colour=mix(colour, "#201418", .10))
+
+
+def flaps(p, m, size, low, design, span):
+    """The two ends of a wrapped box: the paper is folded in from both sides, down from the top and then up from below. Each lies
+    clear of the last by more than anything flickers at, and a darker border does for the shadow under its edge."""
+    w, h, d = size
+    long = w >= d
+    half, face, e = (d if long else w) / 2, (w if long else d) / 2, .007
+    for dark in (False, True):
+        b = bmesh.new()
+        uv = b.loops.layers.uv.new("UVMap")
+        for s in (-1, 1):
+            for up, deep, off in ((-1, min(half * .88, h * .50), .0014), (1, min(half * .88, h * .57), .0028)):
+                fold = low + (h - e if up < 0 else e)
+                inner, outer = [[(-half + e + g, fold), (half - e - g, fold), (half - e - deep + g * .4, fold + up * (deep - g)), (-half + e + deep - g * .4, fold + up * (deep - g))] for g in (.004, 0)]
+                for pts in [[inner[i], outer[i], outer[(i + 1) % 4], inner[(i + 1) % 4]] for i in (1, 2, 3)] if dark else [inner]:
+                    q = s * (face + off)
+                    f = b.faces.new([b.verts.new((q, y, a) if long else (a, y, q)) for a, y in pts])
+                    f.normal_update()
+                    if (f.normal.x if long else f.normal.z) * s < 0:
+                        f.normal_flip()
+                    for l in f.loops:
+                        a, y = (l.vert.co.z if long else l.vert.co.x), l.vert.co.y - low - h / 2
+                        q_ = [max(.012, min(.988, .5 + v / span)) for v in ((a, y - .11 * h) if up < 0 else (a * .97 + .03, .16 * h - y))]
+                        l[uv].uv = ((design % 4 + q_[0]) / 4, (design // 4 + q_[1]) / 2)
+        p._take(b, "wrap", m, uv="keep", smooth=False, colour="#a89c94" if dark else "#ffffff")
 
 
 def wrapped(p, at, size, yaw, design, ribbon, pull=True):
@@ -691,13 +959,15 @@ def wrapped(p, at, size, yaw, design, ribbon, pull=True):
             q = [max(.012, min(.988, .5 + v / span)) for v in q]
             l[uv].uv = ((design % 4 + q[0]) / 4, (design // 4 + q[1]) / 2)
     p._take(b, "wrap", m, uv="keep")
+    if min(size) > .1:
+        flaps(p, m, size, .005 if pull else 0, design, span)
     if pull:
         wide = min(.045, min(w, d) * .13)
         turn = (0, yaw, 0)
         mid = tuple(m @ Vector((0, h / 2 + .005, 0)))
-        p.box((w + .007, h + .007, wide), mid, "ribbon", turn, bevel=.002, colour=ribbon)
-        p.box((wide, h + .010, d + .010), mid, "ribbon", turn, bevel=.002, colour=ribbon)
-        bow(p, tuple(m @ Vector((0, h + .008, 0))), min(.24, min(w, d) * .62), yaw + 20, ribbon)
+        p.box((w + .0085, h + .007, wide), mid, "ribbon", turn, bevel=.002, colour=ribbon)
+        p.box((wide, h + .010, d + .0115), mid, "ribbon", turn, bevel=.002, colour=ribbon)
+        bow(p, tuple(m @ Vector((0, h + .008, 0))), min(.24, min(w, d) * .62), yaw + 20, ribbon, reach=min(w, d) * .60)
 
 
 def hatbox(p, at, rad, h, side, lid, ribbon):
@@ -710,7 +980,7 @@ def hatbox(p, at, rad, h, side, lid, ribbon):
     for a in (0, 90):
         p.box((.036, h + .008, rad * 2.1 + .008), (x, y + h / 2 + .002, z), "ribbon", (0, a + 20, 0), bevel=.002, colour=ribbon) if a == 0 else \
             p.box((.036, h + .012, rad * 2.1 + .012), (x, y + h / 2 + .002, z), "ribbon", (0, a + 20, 0), bevel=.002, colour=ribbon)
-    bow(p, (x, y + h + .006, z), rad * 1.05, 40, ribbon)
+    bow(p, (x, y + h + .010, z), rad * 1.05, 40, ribbon, reach=rad * .92)
 
 
 def carrot(p, at, ln, yaw):
@@ -756,7 +1026,7 @@ for a, d, size, yaw, design, ribbon, over in PILE:
     wrapped(p, (0, 0, 0), size, yaw, design, ribbon, over is None)
     if over:
         wide = min(size[0], size[2]) * .11
-        for k, (w, q) in enumerate((((size[0] + .007, wide), .0035), ((wide, size[2] + .010), .005))):
+        for k, (w, q) in enumerate((((size[0] + .0085, wide), .0035), ((wide, size[2] + .0115), .005))):
             p.box((w[0], size[1] + q * 2, w[1]), (0, size[1] / 2, 0), "ribbon", (0, yaw, 0), bevel=.002, colour=ribbon)
         wrapped(p, (.02, size[1] + .005, -.01), *over)
 p = r.part("presents", spot(112, 1.24), solid=True, touch=ANSWERS)

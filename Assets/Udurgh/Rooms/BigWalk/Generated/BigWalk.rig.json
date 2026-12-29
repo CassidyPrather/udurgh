@@ -513,7 +513,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["beach_sand"],
-   "tris": 2194,
+   "tris": 2580,
    "lm": 0.8
   },
   {
@@ -1643,5 +1643,5 @@
   ]
  },
  "doorless": true,
- "triangles": 201184
+ "triangles": 201570
 }

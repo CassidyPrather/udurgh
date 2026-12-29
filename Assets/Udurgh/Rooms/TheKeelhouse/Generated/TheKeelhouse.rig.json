@@ -842,7 +842,7 @@
    "mats": ["bell_brass", "iron", "line", "rope"],
    "tris": 2914,
    "swing": {
-    "sounds": ["bell_deep"],
+    "sounds": ["ship_bell"],
     "volume": 1,
     "reach": 40,
     "stiffness": 14,
@@ -1125,7 +1125,7 @@
    "mats": ["canvas_white", "band", "line", "hull", "bell_brass"],
    "tris": 2939,
    "touch": {
-    "sounds": ["rubber_0", "bell_deep"],
+    "sounds": ["rubber_0", "rubber_1"],
     "volume": 0.25
    },
    "loose": true
@@ -1306,7 +1306,7 @@
    "tris": 3088,
    "porch": true,
    "touch": {
-    "sounds": ["rubber_0", "bell_deep"],
+    "sounds": ["rubber_0", "rubber_1"],
     "volume": 0.3
    }
   }

@@ -558,7 +558,7 @@
     "open": 80,
     "opens": 2.6,
     "stays": 16,
-    "sounds": ["bell_deep", "rustle_0"],
+    "sounds": ["gong_0", "rustle_0"],
     "volume": 0.6,
     "burst": "petals",
     "count": 10,

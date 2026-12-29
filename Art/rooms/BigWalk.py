@@ -1290,12 +1290,13 @@ for i, (a, b) in enumerate(zip(walk, walk[1:])):
     behind.append((a.copy(), n, -down))
 
 
-# Sand that has been trodden level behind them; and sand that the wind has banked up against the rocks.
+# Sand that has been trodden level behind them; and sand that the wind has banked up against the rocks. It ends a little over
+# the beach, not in it: what lies under that is black in the bake, and the black comes up with the next texel.
 drifts = r.part("drifts", lm=.8)
 for a, n, back_ in behind:
     def pile(u, v, a=a, n=n, back_=back_):
         q = a + n * (u - .5) * 1.28 + back_ * v * .66
-        return q.x, on(q.x, q.z) - .014 + (.092 + .03 * noise.noise(q * 3)) * (1 - v) ** 1.5 * ease((1 - abs(2 * u - 1)) / .3), q.z
+        return q.x, on(q.x, q.z) + .003 + (.085 + .03 * noise.noise(q * 3)) * (1 - v) ** 1.5 * ease((1 - abs(2 * u - 1)) / .3), q.z
     drifts.sheet(pile, 8, 3, "beach_sand", colour=sand_colour)
 for t in Tor.all:
     if t.size < .5 or not -13.5 < t.at.x < 8 or not 1.2 < shore(t.at.x) - t.at.z < 13.6 or not t.holds(Vector((t.at.x, on(t.at.x, t.at.z), t.at.z))):
@@ -1316,9 +1317,9 @@ for t in Tor.all:
         a = TAU * u
         way_ = Vector((math.sin(a), 0, math.cos(a)))
         some = max(0, min(1, .45 + 1.1 * noise.noise(way_ * 1.3 + t.off)))
-        q = Vector((t.at.x, 0, t.at.z)) + way_ * (out_[round(u * many) % many] + (-.08 if v == 0 else v * (.16 + .46 * some)))
+        q = Vector((t.at.x, 0, t.at.z)) + way_ * (out_[round(u * many) % many] + (-.03 if v == 0 else v * (.16 + .46 * some)))
         dry = ease((shore(q.x) - q.z - tide(q.x) - .2) / .8)
-        return q.x, on(q.x, q.z) - .014 + (.03 + .13 * some) * dry * (1 - v) ** 1.7, q.z
+        return q.x, on(q.x, q.z) + .003 + (.02 + .13 * some) * dry * (1 - v) ** 1.7, q.z
     drifts.sheet(bank, many, 3, "beach_sand", colour=sand_colour)
 bmesh.ops.delete(drifts.bm, geom=[g for g in drifts.bm.faces if all(v.co.y < on(v.co.x, v.co.z) - .008 for v in g.verts)], context="FACES")          # what stayed under
 drifts.bm.normal_update()

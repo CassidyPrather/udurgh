@@ -41,6 +41,10 @@
    "gloss": 0.6,
    "colour": "#8e2026"
   },
+  "burst": {
+   "gloss": 0.92,
+   "colour": "#ffffff"
+  },
   "cab": {
    "tex": "warnex",
    "tile": 0.8,
@@ -215,6 +219,12 @@
    "power": 1.0,
    "colour": "#0d3a38"
   },
+  "pearl": {
+   "tex": "marble_white",
+   "tile": 0.16,
+   "gloss": 0.88,
+   "colour": "#8fa3a3"
+  },
   "punched": {
    "tex": "punched",
    "tile": 0.064,
@@ -252,6 +262,10 @@
    "glow": "#2fbfb4",
    "power": 0.7,
    "colour": "#06201f"
+  },
+  "shell_night": {
+   "gloss": 0.9,
+   "colour": "#0a1416"
   },
   "shell_pink": {
    "gloss": 0.88,
@@ -1657,7 +1671,7 @@
    "tris": 10546,
    "solid": true,
    "touch": {
-    "sounds": ["bell_deep"],
+    "sounds": ["gong_0"],
     "volume": 0.4,
     "pitch": 0.3,
     "cooldown": 0.8
@@ -1671,7 +1685,7 @@
    "tris": 10546,
    "solid": true,
    "touch": {
-    "sounds": ["bell_deep"],
+    "sounds": ["gong_0"],
     "volume": 0.4,
     "pitch": 0.3,
     "cooldown": 0.8
@@ -1728,8 +1742,8 @@
    "name": "guitar",
    "at": [1.42, 0.876, 11.42],
    "rot": [0.0, 158.0, 0.0],
-   "mats": ["shell_teal", "maple", "rosewood", "chrome", "key_white", "rubber", "housing"],
-   "tris": 5462,
+   "mats": ["shell_night", "burst", "maple", "rosewood", "chrome", "key_white", "pearl", "rubber", "housing"],
+   "tris": 5881,
    "solid": true,
    "burn": {
     "takes": 18,
@@ -1741,8 +1755,8 @@
    "name": "bass",
    "at": [-3.42, 0.876, 11.72],
    "rot": [0.0, 204.0, 0.0],
-   "mats": ["shell_pink", "maple", "rosewood", "chrome", "key_white", "rubber", "housing"],
-   "tris": 4813,
+   "mats": ["shell_night", "burst", "maple", "rosewood", "chrome", "key_white", "rubber", "housing"],
+   "tris": 5390,
    "solid": true
   },
   {
@@ -3036,5 +3050,5 @@
    [15.6, 8, 15]
   ]
  },
- "triangles": 209257
+ "triangles": 210253
 }

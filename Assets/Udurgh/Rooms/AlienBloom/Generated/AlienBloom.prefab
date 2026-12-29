@@ -77900,7 +77900,7 @@ MonoBehaviour:
   cooldown: 0.1
   voice: {fileID: 6545252502172992248}
   clips:
-  - {fileID: 8300000, guid: ce2cf1fe184899e4b98fb5441bb44607, type: 3}
+  - {fileID: 8300000, guid: 52d7208ac8f1d9e4ca5d354432dbcb86, type: 3}
   - {fileID: 8300000, guid: ba57def964787e147bde76fa65d19a56, type: 3}
   quietest: 0.15
   pitchSpread: 0.07
@@ -77940,7 +77940,7 @@ MonoBehaviour:
   publicVariablesUnityEngineObjects:
   - {fileID: 8752231724204150514}
   - {fileID: 6545252502172992248}
-  - {fileID: 8300000, guid: ce2cf1fe184899e4b98fb5441bb44607, type: 3}
+  - {fileID: 8300000, guid: 52d7208ac8f1d9e4ca5d354432dbcb86, type: 3}
   - {fileID: 8300000, guid: ba57def964787e147bde76fa65d19a56, type: 3}
   - {fileID: 6710006900719307266}
   publicVariablesSerializationDataFormat: 0
@@ -91756,7 +91756,7 @@ MonoBehaviour:
   regrows: 22
   pixels: 768
   voice: {fileID: 0}
-  squeak: {fileID: 8300000, guid: cef7dcd25e52da742a2224939255bf61, type: 3}
+  squeak: {fileID: 8300000, guid: acf79c5ef944830469c880f4847f40e2, type: 3}
 --- !u!114 &5788055106511149345
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -91785,7 +91785,7 @@ MonoBehaviour:
   publicVariablesUnityEngineObjects:
   - {fileID: 2826548201869003597}
   - {fileID: 2100000, guid: fb03042d70dd80648878126dbacc0539, type: 2}
-  - {fileID: 8300000, guid: cef7dcd25e52da742a2224939255bf61, type: 3}
+  - {fileID: 8300000, guid: acf79c5ef944830469c880f4847f40e2, type: 3}
   publicVariablesSerializationDataFormat: 0
 --- !u!1 &5168205092111000785
 GameObject:

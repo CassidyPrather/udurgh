@@ -2,7 +2,7 @@
     uv run --no-project --with pillow python Art/rooms/Winter/make_textures.py
 
 needles_cut.png   sprays of fir to cut out, stalk at the bottom:
-                  left half a branching spray | top right three fingers | bottom right two single twigs
+                  left half a branching spray | top right three fingers | bottom right a single twig, and one from the side
 wrap_big.jpg      eight wrapping papers, four across and two up
 """
 import math
@@ -13,12 +13,15 @@ from PIL import Image, ImageDraw, ImageFilter
 
 OUT = pathlib.Path(__file__).resolve().parents[3] / "Assets/Udurgh/Rooms/Winter/Textures"
 OUT.mkdir(parents=True, exist_ok=True)
-S, K = 1024, 3
+S, K, FINE = 1024, 6, 2048  # places are in S to a side; it is drawn K times as large, and kept at FINE
 rng = random.Random(12)
 
 
 def blend(a, b, f):
     return tuple(int(x + (y - x) * max(0, min(1, f))) for x, y in zip(a, b))
+
+
+DEEP, GREEN, FRESH, PALE, BUD = (30, 70, 47), (78, 132, 84), (136, 176, 114), (178, 206, 180), (98, 92, 58)
 
 
 class Cell:
@@ -28,75 +31,119 @@ class Cell:
         self.d, self.x, self.y, self.w, self.h = ImageDraw.Draw(image), x, y, w, h
 
     def at(self, p):
-        return ((self.x + p[0]) * K, (S - self.y - p[1]) * K)
+        # Two pixels of nothing round every box, or its neighbour shows along the edge.
+        x, y = max(2, min(self.w - 2, p[0])), max(0, min(self.h - 2, p[1]))
+        return ((self.x + x) * K, (S - self.y - y) * K)
 
     def stick(self, a, b, w0, w1, c):
         ang = math.atan2(b[1] - a[1], b[0] - a[0]) + math.pi / 2
         nx, ny = math.cos(ang), math.sin(ang)
         self.d.polygon([self.at(q) for q in ((a[0] + nx * w0, a[1] + ny * w0), (b[0] + nx * w1, b[1] + ny * w1), (b[0] - nx * w1, b[1] - ny * w1), (a[0] - nx * w0, a[1] - ny * w0))], fill=(*c, 255))
 
-    def needle(self, p, ang, ln, c, wide=2.5):
-        """A flat needle, blunt at the end, with a paler line down it."""
-        q = lambda f, s: self.at((p[0] + math.cos(ang) * ln * f - math.sin(ang) * s, p[1] + math.sin(ang) * ln * f + math.cos(ang) * s))
-        self.d.polygon([q(0, wide * .4), q(.3, wide), q(.86, wide * .85), q(1, 0), q(.86, -wide * .85), q(.3, -wide), q(0, -wide * .4)], fill=(*c, 255))
-        self.d.line([q(.12, 0), q(.8, 0)], fill=(*blend(c, (196, 220, 180), .28), 255), width=K)
+    def needle(self, p, ang, ln, c, wide=2.3, turn=0.0):
+        """A flat needle, blunt at the end. It leaves the wood one way and sweeps round by turn, as a noble fir's do. One half
+        of it is in the shade of the other, and there is a pale line down the middle."""
+        x, y = p
+        mid, steps = [(x, y, ang)], 5
+        for i in range(steps):
+            a = ang + turn * ((i + .5) / steps) ** .8
+            x, y = x + math.cos(a) * ln / steps, y + math.sin(a) * ln / steps
+            mid.append((x, y, a))
+        size = (.55, 1, 1, .95, .78, .22)
+        edge = lambda s: [(q[0] - math.sin(q[2]) * wide * k * s, q[1] + math.cos(q[2]) * wide * k * s) for q, k in zip(mid, size)]
+        left, right, spine = edge(1), edge(-1), [q[:2] for q in mid]
+        self.d.polygon([self.at(q) for q in left + spine[::-1]], fill=(*blend(c, (255, 255, 235), .05), 255))
+        self.d.polygon([self.at(q) for q in right + spine[::-1]], fill=(*blend(c, (6, 22, 20), .26), 255))
+        self.d.line([self.at(q) for q in spine[1:-1]], fill=(*blend(c, PALE, .34), 255), width=max(1, K // 3))
 
-    def twig(self, points, ln, young=.0, step=5.4):
-        """Needles in three ranks along a bent twig: behind it, to the sides, and lying over it."""
-        path, total = [], 0
+    def twig(self, points, ln, young=.0, step=4.4, stem=1.0):
+        """Needles in three ranks along a bent twig: behind it, to the sides, and lying over it. Its buds are at the end."""
+        path = []
         for a, b in zip(points, points[1:]):
             n = max(2, int(math.dist(a, b) / step))
             path += [((a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n), math.atan2(b[1] - a[1], b[0] - a[0])) for i in range(n)]
         path.append((points[-1], path[-1][1]))
         m = len(path)
-        size = lambda f: ln * (.72 + .28 * math.sin(math.pi * min(1, f * 1.05 + .12))) * (1 - .32 * max(0, f - .8) / .2)
-        deep, green, fresh = (27, 66, 41), (70, 121, 70), (142, 182, 116)
+        # Each year's growth starts and ends with short needles.
+        size = lambda f: ln * (.70 + .30 * math.sin(math.pi * min(1, f * 1.02 + .10))) * (1 - .30 * max(0, f - .8) / .2)
         for i, (p, t) in enumerate(path):
             f = i / m
             for s in (-1, 1):
-                self.needle(p, t + s * rng.uniform(.62, 1.02), size(f) * rng.uniform(.86, 1.04), blend(deep, green, rng.uniform(0, .35)), 2.7)
-        self.stick(points[0], points[1], 3.6, 3.0, (96, 72, 50))
+                self.needle(p, t + s * rng.uniform(1.0, 1.42), size(f) * rng.uniform(.80, 1.04), blend(DEEP, GREEN, rng.uniform(-.1, .34)), 2.5, -s * rng.uniform(.25, .6))
+        self.stick(points[0], points[1], 3.4 * stem, 2.8 * stem, (88, 66, 48))
         for a, b in zip(points[1:], points[2:]):
-            self.stick(a, b, 3.0, 2.2, (104, 80, 54))
+            self.stick(a, b, 2.8 * stem, 2.0 * stem, (98, 76, 52))
         for i, (p, t) in enumerate(path):
             f = i / m
-            c = lambda lo, hi: blend(blend(deep, green, rng.uniform(lo, hi)), fresh, young * .5 + max(0, f - .62) * rng.uniform(.5, 1.5))
+            c = lambda lo, hi: blend(blend(DEEP, GREEN, rng.uniform(lo, hi)), FRESH, young * .5 + max(0, f - .66) * rng.uniform(.3, 1.5))
             for s in (-1, 1):
-                self.needle(p, t + s * rng.uniform(.5, .92), size(f) * rng.uniform(.82, 1.0), c(.5, 1.0))
-            if i % 2 == 0:
-                self.needle(p, t + rng.uniform(-.34, .34), size(f) * rng.uniform(.5, .72), c(.75, 1.15))
-        for a in (-.42, -.14, .16, .4):
-            self.needle(path[-1][0], path[-1][1] + a, ln * rng.uniform(.6, .8), blend(green, fresh, rng.uniform(.4, 1)))
+                self.needle(p, t + s * rng.uniform(.78, 1.22), size(f) * rng.uniform(.76, 1.0), c(.45, 1.05), 2.3, -s * rng.uniform(.35, .75))
+            for s in (-1, 1) if i % 2 else (rng.choice((-1, 1)),):
+                self.needle(p, t + s * rng.uniform(.10, .62), size(f) * rng.uniform(.46, .74), c(.75, 1.25), 2.1, -s * rng.uniform(.0, .5))
+        p, t = path[-1]
+        for a in (-.75, .75, -.4, .4):
+            self.needle(p, t + a, ln * rng.uniform(.5, .72), blend(GREEN, FRESH, rng.uniform(.4, 1)), 2.2, -a * .8)
+        for a in (-.8, .8, 0):
+            x, y, r = p[0] + math.cos(t + a) * 4.2, p[1] + math.sin(t + a) * 4.2, 2.0 if a else 2.6
+            (x0, y0), (x1, y1) = self.at((x - r, y + r)), self.at((x + r, y - r))
+            self.d.ellipse([x0, y0, x1, y1], fill=(*blend(BUD, FRESH, .2 if a else 0), 255))
 
 
-def spray(cell, w, h, pairs, ln, low=.09, spread=.86):
-    """A flat, branching spray: side twigs one after the other, longest a third of the way up."""
-    bow = [(w * .5, 2), (w * .492, h * .3), (w * .505, h * .62), (w * .5, h * .955)]
+def spray(cell, w, h, ln):
+    """A flat spray as firs make them: every year a pair of shoots from the same place and a few weaker ones between,
+    and shoots on the lower shoots. No two of a length, or it would be a fern."""
+    bow = [(w * .5, 2), (w * .490, h * .3), (w * .508, h * .62), (w * .5, h * .965)]
     side = []
-    for i in range(pairs * 2):
-        f = low + (.80 - low) * i / (pairs * 2 - 1)
-        s = -1 if i % 2 else 1
-        r = w * .47 * (1 - f) ** .62 * (1.12 if .15 < f < .5 else .92) * rng.uniform(.88, 1.04)
-        a = math.radians(rng.uniform(40, 50) - 16 * f)
-        reach = min(r / math.cos(math.pi / 2 - (math.pi / 2 - a)) if False else r, w * .46)
-        y0 = h * f
-        tip = (w * .5 + s * reach * spread, y0 + reach * spread / math.tan(a) * .95)
-        mid = (w * .5 + s * reach * spread * .5, y0 + reach * spread / math.tan(a) * .40)
-        if tip[1] < h * .97:
-            side.append([(w * .5, y0), mid, tip])
-    rng.shuffle(side)
-    for t in side:
-        cell.twig(t, ln, young=.15)
-    cell.twig(bow, ln * 1.05, young=.1)
+
+    def shoot(y0, s, reach, a, sub):
+        x0 = w * .5
+        tip = (x0 + s * reach, y0 + reach / math.tan(a) * .98)
+        if tip[1] > h * .955:
+            return
+        mid = (x0 + s * reach * .5, y0 + reach / math.tan(a) * .40)
+        for q, out in (((.42, 1), (.62, -1)) if sub else ()):
+            k = reach * rng.uniform(.34, .46)
+            b = (x0 + (tip[0] - x0) * q, y0 + (tip[1] - y0) * (q * .9))
+            t = math.atan2(tip[1] - mid[1], tip[0] - mid[0]) - s * out * rng.uniform(.62, .8)
+            side.append((1, [b, (b[0] + math.cos(t) * k * .55, b[1] + math.sin(t) * k * .55), (b[0] + math.cos(t + s * out * .15) * k, b[1] + math.sin(t + s * out * .15) * k)]))
+        side.append((0, [(x0, y0), mid, tip]))
+    for n, (f, full) in enumerate(((.055, .80), (.215, 1.0), (.385, .86), (.545, .66), (.690, .44))):
+        for s in (-1, 1):
+            shoot(h * (f + rng.uniform(-.008, .008)), s, w * .445 * full * rng.uniform(.90, 1.04), math.radians(rng.uniform(44, 52) - 10 * f), n < 3)
+            shoot(h * (f + rng.uniform(.070, .095)), s, w * .445 * full * rng.uniform(.42, .62), math.radians(rng.uniform(42, 54) - 12 * f), False)
+    side.sort(key=lambda q: -q[0])
+    for k, t in side:
+        cell.twig(t, ln * (.86 if k else .96), young=.18 if k else .1, stem=.7 if k else .85)
+    cell.twig(bow, ln, young=.05, stem=1.15)
 
 
 im = Image.new("RGBA", (S * K, S * K), (52, 92, 56, 0))
-spray(Cell(im, 0, 0, 512, 1024), 512, 1024, 7, 42)
+spray(Cell(im, 0, 0, 512, 1024), 512, 1024, 45)
 c = Cell(im, 512, 512, 512, 512)
-for t in ([(256, 60), (170, 190), (74, 330)], [(256, 74), (342, 210), (436, 350)], [(256, 160), (196, 300), (150, 440)], [(256, 170), (316, 310), (356, 452)], [(256, 2), (252, 200), (262, 360), (256, 476)]):
-    c.twig(t, 40, young=.3)
-Cell(im, 512, 0, 256, 512).twig([(128, 2), (122, 160), (134, 330), (128, 478)], 58, young=.12, step=4.6)
-Cell(im, 768, 0, 256, 512).twig([(128, 2), (108, 150), (118, 320), (168, 470)], 50, young=.4, step=4.8)
+for t in ([(256, 60), (176, 176), (84, 330)], [(256, 74), (336, 200), (430, 352)], [(256, 150), (206, 290), (158, 436)], [(256, 164), (308, 300), (350, 446)], [(256, 2), (252, 200), (261, 340), (256, 474)]):
+    c.twig(t, 43, young=.3)
+Cell(im, 512, 0, 256, 512).twig([(128, 2), (123, 160), (133, 330), (128, 474)], 60, young=.12, step=3.9)
+
+
+def standing(cell, points, ln):
+    """A shoot from the side: its needles all turn up, away from the ground, to the right here."""
+    path = []
+    for a, b in zip(points, points[1:]):
+        n = max(2, int(math.dist(a, b) / 3.0))
+        path += [((a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n), math.atan2(b[1] - a[1], b[0] - a[0])) for i in range(n)]
+    for a, b in zip(points, points[1:]):
+        cell.stick(a, b, 3.4, 2.8, (92, 70, 50))
+    for rank, (lo, hi, short) in enumerate(((.0, .4, .84), (.35, .9, 1.0), (.7, 1.2, .72))):
+        for i, (p, t) in enumerate(path):
+            f = i / len(path)
+            fresh = max(0, f - .7) * rng.uniform(.2, 1.4)
+            c = blend(blend(DEEP, GREEN, rng.uniform(lo, hi)), FRESH, fresh)
+            cell.needle(p, t - rng.uniform(.70, 1.5), ln * short * rng.uniform(.74, 1.0) * (1 - .45 * max(0, f - .7) / .3), c, 2.3, rng.uniform(.1, .6))
+            if i % 3 == rank:
+                cell.needle(p, t + rng.uniform(.5, 1.0), ln * rng.uniform(.30, .46), blend(DEEP, GREEN, rng.uniform(0, .5)), 2.2, -rng.uniform(.2, .8))
+
+
+standing(Cell(im, 768, 0, 256, 512), [(76, 0), (72, 160), (80, 300), (76, 440)], 118)
 alpha = im.getchannel("A")
 solid = im.convert("RGB")
 # What is under the cut keeps a needle's colour, or the edges go pale far away.
@@ -105,12 +152,12 @@ out = Image.composite(solid, ground, alpha)
 out.putalpha(alpha)
 # LANCZOS on straight alpha would ring: the colours are already spread.
 r, g, b, a = out.split()
-small = [v.resize((S, S), Image.BOX) for v in (r, g, b, a)]
+small = [v.resize((FINE, FINE), Image.BOX) for v in (r, g, b, a)]
 Image.merge("RGBA", small).save(OUT / "needles_cut.png", optimize=True)
 
 # Papers -----------------------------------------------------------------------------------------
 P = 512
-W = P // 2 * K
+W = P // 2 * 3
 sheet = Image.new("RGB", (P * 4, P * 2))
 
 

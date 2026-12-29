@@ -139,12 +139,6 @@ def ones():
     bell = [(0.5, .6, .5), (1, 1, 1), (1.19, .7, 1.1), (1.5, .5, 1.5), (2, .6, 1.4), (2.74, .3, 2.4), (3.76, .2, 3)]
     save("bell_deep", ping(196, 5, bell, 0.9), 0.7)
 
-    x = np.zeros(int(RATE * 0.9))
-    for _ in range(26):
-        at = rng.integers(0, len(x) - 900)
-        n = rng.integers(80, 800)
-        x[at:at + n] += np.sign(np.sin(2 * np.pi * 120 * np.arange(n) / RATE)) * noise(0.1)[:n] * rng.uniform(.2, 1)
-    save("spark", band(x, 900, 9000), 0.5)
     time = t(1.0)
     sweep = np.sin(2 * np.pi * np.cumsum(180 + 420 * np.sin(np.pi * time)) / RATE)
     save("doorway", (band(noise(1.0), 300, 2600) * 0.7 + sweep * 0.25) * np.sin(np.pi * time) ** 2, 0.4)

@@ -39,7 +39,7 @@ LEVEL = {
     "firework_crackle_0": (-3, -19), "firework_crackle_1": (-3, -19),
     "toy_0": (-5, -17.5), "toy_1": (-5, -17.5), "toy_2": (-5, -17.5), "duck_0": (-4, -17.5), "duck_1": (-4, -17.5), "rubber_0": (-5, -18.5), "rubber_1": (-5, -18.5), "sand_0": (-6, -18), "sand_1": (-6, -18),
     "rub_0": (-6, -20), "rub_1": (-6, -20), "chalk_0": (-5, -24), "chalk_1": (-5, -24), "tap_turns": (-6, -20), "cockatoo_0": (-5, -18), "cockatoo_1": (-5, -18), "rosella_0": (-6, -19), "rosella_1": (-6, -19),
-    "peep_0": (-7, -19), "peep_1": (-7, -19), "horn": (-3.7, -10), "engine_rev": (-2.9, -13), "loop_wind": (-6, -22.6), "loop_draught": (-7, -23.5), "loop_sea": (-5.8, -24.9), "loop_leaves": (-7.9, -24.3),
+    "peep_0": (-7, -19), "peep_1": (-7, -19), "horn": (-3.7, -10), "ship_bell": (-3, -16), "clock_strikes": (-4, -18), "gong_0": (-4, -17), "spark": (-4, -20.3), "engine_rev": (-2.9, -13), "loop_wind": (-6, -22.6), "loop_draught": (-7, -23.5), "loop_sea": (-5.8, -24.9), "loop_leaves": (-7.9, -24.3),
     "loop_hum": (-9, -20), "loop_neon": (-10, -23.2),
     "loop_harbour": (-5, -24), "loop_projector": (-8, -23), "loop_diningroom": (-7, -26), "loop_boughs": (-6, -23), "loop_bush": (-7, -24), "loop_shore": (-6, -23),
     "loop_grass": (-7, -24), "loop_moon": (-7, -23), "loop_pools": (-5, -24), "loop_flat": (-8, -25),
@@ -533,6 +533,8 @@ ONES = {
     "cockatoo_0": lambda: ends(cut("b2780", .08, .55, .72, low=300), .02, .15), "cockatoo_1": lambda: ends(cut("b2784", .02, .58, .74, low=300), .02, .15),
     "rosella_0": lambda: ends(cut("b2772", .10, .78, 1.15, low=600), .01, .08), "rosella_1": lambda: ends(cut("b2769", .17, .62, 1.2, low=600), .01, .10),
     "peep_0": lambda: ends(cut("b0692", 1.14, .20, .5, low=300), .01, .08), "peep_1": lambda: ends(cut("b0693", 1.19, .32, .5, low=300), .01, .08),
+    "ship_bell": lambda: ends(cut("b2703", .475, 2.4, .5, low=150), .0005, 1.6), "clock_strikes": lambda: ends(cut("b3360", 2.985, 5.0, low=60), .002, 2.4), "gong_0": lambda: ends(cut("b1482", .05, 4.2, .75, low=50), .002, 2.6),
+    "spark": lambda: ends(cut("b0134", 27.1, .42, low=120), .004, .16),
     "horn": lambda: ends(cut("b0850", .15, .36), .003, .06), "engine_rev": lambda: ends(cut("b0675", 7.62, 3.3, low=45), .08, .8),
     "firework_crackle_0": lambda: crackle(35.75, 2.0, .9, 5), "firework_crackle_1": lambda: crackle(18.0, 1.35, .7, 6),
 }

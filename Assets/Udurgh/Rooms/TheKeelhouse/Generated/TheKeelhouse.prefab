@@ -591,7 +591,7 @@ MonoBehaviour:
   cooldown: 0.6
   voice: {fileID: 6469702149552824115}
   clips:
-  - {fileID: 8300000, guid: ce2cf1fe184899e4b98fb5441bb44607, type: 3}
+  - {fileID: 8300000, guid: 25ba0f5f5c70b99468d218cab300979e, type: 3}
   quietest: 0.15
   pitchSpread: 0.07
   burst: {fileID: 0}
@@ -630,7 +630,7 @@ MonoBehaviour:
   publicVariablesUnityEngineObjects:
   - {fileID: 408757742741569645}
   - {fileID: 6469702149552824115}
-  - {fileID: 8300000, guid: ce2cf1fe184899e4b98fb5441bb44607, type: 3}
+  - {fileID: 8300000, guid: 25ba0f5f5c70b99468d218cab300979e, type: 3}
   publicVariablesSerializationDataFormat: 0
 --- !u!82 &6469702149552824115
 AudioSource:
@@ -134836,7 +134836,7 @@ MonoBehaviour:
   voice: {fileID: 4427806784704156236}
   clips:
   - {fileID: 8300000, guid: 3464e195904d2144ab82bdcaaf944d2d, type: 3}
-  - {fileID: 8300000, guid: ce2cf1fe184899e4b98fb5441bb44607, type: 3}
+  - {fileID: 8300000, guid: 26fb663a574994646afc7b4cc7ed851a, type: 3}
   quietest: 0.15
   pitchSpread: 0.07
   burst: {fileID: 0}
@@ -134875,7 +134875,7 @@ MonoBehaviour:
   publicVariablesUnityEngineObjects:
   - {fileID: 4427806784704156236}
   - {fileID: 8300000, guid: 3464e195904d2144ab82bdcaaf944d2d, type: 3}
-  - {fileID: 8300000, guid: ce2cf1fe184899e4b98fb5441bb44607, type: 3}
+  - {fileID: 8300000, guid: 26fb663a574994646afc7b4cc7ed851a, type: 3}
   publicVariablesSerializationDataFormat: 0
 --- !u!82 &4427806784704156236
 AudioSource:
@@ -146609,7 +146609,7 @@ MonoBehaviour:
   voice: {fileID: 461828947348446292}
   clips:
   - {fileID: 8300000, guid: 3464e195904d2144ab82bdcaaf944d2d, type: 3}
-  - {fileID: 8300000, guid: ce2cf1fe184899e4b98fb5441bb44607, type: 3}
+  - {fileID: 8300000, guid: 26fb663a574994646afc7b4cc7ed851a, type: 3}
   quietest: 0.15
   pitchSpread: 0.07
   burst: {fileID: 0}
@@ -146648,7 +146648,7 @@ MonoBehaviour:
   publicVariablesUnityEngineObjects:
   - {fileID: 461828947348446292}
   - {fileID: 8300000, guid: 3464e195904d2144ab82bdcaaf944d2d, type: 3}
-  - {fileID: 8300000, guid: ce2cf1fe184899e4b98fb5441bb44607, type: 3}
+  - {fileID: 8300000, guid: 26fb663a574994646afc7b4cc7ed851a, type: 3}
   publicVariablesSerializationDataFormat: 0
 --- !u!82 &461828947348446292
 AudioSource:
