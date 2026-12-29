@@ -47,6 +47,8 @@ public class Shatter : UdonSharpBehaviour
 
     private void Start()
     {
+        // The news of it may have come before this. Not to note that would leave it broken here when it is mended.
+        _shown = _state;
         Look();
     }
 

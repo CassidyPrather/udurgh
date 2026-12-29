@@ -2,12 +2,28 @@
  "id": "TheKeelhouse",
  "materials": {
   "ash_char": {
-   "gloss": 0.3,
-   "colour": "#17120f"
+   "tex": "ash",
+   "tile": 0.1,
+   "gloss": 0.28,
+   "relief": 0.9,
+   "colour": "#ffffff"
   },
   "ash_heap": {
-   "gloss": 0.05,
-   "colour": "#625c57"
+   "tex": "ash",
+   "tile": 0.24,
+   "gloss": 0.06,
+   "relief": 0.9,
+   "colour": "#ffffff"
+  },
+  "ash_scorch": {
+   "shader": "Glass",
+   "tex": "scorch",
+   "alpha": 0,
+   "gloss": 0,
+   "props": {
+    "_Shine": 0
+   },
+   "colour": "#000000"
   },
   "band": {
    "tex": "cloth",
@@ -435,7 +451,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cast", "deck", "pitch", "bell_brass", "prism"],
-   "tris": 1882
+   "tris": 1890
   },
   {
    "name": "puddles",
@@ -450,7 +466,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["deck", "oxide", "teak", "oxide_paint", "bell_brass", "cast", "line", "cream_paint"],
-   "tris": 26810,
+   "tris": 26808,
    "solid": true
   },
   {
@@ -466,7 +482,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["oxide", "plate", "oxide_paint", "bell_brass", "cabin_inside", "marine", "cream_paint", "lantern_glow", "roof_iron"],
-   "tris": 13000,
+   "tris": 13014,
    "solid": true
   },
   {
@@ -558,7 +574,7 @@
    "at": [-3.1951, 0.0, 2.6],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["marine", "bell_brass", "cast"],
-   "tris": 1442,
+   "tris": 1435,
    "solid": true
   },
   {
@@ -588,7 +604,7 @@
    "at": [3.5789, 0.0, 5.75],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["marine", "bell_brass", "cast"],
-   "tris": 1442,
+   "tris": 1439,
    "solid": true
   },
   {
@@ -618,7 +634,7 @@
    "at": [-2.4784, 0.0, 9.4],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["marine", "bell_brass", "cast"],
-   "tris": 1444,
+   "tris": 1435,
    "solid": true
   },
   {
@@ -648,7 +664,7 @@
    "at": [2.8268, 0.0, 11.35],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["marine", "bell_brass", "cast"],
-   "tris": 1442,
+   "tris": 1438,
    "solid": true
   },
   {
@@ -678,7 +694,7 @@
    "at": [-2.8448, 0.0, 15.9],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["marine", "bell_brass", "cast"],
-   "tris": 1442,
+   "tris": 1437,
    "solid": true
   },
   {
@@ -708,7 +724,7 @@
    "at": [-1.9, 0.0, 5.2],
    "rot": [0.0, 88.0, 0.0],
    "mats": ["sail", "cream_paint", "bell_brass", "cast", "line"],
-   "tris": 4298,
+   "tris": 4295,
    "lm": 0.6
   },
   {
@@ -716,7 +732,7 @@
    "at": [1.62, 0.0, 13.6],
    "rot": [0.0, -96.0, 0.0],
    "mats": ["sail", "cream_paint", "bell_brass", "cast", "line"],
-   "tris": 4192,
+   "tris": 4191,
    "lm": 0.6
   },
   {
@@ -724,7 +740,7 @@
    "at": [-3.0843, 1.58, 5.1586],
    "rot": [0.0, 88.0, 0.0],
    "mats": ["hull", "teak", "bell_brass", "cast", "line"],
-   "tris": 1532,
+   "tris": 1526,
    "turned": true,
    "lm": 0.6
   },
@@ -733,7 +749,7 @@
    "at": [-3.0843, 1.58, 5.1586],
    "rot": [0.0, 88.0, 0.0],
    "mats": ["bell_brass", "lantern_glow"],
-   "tris": 481,
+   "tris": 483,
    "turned": true
   },
   {
@@ -832,7 +848,7 @@
    "at": [-2.363, 0.0, 12.4],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["marine", "bell_brass", "cast", "iron"],
-   "tris": 1693,
+   "tris": 1695,
    "solid": true
   },
   {
@@ -840,7 +856,7 @@
    "at": [-1.883, 1.92, 12.4],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bell_brass", "iron", "line", "rope"],
-   "tris": 2914,
+   "tris": 2916,
    "swing": {
     "sounds": ["ship_bell"],
     "volume": 1,
@@ -1071,7 +1087,7 @@
    "at": [4.66, -1.19, 9.1],
    "rot": [0.0, 8.0, 0.0],
    "mats": ["hull", "teak", "cream_paint", "bell_brass", "deck", "peel", "leather", "rope"],
-   "tris": 8247,
+   "tris": 8237,
    "idle": {
     "bob": [0, 0.05, 0],
     "rock": [1.4, 0, 2.6],
@@ -1084,7 +1100,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["rope", "line", "bell_brass"],
-   "tris": 3019,
+   "tris": 3014,
    "lm": 0.2
   },
   {
@@ -1092,7 +1108,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["rope", "oxide_paint", "line", "withy", "bell_brass", "pitch", "deck", "cast"],
-   "tris": 6690,
+   "tris": 6686,
    "solid": true
   },
   {
@@ -1100,7 +1116,7 @@
    "at": [2.58, 0.505, 3.52],
    "rot": [0.0, 30.0, 0.0],
    "mats": ["deck", "cast", "bell_brass", "line"],
-   "tris": 1387,
+   "tris": 1386,
    "turned": true,
    "loose": true,
    "shatter": {
@@ -1123,7 +1139,7 @@
    "at": [-2.7408, 0.84, 8.75],
    "rot": [0.0, 95.8089, 0.0],
    "mats": ["canvas_white", "band", "line", "hull", "bell_brass"],
-   "tris": 2939,
+   "tris": 2934,
    "touch": {
     "sounds": ["rubber_0", "rubber_1"],
     "volume": 0.25
@@ -1135,7 +1151,7 @@
    "at": [-2.1294, 0.0, 10.75],
    "rot": [0.0, 14.0, 0.0],
    "mats": ["withy", "rope", "line"],
-   "tris": 1734,
+   "tris": 1735,
    "solid": true,
    "touch": {
     "sounds": ["wood_0", "creak_1"],
@@ -1151,8 +1167,8 @@
    "name": "creel_ash",
    "at": [-2.1294, 0.001, 10.75],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["ash_char", "ash_heap"],
-   "tris": 306,
+   "mats": ["ash_heap", "ash_scorch", "ash_char"],
+   "tris": 1300,
    "loose": true
   },
   {
@@ -1294,7 +1310,7 @@
    "at": [-1.38, 0.0, -0.5],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["rope", "oxide_paint"],
-   "tris": 1464,
+   "tris": 1461,
    "porch": true,
    "solid": true
   },
@@ -1303,7 +1319,7 @@
    "at": [1.38, 0.0, -0.46],
    "rot": [0.0, 184.0, 0.0],
    "mats": ["marine", "hull", "bell_brass", "canvas_white", "band", "line"],
-   "tris": 3088,
+   "tris": 3087,
    "porch": true,
    "touch": {
     "sounds": ["rubber_0", "rubber_1"],
@@ -1768,5 +1784,5 @@
   ],
   "edge": 3
  },
- "triangles": 215066
+ "triangles": 216020
 }

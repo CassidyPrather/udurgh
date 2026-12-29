@@ -45,7 +45,12 @@ public class Burn : UdonSharpBehaviour
 
     private void Start()
     {
+        // It may have been on fire before anybody here came in.
+        _shown = _state;
         Look();
+        if (_state != 1) return;
+        _lit = Time.time;
+        _Char();
     }
 
     public void _Mine()

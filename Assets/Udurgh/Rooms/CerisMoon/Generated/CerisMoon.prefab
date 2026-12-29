@@ -6320,7 +6320,7 @@ MonoBehaviour:
   radius: 0.05
   height: 2
   size: {x: 1, y: 1, z: 1}
-  position: {x: 0.0049448106, y: 0.03305, z: 0.0009050127}
+  position: {x: 0.004941728, y: 0.03305, z: 0.0009132493}
   rotation: {x: 0, y: 0, z: 0, w: 1}
   localOnly: 0
   contentTypes: -1
@@ -27512,8 +27512,8 @@ MonoBehaviour:
   shapeType: 2
   radius: 0.5
   height: 2
-  size: {x: 0.13728827, y: 0.054365862, z: 0.076720946}
-  position: {x: 0.031808045, y: 0.0030633565, z: 0.011210164}
+  size: {x: 0.1372368, y: 0.054423295, z: 0.07669632}
+  position: {x: 0.03178231, y: 0.003034641, z: 0.011197854}
   rotation: {x: 0, y: 0, z: 0, w: 1}
   localOnly: 0
   contentTypes: -1
@@ -41348,8 +41348,8 @@ MonoBehaviour:
   shapeType: 2
   radius: 0.5
   height: 2
-  size: {x: 0.49690834, y: 0.57753813, z: 1.3945919}
-  position: {x: 4.4878135, y: 1.5566119, z: 3.9044316}
+  size: {x: 0.49690118, y: 0.57753813, z: 1.3945919}
+  position: {x: 4.487817, y: 1.5566119, z: 3.9044316}
   rotation: {x: 0, y: 0, z: 0, w: 1}
   localOnly: 0
   contentTypes: -1
@@ -41868,7 +41868,7 @@ MonoBehaviour:
   radius: 0.07
   height: 2
   size: {x: 1, y: 1, z: 1}
-  position: {x: 0.0049448106, y: 0.03305, z: 0.0009050127}
+  position: {x: 0.004941728, y: 0.03305, z: 0.0009132493}
   rotation: {x: 0, y: 0, z: 0, w: 1}
   localOnly: 0
   contentTypes: -1
@@ -83222,8 +83222,8 @@ MonoBehaviour:
   shapeType: 2
   radius: 0.5
   height: 2
-  size: {x: 0.13728827, y: 0.054365862, z: 0.076720946}
-  position: {x: 0.031808045, y: 0.0030633565, z: 0.011210164}
+  size: {x: 0.1372368, y: 0.054423295, z: 0.07669632}
+  position: {x: 0.03178231, y: 0.003034641, z: 0.011197854}
   rotation: {x: 0, y: 0, z: 0, w: 1}
   localOnly: 0
   contentTypes: -1
@@ -89915,8 +89915,8 @@ MonoBehaviour:
   shapeType: 2
   radius: 0.5
   height: 2
-  size: {x: 0.49692893, y: 0.53290504, z: 1.4252183}
-  position: {x: 4.4878044, y: 1.9828497, z: 5.5150404}
+  size: {x: 0.49692416, y: 0.53290504, z: 1.4252183}
+  position: {x: 4.4878063, y: 1.9828497, z: 5.5150404}
   rotation: {x: 0, y: 0, z: 0, w: 1}
   localOnly: 0
   contentTypes: -1
@@ -90347,8 +90347,8 @@ MonoBehaviour:
   shapeType: 2
   radius: 0.5
   height: 2
-  size: {x: 0.49692258, y: 0.5175503, z: 1.3966446}
-  position: {x: -4.4878135, y: 1.6805909, z: 5.4945493}
+  size: {x: 0.49691543, y: 0.5175503, z: 1.3966446}
+  position: {x: -4.487817, y: 1.6805909, z: 5.4945493}
   rotation: {x: 0, y: 0, z: 0, w: 1}
   localOnly: 0
   contentTypes: -1
@@ -105793,7 +105793,7 @@ MonoBehaviour:
   radius: 0.16
   height: 2
   size: {x: 1, y: 1, z: 1}
-  position: {x: -0.0000023916364, y: 0.17510736, z: 0.00009878306}
+  position: {x: 0, y: 0.1752121, z: 0.00009968085}
   rotation: {x: 0, y: 0, z: 0, w: 1}
   localOnly: 0
   contentTypes: -1
@@ -117200,8 +117200,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.094705336, y: 0.0627952, z: 0.08640772}
-  m_Center: {x: 0.0049448106, y: 0.03305, z: 0.0009050127}
+  m_Size: {x: 0.09469948, y: 0.0627952, z: 0.08642336}
+  m_Center: {x: 0.004941728, y: 0.03305, z: 0.0009132493}
 --- !u!114 &4154693677852786115
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -117338,10 +117338,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   rootTransform: {fileID: 0}
   shapeType: 0
-  radius: 0.05259348
+  radius: 0.05259554
   height: 2
   size: {x: 1, y: 1, z: 1}
-  position: {x: 0.0049448106, y: 0.03305, z: 0.0009050127}
+  position: {x: 0.004941728, y: 0.03305, z: 0.0009132493}
   rotation: {x: 0, y: 0, z: 0, w: 1}
   localOnly: 0
   contentTypes: -1
@@ -122572,7 +122572,7 @@ MonoBehaviour:
   SynchronizePosition: 0
   AllowCollisionOwnershipTransfer: 0
   Reliable: 0
-  _syncMethod: 3
+  _syncMethod: 0
   serializedProgramAsset: {fileID: 11400000, guid: c1e9c3700d850d24db937dc950c153c3,
     type: 2}
   programSource: {fileID: 11400000, guid: 39951c0598d896f44a55abf819f855cf, type: 2}
@@ -151851,8 +151851,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.13042386, y: 0.05164757, z: 0.072884895}
-  m_Center: {x: 0.031808045, y: 0.0030633565, z: 0.011210164}
+  m_Size: {x: 0.13037497, y: 0.05170213, z: 0.07286151}
+  m_Center: {x: 0.03178231, y: 0.003034641, z: 0.011197854}
 --- !u!114 &3392637688552503561
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -151991,8 +151991,8 @@ MonoBehaviour:
   shapeType: 2
   radius: 0.5
   height: 2
-  size: {x: 0.16728827, y: 0.08436586, z: 0.10672095}
-  position: {x: 0.031808045, y: 0.0030633565, z: 0.011210164}
+  size: {x: 0.1672368, y: 0.084423296, z: 0.10669632}
+  position: {x: 0.03178231, y: 0.003034641, z: 0.011197854}
   rotation: {x: 0, y: 0, z: 0, w: 1}
   localOnly: 0
   contentTypes: -1
@@ -157790,7 +157790,7 @@ MonoBehaviour:
   radius: 0.05
   height: 2
   size: {x: 1, y: 1, z: 1}
-  position: {x: 0.0008723475, y: 0.03305, z: -0.004967127}
+  position: {x: 0.0008504521, y: 0.03305, z: -0.005019609}
   rotation: {x: 0, y: 0, z: 0, w: 1}
   localOnly: 0
   contentTypes: -1
@@ -175546,7 +175546,7 @@ MonoBehaviour:
   radius: 0.07
   height: 2
   size: {x: 1, y: 1, z: 1}
-  position: {x: 0.0008723475, y: 0.03305, z: -0.004967127}
+  position: {x: 0.0008504521, y: 0.03305, z: -0.005019609}
   rotation: {x: 0, y: 0, z: 0, w: 1}
   localOnly: 0
   contentTypes: -1
@@ -186453,8 +186453,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.22982839, y: 0.35550484, z: 0.03}
-  m_Center: {x: -0.0000023916364, y: 0.17510736, z: 0.00009878306}
+  m_Size: {x: 0.23023005, y: 0.35570386, z: 0.03}
+  m_Center: {x: 0, y: 0.1752121, z: 0.00009968085}
 --- !u!114 &8177754073172297232
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -228274,8 +228274,9 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: b31ddc08574fa2447b9ee404df9d8f8f, type: 2}
   - {fileID: 2100000, guid: 1f6c5d56733f6da419f60d93ece4b853, type: 2}
+  - {fileID: 2100000, guid: 65e5c2620d2522e40b469bcb039de24d, type: 2}
+  - {fileID: 2100000, guid: b31ddc08574fa2447b9ee404df9d8f8f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -233300,8 +233301,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.08696768, y: 0.06279522, z: 0.094125755}
-  m_Center: {x: 0.0008723475, y: 0.03305, z: -0.004967127}
+  m_Size: {x: 0.08692608, y: 0.06279522, z: 0.09422547}
+  m_Center: {x: 0.0008504521, y: 0.03305, z: -0.005019609}
 --- !u!114 &1374321779169300288
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -233438,10 +233439,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   rootTransform: {fileID: 0}
   shapeType: 0
-  radius: 0.05257754
+  radius: 0.052592438
   height: 2
   size: {x: 1, y: 1, z: 1}
-  position: {x: 0.0008723475, y: 0.03305, z: -0.004967127}
+  position: {x: 0.0008504521, y: 0.03305, z: -0.005019609}
   rotation: {x: 0, y: 0, z: 0, w: 1}
   localOnly: 0
   contentTypes: -1

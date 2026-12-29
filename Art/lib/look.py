@@ -138,6 +138,9 @@ def dress(m, spec, folder):
         link(paint.outputs[0], own.inputs[7]); link(own.outputs[2], p.inputs["Emission Color"])
     if shader in ("Glass", "Fogged") or spec.get("alpha", 1) < 1:
         p.inputs["Alpha"].default_value = .18 if shader != "Surface" else spec["alpha"]
+        if image and props.get("_Shine") == 0:  # a stain: only its picture
+            m.node_tree.links.remove(p.inputs["Base Color"].links[0])
+            link(t.outputs[0], p.inputs["Base Color"]); link(t.outputs[1], p.inputs["Alpha"])
     if shader == "Water":
         p.inputs["Base Color"].links and m.node_tree.links.remove(p.inputs["Base Color"].links[0])
         deep = props.get("_Deep", "#17394a")

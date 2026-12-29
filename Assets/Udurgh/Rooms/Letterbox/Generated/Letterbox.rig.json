@@ -49,12 +49,28 @@
    "colour": "#ffffff"
   },
   "ash_char": {
-   "gloss": 0.3,
-   "colour": "#17120f"
+   "tex": "ash",
+   "tile": 0.1,
+   "gloss": 0.28,
+   "relief": 0.9,
+   "colour": "#ffffff"
   },
   "ash_heap": {
-   "gloss": 0.05,
-   "colour": "#625c57"
+   "tex": "ash",
+   "tile": 0.24,
+   "gloss": 0.06,
+   "relief": 0.9,
+   "colour": "#ffffff"
+  },
+  "ash_scorch": {
+   "shader": "Glass",
+   "tex": "scorch",
+   "alpha": 0,
+   "gloss": 0,
+   "props": {
+    "_Shine": 0
+   },
+   "colour": "#000000"
   },
   "beam_": {
    "shader": "Beam",
@@ -939,8 +955,8 @@
    "name": "curtain_ash",
    "at": [-1.115, 0.004, 2.72],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["ash_char", "ash_heap"],
-   "tris": 311,
+   "mats": ["ash_heap", "ash_scorch", "ash_char"],
+   "tris": 1190,
    "loose": true
   },
   {
@@ -1601,5 +1617,5 @@
   ]
  },
  "doorless": true,
- "triangles": 179241
+ "triangles": 180120
 }

@@ -56,7 +56,7 @@ Shader "Udurgh/Glass"
                 colour += min(0.3, LightVolumeSpecular(0.04, min(_Glossiness, 0.8), n, view, L0, L1r, L1g, L1b)) * _Shine;
                 colour += _EmissionColor.rgb * (0.4 + pattern.a);
                 UNITY_APPLY_FOG_COLOR(i.fogCoord, colour, unity_FogColor * body);
-                return float4(colour, saturate(body + fresnel * 0.5));
+                return float4(colour, saturate(body + fresnel * 0.5 * saturate(_Shine)));  // without shine it is a stain
             }
             ENDCG
         }

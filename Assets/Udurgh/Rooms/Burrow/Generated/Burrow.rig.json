@@ -2,12 +2,28 @@
  "id": "Burrow",
  "materials": {
   "ash_char": {
-   "gloss": 0.3,
-   "colour": "#17120f"
+   "tex": "ash",
+   "tile": 0.1,
+   "gloss": 0.28,
+   "relief": 0.9,
+   "colour": "#ffffff"
   },
   "ash_heap": {
-   "gloss": 0.05,
-   "colour": "#625c57"
+   "tex": "ash",
+   "tile": 0.24,
+   "gloss": 0.06,
+   "relief": 0.9,
+   "colour": "#ffffff"
+  },
+  "ash_scorch": {
+   "shader": "Glass",
+   "tex": "scorch",
+   "alpha": 0,
+   "gloss": 0,
+   "props": {
+    "_Shine": 0
+   },
+   "colour": "#000000"
   },
   "b_art": {
    "tex": "burrow_art_x",
@@ -479,7 +495,7 @@
    "at": [-1.8251, 1.0625, 4.0001],
    "rot": [0.0, 90.7173, 0.0],
    "mats": ["brass", "ivory", "ink"],
-   "tris": 1591,
+   "tris": 1592,
    "touch": {
     "sounds": ["tink_0", "tink_1"],
     "volume": 0.3
@@ -589,7 +605,7 @@
    "at": [-1.8411, 0.001, 2.7202],
    "rot": [0.0, 102.7173, 0.0],
    "mats": ["b_straw", "bark", "b_oak"],
-   "tris": 4112,
+   "tris": 4101,
    "solid": true,
    "burn": {
     "takes": 18,
@@ -601,8 +617,8 @@
    "name": "log_basket_ash",
    "at": [-1.8411, 0.001, 2.7202],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["ash_char", "ash_heap"],
-   "tris": 390,
+   "mats": ["ash_heap", "ash_scorch", "ash_char"],
+   "tris": 1190,
    "loose": true
   },
   {
@@ -610,7 +626,7 @@
    "at": [-0.62, 0.0, 4.98],
    "rot": [0.0, -112.0, 0.0],
    "mats": ["b_moss", "b_carrot", "brass", "b_dark"],
-   "tris": 3803,
+   "tris": 3813,
    "solid": true,
    "lm": 0,
    "seat": {
@@ -631,8 +647,8 @@
    "name": "fireside_chair_ash",
    "at": [-0.62, 0.0, 4.98],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["ash_char", "ash_heap"],
-   "tris": 422,
+   "mats": ["ash_heap", "ash_scorch", "ash_char"],
+   "tris": 1433,
    "loose": true
   },
   {
@@ -640,7 +656,7 @@
    "at": [-0.86, 0.0, 2.98],
    "rot": [0.0, -52.0, 0.0],
    "mats": ["b_carrot", "linen", "brass", "b_dark"],
-   "tris": 3803,
+   "tris": 3813,
    "solid": true,
    "lm": 0,
    "seat": {
@@ -661,8 +677,8 @@
    "name": "other_chair_ash",
    "at": [-0.86, 0.0, 2.98],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["ash_char", "ash_heap"],
-   "tris": 429,
+   "mats": ["ash_heap", "ash_scorch", "ash_char"],
+   "tris": 1472,
    "loose": true
   },
   {
@@ -806,7 +822,7 @@
    "at": [-3.0982, 0.0, 6.7281],
    "rot": [0.0, 81.0933, 0.0],
    "mats": ["linen", "b_moss", "b_art", "b_carrot", "b_book"],
-   "tris": 5843,
+   "tris": 5869,
    "touch": {
     "sounds": ["cloth_0", "cloth_1"],
     "volume": 0.3
@@ -818,7 +834,7 @@
    "at": [-2.7552, 1.655, 7.4904],
    "rot": [0.0, 81.0933, 0.0],
    "mats": ["brass", "b_moss", "b_carrot"],
-   "tris": 2192,
+   "tris": 2190,
    "touch": {
     "sounds": ["cloth_0"],
     "volume": 0.35
@@ -862,7 +878,7 @@
    "at": [-0.24, 0.0, 8.45],
    "rot": [0.0, 171.0121, 0.0],
    "mats": ["b_carrot", "b_moss", "linen"],
-   "tris": 2405,
+   "tris": 2403,
    "touch": {
     "sounds": ["cloth_1"],
     "volume": 0.3
@@ -1002,7 +1018,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["b_root"],
-   "tris": 2079,
+   "tris": 2084,
    "loose": false,
    "lm": 0
   },
@@ -1032,7 +1048,7 @@
    "at": [-1.5223, 1.5783, 0.4441],
    "rot": [0.0, 89.015, 0.0],
    "mats": ["b_moss", "b_carrot", "b_oak"],
-   "tris": 1358,
+   "tris": 1359,
    "swing": {
     "sounds": ["cloth_0", "cloth_1"],
     "volume": 0.3,
@@ -1066,7 +1082,7 @@
    "at": [-1.5162, 1.6083, 0.8647],
    "rot": [0.0, 89.4764, 0.0],
    "mats": ["b_straw", "b_carrot"],
-   "tris": 1785,
+   "tris": 1795,
    "grab": {
     "name": "Hat, with room for ears",
     "mass": 0.15,
@@ -1119,7 +1135,7 @@
    "at": [1.4568, 0.0, 0.8301],
    "rot": [0.0, -88.877, 0.0],
    "mats": ["ink", "b_rubber", "b_carrot"],
-   "tris": 1014,
+   "tris": 1017,
    "touch": {
     "sounds": ["rustle_1"],
     "volume": 0.3
@@ -1148,8 +1164,8 @@
    "name": "hare_rug_ash",
    "at": [-0.56, 0.0, 6.42],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["ash_char", "ash_heap"],
-   "tris": 499,
+   "mats": ["ash_heap", "ash_scorch", "ash_char"],
+   "tris": 1600,
    "loose": true
   },
   {
@@ -1612,7 +1628,7 @@
    "at": [7.6805, 0.933, 5.0832],
    "rot": [0.0, -143.4493, 0.0],
    "mats": ["b_kettle", "b_cast", "iron", "b_oak"],
-   "tris": 2459,
+   "tris": 2465,
    "grab": {
     "name": "Kettle",
     "mass": 0.8,
@@ -1654,7 +1670,7 @@
    "at": [7.6474, 1.83, 5.0977],
    "rot": [0.0, 76.0504, 0.0],
    "mats": ["copper", "iron", "brass"],
-   "tris": 618,
+   "tris": 617,
    "grab": {
     "name": "Copper pan",
     "mass": 1.6,
@@ -1672,7 +1688,7 @@
    "at": [7.6135, 1.83, 5.4595],
    "rot": [0.0, 90.3776, 0.0],
    "mats": ["iron", "copper", "brass"],
-   "tris": 700,
+   "tris": 705,
    "swing": {
     "sounds": ["plate_0", "plate_1"],
     "volume": 0.5,
@@ -1690,7 +1706,7 @@
    "at": [7.572, 1.83, 5.7907],
    "rot": [0.0, 95.7416, 0.0],
    "mats": ["iron", "copper", "brass"],
-   "tris": 700,
+   "tris": 703,
    "swing": {
     "sounds": ["plate_0", "plate_1"],
     "volume": 0.5,
@@ -2781,7 +2797,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark", "b_straw"],
-   "tris": 450
+   "tris": 449
   },
   {
    "name": "sage",
@@ -2906,7 +2922,7 @@
    "at": [6.1865, 0.9006, 7.9283],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["b_china", "b_oak", "b_block"],
-   "tris": 795,
+   "tris": 793,
    "touch": {
     "sounds": ["wood_1", "tink_1"],
     "volume": 0.35
@@ -3297,7 +3313,7 @@
    "at": [8.0005, 0.9006, 4.6486],
    "rot": [0.0, -133.4493, 0.0],
    "mats": ["copper", "iron", "b_food"],
-   "tris": 573,
+   "tris": 572,
    "loose": true,
    "turned": true
   },
@@ -4028,7 +4044,7 @@
    "at": [4.513, 0.0, 2.5792],
    "rot": [0.0, -1.5955, 0.0],
    "mats": ["b_oak", "b_straw", "b_carrot"],
-   "tris": 673,
+   "tris": 670,
    "grab": {
     "name": "Broom",
     "mass": 0.8,
@@ -4493,5 +4509,5 @@
    [13.2, 4.4, 8.9]
   ]
  },
- "triangles": 217034
+ "triangles": 221046
 }

@@ -49,7 +49,7 @@ public class Panes : UdonSharpBehaviour
 
     private void Start()
     {
-        Wake();
+        Look();  // the news may have come before this
     }
 
     private void Wake()

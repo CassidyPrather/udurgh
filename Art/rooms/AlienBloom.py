@@ -1125,7 +1125,7 @@ for k in range(17):
             cols.append(mix(mix(mix("#4a3428", "#c9a46a", v ** .7), "#efdcae", .38 * (s == 0) + .25 * (k % 3 == 0)), "#5a3f34", .75 * ease(noise.noise(Vector((v * 5, k * 2.3 + s * .4, 7))) * 2.4 - .1)))
             sw.append(v)
     mesh(tinder, pts, [(j * 3 + s, j * 3 + s + 1, j * 3 + s + 4, j * 3 + s + 3) for j in range(11) for s in (0, 1)], "husk", cols=cols, sways=sw)
-f.ash(r, (q[0], q[1] + .012, q[2]), .24, 9, name="dry_fronds_ash")
+f.ash(r, tuple(q), .24, 9, name="dry_fronds_ash", ground=lambda x, z: level(x, z) + .004)
 sprout = r.parts[-1]
 for k in range(2):
     m = place((.02, .04, .01), (0, 180 * k + 30, 0)) @ place((0, 0, .008))

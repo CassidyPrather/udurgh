@@ -2,12 +2,28 @@
  "id": "AlienBloom",
  "materials": {
   "ash_char": {
-   "gloss": 0.3,
-   "colour": "#17120f"
+   "tex": "ash",
+   "tile": 0.1,
+   "gloss": 0.28,
+   "relief": 0.9,
+   "colour": "#ffffff"
   },
   "ash_heap": {
-   "gloss": 0.05,
-   "colour": "#625c57"
+   "tex": "ash",
+   "tile": 0.24,
+   "gloss": 0.06,
+   "relief": 0.9,
+   "colour": "#ffffff"
+  },
+  "ash_scorch": {
+   "shader": "Glass",
+   "tex": "scorch",
+   "alpha": 0,
+   "gloss": 0,
+   "props": {
+    "_Shine": 0
+   },
+   "colour": "#000000"
   },
   "basalt": {
    "tex": "basalt",
@@ -1920,10 +1936,10 @@
   },
   {
    "name": "dry_fronds_ash",
-   "at": [2.8, 0.109, 4.8],
+   "at": [2.8, 0.097, 4.8],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["ash_char", "ash_heap", "leaf_alien"],
-   "tris": 423,
+   "mats": ["ash_heap", "ash_scorch", "ash_char", "leaf_alien"],
+   "tris": 1854,
    "loose": true
   },
   {
@@ -2351,5 +2367,5 @@
   ],
   "edge": 3
  },
- "triangles": 204163
+ "triangles": 205594
 }

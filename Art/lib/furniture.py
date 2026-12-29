@@ -4,7 +4,7 @@ import random
 
 import bmesh
 from kit import mix, place, through
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, noise
 
 
 def _leg(p, a, b, r0, r1, mat, seg=None):
@@ -478,25 +478,82 @@ def bottle(p, at, h, mat, label=None, cap="brass", r=0.035):
         p.lathe([(r * .99, h * .2), (r + .0014, h * 0.2015), (r + .0014, h * 0.4485), (r * .99, h * .45)], at, label, 22, caps=False)
 
 
-def ash(room, at, r=.35, seed=1, name=None):
+def ash(room, at, r=.35, seed=1, name=None, ground=None):
     """What a fire leaves of a piece of furniture: the part to name as burnt in burn=dict(..). at: on the floor, under the middle
-    of what was there. r: about as far across as that was."""
+    of what was there. r: about as far across as that was. ground: where that is not flat, its height at (x, z) of the room."""
     rng = random.Random(seed)
-    for mat, colour, gloss in (("ash_heap", "#625c57", .05), ("ash_char", "#17120f", .3)):
-        room.mat(mat, colour, gloss=gloss)
-    p = room.part(name or f"ash_{seed}", at, loose=True)
-    h = min(.16, r * .30)
-    # What it scorched, and the heap on that.
-    p.lathe([(r * 1.32, .001), (r * 1.24, .004), (0, .005)], (0, 0, 0), "ash_char", 13, caps=False, wobble=.22)
-    p.lathe([(r * 1.05, .008), (r * .80, h * .22), (r * .50, h * .62), (r * .22, h * .95), (0, h)], (0, 0, 0), "ash_heap", 14, caps=False, wobble=.10)
-    for k in range(3):
-        a, d = k * 2.1 + rng.uniform(-.4, .4), r * rng.uniform(.62, .82)
-        p.lathe([(r * .34, .004), (r * .20, h * .34), (0, h * .48)], (math.cos(a) * d, 0, math.sin(a) * d), "ash_heap", 9, caps=False, wobble=.14)
-    for k in range(6):  # ends of legs and rails, lying as they fell
-        a, d, long = k * 1.05 + rng.uniform(-.3, .3), r * rng.uniform(.15, .75), r * rng.uniform(.40, .75)
-        w = min(.05, r * .10) * rng.uniform(.7, 1.1)
-        lift = h * max(.15, 1 - d / r) + w * .3
-        p.box((long, w, w * .8), (math.cos(a) * d, lift, math.sin(a) * d), "ash_char", (rng.uniform(-20, 20), math.degrees(-a) + rng.uniform(-50, 50), rng.uniform(-16, 16)), bevel=0, taper=.6)
+    room.mat("ash_heap", "#ffffff", tex="ash", tile=.24, gloss=.06, relief=.9)
+    room.mat("ash_char", "#ffffff", tex="ash", tile=.10, gloss=.28, relief=.9)
+    room.mat("ash_scorch", "#000000", shader="Glass", tex="scorch", alpha=0, gloss=0, props={"_Shine": 0})
+    p = room.part(name or f"ash_{seed}", at, loose=True, smooth_angle=70)
+    h, off = min(.15, r * .28), Vector((seed * 3.7, seed * 1.3, 0))
+    nu, reach = max(28, min(56, round(r * 110))), (0, .14, .28, .42, .55, .67, .77, .86)
+
+    def edge(a):
+        """How far it goes that way: a fire runs out in tongues."""
+        q = Vector((math.cos(a), math.sin(a), 0))
+        return r * (1 + .20 * noise.noise(q * 1.1 + off) + .13 * noise.noise(q * 3.1 + off) + .11 * noise.noise(q * 8 + off))
+
+    def low(x, z):
+        return ground(at[0] + x, at[2] + z) - at[1] if ground else 0
+
+    def lies(x, z):
+        """How high it lies there on the floor: a few heaps that ran into each other, and flat where that is only scorched."""
+        d = math.hypot(x, z) / edge(math.atan2(z, x))
+        body = max(0, 1 - (d / .80) ** 1.7) ** 1.15
+        q = Vector((x / r, z / r, 0))
+        return (.0045 if d < .82 else .0012) + h * body * (.78 + .75 * noise.noise(q * 1.9 + off) + .26 * noise.noise(q * 5.2 + off))
+
+    def heap(u, v):
+        a, d = 2 * math.pi * round(u * nu) / nu, reach[round(v * (len(reach) - 1))]
+        a += .10 * noise.noise(Vector((u * nu, d * 9, seed))) if d < 1 and 0 < round(u * nu) < nu else 0
+        x, z = math.cos(-a) * d * edge(-a), math.sin(-a) * d * edge(-a)
+        return x, low(x, z) + lies(x, z), z
+
+    def grey(q):
+        d = math.hypot(q.x, q.z) / edge(math.atan2(q.z, q.x))
+        crest = max(0, min(1, (q.y - low(q.x, q.z)) / h * 1.1 + .55 * noise.noise(Vector((q.x / r * 3.3, q.z / r * 3.3, seed)))))
+        c = mix("#4a4440", "#d8d2c8", crest)
+        return mix(c, "#15110f", max(0, min(1, (d + .16 * noise.noise(Vector((q.x / r * 6, q.z / r * 6, seed + 5))) - .42) / .22)))
+    p.sheet(heap, nu, len(reach) - 1, "ash_heap", colour=grey, uv_all=lambda q: (q.x / .24, q.z / .24))
+    wide, cuts = r * 3.3, 16 if ground else 1
+    p.sheet(lambda u, v: ((u - .5) * wide, low((u - .5) * wide, (v - .5) * wide) + .003, (v - .5) * wide), cuts, cuts, "ash_scorch", uv_scale=(1, 1))
+    up = [f for f in p.bm.faces if f.normal.y < 0]
+    if up:
+        bmesh.ops.reverse_faces(p.bm, faces=up)
+    # Ends of legs and rails, lying as they fell: square, split along the grain and across it, white where they glowed last.
+    for k in range(7):
+        a, d, long = k * .9 + rng.uniform(-.3, .3), r * rng.uniform(.10, .70), r * rng.uniform(.34, .72)
+        w, way = max(.005, min(.026, r * .052)) * rng.uniform(.7, 1.2), a + math.pi / 2 + rng.uniform(-.8, .8)
+        c, along = Vector((math.cos(a) * d, 0, math.sin(a) * d)), Vector((math.cos(way), 0, math.sin(way)))
+        n, line = 9, []
+        for t in range(n + 1):
+            q = c + along * long * (t / n - .5)
+            line.append(Vector((q.x, low(q.x, q.z) + max(.004, lies(q.x, q.z)), q.z)))
+        # It is stiff: it lies on the highest places under it and does not follow the rest.
+        tilt = (line[-1].y - line[0].y) / long * .8
+        lift = max(q.y - tilt * (q - line[0]).dot(along) for q in line)
+        jog = lambda t: Vector((rng.uniform(-1, 1), rng.uniform(-.4, .4), rng.uniform(-1, 1))) * w * .10
+        line = [Vector((q.x, lift + tilt * (q - line[0]).dot(along) + w * .35, q.z)) + jog(t) for t, q in enumerate(line)]
+        thick = [w * (1 - .55 * max(0, t / n - .6) / .4) * rng.uniform(.80, 1.10) for t in range(n)] + [w * .30]
+        far = line[-1]
+
+        def burnt(q, far=far, long=long, k=k):
+            q = Vector(q)
+            white = max(0, 1 - (q - far).length / (long * .16)) + .7 * noise.noise(q * (9 / r) + off)
+            return mix("#120e0c" if noise.noise(q * (16 / r) + off) < .1 else "#2b2320", "#8f877e", max(0, min(1, white)))
+        p.tube(line, thick, "ash_char", seg=4, colour=burnt)
+    # Flakes that curled up.
+    for k in range(10):
+        a, d, s = rng.uniform(0, 2 * math.pi), r * rng.uniform(.2, .98), max(.006, r * rng.uniform(.03, .065))
+        x, z, turn, bend = math.cos(a) * d, math.sin(a) * d, rng.uniform(0, 2 * math.pi), rng.uniform(.3, .9)
+        y, slim, skew = low(x, z) + max(.004, lies(x, z)), rng.uniform(.5, 1.0), rng.uniform(-.5, .5)
+
+        def flake(u, v):
+            wide = (v - .5) * 2 * slim * (.18 + math.sin(math.pi * min(1, u * .9 + .08)) ** .7)
+            e, g = (u - .5) * 2 * s, (wide + skew * (u - .5) ** 2 * 2) * s
+            return x + math.cos(turn) * e - math.sin(turn) * g, y + .0012 + bend * s * ((u - .5) ** 2 * 2 + .5 * (v - .5) ** 2), z + math.sin(turn) * e + math.cos(turn) * g
+        p.sheet(flake, 4, 2, "ash_heap", both=True, colour=rng.choice(("#2a2421", "#6b645e", "#b9b2a8")))
     return p.name
 
 

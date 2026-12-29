@@ -538,6 +538,7 @@ namespace Udurgh.Editor
             var zone = new JObject { ["size"] = Arr(new Vector3(size.x, Mathf.Max(size.y, 0.3f), size.z)), ["at_local"] = Arr(centre), ["cooldown"] = 0.3f };
             var r = Listen(keeper, zone, cold, null, "_Mine", new[] { "Cold", "Freezer", "Fire", "Hot" });
             Udon.Add<Freeze>(keeper, f => f.reactor = r);
+            Room.listeners = (Room.listeners ?? new UdonSharpBehaviour[0]).Append(cold).ToArray();
             ice.SetActive(false);
         }
 

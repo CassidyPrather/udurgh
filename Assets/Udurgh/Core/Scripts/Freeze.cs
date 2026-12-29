@@ -27,6 +27,7 @@ public class Freeze : UdonSharpBehaviour
 
     private void Start()
     {
+        _shown = _hard;  // which may have come before this
         Look();
     }
 
@@ -98,6 +99,12 @@ public class Freeze : UdonSharpBehaviour
             me.TeleportTo(new Vector3(at.x, b.max.y + 0.03f, at.z), me.GetRotation());
             return;
         }
+    }
+
+    /// <summary>From the room, which has just switched on every contact in it.</summary>
+    public void _RoomEntered()
+    {
+        if (_hard) Look();
     }
 
     private void Look()

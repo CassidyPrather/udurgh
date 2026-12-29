@@ -7,12 +7,28 @@
    "colour": "#3a1c2c"
   },
   "ash_char": {
-   "gloss": 0.3,
-   "colour": "#17120f"
+   "tex": "ash",
+   "tile": 0.1,
+   "gloss": 0.28,
+   "relief": 0.9,
+   "colour": "#ffffff"
   },
   "ash_heap": {
-   "gloss": 0.05,
-   "colour": "#625c57"
+   "tex": "ash",
+   "tile": 0.24,
+   "gloss": 0.06,
+   "relief": 0.9,
+   "colour": "#ffffff"
+  },
+  "ash_scorch": {
+   "shader": "Glass",
+   "tex": "scorch",
+   "alpha": 0,
+   "gloss": 0,
+   "props": {
+    "_Shine": 0
+   },
+   "colour": "#000000"
   },
   "berry": {
    "gloss": 0.78,
@@ -393,7 +409,7 @@
    "at": [-1.7811, 0.0, 6.2467],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["plush", "ink", "white", "ceri_pink"],
-   "tris": 837,
+   "tris": 838,
    "touch": {
     "sounds": ["cloth_0"],
     "volume": 0.2,
@@ -728,7 +744,7 @@
    "at": [-3.5662, 0.0, 2.6411],
    "rot": [0.0, 60.0, 0.0],
    "mats": ["icing", "gold", "pearl", "looking_glass", "moonstone", "star_glow", "plush", "ink", "white", "ceri_pink"],
-   "tris": 11030,
+   "tris": 11032,
    "solid": true
   },
   {
@@ -1098,7 +1114,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cloud", "moonstone", "gold", "plush", "ink", "white", "ceri_pink"],
-   "tris": 6569,
+   "tris": 6571,
    "lm": 0,
    "touch": {
     "sounds": ["cloth_1", "cloth_3"],
@@ -1126,7 +1142,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cloud", "moonstone", "gold", "plush", "ink", "white", "ceri_pink"],
-   "tris": 6434,
+   "tris": 6430,
    "lm": 0,
    "touch": {
     "sounds": ["cloth_1", "cloth_3"],
@@ -1202,8 +1218,8 @@
    "name": "paper_ash",
    "at": [3.6895, 0.002, 6.3452],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["ash_char", "ash_heap"],
-   "tris": 311,
+   "mats": ["ash_heap", "ash_scorch", "ash_char"],
+   "tris": 1228,
    "loose": true,
    "parent": "paper_trail_burnt"
   },
@@ -1549,5 +1565,5 @@
    [10.4, 7.6, 10.4]
   ]
  },
- "triangles": 214649
+ "triangles": 215567
 }

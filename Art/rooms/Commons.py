@@ -1550,7 +1550,7 @@ into(r.part("sofa", (0, RUG, 0), smooth_angle=62, lm=0), SW_(15.5, 8.955, facing
 into(r.part("sofa", (0, RUG, 0), smooth_angle=62, lm=0), SW_(8.955, 15.5, facing(SW, "z")), lambda p: sofa(p, 3.55, 1.09, 3, RUST, pillows=((-1.26, 20), (1.22, -10))))
 into(r.part("sofa", (0, RUG, 0), smooth_angle=62, lm=0), SW_(10.80, 10.80, facing(SW, "both")), lambda p: sofa(p, 3.55, 1.08, 3, TEAL, pillows=((-1.18, 12), (1.27, -16))))
 for (x, z), yw in (((-17.98, -8.72), -46), ((-17.98, -6.63), -118)):
-    p = r.part("armchair", (x, RUG, z), (0, yw, 0), solid=True, lm=0, smooth_angle=62, burn=dict(takes=18, burnt=f.ash(r, (x, RUG + .002, z), .42, seed=round(-yw)), flame=1.7, damp=60))
+    p = r.part("armchair", (x, RUG, z), (0, yw, 0), solid=True, lm=0, smooth_angle=62, burn=dict(takes=18, burnt=f.ash(r, (x, RUG + .0065, z), .42, seed=round(-yw)), flame=1.7, damp=60))
     sofa(p, .95, .88, 1, "#a83a44", back=.46)
     places(place((x, 0, z), (0, yw, 0)), (0,), .52, .10, "armchair")
 for at_, wall in (((15.5, 8.955), "x"), ((8.955, 15.5), "z"), ((10.80, 10.80), "both")):
