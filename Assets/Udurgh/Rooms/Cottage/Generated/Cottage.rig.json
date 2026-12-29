@@ -133,7 +133,7 @@
   },
   "c_knit": {
    "tex": "nordic",
-   "tile": 0.42,
+   "tile": 0.395,
    "gloss": 0.05,
    "wrap": 0.7,
    "twosided": true,
@@ -327,7 +327,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["c_wall", "c_end"],
-   "tris": 3890,
+   "tris": 6160,
    "solid": true
   },
   {
@@ -383,14 +383,14 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["c_wall", "c_log", "c_end"],
-   "tris": 1918
+   "tris": 1920
   },
   {
    "name": "roof_snow",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["c_snow"],
-   "tris": 778,
+   "tris": 890,
    "lm": 0.4
   },
   {
@@ -512,8 +512,8 @@
    "name": "rocks",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["c_stone"],
-   "tris": 2170,
+   "mats": ["c_snow", "c_stone"],
+   "tris": 2936,
    "solid": true,
    "lm": 0.5
   },
@@ -522,7 +522,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["c_ice"],
-   "tris": 3628,
+   "tris": 2316,
    "solid": true,
    "lm": 0.5,
    "touch": {
@@ -562,7 +562,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark", "c_firs", "plush", "ink", "ceri_pink"],
-   "tris": 14116,
+   "tris": 14100,
    "lm": 0
   },
   {
@@ -570,7 +570,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["c_grey", "c_end", "c_snow", "c_pillow"],
-   "tris": 3016,
+   "tris": 3014,
    "solid": true,
    "lm": 0
   },
@@ -690,7 +690,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["c_soot", "c_stone", "linen", "c_iron"],
-   "tris": 12693,
+   "tris": 11018,
    "solid": true,
    "lm": 1.4
   },
@@ -698,15 +698,15 @@
    "name": "mortar",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["c_mortar"],
-   "tris": 138,
+   "mats": ["c_mortar", "c_soot"],
+   "tris": 927,
    "lm": 0
   },
   {
    "name": "mantel",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["c_grey", "c_stone", "brass_dull", "linen", "ink"],
+   "mats": ["c_grey", "c_stone", "brass_dull", "ivory", "ink"],
    "tris": 2940,
    "solid": true
   },
@@ -714,8 +714,8 @@
    "name": "grate",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["c_iron", "bark", "c_end", "c_mortar"],
-   "tris": 1276,
+   "mats": ["c_iron", "bark", "c_end", "c_log", "c_soot", "c_mortar"],
+   "tris": 1617,
    "solid": true,
    "lm": 0
   },
@@ -724,7 +724,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["c_embers"],
-   "tris": 641,
+   "tris": 1286,
    "loose": true,
    "lm": 0
   },
@@ -755,7 +755,7 @@
    "at": [-0.7337, 1.621, 7.8529],
    "rot": [0.0, -172.4054, 0.0],
    "mats": ["c_enamel"],
-   "tris": 111,
+   "tris": 112,
    "loose": true,
    "turned": true
   },
@@ -978,8 +978,8 @@
    "name": "log_basket",
    "at": [-2.9091, 0.0, 8.1833],
    "rot": [0.0, -164.4054, 0.0],
-   "mats": ["c_wicker", "bark", "c_end"],
-   "tris": 2008,
+   "mats": ["c_wicker", "bark", "c_log", "c_end"],
+   "tris": 2098,
    "solid": true,
    "lm": 0,
    "burn": {
@@ -993,7 +993,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["c_log", "c_end", "c_grey", "c_seat", "leather", "c_knit", "c_check"],
-   "tris": 5928,
+   "tris": 7753,
    "solid": true,
    "lm": 0.5
   },
@@ -1002,7 +1002,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["c_tartan", "c_wool", "c_fleece"],
-   "tris": 1708,
+   "tris": 2716,
    "loose": true,
    "lm": 0
   },
@@ -1018,8 +1018,8 @@
    "name": "pouf",
    "at": [1.25, 0.0, 6.75],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["c_wool"],
-   "tris": 1136,
+   "mats": ["c_rag", "c_wool"],
+   "tris": 2230,
    "solid": true,
    "loose": true,
    "lm": 0,
@@ -1034,7 +1034,7 @@
    "at": [2.02, 0.0, 4.98],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark", "c_end"],
-   "tris": 444,
+   "tris": 678,
    "solid": true,
    "lm": 0.5
   },
@@ -1120,7 +1120,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["c_log", "c_end", "c_grey", "brass_dull"],
-   "tris": 772,
+   "tris": 1114,
    "solid": true,
    "lm": 0.6
   },
@@ -1128,8 +1128,8 @@
    "name": "bedding",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["linen", "c_check", "c_knit", "c_wool", "c_tartan", "c_sheet", "plush", "ink", "ceri_pink", "brass_dull"],
-   "tris": 6738,
+   "mats": ["linen", "c_check", "c_wool", "c_tartan", "c_sheet", "plush", "ink", "ceri_pink", "brass_dull"],
+   "tris": 6662,
    "loose": true,
    "lm": 0
   },
@@ -1137,8 +1137,8 @@
    "name": "snowshoes",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["c_grey", "linen", "leather", "c_iron"],
-   "tris": 1098,
+   "mats": ["c_grey", "linen", "leather", "brass_dull", "c_iron"],
+   "tris": 2288,
    "loose": true,
    "lm": 0
   },
@@ -1156,7 +1156,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["c_check", "c_wool", "c_seat", "c_knit", "plush", "ink", "ceri_pink"],
-   "tris": 4270,
+   "tris": 4286,
    "loose": true,
    "lm": 0
   },
@@ -1192,7 +1192,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["c_wool", "c_fleece", "leather", "c_grey", "c_knit"],
-   "tris": 6213,
+   "tris": 6309,
    "loose": true,
    "lm": 0
   },
@@ -1210,7 +1210,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["c_enamel", "c_check", "paint", "ink", "c_wool", "brass_dull", "soil", "c_log", "steel", "c_grey", "c_tartan", "c_wicker", "c_iron", "glass_amber", "brass", "linen", "c_firs"],
-   "tris": 18776,
+   "tris": 18704,
    "loose": true,
    "lm": 0
   },
@@ -1750,7 +1750,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["c_mortar", "c_stone", "c_enamel", "c_snow"],
-   "tris": 2377,
+   "tris": 2549,
    "solid": true,
    "lm": 0.4
   },
@@ -1768,7 +1768,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark", "c_end", "c_pillow"],
-   "tris": 1359,
+   "tris": 1363,
    "solid": true,
    "lm": 0
   },
@@ -1777,7 +1777,7 @@
    "at": [4.15, -0.2359, 13.7],
    "rot": [0.0, -106.4704, 0.0],
    "mats": ["c_snow", "ink", "c_enamel", "bark", "c_wool", "c_check", "c_knit"],
-   "tris": 2862,
+   "tris": 4431,
    "solid": true,
    "lm": 0.5
   },
@@ -1920,7 +1920,7 @@
    "at": [3.55, -0.3481, 11.2],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["c_icicle", "c_ice"],
-   "tris": 566,
+   "tris": 562,
    "loose": true,
    "solid": true,
    "lm": 0,
@@ -1937,7 +1937,7 @@
    "at": [3.55, -0.3481, 11.2],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["c_ice"],
-   "tris": 179,
+   "tris": 180,
    "loose": true,
    "lm": 0
   },
@@ -1946,7 +1946,7 @@
    "at": [0.55, -0.4258, 13.55],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["c_icicle", "c_ice"],
-   "tris": 556,
+   "tris": 560,
    "loose": true,
    "solid": true,
    "lm": 0,
@@ -1963,7 +1963,7 @@
    "at": [0.55, -0.4258, 13.55],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["c_ice"],
-   "tris": 180,
+   "tris": 178,
    "loose": true,
    "lm": 0
   },
@@ -1998,7 +1998,7 @@
    "at": [1.0, -0.2793, 17.0],
    "rot": [0.0, -6.0, 0.0],
    "mats": ["bark", "c_log", "c_end", "c_snow", "c_tartan", "c_wool"],
-   "tris": 1394,
+   "tris": 1682,
    "solid": true,
    "lm": 0.5
   },
@@ -2016,7 +2016,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["c_snow"],
-   "tris": 3596,
+   "tris": 3597,
    "floats": true,
    "loose": true,
    "lm": 0
@@ -2761,5 +2761,5 @@
    [28, 10, 31]
   ]
  },
- "triangles": 194648
+ "triangles": 204349
 }

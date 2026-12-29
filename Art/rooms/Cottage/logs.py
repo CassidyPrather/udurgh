@@ -1,6 +1,7 @@
 """Logs, and what else a cottage is built of: walls of them with proper corners, stones laid in mortar, firs under snow."""
 import itertools
 import math
+import random
 
 import bmesh
 import bpy  # makes mathutils importable where bpy is a module
@@ -25,11 +26,14 @@ BANDS, BAND = 8, .325                    # logs_big.jpg has so many logs in it, 
 LONG = 2.6                              # and this much of the length of each
 
 
-def timber(p, a, b, r, mat, colour="#ffffff", lo=-180, hi=180, seg=8, nu=3, r1=None, side=None, cut=None, caps=(False, False), end="c_end", rough=.035, at=0, tile=1.5, seed=0, band=None, shade=0):
+def timber(p, a, b, r, mat, colour="#ffffff", lo=-180, hi=180, seg=8, nu=3, r1=None, side=None, cut=None, caps=(False, False), end="c_end", rough=.035, at=0, tile=1.5, seed=0, band=None, shade=0,
+           ease=0, tenon=None):
     """A log from a to b, or as much of its round as shows: from lo to hi degrees, where 0 is towards side and 90 is up. cut(x, z)
     is a height it stops at, as under a roof. at: how far along a longer log this piece begins, so that two pieces of one match.
     band: which of the logs in logs_big.jpg it is; if all of its round shows, that is laid on forwards and back again, so give it an
-    even number of sides. shade: how much darker it gets towards lo and hi, where it goes in between its neighbours."""
+    even number of sides. shade: how much darker it gets towards lo and hi, where it goes in between its neighbours.
+    ease: how much of the edge at either end is worn off, or a number for each. tenon: (radius, shoulder, shoulder), how far in from each
+    end it has been whittled down to go into another."""
     a, b = Vector(a), Vector(b)
     d = b - a
     long = d.length
@@ -56,12 +60,15 @@ def timber(p, a, b, r, mat, colour="#ffffff", lo=-180, hi=180, seg=8, nu=3, r1=N
             w = math.degrees(math.atan2(q.dot(up), q.dot(side)))
             return mix(plain(c) if callable(plain) else plain, "#0c0805", shade * smooth((abs(w - (lo + hi) / 2) / half - .55) / .45))
     r1 = r if r1 is None else r1
+    upright = p.room.grain(mat) == "v"          # a picture whose grain runs up it: bark, and old grey wood
+    if upright and full:                        # the whole of the way round once or more, so that there is no seam in it
+        tile = 2 * math.pi * r / max(1, round(2 * math.pi * r / tile))
     ways = [math.radians(lo + (hi - lo) * k / seg) for k in range(seg + (0 if full else 1))]
 
-    def point(t, w):
+    def point(t, w, k=1):
         f = t / long
         s = (t + at) * .9 + seed * 7.3
-        rr = lerp(r, r1, f) * (1 + rough * noise.noise(Vector((s, math.cos(w) * 1.1, math.sin(w) * 1.1 + seed))))
+        rr = k * lerp(r, r1, f) * (1 + rough * noise.noise(Vector((s, math.cos(w) * 1.1, math.sin(w) * 1.1 + seed))))
         drift = Vector((noise.noise(Vector((s * .5, seed, 0))), noise.noise(Vector((s * .5, seed, 5))), 0)) * rough * .28
         return a + d * t + side * (math.cos(w) * rr + drift.x) + up * (math.sin(w) * rr + drift.y)
     ends = []
@@ -86,9 +93,24 @@ def timber(p, a, b, r, mat, colour="#ffffff", lo=-180, hi=180, seg=8, nu=3, r1=N
         return
     b_ = bmesh.new()
     uv = b_.loops.layers.uv.new("UVMap")
-    rings = [[b_.verts.new(point(lerp(*ends[k], i / nu), w)) for k, w in enumerate(ways)] for i in range(nu + 1)]
+    e0, e1 = ease if isinstance(ease, (tuple, list)) else (ease, ease)
+    stops = [(1, 0, 0, 1 - e0 * .9 / r if e0 else 1)] + [(1, e0, 0, 1)] * (e0 > 0)      # (how far on, metres on, metres back, how thick)
+    if tenon:
+        thin = tenon[0] / r
+        stops = [(1, 0, 0, thin), (1, tenon[1], 0, thin), (1, tenon[1] + (r - tenon[0]) * .9, 0, 1)] if tenon[1] else stops
+    stops += [(0, i / nu, 0, 1) for i in range(1, nu)]
+    if tenon and tenon[2]:
+        stops += [(2, 0, tenon[2] + (r1 - tenon[0]) * .9, 1), (2, 0, tenon[2], thin), (2, 0, 0, thin)]
+    else:
+        stops += [(2, 0, e1, 1)] * (e1 > 0) + [(2, 0, 0, 1 - e1 * .9 / r1 if e1 else 1)]
+
+    def run_of(stop, t0, t1):
+        kind, on, back, _ = stop
+        return lerp(t0, t1, on) if kind == 0 else t0 + min(on, (t1 - t0) * .5) if kind == 1 else t1 - min(back, (t1 - t0) * .5)
+    nu = len(stops) - 1
+    rings = [[b_.verts.new(point(run_of(stop, *ends[k]), w, stop[3])) for k, w in enumerate(ways)] for stop in stops]
+    sawn = [[v.co.copy() for v in rings[i]] for i in (0, -1)]
     n = len(ways)
-    middle = lambda t: a + d * t
     for i in range(nu):
         for k in range(n if full else n - 1):
             j = (k + 1) % n
@@ -106,17 +128,15 @@ def timber(p, a, b, r, mat, colour="#ffffff", lo=-180, hi=180, seg=8, nu=3, r1=N
                 x, y = next(c for c, v in zip(q, vs) if v is l.vert)
                 around = ways[k] + (ways[1] - ways[0]) if y == j else ways[k]
                 along = (l.vert.co - a).dot(d) + at
-                l[uv].uv = lay(along, around) if band is not None else (along / tile + seed * .37, around * r / tile + seed * .618)
+                l[uv].uv = lay(along, around) if band is not None else (around * r / tile + seed * .618, along / tile + seed * .37) if upright else (along / tile + seed * .37, around * r / tile + seed * .618)
             if turned:
                 face.normal_flip()
     p._take(b_, mat, Matrix(), uv="keep", colour=colour, soft_to=75)
     for which, i, way in ((0, 0, -1), (1, nu, 1)):
         if caps[which] and full:
-            t = [e[which] for e in ends]
-            c = middle(sum(t) / len(t))
             b_ = bmesh.new()
             uv = b_.loops.layers.uv.new("UVMap")
-            ring = [b_.verts.new(point(ends[k][which], w)) for k, w in enumerate(ways)]
+            ring = [b_.verts.new(q) for q in sawn[which]]
             face = b_.faces.new(ring)
             face.normal_update()
             for l, w in zip(list(face.loops), ways):
@@ -190,8 +210,10 @@ class Walls:
                 left = [q for a, b in left for q in ((a, min(b, h0)), (max(a, h1), b)) if q[1] - q[0] > .01]
         return left
 
-    def build(self, inner, outer, rng, mat, in_tint, out_tint, seen=(), near=(), ends=(), over=.44, skip=()):
-        """seen: walls that have an outside; near: those of them that people come close to. ends: (wall, 0 or 1) whose ends show."""
+    def build(self, inner, outer, rng, mat, in_tint, out_tint, seen=(), near=(), ends=(), over=.44, skip=(), close=()):
+        """seen: walls that have an outside; near: those of them that people come close to. ends: (wall, 0 or 1) whose ends show, and
+        close: the ones of those that people come close to."""
+        rng_ = random.Random(5)                 # not the room's own, or all that comes after would move
         for i in range(len(self.plan)):
             m = self.m(i)
             _, _, long = self.edge(i)
@@ -215,7 +237,9 @@ class Walls:
                         timber(outer, line(s0), line(s1), r1(s0), mat, grey, -60, 60, 7 if i in near else 4, max(1, round((s1 - s0) / (1.2 if i in near else 2.4))), r1=r1(s1), side=-way, cut=roof, at=s0 + 20, seed=seed, band=band, shade=.62)
                 for corner, s0, s1, cap in (((i, 0), -over * rng.uniform(.9, 1.1), 0, (END, False)), ((i, 1), long, long + over * rng.uniform(.9, 1.1), (False, END))):
                     if corner in ends and not self.wide(i + corner[1]):
-                        timber(outer, line(s0), line(s1), r1(s0), mat, grey, -180, 180, 14, 1, r1=r1(s1), side=-way, cut=roof, at=s0 + 20, seed=seed, caps=cap, band=band)
+                        shown = corner in close
+                        timber(outer, line(s0), line(s1), r1(s0), mat, grey, -180, 180, 18 if shown else 12, 1, r1=r1(s1), side=-way, cut=roof, at=s0 + 20, seed=seed,
+                               caps=[q and mix(END, "#a8967c", rng_.random()) for q in cap], band=band, rough=.055, ease=[(.016 if q else 0) if shown else 0 for q in cap])
 
     def stopped(self, p, mat, rng, walls, out=False, skip=(), colour="#b9ae9e", deep=.100, white=None):
         """What is pressed into the gaps, a strip in each, on the side that you see: in the room, or outside. Its edges are in the logs.
@@ -394,6 +418,269 @@ def masonry(p, m, y0, y1, spans, mat, rng, rows=(.15, .27), wide=(.17, .42), pro
         y += h
 
 
+def area(poly):
+    return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(poly, [*poly[1:], poly[0]])) / 2
+
+
+def shaded(p, b, m, mat, colour, shade, soft_to=58):
+    """Takes b into p, moved by m, coloured; shade: how light each of its corners is."""
+    dark = {tuple(round(q, 5) for q in v.co): shade[v] for v in b.verts}
+    into(p, m, lambda q: q._take(b, mat, Matrix(), uv="keep", colour=lambda c: mix("#000000", colour, dark.get(tuple(round(k, 5) for k in c), 1)), soft_to=soft_to))
+
+
+def fieldstone(p, m, poly, proud, mat, colour, rng, bed=0, tile=.9):
+    """A stone in a wall, seen from +z of m, whose outline is poly, anticlockwise. Its face was split, not cut: broad and nearly flat, tilted a
+    little, with an edge knocked off all round."""
+    b = bmesh.new()
+    uv = b.loops.layers.uv.new("UVMap")
+    size = area(poly)
+    if size < 0:
+        poly, size = poly[::-1], -size
+    n = len(poly)
+    c = sum((Vector((*q, 0)) for q in poly), Vector()) / n
+    u0, v0, turn = rng.uniform(0, 9), rng.uniform(0, 9), rng.choice((0, math.pi)) + rng.gauss(0, .25)
+    wide = math.sqrt(size)
+    tilt = Vector((rng.uniform(-.05, .05), rng.uniform(-.07, .03)))
+    off = Vector((u0 * 9, v0 * 9, 0))
+    shade, rings = {}, []
+    for sink, z, light in ((0, bed - .006, .42), (.02, lerp(bed, proud, .62), .86), (.17, proud, 1)):
+        ring = []
+        for q in poly:
+            q = Vector((*q, 0))
+            q = q.lerp(c, min(.5, sink * (.25 / wide if wide > .25 else 1) if sink > .02 else sink))
+            lump = noise.noise(q * 13 + off)
+            if z > bed:
+                q += Vector((lump * .005, noise.noise(q * 13 - off) * .005, 0))
+            q.z = z + (tilt.dot((q - c).xy) + lump * .009 if z > bed + .01 else 0)
+            v = b.verts.new(q)
+            shade[v] = light
+            ring.append(v)
+        rings.append(ring)
+    top = b.verts.new((c.x, c.y, proud * 1.02 + .006 + rng.uniform(-.004, .005)))
+    shade[top] = 1
+    for lo, hi in zip(rings, rings[1:]):
+        for i in range(n):
+            j = (i + 1) % n
+            b.faces.new([lo[i], lo[j], hi[j], hi[i]])
+    for i in range(n):
+        b.faces.new([rings[-1][i], rings[-1][(i + 1) % n], top])
+    b.normal_update()
+    for f in b.faces:
+        for l in f.loops:
+            q = l.vert.co - c
+            q = q.xy * (1 + max(0, proud - l.vert.co.z) / max(.03, q.xy.length))         # its sides are laid out flat round it
+            l[uv].uv = ((q.x * math.cos(turn) - q.y * math.sin(turn)) / tile + u0, (q.x * math.sin(turn) + q.y * math.cos(turn)) / tile + v0)
+    shaded(p, b, m, mat, colour, shade)
+
+
+def cornerstone(p, at, a, b_, y0, y1, proud, mat, colour, rng, bed=0, tile=.9, edge=.016):
+    """One that goes round a corner. at(t, y, d): t metres along, less than 0 on this side of the corner and more on that, y up, and d out of
+    the wall. a and b_: how far it goes on either side."""
+    b = bmesh.new()
+    uv = b.loops.layers.uv.new("UVMap")
+    ts, ys = [-a, -a + .018, -a * .5, -.012, .012, b_ * .5, b_ - .018, b_], [y0, y0 + edge, (y0 + y1) / 2, y1 - edge, y1]
+    u0, v0 = rng.uniform(0, 9), rng.uniform(0, 9)
+    off, flip = Vector((u0 * 9, v0 * 9, 0)), rng.choice((-1, 1))
+    skew = [rng.uniform(-.010, .010) for _ in range(4)]
+    shade, grid = {}, []
+    for i, t in enumerate(ts):
+        row = []
+        for j, y in enumerate(ys):
+            rim = i in (0, 7) or j in (0, 4)
+            q = Vector((t * 11, y * 11, 0)) + off
+            lump = noise.noise(q)
+            d = bed - .006 if rim else (proud * (.90 if i in (1, 6) or j in (1, 3) else 1.03) + lump * .008)
+            tt = t + ((skew[0] if i == 0 else skew[1] if i == 7 else 0) * (j - 2) / 2 if i in (0, 7) else lump * .004)
+            if i in (0, 7) and j in (0, 4):                          # its own corners are off
+                tt *= .93
+            v = b.verts.new(at(tt, y + (.007 * noise.noise(q * .6 + Vector((0, 0, 4)))), d))
+            shade[v] = .42 if rim else .9 if i in (1, 6) or j in (1, 3) else 1
+            row.append(v)
+        grid.append(row)
+    for i in range(7):
+        for j in range(4):
+            q = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+            f = b.faces.new([grid[x][y] for x, y in q])
+            for l, (x, y) in zip(f.loops, q):
+                l[uv].uv = (flip * ts[x] / tile + u0, ys[y] / tile + v0)
+    b.normal_update()
+    i = 2
+    out = at(ts[i] * .9, ys[2], proud + .02) - at(ts[i] * .9, ys[2], proud)
+    b.faces.ensure_lookup_table()
+    if b.faces[i * 4 + 1].normal.dot(out) < 0:
+        bmesh.ops.reverse_faces(b, faces=b.faces[:])
+    shaded(p, b, Matrix(), mat, colour, shade)
+
+
+def stone_tint(rng):
+    return mix(mix(rng.choice(STONES), rng.choice(STONES), rng.uniform(0, .5)), "#ffffff", rng.uniform(0, .12))
+
+
+def rubble(p, m, levels, span, mat, seed, proud=(.045, .068), joint=.017, wide=(.17, .40), bed=0, keep=lambda q: q, tries=1, wave=.010):
+    """Stones brought to rough courses: levels are where the courses meet, and wave how far from level they are. span(i) gives the stretch, or
+    stretches, that course i may use. Two that lie next to each other share the line between them, so every joint is about as wide as every other.
+    keep(q): puts a point where a stone may be, such as out of an arch. tries: lays it so often, and keeps the one with the fewest holes."""
+    best = None
+    for k in range(tries):
+        rng = random.Random(seed * 1000 + k)
+        line = lambda i, x: levels[i] + (wave * noise.noise(Vector((x * 2.7, i * 7.3, seed))) if 0 < i < len(levels) - 1 else 0)
+        laid, lost = [], 0
+        for i in range(len(levels) - 1):
+            tall = levels[i + 1] - levels[i]
+            for a, b in span(i):
+                x, lean0 = a, 0
+                while x < b - .02:
+                    w = rng.uniform(*wide) * (.62 + .38 * tall / .2)
+                    if b - (x + w) < wide[0] * .8:
+                        w = b - x if b - x < wide[1] * 1.15 else (b - x) / 2
+                    x1 = x + w
+                    lean1 = rng.uniform(-.022, .022) if x1 < b - .001 else 0
+                    f = rng.uniform(.38, .62)
+                    low, top = (lambda q, i=i: line(i, q)), (lambda q, i=i: line(i + 1, q))
+                    tip = rng.uniform(-.10, .10)
+                    mid = lambda q, x=x, w=w, f=f, low=low, top=top, tip=tip: lerp(low(q), top(q), f + tip * (q - x) / w)
+                    parts = [(low, mid), (mid, top)] if tall > .150 and w < .34 and rng.random() < .30 else [(low, top)]
+                    for lo, hi in parts:
+                        h = tall / len(parts)
+                        j = joint / 2 * rng.uniform(.8, 1.35)
+                        side = lambda g, e: lerp(x - lean0, x + lean0, g) + j if e == 0 else lerp(x1 - lean1, x1 + lean1, g) - j
+                        cut = min(.42, rng.uniform(.018, .05) / w), min(.36, rng.uniform(.018, .045) / h)
+                        poly = []
+                        for g, e in ((0, cut[0]), (0, .5), (0, 1 - cut[0])):
+                            q = lerp(side(0, 0), side(0, 1), e)
+                            poly.append((q, lo(q) + j))
+                        poly += [(side(e, 1), lerp(lo(x1), hi(x1), e)) for e in (cut[1], 1 - cut[1])]
+                        for e in (1 - cut[0], .5, cut[0]):
+                            q = lerp(side(1, 0), side(1, 1), e)
+                            poly.append((q, hi(q) - j))
+                        poly += [(side(e, 0), lerp(lo(x), hi(x), e)) for e in (1 - cut[1], cut[1])]
+                        was = area(poly)
+                        poly = [keep(q) for q in poly]
+                        now = area(poly)
+                        box = [max(q[z] for q in poly) - min(q[z] for q in poly) for z in (0, 1)]
+                        half_way = [((q[0] + e[0]) / 2, (q[1] + e[1]) / 2) for q, e in zip(poly, [*poly[1:], poly[0]])]
+                        across = any(math.dist(q, keep(q)) > .02 for q in half_way)             # it would lie over the hole
+                        if across or now < .0045 or now < .28 * was or min(box) < .045:
+                            continue
+                        lost += .02 * max(0, .5 - now / (box[0] * box[1])) - now     # a sliver is nearly as bad as a hole
+                        laid.append((poly, rng.uniform(*proud), stone_tint(rng), rng.randrange(1 << 30)))
+                    x, lean0 = x1, lean1
+        if best is None or lost < best[0]:
+            best = lost, laid
+    for poly, d, tint, own in best[1]:
+        fieldstone(p, m, poly, d, mat, tint, random.Random(own), bed=bed)
+
+
+# -- firewood -------------------------------------------------------------------------------------------------
+def billet(p, a, b, r, seed, kind="split", bark="#a8968a", wood="#f0d6ac", end="#f6e4c4", nu=4, lay=None):
+    """A log as it goes on a fire: whole, halved, or split in four or so. lay: which way up it lies, in degrees."""
+    own = random.Random(seed)
+    a, b = Vector(a), Vector(b)
+    d = (b - a).normalized()
+    long = (b - a).length
+    side = (UP.cross(d) if abs(d.y) < .95 else Vector((1, 0, 0))).normalized()
+    side = (side - d * side.dot(d)).normalized()
+    up = d.cross(side)
+    turn = math.radians(own.uniform(0, 360) if lay is None else lay)
+    if kind == "whole":
+        prof = [(math.cos(k * math.pi / 5), math.sin(k * math.pi / 5), 1) for k in range(10)]
+    elif kind == "half":
+        prof = [(math.cos(k * math.pi / 6), math.sin(k * math.pi / 6) - .32, 1) for k in range(7)] + [(.0, -.36, 0)]
+    else:
+        prof = [(math.cos(q) - .52, math.sin(q), 1) for q in (math.radians(e) for e in (-52, -26, 0, 26, 52))] + [(-.02, .40, 0), (-.50, .03, 0), (-.05, -.44, 0)]
+        prof = [(x * 1.12, y * 1.12, k) for x, y, k in prof]
+    n = len(prof)
+    spin_ = lambda x, y: (x * math.cos(turn) - y * math.sin(turn), x * math.sin(turn) + y * math.cos(turn))
+    bow = own.uniform(-.10, .10) * r, own.uniform(-.10, .10) * r
+
+    def at(i, k):
+        x, y, _ = prof[k]
+        f = i / nu
+        s = 1 + .10 * noise.noise(Vector((x * 1.6, y * 1.6, f * long * 5 + seed))) + (own_twist * (f - .5) * (1 if k % 2 else -1) if prof[k][2] == 0 else 0)
+        x, y = spin_(x * r * s, y * r * s)
+        q = math.sin(math.pi * f)
+        return a + d * (long * f + (.02 * noise.noise(Vector((k * .8, seed, i))) if i in (0, nu) else 0)) + side * (x + bow[0] * q) + up * (y + bow[1] * q)
+    own_twist = own.uniform(-.12, .12)
+    pts = [[at(i, k) for k in range(n)] for i in range(nu + 1)]
+    round_ = [k for k in range(n) if prof[k][2] and prof[(k + 1) % n][2]] if kind != "whole" else list(range(n))
+    t = .55
+    run = [0]
+    for k in range(n):
+        run.append(run[-1] + (pts[0][(k + 1) % n] - pts[0][k]).length)
+    whole = run[-1] if kind == "whole" else None
+    for mat, tint, ks in ((bark_mat, bark, round_), ("c_log", wood, [k for k in range(n) if k not in round_])):
+        if not ks:
+            continue
+        b_ = bmesh.new()
+        uv = b_.loops.layers.uv.new("UVMap")
+        vs = {}
+        for i in range(nu):
+            for k in ks:
+                q = [(i, k, k), (i, (k + 1) % n, k + 1), (i + 1, (k + 1) % n, k + 1), (i + 1, k, k)]
+                for x, y, _ in q:
+                    if (x, y) not in vs:
+                        vs[(x, y)] = b_.verts.new(pts[x][y])
+                f = b_.faces.new([vs[(x, y)] for x, y, _ in q])
+                f.normal_update()
+                c = f.calc_center_median() - (a + d * (f.calc_center_median() - a).dot(d))
+                if f.normal.dot(c - side * bow[0] * .5) < 0:
+                    f.normal_flip()
+                for l in f.loops:
+                    x, _, w = next(z for z in q if vs[(z[0], z[1])] is l.vert)
+                    across, along = run[w] / (whole or t), x / nu * long
+                    l[uv].uv = (across + seed * .37, along / t + seed * .21) if mat == bark_mat else (along / 1.2 + seed * .3, run[w] / 1.2 + seed * .61)
+        p._take(b_, mat, Matrix(), uv="keep", colour=tint, soft_to=40)
+    for i, way in ((0, -1), (nu, 1)):
+        b_ = bmesh.new()
+        uv = b_.loops.layers.uv.new("UVMap")
+        f = b_.faces.new([b_.verts.new(q) for q in pts[i]])
+        f.normal_update()
+        for l, k in zip(list(f.loops), range(n)):
+            l[uv].uv = (.5 + (prof[k][0] + (.52 if kind == "split" else 0)) * .42, .5 + (prof[k][1] + (.32 if kind == "half" else 0)) * .42)
+        if f.normal.dot(d * way) < 0:
+            f.normal_flip()
+        p._take(b_, "c_end", Matrix(), uv="keep", colour=end)
+
+
+bark_mat = "bark"
+
+
+# -- boulders -------------------------------------------------------------------------------------------------
+def crag(p, at, size, mat, colour, seed, snow=None, faces=11, detail=3, deep=.13):
+    """A boulder that frost has broken: flat sides at odd angles with worn edges between. snow: a part and a material for what lies on it."""
+    own = random.Random(seed)
+    b = bmesh.new()
+    bmesh.ops.create_icosphere(b, subdivisions=detail, radius=1)
+    cuts = []
+    for k in range(faces):
+        h = 1 - 2 * (k + .5) / faces
+        w = k * 2.39996 + own.uniform(-.5, .5)
+        cuts.append((Vector((math.sqrt(1 - h * h) * math.cos(w), h + own.uniform(-.2, .2), math.sqrt(1 - h * h) * math.sin(w))).normalized(), own.uniform(.62, .86)))
+    for v in b.verts:
+        q = v.co.copy()
+        for _ in range(2):
+            for way, far in cuts:
+                over = q.dot(way) - far
+                if over > 0:
+                    q -= way * over * .94
+        q *= 1 + .05 * noise.noise(q * 3 + Vector((seed, 0, 0)))
+        v.co = Vector((q.x * size[0], q.y * size[1], q.z * size[2])) + Vector(at)
+    b.normal_update()
+    if snow:
+        lay = {v: max(0, min(1, (v.normal.y - .42) / .34)) * (.75 + .5 * noise.noise(v.co * 1.7)) for v in b.verts}
+        s = bmesh.new()
+        made = {}
+        for f in b.faces:
+            if max(lay[v] for v in f.verts) > .02:
+                for v in f.verts:
+                    if v not in made:
+                        w = lay[v]
+                        made[v] = s.verts.new(v.co + UP * (deep * w ** .6) + v.normal * (.03 * w - .02 * (w <= 0)) - UP * (.03 * (w <= 0)))
+                s.faces.new([made[v] for v in f.verts])
+        snow[0]._take(s, snow[1], Matrix(), colour="#ffffff", soft_to=80)
+    p._take(b, mat, Matrix(), colour=colour, soft_to=38)
+
+
 # -- firs ----------------------------------------------------------------------------------------------------
 BARE, SNOWED, LADEN, SPRAY = (0, 0), (.5, 0), (0, .5), (.5, .5)         # where they are in firs_cut.png
 
@@ -405,9 +692,10 @@ def laden(p, leaf, at, height, spread, rng, tiers=11, boughs=8, bare=.07, bark="
     pole = lambda h: Vector((x + lean[0] * h / height, y + h, z + lean[1] * h / height))
     p.tube([pole(h) for h in (-.4, height * .3, height * .97)], [height * .017 + .03, height * .012 + .02, .010], bark, seg=7, caps=False, _smooth=True, colour="#8d8078")
 
-    def spread_out(root, a, k, wide, pitch, sag, cell, colour, nu=2, nv=3, drop=0, hump=0, roll=0):
+    def spread_out(root, a, k, wide, pitch, sag, cell, colour, nu=2, nv=3, drop=0, hump=0, roll=0, like=None):
         out, side = Vector((math.sin(a), 0, math.cos(a))), Vector((math.cos(a), 0, -math.sin(a)))
         own = rng.uniform(0, 9)
+        own = own if like is None else like         # what lies under another waves as it does, or they would cross
 
         def point(u, v):
             s = 2 * u - 1
@@ -415,6 +703,7 @@ def laden(p, leaf, at, height, spread, rng, tiers=11, boughs=8, bare=.07, bark="
             bent += side * (s * wide / 2) + UP * (s * roll * wide - abs(s) ** 1.5 * .20 * wide * (.4 + .6 * v) + hump * k * (1 - s * s) * math.sin(math.pi * min(1, v * .95 + .05)))
             return bent + UP * (.035 * k * noise.noise(Vector((v * 3, s * 1.5, own))))
         p.sheet(point, nu, nv, leaf, colour=colour, sway=.15, uv_scale=(.5, .5), uv_at=cell)
+        return own
     for t in range(tiers):
         f = t / (tiers - 1)
         h = height * (bare + (.95 - bare) * f ** .80)
@@ -428,8 +717,8 @@ def laden(p, leaf, at, height, spread, rng, tiers=11, boughs=8, bare=.07, bark="
             pitch, sag, roll = -.02 + 1.05 * f ** 2.2 + rng.uniform(-.05, .05), rng.uniform(.26, .50) * (1 - .4 * f), rng.uniform(-.10, .10)
             wide = k * rng.uniform(.92, 1.10)
             deep = .62 + .38 * f + rng.uniform(-.08, .08)                 # it is darker in under the lower ones
-            spread_out(root, a, k, wide, pitch, sag, rng.choice((SNOWED, LADEN, LADEN)), mix("#000000", "#f4f8ff", min(1, deep * 1.25)), nv=2, hump=.05, roll=roll)
-            spread_out(root, a, k * 1.03, wide * 1.04, pitch, sag, BARE, mix("#1c2a2a", "#7d9a90", deep), nu=2, nv=2 if f < .4 else 1, drop=.035 + .025 * k, roll=roll)
+            wave = spread_out(root, a, k, wide, pitch, sag, rng.choice((SNOWED, LADEN, LADEN)), mix("#000000", "#f4f8ff", min(1, deep * 1.25)), nv=2, hump=.05, roll=roll)
+            spread_out(root, a, k * 1.03, wide * 1.04, pitch, sag, BARE, mix("#1c2a2a", "#7d9a90", deep), nu=2, nv=2 if f < .4 else 1, drop=.035 + .025 * k, roll=roll, like=wave)
             if f < .9 and rng.random() < .4:                            # one that has let go of its snow, and hangs
                 spread_out(root + UP * -.04 * k, a + rng.choice((-1, 1)) * rng.uniform(.3, .55), k * rng.uniform(.75, 1.0), k * .62, pitch - .12, sag * 1.3, SPRAY, mix("#24342f", "#93ab9c", deep), nu=2, nv=2, drop=.05)
     for turn in (0, 90):                 # the top of it

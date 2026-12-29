@@ -8,6 +8,7 @@ logs_big.jpg    eight logs, one above the other, 2.6 m of each: split as they dr
 chink_big.jpg   six ways of stopping the gap between two: daub, daub that has fallen out, tow, moss. 1.6 m of each
 sheepskin       locks of wool, dark at the root
 crust           snow that the wind has been at, with a grain in it that catches the light
+red_check       gingham, woven thread by thread, and tartan, which is a blanket
 plait           three strips of old shirt, for the rug
 firs_cut.png    boughs to cut out, stalk at the bottom: bare and seen from below | under snow | more snow | a spray at the end of one
 far_firs_cut.png is made by picture_firs.py, out of the trees themselves
@@ -103,12 +104,51 @@ def borrowed():
             ("wood_floor_worn", "floor_worn", 1024, dict(gamma=.9, grey=.12, mean=(168, 116, 70)), "diff"),
             ("hinoki_planks", "roof_boards", 1024, dict(gamma=1, grey=.05, mean=(178, 136, 92)), "diff"),
             ("rock_wall_03", "fieldstone", 1024, dict(gamma=.9, grey=.62, mean=(188, 184, 176)), "diff"),
-            ("rough_wood", "weathered", 1024, dict(gamma=.85, grey=.2, mean=(150, 136, 120)), "diff"),
-            ("fabric_pattern_07", "red_check", 512, dict(gamma=1, grey=.05), "col_1"),
-            ("wool_boucle", "tartan", 512, dict(gamma=.9, grey=.1), "diff")):
+            ("rough_wood", "weathered", 1024, dict(gamma=.85, grey=.2, mean=(150, 136, 120)), "diff")):
         c, n = fetch(name, colour)
         save(graded(c, size, **how), out + "_c")
         save(n.resize((size, size), Image.LANCZOS), out + "_n", 90)
+
+
+def woven(name, stripes, over, threads=256, fuzz=.5, seed=3, bump=1.5):
+    """A cloth, thread by thread. stripes: the colours that the threads are dyed, and how many of each, the same down it as across.
+    over(i, j): whether the thread that goes up, the i-th, lies over the j-th that goes across."""
+    K, S = 8, 1024
+    row = [c for c, n in stripes for _ in range(n)]
+    dyed = np.array([hexa(row[i * len(row) * (threads // len(row)) // threads % len(row)]) for i in range(threads)], np.float32)
+    n = threads * K
+    k = np.arange(n) // K
+    off = ((np.arange(n) % K) + .5) / K * 2 - 1
+    up = over(k[None, :], k[:, None])                                                # [row, column]
+    r = np.random.default_rng(seed)
+    slub = 1 + .05 * r.standard_normal((2, threads)).astype(np.float32)              # no two threads are as thick, or took the dye alike
+    warp, weft = dyed[k][None, :, :] * slub[0][k][None, :, None], dyed[k][:, None, :] * slub[1][k][:, None, None]
+    c = np.where(up[..., None], warp, weft)
+    side = np.where(up, off[None, :], off[:, None])                                  # how far from the middle of the thread on top,
+    way = np.where(up, off[:, None], off[None, :])                                   # and along it, to where it goes under
+    high = np.sqrt(np.clip(1 - side ** 2 * .85, 0, 1)) * (.72 + .28 * np.sqrt(np.clip(1 - way ** 2 * .8, 0, 1)))
+    twist = .5 + .5 * np.sin((way * 1.6 + side * 1.2) * math.pi)
+    c = c * (.42 + .62 * high + .06 * twist)[..., None]
+    small = lambda a: arr2(a, S, S)
+    c = np.dstack([small(c[..., i]) for i in range(3)])
+    hair = fog(S, S, (5, 5), seed + 1, 2) * .02 * fuzz + fog(S, S, (90, 90), seed + 2) * .022
+    save(picture(c * (1 + hair)[..., None]), name + "_c", 90)
+    save(relief(*(q * bump for q in slopes(small(high) + .10 * fog(S, S, (5, 5), seed + 5, 2) * fuzz))), name + "_n", 88)
+
+
+def gingham():
+    """Checks an inch across, and threads that one has to look for."""
+    red, cream = "#a3292d", "#ece2ce"
+    woven("red_check", [(red, 11), (cream, 11)] * 1, lambda i, j: (i + j) % 2 == 0, threads=264)
+
+
+def tartan():
+    """A shepherd's blanket: grey and cream, two over and two under, with a line of ochre and one of red."""
+    dark, cream, ochre, red = "#3f3d3d", "#d8cdb8", "#a9803f", "#8d3a34"
+    half = [(dark, 22), (cream, 6), (dark, 4), (cream, 4), (dark, 4), (cream, 14), (red, 3), (cream, 14)]
+    sett = [*half, (dark, 4), (cream, 4), (dark, 4), (cream, 6), (dark, 22), (cream, 7), (ochre, 3), (cream, 7)]
+    assert sum(n for _, n in sett) == 128
+    woven("tartan", sett, lambda i, j: (i + j) % 4 < 2, threads=256, fuzz=1.4, seed=8, bump=1.8)
 
 
 def pine():
@@ -669,7 +709,7 @@ def far():
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    every = (borrowed, pine, ends, logs, chinking, fleece, crust, boughs, knitting, frost, written, plait) + ((far,) if (CACHE / "far_firs.png").exists() else ())
+    every = (borrowed, gingham, tartan, pine, ends, logs, chinking, fleece, crust, boughs, knitting, frost, written, plait) + ((far,) if (CACHE / "far_firs.png").exists() else ())
     for make in every:
         if len(sys.argv) < 2 or make.__name__ in sys.argv[1:]:
             make()
