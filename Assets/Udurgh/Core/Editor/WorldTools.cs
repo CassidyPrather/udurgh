@@ -778,6 +778,12 @@ namespace Udurgh.Editor
             {
                 RoomTools.BuildAll();
                 Assemble();
+                if (File.ReadAllText(Settings).Contains("\"centre\": \"NewYear2027\""))
+                {
+                    // Building its room has taken its clock and its fireworks off it.
+                    EditorSceneManager.SaveOpenScenes();
+                    CommonsNewYear.Install();
+                }
                 ShowAll(true);
                 EditorSettings.enableCookiesInLightmapper = true;
                 var how = RoomPreview.Settings(final ? 14 : 6, final);
