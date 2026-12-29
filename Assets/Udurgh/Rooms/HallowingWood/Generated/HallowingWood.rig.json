@@ -1377,8 +1377,7 @@
    "grab": {
     "name": "Ball",
     "mass": 0.2,
-    "sounds": ["rubber_0", "rubber_1"],
-    "lands": "soft",
+    "sounds": ["ball_0", "ball_1"],
     "floats": true,
     "home_after": 90
    }

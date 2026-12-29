@@ -840,6 +840,8 @@ namespace Udurgh.Editor
             ("soft", new[] { "cloth_0", "cloth_1", "cloth_0" }),
             ("heavy", new[] { "thud_0", "thud_1", "wall_light" }),
             ("paper", new[] { "book_0", "book_1", "page_0" }),
+            ("ball", new[] { "ball_0", "ball_1", "ball_0" }),
+            ("bell", new[] { "bell_1", "tink_1", "bell_1" }),
         };
 
         private int Lands(JObject s)
@@ -852,7 +854,8 @@ namespace Udurgh.Editor
                 var says = s["tags_out"]?.Select(t => (string)t).ToArray() ?? new string[0];
                 kind = says.Contains("DamageBlunt") || F(s, "mass", 0.4f) > 3 ? "heavy" : first.StartsWith("tink") || first.StartsWith("glass") ? "glass"
                     : first.StartsWith("china") || first.StartsWith("mug") || first.StartsWith("plate") ? "china" : first.StartsWith("metal") ? "metal"
-                    : first.StartsWith("cloth") || first.StartsWith("rustle") || first == "" ? "soft" : first.StartsWith("book") || first.StartsWith("page") ? "paper" : "wood";
+                    : first.StartsWith("cloth") || first.StartsWith("rustle") || first == "" ? "soft" : first.StartsWith("book") || first.StartsWith("page") ? "paper"
+                    : first.StartsWith("ball") ? "ball" : first.StartsWith("bell") ? "bell" : "wood";
             }
             int which = Array.FindIndex(Landing, l => l.kind == kind);
             if (which < 0) throw new Exception($"{Root.name}: nothing lands like {kind}; there are {string.Join(", ", Landing.Select(l => l.kind))}, and nothing");

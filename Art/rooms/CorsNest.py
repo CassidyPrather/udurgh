@@ -1526,7 +1526,7 @@ w0 = F[0][0]
 for i in range(4):
     s = (1.17, 1.27, 1.37, 1.47)[i]
     s = min(s, F[0][1] - .05 - .0 * i)
-    k_ = r.part("trinket", F[0][2].q((F[0][1] - .42) + .105 * i, .0005, .15 + .03 * (i % 2)), grab=dict(name="Something shiny", mass=.1, sounds=["glass_0", "glass_1"] if i % 2 else ["tink_0", "tink_1"]), touch=dict(sounds=[("chime_4", "glass_0", "tink_2", "glass_1")[i]], volume=.4))
+    k_ = r.part("trinket", F[0][2].q((F[0][1] - .42) + .105 * i, .0005, .15 + .03 * (i % 2)), grab=dict(name="Something shiny", mass=.1, sounds=["bell_1"] if i == 0 else ["glass_0", "glass_1"] if i % 2 else ["tink_0", "tink_1"]), touch=dict(sounds=[("bell_0", "glass_0", "tink_2", "glass_1")[i]], volume=.4))
     if i == 0:  # a bell
         tarnish = lambda c: mix("#8f7448", "#ffffff", max(0, min(1, .55 + 1.2 * noise.noise(c * 90) + 26 * (math.hypot(c.x, c.z) - .017))))
         k_.lathe([(.0222, 0), (.0256, .0004), (.0268, .0018), (.0264, .0040), (.0243, .0078), (.0232, .0092), (.0236, .0100), (.0230, .0108), (.0210, .0126), (.0192, .0170), (.0180, .0220), (.0172, .0270), (.0163, .0312),

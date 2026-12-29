@@ -558,10 +558,10 @@
    "grab": {
     "name": "Something shiny",
     "mass": 0.1,
-    "sounds": ["tink_0", "tink_1"]
+    "sounds": ["bell_1"]
    },
    "touch": {
-    "sounds": ["chime_4"],
+    "sounds": ["bell_0"],
     "volume": 0.4
    }
   },

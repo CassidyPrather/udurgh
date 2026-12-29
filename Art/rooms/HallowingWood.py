@@ -980,7 +980,7 @@ camp.duck(duck, .95)
 boat = r.part("sailboat", out(1.75, -.455, 3.0), (0, 30, 0), grab=dict(name="Sailing boat", mass=.2, sounds=["wood_0"], **toy))
 camp.sailboat(boat)
 bx, bz = 1.5, 10.0
-ball = r.part("ball", (bx, level(bx, bz) - .01, bz), (0, 30, 0), grab=dict(name="Ball", mass=.2, sounds=["rubber_0", "rubber_1"], lands="soft", **toy))
+ball = r.part("ball", (bx, level(bx, bz) - .01, bz), (0, 30, 0), grab=dict(name="Ball", mass=.2, sounds=["ball_0", "ball_1"], **toy))
 camp.beach_ball(ball, .15, (0, .15, 0), (31, 0, -17))
 
 # Lanterns between the trees; they swing and they switch.
