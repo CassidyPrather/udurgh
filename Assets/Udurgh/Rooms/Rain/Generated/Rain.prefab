@@ -169851,8 +169851,8 @@ MonoBehaviour:
   shapeType: 2
   radius: 0.5
   height: 2
-  size: {x: 0.10690487, y: 0.13117526, z: 0.10315027}
-  position: {x: -0.0018773004, y: 0.0505875, z: 0}
+  size: {x: 0.10724531, y: 0.13117526, z: 0.10315027}
+  position: {x: -0.0020475183, y: 0.0505875, z: 0}
   rotation: {x: 0, y: 0, z: 0, w: 1}
   localOnly: 0
   contentTypes: -1

@@ -1632,6 +1632,8 @@ def guitar(p, m, strings, scale, big, mat, guard, mounts, burst):
     """It hangs up and down here with its face to +z. The low string is on the +x side."""
     line = [V((x * big, y * big)) for x, y in smooth(SHAPE, 3)]
     slab(p, m, line, -.0215, .0215, .010, mat, (0, 30, 60, 90))
+    up_, mid_ = m.to_3x3() @ V((0, 0, 1)), m @ V((0, 0, .0215))
+    bmesh.ops.delete(p.bm, geom=[g for g in p.bm.faces if len(g.verts) > 8 and all(abs((v.co - mid_).dot(up_)) < 1e-4 for v in g.verts)], context="FACES_ONLY")
     # The front is a burst: nearly black where the edge rolls over, and what it is in the middle.
     round_ = [line[i] - V(((line[(i + 1) % len(line)] - line[i - 1]).y, -(line[(i + 1) % len(line)] - line[i - 1]).x)).normalized() * .0095 for i in range(len(line))]
     dark, full, pale = burst

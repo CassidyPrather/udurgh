@@ -1743,7 +1743,7 @@
    "at": [1.42, 0.876, 11.42],
    "rot": [0.0, 158.0, 0.0],
    "mats": ["shell_night", "burst", "maple", "rosewood", "chrome", "key_white", "pearl", "rubber", "housing"],
-   "tris": 5881,
+   "tris": 5883,
    "solid": true,
    "burn": {
     "takes": 18,
@@ -1756,7 +1756,7 @@
    "at": [-3.42, 0.876, 11.72],
    "rot": [0.0, 204.0, 0.0],
    "mats": ["shell_night", "burst", "maple", "rosewood", "chrome", "key_white", "rubber", "housing"],
-   "tris": 5390,
+   "tris": 5389,
    "solid": true
   },
   {
@@ -3050,5 +3050,5 @@
    [15.6, 8, 15]
   ]
  },
- "triangles": 210253
+ "triangles": 210254
 }
