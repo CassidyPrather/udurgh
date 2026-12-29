@@ -540,7 +540,11 @@
    "mats": ["plank", "withy", "twig_pale"],
    "tris": 2346,
    "solid": true,
-   "lm": 0
+   "lm": 0,
+   "touch": {
+    "sounds": ["wood_2", "tink_2"],
+    "volume": 0.35
+   }
   },
   {
    "name": "finds",
@@ -619,7 +623,11 @@
    "rot": [0.0, 57.1176, 0.0],
    "mats": ["green_paint", "twig_pale", "plank", "brass", "cloth_", "mirror", "brass_dull", "cherry", "amber_gem"],
    "tris": 6666,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["wood_0", "wood_1"],
+    "volume": 0.4
+   }
   },
   {
    "name": "dresser_lamp",
@@ -867,7 +875,11 @@
    "mats": ["book", "brass_dull", "paper"],
    "tris": 1012,
    "porch": true,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["book_0", "book_1"],
+    "volume": 0.5
+   }
   },
   {
    "name": "porch_nest",

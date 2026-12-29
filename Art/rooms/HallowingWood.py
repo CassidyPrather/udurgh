@@ -233,7 +233,7 @@ for i in range(5):
 r.doorframe("cedar_wood", "iron")
 
 # Split wood along the side of it, and where it is split.
-logs = r.part("woodpile", (2.52, 0, -1.9), solid=True, lm=0)  # the ends are smaller than a point of the lightmap, which made them black
+logs = r.part("woodpile", (2.52, 0, -1.9), solid=True, lm=0, touch=dict(sounds=["wood_0", "wood_1"], volume=.55))  # the ends are smaller than a point of the lightmap, which made them black
 for row in range(3):
     for i in range(9 - row):
         kind = ("round", "half", "quarter_a", "round", "quarter_b")[(i * 2 + row) % 5]
@@ -861,7 +861,7 @@ for sx, sz in ((1, 0), (-1, 0), (0, 1)):  # the door is on the fourth
     way_ = (peg - top).normalized()
     tent.tube([slide - way_ * .020, slide + way_ * .020], .0085, "steel", seg=6)
     put(tent, "tent/stake", tuple(peg - Vector((0, .065, 0))), (sz * 18, 0, -sx * 18))
-bags = r.part("sleeping_bags", (TENT[0], ty + .02, TENT[1]), (0, -74, 0))
+bags = r.part("sleeping_bags", (TENT[0], ty + .02, TENT[1]), (0, -74, 0), touch=dict(sounds=["zip_0", "cloth_1", "cloth_2"], volume=.5))
 camp.sleeping_bag(bags, (.50, 0, .10), 3, "#a03a2c", small)
 camp.sleeping_bag(bags, (-.49, 0, .12), -4, "#4f7f9e", small)
 put(bags, "camp/sack", (.53, .150, .88), (0, 7, 0), (1, .95, 1), colour="#b0503a")
@@ -880,7 +880,7 @@ kyaw = -78
 kx, ky, kz = KITCHEN[0], level(*KITCHEN), KITCHEN[1]
 frame = place((kx, ky, kz), (0, kyaw, 0))
 at = lambda *p: tuple(frame @ Vector(p))
-kit_ = r.part("camp_kitchen", (kx, ky, kz), (0, kyaw, 0), solid=True)
+kit_ = r.part("camp_kitchen", (kx, ky, kz), (0, kyaw, 0), solid=True, touch=dict(sounds=["metal_0", "metal_1"], volume=.4))
 camp.table(kit_, made, TOP)
 BLUE, CREAM = "#2f5f73", "#e6dcc4"
 sx, sz = -.95, .02
@@ -905,7 +905,7 @@ for gx, gy, gz, u, v in camp.tarp(rain, ropes, W, D, lambda u, v: 2.42 - .42 * (
 
 # What people brought, some of it within reach of the stools.
 cx, cz = .62, 4.9
-crate = r.part("crate", (cx, level(cx, cz) - .005, cz), (0, 196, 0), solid=True)
+crate = r.part("crate", (cx, level(cx, cz) - .005, cz), (0, 196, 0), solid=True, touch=dict(sounds=["wood_2", "wood_3"], volume=.5))
 camp.crate(crate, made)
 box_ = r.part("boombox", (cx, level(cx, cz) + .335, cz), (0, 192, 0), touch=dict(sounds=["click", "key_1", "key_3", "key_4"], burst="notes", count=6, volume=.45))
 camp.boombox(box_)
@@ -986,7 +986,7 @@ camp.beach_ball(ball, .15, (0, .15, 0), (31, 0, -17))
 # Lanterns between the trees; they swing and they switch.
 for i, (x, z) in enumerate([(-2.6, 1.7), (2.4, 2.6), (5.9, 7.95), (-5.4, 11.2), (1.2, 10.6)]):
     y = level(x, z)
-    p = r.part("lantern_post", (x, y, z), solid=True)
+    p = r.part("lantern_post", (x, y, z), solid=True, touch=dict(sounds=["wood_0", "wood_1"], volume=.4))
     p.tube([(0, -.3, 0), (.015, .8, .01), (0, 1.7, 0), (.01, 2.36, .01)], [.052, .047, .042, .036], "hw_bark", seg=10)
     p.tube([(-.10, 2.13, -.02), (.12, 2.20, .02), (.36, 2.26, .05)], [.022, .021, .017], "hw_bark", seg=8)
     p.curve([(.30, 2.27, .05), (.30, 2.20, .05), (.292, 2.172, .05), (.274, 2.168, .05), (.264, 2.186, .05)], .004, "iron", seg=6, steps=3)
@@ -1025,7 +1025,7 @@ for x, z, s in ((.25, -.04, .10), (.31, -.13, .07), (-.24, .02, .085)):
     mushroom(p, s, (x, 0, z), 0 if s < .08 else 1)
 l = r.part("porch_lantern", (-1.38, .36, -.52), (0, 30, 0), porch=True, lamp=dict(bulb="hw_lantern_glass", light=dict(colour="#ffb866", power=1.6, reach=3, at=[0, .13, 0], bulb=.06)))
 camp.lantern(l, at=(0, .2695, 0))
-g = r.part("porch_fern", (1.40, 0, -.50), porch=True)
+g = r.part("porch_fern", (1.40, 0, -.50), porch=True, touch=dict(sounds=["rustle_0", "rustle_1"], volume=.45))
 flora.pot(g, (0, 0, 0), .17, .22, "bark")
 put(g, "plants/fern_d", (0, .17, 0), scale=1.35, **leafy)
 r.spot("bunny", (-4.1, level(-4.1, 6.4) + .01, 6.4), (0, 120, 0))

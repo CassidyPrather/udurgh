@@ -449,7 +449,11 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["duct", "edging", "tape", "rubber", "tie", "chrome", "lacquer"],
-   "tris": 2160
+   "tris": 2160,
+   "touch": {
+    "sounds": ["cabinet_0", "cabinet_1"],
+    "volume": 0.35
+   }
   },
   {
    "name": "bills",
@@ -1680,7 +1684,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["chrome", "rubber", "tolex", "key_white", "amp_cloth", "housing", "neon_pink"],
    "tris": 3879,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["wood_0", "wood_1"],
+    "volume": 0.35
+   }
   },
   {
    "name": "bass_amp",
@@ -1688,7 +1696,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["chrome", "rubber", "tolex", "key_white", "amp_cloth", "housing", "truss", "neon_teal"],
    "tris": 3845,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["wood_0", "wood_1"],
+    "volume": 0.35
+   }
   },
   {
    "name": "drums",
@@ -1863,7 +1875,11 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["housing", "ribbon_teal", "chrome", "neon_teal", "rubber", "tie", "neon_pink", "key_white", "lacquer"],
-   "tris": 1835
+   "tris": 1835,
+   "touch": {
+    "sounds": ["click"],
+    "volume": 0.5
+   }
   },
   {
    "name": "stage_box",
@@ -1871,7 +1887,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["housing", "truss", "chrome", "rubber", "gig_paper", "tie", "neon_teal", "key_white"],
    "tris": 2066,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["metal_1", "metal_3"],
+    "volume": 0.4
+   }
   },
   {
    "name": "stage_marks",
@@ -1903,7 +1923,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cab", "housing", "chrome", "rubber", "edging", "desk_top", "punched", "maple", "gig_paper", "tie"],
    "tris": 10916,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["click", "tink_1"],
+    "volume": 0.35
+   }
   },
   {
    "name": "desk_lamp",
@@ -1948,7 +1972,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cab", "housing", "chrome", "rubber", "edging", "gig_paper", "key_white", "ribbon_teal"],
    "tris": 3761,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["cabinet_1", "wood_1"],
+    "volume": 0.4
+   }
   },
   {
    "name": "soda",
@@ -2080,7 +2108,11 @@
    "rot": [0.0, -32.0, 0.0],
    "mats": ["cab", "gig_paper", "neon_pink", "neon_teal", "truss", "rubber", "chrome"],
    "tris": 1789,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["tink_1", "tink_3"],
+    "volume": 0.4
+   }
   },
   {
    "name": "glowstick",
@@ -2720,7 +2752,11 @@
    "mats": ["ribbon_teal", "tie", "chrome", "leek", "leek_leaf"],
    "tris": 3935,
    "porch": true,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["metal_0", "metal_1"],
+    "volume": 0.4
+   }
   },
   {
    "name": "porch_star",

@@ -347,7 +347,11 @@
    "rot": [0.0, 188.0, 0.0],
    "mats": ["veneer", "carbon", "void", "steel", "putty", "brass_dull", "key"],
    "tris": 4220,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["wood_2", "wood_3"],
+    "volume": 0.4
+   }
   },
   {
    "name": "tapes",
@@ -356,7 +360,11 @@
    "mats": ["carbon", "void", "steel", "screen_dark", "screen_glow", "key", "stock"],
    "tris": 1840,
    "solid": true,
-   "lm": 0
+   "lm": 0,
+   "touch": {
+    "sounds": ["book_0", "book_1"],
+    "volume": 0.35
+   }
   },
   {
    "name": "tv_dark",
@@ -428,7 +436,11 @@
    "rot": [0.0, 92.2457, 0.0],
    "mats": ["veneer", "void", "carbon", "brass_dull", "putty", "key", "screen_glow", "screen_dark"],
    "tris": 2608,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["wood_0", "wood_1"],
+    "volume": 0.4
+   }
   },
   {
    "name": "desk_things",
@@ -507,7 +519,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["carbon", "void", "mustard"],
    "tris": 5936,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["rustle_0", "rustle_1"],
+    "volume": 0.4
+   }
   },
   {
    "name": "cabinets",
@@ -515,7 +531,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["putty", "carbon", "steel", "white"],
    "tris": 5008,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["cabinet_0", "cabinet_1"],
+    "volume": 0.6
+   }
   },
   {
    "name": "papers",
@@ -532,7 +552,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["trim", "veneer", "carbon", "putty", "key", "steel"],
    "tris": 2440,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["wood_0", "wood_2"],
+    "volume": 0.4
+   }
   },
   {
    "name": "desk_bell",
@@ -632,7 +656,11 @@
    "rot": [0.0, -177.9174, 0.0],
    "mats": ["carbon", "steel", "ink", "putty", "machine_glow", "white", "print", "screen_glow", "key", "void"],
    "tris": 19146,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["cabinet_0", "metal_0"],
+    "volume": 0.5
+   }
   },
   {
    "name": "machine_glass",

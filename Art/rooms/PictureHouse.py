@@ -1939,7 +1939,7 @@ for x, z, y in ((-5.62, 4.45, 0), (5.72, 4.95, 0)):
         li.lathe([(0, .0520), (.0034, .0560), (.0056, .0640), (.0050, .0730), (.0028, .0840), (.0010, .0930), (0, .0965)], (-.0045, 0, 0), "wick", 10, caps=False, lean=(.0015, .0008))
 
 # -- to keep warm with, and the tray that comes round -----------------------------------------------------------
-hamper = r.part("hamper", (3.42, 0, 10.05), (0, 24, 0), solid=True)
+hamper = r.part("hamper", (3.42, 0, 10.05), (0, 24, 0), solid=True, touch=dict(sounds=["wicker_0", "wicker_1"], volume=.6))
 HN = 36
 at_y = lambda y: .194 + .040 * (y / .318) ** .85
 
@@ -2024,7 +2024,7 @@ rolled((3.46, .270, 9.97), (10, 150, 8), "moss_velvet", "ochre")
 TRAY = spot_on(0, 1.20, 0, .46)
 ty = yaw_of(0) - 8
 tm = place(tuple(TRAY.translation), (0, ty, 0))
-tray = r.part("tray", tuple(TRAY.translation), (0, ty, 0), solid=True)
+tray = r.part("tray", tuple(TRAY.translation), (0, ty, 0), solid=True, touch=dict(sounds=["wood_2", "wood_3"], volume=.4))
 for s in (-1, 1):
     for z0, z1 in ((-.19, .19), (.19, -.19)):
         tray.tube([(s * (.215 if z0 < 0 else .190), .006, z0), (s * (.215 if z0 < 0 else .190), .770, z1)], .013, "veneer", 8)
@@ -2173,7 +2173,7 @@ tray.sheet(lambda u, v: (.070 + .001 + .15 * u, TY + .0036 + .010 * math.sin(mat
 # -- popcorn: the cart does not stop ---------------------------------------------------------------------------
 CART = ((-2.55, 0, 2.05), (0, 62, 0))
 ct = place(*CART)
-c = r.part("cart", *CART, solid=True)
+c = r.part("cart", *CART, solid=True, touch=dict(sounds=["metal_1", "metal_3"], volume=.35))
 BW, BD, B0, B1 = .92, .56, .325, .872
 def handled(c):
     """Paint that has been out in the rain and in and out of doors: dull at the foot, and under the counter."""
@@ -2461,7 +2461,7 @@ r.light((0, .95, 11.0), "#ffb066", .5, 4, bulb=.4)
 LECT = ((1.75, .985, 6.0), (40, -6, 0))
 lm_ = place(*LECT)
 r.spot("controls", tuple(lm_ @ Vector((0, 0, -.0195))), LECT[1], width=1.15)
-post = r.part("lectern", (1.75, 0, 6.0), solid=True)
+post = r.part("lectern", (1.75, 0, 6.0), solid=True, touch=dict(sounds=["wood_0", "wood_1"], volume=.4))
 lp = lambda x, y, z: tuple(place((0, .985, 0), LECT[1]) @ Vector((x, y, z)))
 post.lathe([(.200, 0), (.204, .008), (.196, .020), (.150, .034), (.060, .052), (.036, .080)], (0, 0, 0), "brass_dull", 32)
 post.lathe([(.030, .050), (.026, .30), (.032, .34), (.040, .36), (.032, .38), (.024, .42), (.021, .80), (.030, .84), (.036, .86), (.028, .90), (.028, .925)], (0, 0, 0), "brass", 18)
@@ -2483,7 +2483,7 @@ r.spot("probe", (0, 2.2, 6.6), size=[14.6, 6.3, 14.2], centre=[0, .95, .4])
 r.air(ambient="#5c5a60", bounds=((0, 2.8, 7), (14.8, 6.2, 14.4)))
 
 # On the landing: a rope that is not keeping anybody out, and a tub somebody dropped.
-v = r.part("rope", porch=True)
+v = r.part("rope", porch=True, touch=dict(sounds=["chain_0", "chain_1"], volume=.4))
 for x, s in ((-1.68, 1), (-1.16, -1)):
     v.lathe([(.130, 0), (.134, .006), (.130, .018), (.090, .030), (.034, .046), (.022, .070), (.018, .10), (.017, .82), (.024, .832), (.024, .842), (.017, .852), (.017, .885), (.030, .896), (.042, .920), (.040, .946), (.022, .968), (0, .974)], (x, 0, -.55), "brass", 16)
     ey = Vector((x + s * .030, .862, -.55))

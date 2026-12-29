@@ -360,7 +360,11 @@
    "rot": [0.0, 35.0, 0.0],
    "mats": ["bark_gold", "bark_plum", "bark_rose", "cord_fine", "thread", "yarn"],
    "tris": 6566,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["wood_0", "wood_2"],
+    "volume": 0.4
+   }
   },
   {
    "name": "string",

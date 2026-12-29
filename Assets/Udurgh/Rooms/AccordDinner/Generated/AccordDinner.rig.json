@@ -423,7 +423,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["gilt", "ink", "brass", "family_b"],
    "tris": 606,
-   "lm": 0
+   "lm": 0,
+   "touch": {
+    "sounds": ["wood_2", "wood_3"],
+    "volume": 0.35
+   }
   },
   {
    "name": "dust_sheet",
@@ -748,7 +752,11 @@
    "rot": [0.0, -34.0, 0.0],
    "mats": ["brass"],
    "tris": 964,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["metal_0", "metal_2"],
+    "volume": 0.4
+   }
   },
   {
    "name": "gauge_dial",
@@ -809,7 +817,11 @@
    "rot": [0.0, 205.0, 0.0],
    "mats": ["brass", "panel_dark", "walnut"],
    "tris": 1160,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["wood_0", "wood_1"],
+    "volume": 0.4
+   }
   },
   {
    "name": "menu",
@@ -915,7 +927,11 @@
    "mats": ["tyre", "ink", "white", "brass", "china_green", "damask"],
    "tris": 4178,
    "porch": true,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["rubber_0", "rubber_1"],
+    "volume": 0.5
+   }
   },
   {
    "name": "porch_stand",

@@ -616,7 +616,7 @@ for i, at_ in FEET.items():
         cd.box((.018, .052, .034), (x, PIPE, z), "duct", (0, yaw, 0), bevel=0)
 
 # The box of breakers, its door left open, and the thing for putting it out.
-sw = r.part("breakers")
+sw = r.part("breakers", touch=dict(sounds=["cabinet_0", "cabinet_1"], volume=.35))
 m, q = frame((3.30, 1.42, 0), (0, 0, 0))
 strip(sw, [[q(sx * w_, sy * h_, z_) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for w_, h_, z_ in ((.20, .28, .0), (.20, .28, .11), (.188, .268, .11), (.188, .268, .055))], "duct", smooth=False)
 # A plate over the works, with a slot for each row, and only the fronts of them standing out of it.
@@ -1388,7 +1388,7 @@ def knob(p, at, rot, R=.011):
 
 def amp(name, at, yaw, cab, head, cones, cloth, bass=False):
     """A valve head standing on its cabinet."""
-    p = r.part(name, (0, 0, 0), solid=True)
+    p = r.part(name, (0, 0, 0), solid=True, touch=dict(sounds=["wood_0", "wood_1"], volume=.35))
     base = place(at, (0, yaw, 0))
     w, hh, d = cab
     for sx in (-1, 1):
@@ -1978,7 +1978,7 @@ r.spot("jam", bq(0, KY + .075, .06), (0, 166, 0), name="jam_keys", text="Play", 
        keys=dict(low=bq(-17.5 * WK, KY + .0632, -.0785), wide=WK, whites=36, lit=[f"key_lit_{k}" for k in range(5)]),
        hand=dict(size=[.86, .045, .155], at_local=[0, -.005, -.138], cooldown=.02, tags=["Finger", "Hand"]), **SONG)
 
-pb = r.part("pedals")
+pb = r.part("pedals", touch=dict(sounds=["click"], volume=.5))
 pm, pq = frame((.86, TOP, 9.42), (0, 188, 0))
 pr = lambda d=(0, 0, 0): turn(pb, pm, d)
 for z in (-.075, .0, .075):
@@ -2000,7 +2000,7 @@ for i, (mt, w_) in enumerate((("ribbon_teal", .066), ("tie", .072), ("key_white"
         rope(pb, [pq(px + .003, .058, .02), pq((px + x + w_ / 2) / 2, .069, .034), pq(x + w_ / 2 - .003, .058, .02)], .0035, steps=5)
 
 # The box all the microphones and wedges come home to.
-sb_ = r.part("stage_box", solid=True)
+sb_ = r.part("stage_box", solid=True, touch=dict(sounds=["metal_1", "metal_3"], volume=.4))
 sm, sq = frame((-4.55, SH, 11.62), (0, 104, 0))
 sr = lambda d=(0, 0, 0): turn(sb_, sm, d)
 sb_.plate([(-.115, .010), (.115, .010), (.115, .060), (.030, .165), (-.115, .165)], .46, sq(0, 0, 0), "housing", sr((0, -90, 0)), bevel=.006, offset=-.23)
@@ -2191,7 +2191,7 @@ def _board(w, d):
 
 # The desk: a rack on wheels with a tray on it, and in that a mixer whose every knob has been somewhere. desk.py knows where.
 DA = (-5.05, .323, 5.50)
-ds = r.part("mixing_desk", solid=True, smooth_angle=62)
+ds = r.part("mixing_desk", solid=True, smooth_angle=62, touch=dict(sounds=["click", "tink_1"], volume=.35))
 base, _ = frame(DA, (0, 17, 0))
 flight_case(ds, base @ place((0, .095, .02)), (.60, .56, .52))
 for sx in (-1, 1):
@@ -2324,7 +2324,7 @@ hp.lathe([(.0030, -.0248), (.0030, -.036), (.0024, -.0364), (.0024, -.0376), (.0
 
 # By the booth, a case for a table: two cans on it, and the pass of somebody who has gone to look for the band.
 CT = (4.24, 0, 5.84)
-ct = r.part("case_table", solid=True, smooth_angle=62)
+ct = r.part("case_table", solid=True, smooth_angle=62, touch=dict(sounds=["cabinet_1", "wood_1"], volume=.4))
 cm, _ = frame(CT, (0, -54, 0))
 flight_case(ct, cm @ place((0, .018, 0)), (.78, .40, .48), .297, (-.22, .22))
 for sx in (-1, 1):
@@ -2484,7 +2484,7 @@ tr.lathe([(.012, -.135), (.045, -.132), (.062, -.120), (.066, -.040), (.090, -.0
 
 # Something to wave: a long tray on trestles, with a comb to keep them from rolling away.
 RK, RY = (3.3, 0, 3.7), -32
-rk = r.part("stick_rack", RK, (0, RY, 0), solid=True)
+rk = r.part("stick_rack", RK, (0, RY, 0), solid=True, touch=dict(sounds=["tink_1", "tink_3"], volume=.4))
 rk.box((1.30, .030, .478), (0, .745, 0), "cab", bevel=.008, segments=2)
 sticker(rk, 6, place((-.42, .7602, -.185), (-90, 190, 0)), .075)
 for z in (-.243, .243):
@@ -3046,7 +3046,7 @@ r.spot("probe", (0, 2.2, 7), size=[15, 7.8, 14.6], centre=[0, 1.7, 0])
 r.air(ambient="#6f97a8", fog="#16323a", density=.012, bounds=((0, 3.8, 7.1), (15.6, 8, 15)))
 
 # On the landing: leeks for the encore. Take one in.
-p = r.part("porch_bucket", (-1.40, 0, -.50), porch=True, solid=True)
+p = r.part("porch_bucket", (-1.40, 0, -.50), porch=True, solid=True, touch=dict(sounds=["metal_0", "metal_1"], volume=.4))
 p.lathe([(.122, .014), (.124, 0), (.131, 0), (.139, .080), (.1430, .086), (.1405, .094), (.171, .300), (.1750, .308), (.1725, .316), (.176, .342), (.185, .346), (.185, .354), (.177, .357), (.126, .030), (0, .028)],
         (0, 0, 0), "ribbon_teal", 32, caps=False)
 p.lathe([(.1510, .167), (.1575, .168), (.1665, .232), (.1610, .234)], (0, 0, 0), "tie", 32, caps=False)

@@ -1402,7 +1402,7 @@ seat_at = place((-5.6, 0, 2.95), (0, 12, 0))
 for x in (-.45, .45):
     r.spot("seat", tuple(seat_at @ Vector((x, .46, .02))), (0, 12, 0), name="sofa")
 
-tv = r.part("tv_stand", (-5.2, 0, 5.75), (0, 188, 0), solid=True)
+tv = r.part("tv_stand", (-5.2, 0, 5.75), (0, 188, 0), solid=True, touch=dict(sounds=["wood_2", "wood_3"], volume=.4))
 W, D = 1.15, .46
 bar(tv, (W, .024, D), (0, .43, 0), "veneer", bevel=.004)
 bar(tv, (W, .024, D), (0, .16, 0), "veneer", bevel=.004)
@@ -1413,7 +1413,7 @@ for s in (-1, 1):
 bar(tv, (.024, .246, D - .02), (.16, .295, 0), "veneer", bevel=.003)
 bar(tv, (W - .05, .246, .006), (0, .295, -D / 2 + .008), "veneer", bevel=0)
 # What plays the tapes, and the tapes, which are too thin for the lightmap.
-tapes = r.part("tapes", (-5.2, 0, 5.75), (0, 188, 0), solid=True, lm=0)
+tapes = r.part("tapes", (-5.2, 0, 5.75), (0, 188, 0), solid=True, lm=0, touch=dict(sounds=["book_0", "book_1"], volume=.35))
 VX, VY, VZ = -.16, .2165, .190
 bar(tapes, (.430, .074, .285), (VX, VY, VZ - .156), "carbon", bevel=.002)
 bar(tapes, (.440, .005, .296), (VX, VY + .0405, VZ - .150), "carbon", bevel=.002)
@@ -1588,7 +1588,7 @@ flex(wires, [tuple(end), tuple(m @ Vector((0, .20, .075))), tuple(m @ Vector((.0
 # A desk, against the wall, with its drawers on the left hand.
 x, z, dy = wall_at(west, (-7.3, 7.6), .43)
 desk_at = place((x, 0, z), (0, dy, 0))
-dk = r.part("desk", (x, 0, z), (0, dy, 0), solid=True)
+dk = r.part("desk", (x, 0, z), (0, dy, 0), solid=True, touch=dict(sounds=["wood_0", "wood_1"], volume=.4))
 bar(dk, (1.56, .032, .74), (0, .724, 0), "veneer", bevel=.006, segments=2)
 bar(dk, (.03, .69, .66), (-.74, .363, -.01), "veneer", bevel=.003)
 bar(dk, (1.05, .34, .018), (-.20, .53, -.30), "veneer", bevel=.002)
@@ -1851,11 +1851,11 @@ for i in range(9):
         r.spot("seat", (x, .47, z), (0, yaw, 0), name="waiting")
 x, z, yaw = wall_at((hatch_back[1], hatch_back[0]), (2.75, 10.2), .34)
 stacker(ch, (x, 0, z), yaw + 5, "olive", 1)
-pile_ = r.part("stack", solid=True)
+pile_ = r.part("stack", solid=True, touch=dict(sounds=["rustle_0", "rustle_1"], volume=.4))
 for i in range(6):
     stacker(pile_, (-6.95 + .036 * i, .070 * i, 14.7), 90 + (i % 3 - 1) * .5, under=i < 5)
 
-cab = r.part("cabinets", solid=True)
+cab = r.part("cabinets", solid=True, touch=dict(sounds=["cabinet_0", "cabinet_1"], volume=.6))
 papers = r.part("papers", solid=True, lm=0)  # Folders, a box of card, a clipboard: thin again.
 for i in range(4):
     x, z, yaw = wall_at(north, (-.55 - (0, .50, 1.05, 1.60)[i], 19.5), .335 + (0, 0, .03, 0)[i])
@@ -1909,7 +1909,7 @@ def through(line, s, out, y=0):
     return x - d.y * out, y, z + d.x * out
 
 
-hw = r.part("hatch", solid=True)
+hw = r.part("hatch", solid=True, touch=dict(sounds=["wood_0", "wood_2"], volume=.4))
 s0, s1, y0, y1 = hatch
 hx, hy, hz = through(hatch_run, (s0 + s1) / 2, -T_ / 2)
 hyaw = wall_at(hatch_run, (hx, hz))[2]
@@ -2131,7 +2131,7 @@ def tin(p, at=(0, 0, 0), empty=False, seg=20, face=None):
 
 x, z, yaw = wall_at(north, (1.35, 19.4), .42)
 vm = place((x, 0, z), (0, yaw, 0))
-v = r.part("machine", (x, 0, z), (0, yaw, 0), solid=True)
+v = r.part("machine", (x, 0, z), (0, yaw, 0), solid=True, touch=dict(sounds=["cabinet_0", "metal_0"], volume=.5))
 MW, MH, MD, B = 1.0, 1.90, .72, .035
 F_ = MD / 2
 for s in (-1, 1):

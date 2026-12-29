@@ -662,7 +662,11 @@
    "rot": [0.0, 24.0, 0.0],
    "mats": ["wicker", "ebonised"],
    "tris": 2584,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["wicker_0", "wicker_1"],
+    "volume": 0.6
+   }
   },
   {
    "name": "blanket",
@@ -712,7 +716,11 @@
    "rot": [0.0, -43.8377, 0.0],
    "mats": ["veneer", "brass_dull", "leather", "shell_glass", "signs", "drape_gold", "soda", "tub"],
    "tris": 2434,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["wood_2", "wood_3"],
+    "volume": 0.4
+   }
   },
   {
    "name": "ice",
@@ -929,7 +937,11 @@
    "rot": [0.0, 62.0, 0.0],
    "mats": ["cart_red", "cart_cream", "veneer", "brass", "steel", "ink", "tub", "stripe", "brass_dull", "bulb_warm"],
    "tris": 10368,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["metal_1", "metal_3"],
+    "volume": 0.35
+   }
   },
   {
    "name": "cart_corn",
@@ -1240,7 +1252,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass_dull", "brass", "veneer"],
    "tris": 1448,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["wood_0", "wood_1"],
+    "volume": 0.4
+   }
   },
   {
    "name": "home_mat",
@@ -1281,7 +1297,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "drape"],
    "tris": 2274,
-   "porch": true
+   "porch": true,
+   "touch": {
+    "sounds": ["chain_0", "chain_1"],
+    "volume": 0.4
+   }
   },
   {
    "name": "dropped",

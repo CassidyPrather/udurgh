@@ -1430,7 +1430,7 @@ lattice(wf, 9, holes[9][0], 2, 2)
 
 # -- and shelves for the things that were merely found ----------------------------------------------------------------
 
-sh = r.part("shelves", solid=True, lm=0)
+sh = r.part("shelves", solid=True, lm=0, touch=dict(sounds=["wood_2", "tink_2"], volume=.35))
 found = r.part("finds")
 F = []
 for k, (y, f0, f1, tilt) in enumerate(((1.05, .10, .92, -1.1), (1.52, .22, .87, .9), (1.98, .12, .70, -.7))):
@@ -1588,7 +1588,7 @@ for i in range(4):
 # -- the green dresser; one of its drawers never did shut ---------------------------------------------------------------
 
 dx, dz, dy = along(plan[9], plan[10], ln(9) * .52, .285)
-dr = r.part("dresser", (dx, 0, dz), (0, dy, 0), solid=True)
+dr = r.part("dresser", (dx, 0, dz), (0, dy, 0), solid=True, touch=dict(sounds=["wood_0", "wood_1"], volume=.4))
 HW, D0, D1, Y0, Y1 = .575, -.23, .23, .13, .87
 for s in (-1, 1):
     for z in (D0 + .025, D1 - .025):
@@ -2170,7 +2170,7 @@ r.spot("probe", (0, 1.8, 10), size=[40, 26, 34], open=True)
 r.air(ambient="#8f9884", fog=AIR, density=.020, bounds=((0, 2, 6), (11, 9, 14)))
 
 # On the landing: somebody was carrying these and got distracted.
-p = r.part("porch_books", (-1.40, 0, -.50), porch=True, solid=True)
+p = r.part("porch_books", (-1.40, 0, -.50), porch=True, solid=True, touch=dict(sounds=["book_0", "book_1"], volume=.5))
 y = 0
 for k, (h_, wide, thick, turn, c) in enumerate(((.27, .20, .052, 8, "#7a3b2e"), (.25, .185, .036, -14, "#2f5a48"), (.255, .18, .047, 21, "#b98a3a"), (.23, .165, .032, -6, "#33507a"), (.215, .16, .044, 30, "#6b4a78"), (.20, .145, .034, -19, "#a9502f"))):
     book(In(p, (0, y + thick / 2, 0), rot=(0, turn + 180 * (k % 3 != 1), 0)), (h_ / 2, 0, 0), (0, 0, 90), thick, h_, wide, c, k % 2 == 0)

@@ -930,7 +930,7 @@ for i, (n, at) in enumerate(((3, .62), (5, .60), (6, .74), (1, .90))):
 hx, hz = HARP
 hy = level(hx, hz)
 turn = (0, 35, 0)
-harp = r.part("harp_frame", (hx, hy, hz), turn, solid=True, **ROUND)
+harp = r.part("harp_frame", (hx, hy, hz), turn, solid=True, **ROUND, touch=dict(sounds=["wood_0", "wood_2"], volume=.4))
 neck = limb(harp, [(-1.36, .12, 0, .10), (-1.50, .75, 0, .095), (-1.42, 1.55, 0, .085), (-1.02, 2.32, 0, .080), (-.35, 2.66, 0, .076), (.35, 2.52, 0, .072), (.95, 2.10, 0, .070), (1.38, 1.90, 0, .066), (1.62, 2.02, 0, .046), (1.60, 2.20, 0, .02)], "bark_gold", steps=4, seg=12)
 body = limb(harp, [(-1.62, .20, 0, .10), (-1.30, .19, 0, .135), (-.6, .17, 0, .15), (.2, .19, 0, .145), (.95, .27, 0, .12), (1.36, .40, 0, .09), (1.60, .60, 0, .05)], "bark_plum", steps=4, seg=13)
 limb(harp, [(1.30, .34, 0, .075), (1.44, 1.0, 0, .058), (1.40, 1.92, 0, .055)], "bark_rose", steps=5, seg=12)

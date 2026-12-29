@@ -1098,7 +1098,7 @@ POT = HOB + .033
 fold = lambda s: [(.655, .43), (.659, .58), (.660, .700), (.664, .7165), (.672, .7205), (.680, .7165), (.684, .700), (.686, .55), (.688, .39)][s]
 k.sheet(lambda u, v: (x0 + .40 - u * .19 + .003 * math.sin(v * 9), fold(round(v * 8))[1], fold(round(v * 8))[0] + .004 * math.sin(u * 12) * abs(v - .5)), 6, 8, "towel", colour=lambda co: "#efe6d2" if not .425 < co.y < .47 else CORAL)
 
-hood = r.part("hood", (kx, G, 7.45), (0, -90, 0))
+hood = r.part("hood", (kx, G, 7.45), (0, -90, 0), touch=dict(sounds=["metal_0", "metal_1"], volume=.4))
 hood.box((1.44, .16, .62), (x0, 2.13, .31), "copper", bevel=.010)
 for y in (2.056, 2.204):
     hood.box((1.456, .016, .628), (x0, y, .314), "brass", bevel=.004)
@@ -1380,7 +1380,7 @@ for i in range(3):
         kw = dict(loose=True) if dry else dict(edible=dict(drink=True, hot=True, stages=["coffee_dry" + ("" if i == 0 else f"_{i + 1}")], returns=25, name="Coffee"))
         cc = r.part(n_, q(x, 0, .22), (0, 40 * i, 0), **kw)
         f.mug(cc, (0, 0, 0), ("deco_blue_gloss", "verdigris_gloss", "cream")[i], .085, .042, yaw=40 * i, drink=None if dry else "choc")
-st_ = r.part("cake_stand", q(-.10, 0, .02), finest=.012)
+st_ = r.part("cake_stand", q(-.10, 0, .02), finest=.012, touch=dict(sounds=["china_0", "china_1"], volume=.35))
 st_.lathe([(0, 0), (.090, 0), (.095, .010), (.040, .022), (.018, .040), (.014, .085), (.022, .125), (.060, .150)], (0, 0, 0), "brass", 36, caps=False)
 st_.lathe([(.05, .149), (.195, .150), (.212, .158), (.210, .170), (.200, .166), (0, .164)], (0, 0, 0), "white", 64, caps=False)
 
@@ -2124,7 +2124,7 @@ gamer("draughtsmen", (-9.754, 9.754), -45, "draughts", draughts, [(-.24 + .080 *
 
 # The pool table. The bed is .885 above the inlay.
 BED = .885
-pl = r.part("pool_table", (-7.82, RUG, 15.5), smooth_angle=42)
+pl = r.part("pool_table", (-7.82, RUG, 15.5), smooth_angle=42, touch=dict(sounds=["wood_0", "wood_1"], volume=.4))
 for sx in (-1, 1):
     for sz in (-1, 0, 1):
         x, z = sx * .70, sz * 1.42
@@ -2191,7 +2191,7 @@ def cue(p):
 # cues on the wall, clear of the brass above
 m = place((-HUNG, RUG, 15.5), (0, facing(NW, "z"), 0))
 q = lambda x, y, z: tuple(m @ Vector((x, y, z)))
-cr_ = r.part("cue_rack", q(0, 0, 0), (0, facing(NW, "z"), 0))
+cr_ = r.part("cue_rack", q(0, 0, 0), (0, facing(NW, "z"), 0), touch=dict(sounds=["wood_2", "wood_3"], volume=.4))
 for y, d_ in ((.40, .11), (1.36, .09)):
     cr_.box((.82, .075, .026), (0, y, .013), "walnut", bevel=.006)
     cr_.box((.82, .026, d_), (0, y - .020, d_ / 2 - .002), "walnut", bevel=.006)
@@ -2371,7 +2371,7 @@ r.light(q(0, 2.5, 1.3), "#ffdca8", 2.2, 5, bulb=.2)
 # Fingers and chalk draw, palms and the sponge rub out. Whatever is on it is gone in a quarter of an hour.
 m = place((HUNG, G + 1.17, 16.9), (0, -90, 1.1))
 q = lambda x, y, z: tuple(m @ Vector((x, y, z)))
-cb = r.part("chalkboard", (HUNG, G + 1.17, 16.9), (0, -90, 1.1), solid=True)
+cb = r.part("chalkboard", (HUNG, G + 1.17, 16.9), (0, -90, 1.1), solid=True, touch=dict(sounds=["chalk_0", "chalk_1"], volume=.35))
 cb.box((2.5, 1.02, .030), (0, 0, .015), "lacquer", bevel=0, colour="#1f3a35")
 for s in (-1, 1):
     cb.box((2.62, .062, .050), (0, s * .53, .025), "walnut", bevel=.012)
@@ -2968,7 +2968,7 @@ r.spot("touch", (tx, G + 1.6, tz), name="topiary", size=[.8, 1.5, .8], sounds=["
 r.mat("plates", "#ffffff", tex="plates_x", relief=False, gloss=.45)
 r.mat("intercom_red", "#ff7a66", glow="#ff3a22", power=1.0)
 dy = G + 1.60
-d = r.part("directory", (-12.2, dy, 4.897), (0, 180, 0), smooth_angle=50)
+d = r.part("directory", (-12.2, dy, 4.897), (0, 180, 0), smooth_angle=50, touch=dict(sounds=["wood_0", "wood_2"], volume=.4))
 d.box((1.60, 1.06, .030), (0, 0, .015), "lacquer", bevel=0, colour="#12283a")
 for s in (-1, 1):
     d.box((.052, 1.14, .062), (s * .814, 0, .031), "brass", bevel=.008)
@@ -3181,7 +3181,7 @@ def tied(p, size, at, yaw=0, colour=PAPER):
 
 
 # Letterboxes: the first gallery's below and the second's above, each with the number of its front door.
-lb = r.part("letterboxes", (-19.55, G, 4.897), (0, 180, 0), solid=True, smooth_angle=40)
+lb = r.part("letterboxes", (-19.55, G, 4.897), (0, 180, 0), solid=True, smooth_angle=40, touch=dict(sounds=["cabinet_0", "cabinet_1"], volume=.4))
 CW, CH, FRONT = .168, .250, .100
 Y0 = 1.120
 box_at = lambda i: (CW * (5.5 - i % 12), Y0 + CH * (i // 12 + .5))
@@ -3274,7 +3274,7 @@ lb.tube([(-.9009, .878, .0616), (-.8999, .925, .0542)], .0460, "board", 9, colou
 
 
 # Coats, and what goes on feet.
-ct = r.part("coat_pegs", (-19.55, G, -4.897), solid=True, smooth_angle=55)
+ct = r.part("coat_pegs", (-19.55, G, -4.897), solid=True, smooth_angle=55, touch=dict(sounds=["cloth_1", "cloth_2"], volume=.5, size=[3, 1.6, .4], at_local=[.1, .95, .25]))
 PEG = 1.70
 ct.box((2.96, .125, .024), (0, PEG, .012), "walnut", bevel=0)
 ct.box((2.96, .014, .034), (0, PEG + .068, .017), "brass", bevel=0)
@@ -3401,7 +3401,7 @@ ct.tube([um @ Vector(q) for q in ((0, .790, 0), (0, .865, 0), (-.022, .905, 0), 
 
 
 # A roadster, on its handlebar against the wall by the lift.
-by = r.part("bicycle", (19.35, G, 4.897), (0, 180, 0), solid=True, smooth_angle=50)
+by = r.part("bicycle", (19.35, G, 4.897), (0, 180, 0), solid=True, smooth_angle=50, touch=dict(sounds=["chain_0", "chain_1"], volume=.35))
 FRAME = "deco_blue_gloss"
 
 
@@ -3528,10 +3528,11 @@ def bicycle(p):
 
 
 into(by, place((0, 0, .440), (-8, 0, 0)), bicycle)
+r.spot("touch", tuple(place((19.35, G, 4.897), (0, 180, 0)) @ place((0, 0, .440), (-8, 0, 0)) @ Vector((-.308, 1.06, .205))), name="bicycle_bell", radius=.05, sounds=["bike_bell_0", "bike_bell_1"], volume=.55, reach=14, cooldown=.35)
 
 
 # A porter's trolley, and whoever these belong to has not come down yet.
-tr = r.part("luggage_trolley", (20.55, G, -4.897), solid=True, smooth_angle=50)
+tr = r.part("luggage_trolley", (20.55, G, -4.897), solid=True, smooth_angle=50, touch=dict(sounds=["metal_1", "metal_3"], volume=.5))
 
 
 def suitcase(p, size, colour, trim, straps=(), stamps=()):

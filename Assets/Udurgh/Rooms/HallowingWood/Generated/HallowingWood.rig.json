@@ -476,7 +476,11 @@
    "mats": ["hw_bark", "hw_wood_end", "hw_wood_split"],
    "tris": 3669,
    "solid": true,
-   "lm": 0
+   "lm": 0,
+   "touch": {
+    "sounds": ["wood_0", "wood_1"],
+    "volume": 0.55
+   }
   },
   {
    "name": "chopping_block",
@@ -1020,7 +1024,11 @@
    "at": [-6.3, 0.085, 8.6],
    "rot": [0.0, -74.0, 0.0],
    "mats": ["hw_bag_shell", "hw_flannel", "ink", "steel", "hw_kit"],
-   "tris": 4274
+   "tris": 4274,
+   "touch": {
+    "sounds": ["zip_0", "cloth_1", "cloth_2"],
+    "volume": 0.5
+   }
   },
   {
    "name": "tent_ash",
@@ -1036,7 +1044,11 @@
    "rot": [0.0, -78.0, 0.0],
    "mats": ["hw_lumber", "iron", "enamel", "steel", "ink", "brass_dull", "hw_kit"],
    "tris": 6884,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["metal_0", "metal_1"],
+    "volume": 0.4
+   }
   },
   {
    "name": "kettle",
@@ -1146,7 +1158,11 @@
    "rot": [0.0, 196.0, 0.0],
    "mats": ["hw_lumber", "soft", "ink", "iron"],
    "tris": 2504,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["wood_2", "wood_3"],
+    "volume": 0.5
+   }
   },
   {
    "name": "boombox",
@@ -1388,7 +1404,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["hw_bark", "iron"],
    "tris": 272,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["wood_0", "wood_1"],
+    "volume": 0.4
+   }
   },
   {
    "name": "lantern",
@@ -1417,7 +1437,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["hw_bark", "iron"],
    "tris": 272,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["wood_0", "wood_1"],
+    "volume": 0.4
+   }
   },
   {
    "name": "lantern_2",
@@ -1446,7 +1470,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["hw_bark", "iron"],
    "tris": 272,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["wood_0", "wood_1"],
+    "volume": 0.4
+   }
   },
   {
    "name": "lantern_3",
@@ -1475,7 +1503,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["hw_bark", "iron"],
    "tris": 272,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["wood_0", "wood_1"],
+    "volume": 0.4
+   }
   },
   {
    "name": "lantern_4",
@@ -1504,7 +1536,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["hw_bark", "iron"],
    "tris": 272,
-   "solid": true
+   "solid": true,
+   "touch": {
+    "sounds": ["wood_0", "wood_1"],
+    "volume": 0.4
+   }
   },
   {
    "name": "lantern_5",
@@ -1580,7 +1616,11 @@
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark", "soil", "hw_fern"],
    "tris": 1448,
-   "porch": true
+   "porch": true,
+   "touch": {
+    "sounds": ["rustle_0", "rustle_1"],
+    "volume": 0.45
+   }
   }
  ],
  "lights": [

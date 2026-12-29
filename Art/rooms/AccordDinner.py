@@ -1350,7 +1350,7 @@ for n in range(8):
 
 # And the next one, who is not to be seen yet. The sheet has slipped a little, and it is a very dry sheet.
 HEIR = (-2.93, 2.12, .032)
-heir = r.part("heir", HEIR, lm=0)
+heir = r.part("heir", HEIR, lm=0, touch=dict(sounds=["wood_2", "wood_3"], volume=.35))
 in_gilt(heir, Matrix(), 0, 1.14, .70, light=False)
 heir.card(1.14, .70, (0, 0, .018), "family_b", uv_box=(.004, .003, .996, 1 / 3 - .003))
 
@@ -2918,7 +2918,7 @@ dish("spritz", .92, -.15, spritz, drink=True)
 # The gauge, where the guest and the kitchen can both see it. The dial is an object with a turn of its own, seen
 # from its -z side, because the needle is set by its angle within whatever it hangs from.
 GX, GZ, GY = -2.95, 5.9, 1.62
-g = r.part("gauge", (GX, 0, GZ), (0, -34, 0), solid=True)
+g = r.part("gauge", (GX, 0, GZ), (0, -34, 0), solid=True, touch=dict(sounds=["metal_0", "metal_2"], volume=.4))
 g.lathe([(.240, 0), (.250, .006), (.250, .016), (.236, .024), (.150, .040), (.070, .058), (.046, .080), (.034, .110), (.030, .130), (.038, .142), (.038, .156), (.026, .170), (.021, .200), (.019, .66), (.028, .675), (.032, .690), (.028, .705),
          (.019, .72), (.018, 1.18), (.026, 1.195), (.034, 1.215), (.034, 1.250)], (0, 0, 0), "brass", 22)
 dl = r.part("gauge_dial", (GX, GY, GZ), (0, -34, 0), turned=True)
@@ -2941,7 +2941,7 @@ n.lathe([(.020, -.0030), (.020, .0045), (.016, .0065), (0, .0072)], (0, 0, 0), "
 n.lathe([(.0045, 0), (.0045, .0075)], (0, 0, 0), "brass", 12, (90, 0, 0))
 
 # The menu stands by the door, because the guest cannot hold one.
-mn = r.part("menu_stand", (1.75, 0, 1.55), (0, 205, 0), solid=True)
+mn = r.part("menu_stand", (1.75, 0, 1.55), (0, 205, 0), solid=True, touch=dict(sounds=["wood_0", "wood_1"], volume=.4))
 
 
 def easel(p, w, h_, y, frame, back_=0.0, paper=None):
@@ -3091,7 +3091,7 @@ r.spot("probe", (0, 1.6, 5.2), size=[W, H, D + .4], centre=[0, H / 2 - 1.6, D / 
 r.air(ambient="#6e5c4a", bounds=((0, 2.3, D / 2), (W + .4, 5, D + .6)))
 
 # On the landing: the coat check. One tyre, folded napkin, reservation for one.
-p = r.part("porch_tyre", (-1.40, 0, -.50), porch=True, solid=True)
+p = r.part("porch_tyre", (-1.40, 0, -.50), porch=True, solid=True, touch=dict(sounds=["rubber_0", "rubber_1"], volume=.5))
 p.lathe([(.205, .004), (.262, .0), (.312, .010), (.332, .032), (.334, .058), (.326, .060), (.326, .070), (.334, .072), (.334, .144), (.326, .146), (.326, .156), (.334, .158), (.332, .184),
          (.312, .206), (.285, .214), (.264, .2155), (.260, .2135), (.240, .213), (.205, .208), (.198, .196), (.214, .170), (.290, .150), (.300, .108), (.290, .066), (.214, .046), (.198, .020), (.205, .004)], (0, 0, 0), "tyre", 32, caps=False)
 lug = [(-.026, -.0165), (.020, -.0165), (.026, -.0050), (.026, .0165), (-.020, .0165), (-.026, .0050)]  # a block of the tread, its corners cut aslant
