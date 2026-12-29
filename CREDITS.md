@@ -65,6 +65,8 @@ their own pages at the Internet Archive and Wikimedia Commons.
 | [Windglockenspiel Koshi](https://commons.wikimedia.org/wiki/File:Windglockenspiel.Koshi.ogg), by Membeth | The chimes in `loop_grass` |
 | [Designer's Choice, Musical](https://archive.org/details/Designers-Choice-Collection-Musical), by Nicholas A. Judy | `loop_moon` |
 | [Smodinkna pečina, vodne kapljice](https://commons.wikimedia.org/wiki/File:Smodinkna_pečina,_vodne_kapljice.flac), by Bojan Marušič | `loop_pools` in `Rooms/AlienBloom` |
+| In `Rooms/MikuStage/Audio`, cut by [`Art/sound/band.py`](Art/sound/band.py) instead: the [Versilian Community Sample Library](https://github.com/sgossner/VCSL), by Versilian Studios | `kick`, `snare_*`, `tom_*`, `hat_*`, `crash`, `ride` |
+| The same, from [FreePats](https://freepats.zenvoid.org): [Electric Guitar FSBS, clean](https://github.com/freepats/electric-guitar-FSBS-clean), [Electric Bass YR](https://github.com/freepats/electric-bass-YR), by Andrea Biasior, [FM Piano 1](https://github.com/freepats/fm-piano1) | `strum_*`, `bass_*`, `tine_*` |
 
 The other sounds are made by [`Art/sound/synth.py`](Art/sound/synth.py) and [`Art/sound/tuned.py`](Art/sound/tuned.py), and the other pictures by the scripts in
 `Art/lib/`.

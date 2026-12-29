@@ -142,6 +142,7 @@ namespace Udurgh.Editor
                     break;
                 case "portal": Portal(go, o); break;
                 case "tops": Tops(go, o); break;
+                case "jam": Jam(go, o); break;
                 case "empty": break;
                 default: Debug.LogWarning($"[Udurgh] {Root.name}: nothing here is called {o["kind"]}"); break;
             }
@@ -2074,6 +2075,79 @@ namespace Udurgh.Editor
                 Interactable(cords[i], s);
             }
             Room.listeners = (Room.listeners ?? new UdonSharpBehaviour[0]).Append(game).ToArray();
+        }
+
+        /// <summary>An instrument. What is clicked and what is struck go with the part it is on, so that a burnt guitar is silent.</summary>
+        private void Jam(GameObject go, JObject s)
+        {
+            if (s["on"] != null) go.transform.SetParent(Made[(string)s["on"]].transform, true);
+            var brain = new GameObject(go.name + " brain");
+            brain.transform.SetParent(Logic, false);
+            brain.transform.position = s["voice_at"] != null ? Visual.TransformPoint(V(s["voice_at"], Vector3.zero)) : go.transform.position;
+            var voices = new AudioSource[(int)F(s, "voices", 6)];
+            for (int i = 0; i < voices.Length; i++)
+            {
+                var one = new GameObject("voice " + i);
+                one.transform.SetParent(brain.transform, false);
+                voices[i] = Voice(one, F(s, "volume", 0.5f), F(s, "reach", 16), 1.2f);
+            }
+            List<string> names = s["sounds"].Select(n => (string)n).ToList();
+            JToken[] tune = s["tune"].OrderBy(n => (float)n[0]).ToArray();
+            JObject keys = s["keys"] as JObject;
+            const int step = 6;
+            int Clip6(int note) => Mathf.Clamp((note + step / 2) / step, 0, names.Count - 1);
+            Transform low = null;
+            if (keys != null)
+            {
+                low = new GameObject("lowest key").transform;
+                low.SetParent(go.transform, false);
+                low.position = Visual.TransformPoint(V(keys["low"], Vector3.zero));
+            }
+            ParticleSystem bits = Burst(brain.transform, "notes", null);
+            var jam = Udon.Add<global::Jam>(brain, j =>
+            {
+                j.voices = voices;
+                j.clips = names.Select(Clip).ToArray();
+                j.tempo = F(s, "tempo", 112);
+                j.length = F(s, "beats", 32);
+                j.rounds = (int)F(s, "rounds", 2);
+                j.beats = tune.Select(n => (float)n[0]).ToArray();
+                j.louds = tune.Select(n => (float)n[2]).ToArray();
+                j.notes = keys == null ? new int[0] : tune.Select(n => (int)n[1]).ToArray();
+                j.sounds = tune.Select(n => keys == null ? names.IndexOf((string)n[1]) : Clip6((int)n[1])).ToArray();
+                j.pitches = tune.Select(n => keys == null ? 1f : Mathf.Pow(2, ((int)n[1] - Clip6((int)n[1]) * step) / 12f)).ToArray();
+                j.chords = s["chords"] == null ? new int[0] : s["chords"].Select(n => names.IndexOf((string)n)).ToArray();
+                j.low = low;
+                j.step = step;
+                if (keys != null)
+                {
+                    j.wide = F(keys, "wide", 0.0236f);
+                    j.whites = (int)F(keys, "whites", 36);
+                    j.lit = keys["lit"].Select(n => Made[(string)n].transform).ToArray();
+                    foreach (Transform t in j.lit)
+                    {
+                        GameObjectUtility.SetStaticEditorFlags(t.gameObject, 0);
+                        t.gameObject.SetActive(false);
+                    }
+                }
+                j.bits = bits;
+            });
+            if (s["hand"] is JObject hand)
+            {
+                var struck = new GameObject(go.name + " touch");
+                struck.transform.SetParent(go.transform, false);
+                jam.reactor = Listen(struck, hand, jam, "_Touched", null);
+                Udon.Apply(jam);
+            }
+            Udon.Add<Press>(go, p =>
+            {
+                p.target = jam;
+                p.message = "_Play";
+            }, (string)s["text"] ?? "Play", 2.4f);
+            var box = go.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.size = V(s["size"], Vector3.one * 0.3f);
+            Room.listeners = (Room.listeners ?? new UdonSharpBehaviour[0]).Append(jam).ToArray();
         }
 
         /// <summary>A material that no room asks for by name, made the first time.</summary>

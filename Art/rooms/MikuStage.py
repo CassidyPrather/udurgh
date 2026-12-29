@@ -1613,22 +1613,43 @@ kit_.tube([kq(HH[0] + .012, .068, HH[2] - .052), kq(HH[0], .10, HH[2] - .010)], 
 for (x, z), ty, (cx, cy, cz), R, tilt_ in (((-.60, .30), 12, (-.515, 1.315, .24), .205, (-14, 0, 9)), ((.70, .20), 40, (.555, 1.030, .10), .255, (-13, 0, -8))):
     tripod(kit_, kq(x, 0, z), .62, .29, ty)
     cm_ = km @ place((cx, cy, cz), tilt_)
-    bl = cymbal(kit_, cm_, R)
+    # It hangs loose on its stand, and sways when it is struck.
+    brass = r.part("crash" if R < .23 else "ride", tuple(cm_.translation), turn(kit_, cm_), loose=True, swing=dict(
+        sounds=["MikuStage/crash" if R < .23 else "MikuStage/ride"], volume=.6, reach=18, pitch=.015, stiffness=95, damping=2.2, limit=13, push=26, margin=.02))
+    bl = cymbal(brass, place((0, 0, 0)), R)
     knee = V(kq(x + (cx - x) * .12, cy - .13, z + (cz - z) * .12))
     upper(kit_, kq(x, .62, z), knee)
     kit_.ball(.019, tuple(knee), "chrome", (1, 1, 1), 10)
     end = cm_ @ V((0, bl - .035, 0))
     kit_.tube([knee + (knee - end) * .35, end], .0080, "chrome", seg=10)
     top_off(kit_, cm_, bl)
-# The throne, with a pair of sticks left on it.
+# The throne. A pair of sticks lies on the low tom.
 TH = (.015, 0, -.80)
 tripod(kit_, kq(*TH), .44, .24, 10, .0145)
 kit_.lathe([(.060, .425), (.150, .432), (.166, .445), (.170, .470), (.164, .492), (.140, .505), (.06, .509), (0, .509)], kq(*TH), "tolex", 32, caps=False)
 kit_.lathe([(0, .424), (.060, .425)], kq(*TH), "housing", 20, caps=False)
 kit_.lathe([(.1655, .460), (.1735, .467), (.1655, .474)], kq(*TH), "ribbon_teal", 32, caps=False)
 for k, (yaw, off) in enumerate(((64, -.022), (71, .024))):
-    c = km @ V((TH[0], .5165, TH[2] + off))
-    kit_.lathe([(0, -.205), (.0055, -.203), (.0070, -.195), (.0072, .110), (.0040, .178), (.0034, .184), (.0050, .192), (.0044, .202), (0, .205)], tuple(c), "maple", 9, turn(kit_, km, (90, yaw, 0)), caps=False)
+    c = km @ V((FT[0], FT[1] + .375 + .0125, FT[2] + off))
+    stick = r.part(f"stick_{k}", tuple(c), turn(kit_, km, (90, yaw, 0)), loose=True, grab=dict(
+        name="Drumstick", mass=.08, sounds=["wood_2", "wood_3"], lands="wood", home_after=40, tags_out=["Hand"], tip=[0, .197, 0], radius=.014))
+    stick.lathe([(0, -.205), (.0055, -.203), (.0070, -.195), (.0072, .110), (.0040, .178), (.0034, .184), (.0050, .192), (.0044, .202), (0, .205)], (0, 0, 0), "maple", 9, caps=False)
+r.spot("seat", kq(TH[0], .509, TH[2]), (0, 178, 0), name="throne")
+
+
+def head_(name, m, R, up, sound, **more):
+    """The skin of a drum, or whatever else sounds when it is struck."""
+    r.spot("touch", tuple(m @ V((0, up, 0))), turn(kit_, m), name=name, size=[R * 1.8, .055, R * 1.8], sounds=[f"MikuStage/{x}" for x in sound],
+           volume=.65, reach=18, pitch=.012, cooldown=.05, **more)
+
+
+head_("snare", snm, .178, .135 + .012, ("snare_0", "snare_1"))
+head_("tom_high", km @ place((-.182, .690, .155), (-16, 0, 7)), .127, .19 + .012, ("tom_high",))
+head_("tom_mid", km @ place((.205, .672, .150), (-17, 0, -7)), .152, .21 + .012, ("tom_mid",))
+head_("tom_low", km @ place(FT, (0, 20, 0)), .203, .375 + .012, ("tom_low",))
+head_("hat", km @ place((HH[0], .872, HH[2])), .178, 0, ("hat_0", "hat_1"))
+head_("kick_head", kick, KR, KD + .012, ("kick",))
+r.spot("touch", kq(0, .075, -.165), turn(kit_, km), name="kick_pedal", size=[.10, .06, .28], sounds=["MikuStage/kick"], volume=.65, reach=18, pitch=.01, cooldown=.08)
 
 # A keyboard on an X. Whoever plays it looks out over it at the hall, which is +z here, with the low notes at their left.
 kb = r.part("keyboard", solid=True)
@@ -1895,6 +1916,68 @@ f.ash(r, (1.42, TOP + .001, 11.42), .24, 67, "guitar_ash")
 r.parts[-1].parent = gb
 
 # Little boxes for feet, by the microphone, joined up with short leads.
+# One song in four parts, eight bars long, in D and at 132: what loop_stage hums goes with it, and takes as long. See Jam.cs.
+# Whoever strikes the strings gets the chord that the song is at.
+SONG = dict(tempo=132, beats=32, rounds=3)
+BARS = ("g", "a", "fsm", "bm", "g", "a", "bm", "bm")
+
+
+def struck():
+    out = []
+    for bar in range(8):
+        b = bar * 4
+        out += [(b, "kick", 1), (b + 2, "kick", .85), (b + 1, "snare_0", .9), (b + 3, "snare_1" if bar % 2 else "snare_0", .9)]
+        out += [(b + (1.5 if bar % 2 else 2.5), "kick", .7)]
+        if bar == 7:  # Round the drums, and over to the beginning.
+            out = [n for n in out if n[0] < b + 2]
+            out += [(b + 2, "snare_0", .8), (b + 2.25, "snare_1", .55), (b + 2.5, "tom_high", .9), (b + 2.75, "tom_high", .7), (b + 3, "tom_mid", .95), (b + 3.25, "tom_mid", .7), (b + 3.5, "tom_low", 1), (b + 3.75, "kick", .9)]
+        for k in range(4 if bar == 7 else 8):
+            if bar % 4 == 3 and k == 7 and bar != 7:
+                out.append((b + 3.5, "hat_open", .8))
+            else:
+                out.append((b + k / 2, f"hat_{k % 2}", .55 if k % 2 else .8))
+    return out + [(0, "crash", .8), (16, "crash", .55)]
+
+
+def strummed():
+    return [(bar * 4 + at_, f"strum_{c}", loud) for bar, c in enumerate(BARS) for at_, loud in ((0, .95), (1.5, .6), (2.5, .75), (3.5, .45))]
+
+
+def plucked():
+    out = []
+    for bar, c in enumerate(BARS):
+        out += [(bar * 4 + at_, f"bass_{c.rstrip('m') if c != 'fsm' else 'fs'}", loud) for at_, loud in ((0, 1), (1, .7), (1.5, .8), (2.5, .9), (3, .7), (3.5, .75))]
+    return out
+
+
+def played():
+    """Semitones over the lowest C. The left hand holds the chord; the right has the tune."""
+    held = dict(g=(19, 23, 26, 30), a=(21, 25, 28), fsm=(18, 21, 25, 28), bm=(23, 26, 30))
+    out = [(bar * 4 + at_, n, loud) for bar, c in enumerate(BARS) for at_, loud in ((0, .5), (2.5, .38)) for n in held[c]]
+    tune = ((0, 35), (.5, 38), (1, 42), (2, 40), (2.5, 38), (4, 37), (4.5, 40), (5, 45), (6, 42), (6.5, 40), (7, 37), (8, 33), (8.5, 37), (9, 40), (10, 42), (10.5, 40), (11, 37), (12, 38), (13, 35),
+            (14, 42), (14.5, 45), (15, 42), (16, 47), (17, 45), (17.5, 42), (18, 38), (19, 40), (19.5, 42), (20, 40), (21, 37), (22, 33), (22.5, 35), (23, 37), (24, 38), (25, 42), (26, 47), (27, 45), (28, 42), (30, 40), (31, 37))
+    return out + [(at_, n, .9 if at_ % 4 == 0 else .75) for at_, n in tune]
+
+
+mine = lambda names: [f"MikuStage/{n}" for n in names]
+part = lambda tune: [[at_, n if isinstance(n, int) else f"MikuStage/{n}", loud] for at_, n, loud in tune]
+r.spot("jam", tuple(kick @ V((0, KD + .03, 0))), (0, 178, 0), name="jam_drums", text="Play", size=[.56, .56, .10], voice_at=kq(0, .75, 0), voices=9, volume=.5, reach=20,
+       sounds=mine(["kick", "snare_0", "snare_1", "tom_high", "tom_mid", "tom_low", "hat_0", "hat_1", "hat_open", "crash"]), tune=part(struck()), **SONG)
+for name, at_, yaw_, big_, speaker, tune, sounds, wd in (
+        ("guitar", (1.42, TOP, 11.42), 158, 1.0, gout, strummed(), ["strum_" + c for c in ("g", "a", "fsm", "bm")], .075),
+        ("bass", (-3.42, TOP, 11.72), 204, 1.10, bout, plucked(), ["bass_" + c for c in ("g", "a", "fs", "b")], .080)):
+    gm = place(at_, (0, yaw_, 0)) @ place((0, .150, .070), (-11, 0, 0))
+    r.spot("jam", tuple(gm @ V((0, .225 * big_, .045))), turn(kit_, gm), name=f"jam_{name}", on=name, text="Play", size=[.30, .42, .07], voice_at=[speaker[0], TOP + .45, speaker[2] - .2], voices=4, volume=.5, reach=20,
+           sounds=mine(sounds), tune=part(tune), chords=mine([f"strum_{c}" if name == "guitar" else f"bass_{c.rstrip('m') if c != 'fsm' else 'fs'}" for c in BARS]),
+           hand=dict(size=[wd, .17, .05], cooldown=.12, tags=["Hand", "Finger", "Weapon"]), **SONG)
+for k in range(5):
+    lit_ = r.part(f"key_lit_{k}", bq(0, KY + .07, -.08), (0, 166, 0), loose=True)
+    lit_.box((.0150, .0012, .040), (0, 0, 0), "neon_teal", bevel=0)
+r.spot("jam", bq(0, KY + .075, .06), (0, 166, 0), name="jam_keys", text="Play", size=[.86, .05, .16], voice_at=bq(0, KY + .1, 0), voices=10, volume=.5, reach=20,
+       sounds=mine([f"tine_{6 * k}" for k in range(10)]), tune=part(played()),
+       keys=dict(low=bq(-17.5 * WK, KY + .0632, -.0785), wide=WK, whites=36, lit=[f"key_lit_{k}" for k in range(5)]),
+       hand=dict(size=[.86, .045, .155], at_local=[0, -.005, -.138], cooldown=.02, tags=["Finger", "Hand"]), **SONG)
+
 pb = r.part("pedals")
 pm, pq = frame((.86, TOP, 9.42), (0, 188, 0))
 pr = lambda d=(0, 0, 0): turn(pb, pm, d)
