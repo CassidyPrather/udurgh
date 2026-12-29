@@ -142,5 +142,71 @@ p = p * (1 + .030 * damp)[..., None] * (1 - .20 * np.exp(-edge))[..., None]
 p *= 1 - .10 * np.exp(-((x - W / 2) / 2.2) ** 2)[..., None]  # it came folded
 p *= 1 - .10 * np.exp(-((y - H / 2) / 2.2) ** 2)[..., None]
 out.paste(Image.fromarray(p.clip(0, 255).astype(np.uint8)), (0, 124))
+
+
+# Beside the map, three small things that are dull as paper is. camp.py has the same places. A label for the root beer, twice round and
+# lying on its side: a fir, the moon and what grows underground. 0.35 mm to the point.
+LABEL, STEM, GILLS = (712, 132, 860, 692), (872, 132, 1016, 420), (712, 712, 1016, 1016)
+w, h = LABEL[3] - LABEL[1], LABEL[2] - LABEL[0]
+im = Image.new("RGB", (w * K, h * K), "#e6dab8")
+d = ImageDraw.Draw(im)
+for y0, y1, colour in ((0, 13, RED), (16, 19, GREEN), (h - 19, h - 16, GREEN), (h - 13, h, RED)):
+    d.rectangle((0, y0 * K, w * K, y1 * K), fill=colour)
+for cx in (w / 4, 3 * w / 4):
+    cx, cy, r = cx * K, h / 2 * K, 50 * K
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=GREEN)
+    d.ellipse((cx - r + 4 * K, cy - r + 4 * K, cx + r - 4 * K, cy + r - 4 * K), outline="#e6dab8", width=round(1.6 * K))
+    d.ellipse((cx + 6 * K, cy - 36 * K, cx + 30 * K, cy - 12 * K), fill="#e8c66a")
+    d.ellipse((cx + 1 * K, cy - 39 * K, cx + 23 * K, cy - 17 * K), fill=GREEN)
+    for k in range(4):
+        y, s = cy + (8 - 10 * k) * K, (23 - 4.6 * k) * K
+        d.polygon([(cx - 8 * K - s, y), (cx - 8 * K + s, y), (cx - 8 * K, y - 19 * K)], fill="#e6dab8")
+        d.line((cx - 8 * K - s, y, cx - 8 * K + s, y), fill=GREEN, width=K)
+    for s, long in ((-1, 26), (-.35, 30), (.3, 31), (1, 25)):  # its roots, which are what the drink is made of
+        pts = [(cx - 8 * K + s * 13 * K * t ** .8 + math.sin(t * 5 + s * 3) * 1.6 * K, cy + (8 + long * t) * K) for t in [i / 12 for i in range(13)]]
+        for i, (p, q) in enumerate(zip(pts, pts[1:])):
+            d.line((*p, *q), fill="#d9a05c", width=max(1, round((4.2 - .3 * i) * K)))
+    d.line((cx - 39 * K, cy + 9 * K, cx + 33 * K, cy + 9 * K), fill="#d9a05c", width=2 * K)
+for cx in (0, w / 2, w):  # a mug with a head on it, between the two
+    cx, cy = cx * K, (h / 2 + 4) * K
+    d.arc((cx + 9 * K, cy - 11 * K, cx + 29 * K, cy + 15 * K), 270, 90, fill=BROWN, width=5 * K)
+    d.rounded_rectangle((cx - 18 * K, cy - 18 * K, cx + 18 * K, cy + 24 * K), 4 * K, fill="#7a4a26", outline=BROWN, width=3 * K)
+    for x, y, r in ((-14, -20, 9), (-3, -25, 11), (10, -21, 10), (17, -15, 6)):
+        d.ellipse((cx + (x - r) * K, cy + (y - r) * K, cx + (x + r) * K, cy + (y + r) * K), fill="#f6efd8", outline="#c9b487", width=K)
+    d.rectangle((cx - 15 * K, cy - 20 * K, cx + 15 * K, cy - 10 * K), fill="#f6efd8")
+p = np.asarray(im.resize((w, h), Image.LANCZOS), np.float32)
+more_ = np.random.default_rng(8)
+damp = np.asarray(Image.fromarray(more_.normal(0, 1, (6, 18)).astype(np.float32)).resize((w, h), Image.BICUBIC))
+p = p * (1 + .045 * damp)[..., None]
+soaked = np.clip(damp * .8 + np.abs(np.mgrid[:h, :w][0] / h - .5) * 1.9 - 1.0, 0, 1)
+p = p * (1 - .34 * soaked[..., None] * (1 - np.array((.62, .52, .36), np.float32)))
+im = Image.fromarray(p.clip(0, 255).astype(np.uint8)).transpose(Image.ROTATE_90)
+out.paste(im.resize((im.width + 8, im.height + 8)), (LABEL[0] - 4, LABEL[1] - 4))
+out.paste(im, LABEL[:2])
+# The stem of a fly agaric, once round and from its top to the ground: threads that run up it, and rings of scales at its foot.
+w, h = STEM[2] - STEM[0], STEM[3] - STEM[1]
+grain = np.repeat(np.roll(more_.normal(0, 1, (1, w)), 0), h, 0) + np.asarray(Image.fromarray(more_.normal(0, 1, (h // 30 + 2, w)).astype(np.float32)).resize((w, h), Image.BICUBIC))
+p = np.array((228, 218, 194), np.float32) * (1 + .035 * grain)[..., None]
+y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+for at_, deep in ((.62, .5), (.70, .8), (.78, 1), (.86, 1)):
+    wave = at_ * h + 3.4 * np.sin(x / w * 2 * math.pi * 5 + at_ * 40) + 2.2 * np.sin(x / w * 2 * math.pi * 11 + at_ * 90)
+    p *= (1 - .42 * deep * np.exp(-np.clip(y - wave, 0, 99) / 5) * (y > wave))[..., None]
+    p *= (1 + .08 * deep * np.exp(-np.clip(wave - y, 0, 99) / 4) * (y <= wave))[..., None]
+p = p + (np.array((104, 82, 58), np.float32) - p) * (np.clip((y / h - .86) * 5 + .2 * grain, 0, .75))[..., None]
+im = Image.fromarray(p.clip(0, 255).astype(np.uint8))
+out.paste(im.resize((w + 8, h + 8)), (STEM[0] - 4, STEM[1] - 4))
+out.paste(im, STEM[:2])
+# And its gills: every other one stops half way.
+n = GILLS[2] - GILLS[0]
+y, x = (np.mgrid[0:n * K, 0:n * K] + .5) / (n * K) * 2 - 1
+r, a = np.hypot(x, y), np.arctan2(y, x)
+one = np.cos(a * 64 + .35 * np.sin(a * 5)) * .5 + .5
+two = np.cos(a * 128 + .7 * np.sin(a * 5)) * .5 + .5
+far = np.clip((r - .52) * 9, 0, 1)
+high = (one ** 1.6) * (1 - far) + (two ** 1.6) * far
+p = np.array((104, 92, 72), np.float32) + (np.array((238, 230, 208), np.float32) - np.array((104, 92, 72), np.float32)) * (.18 + .82 * high)[..., None]
+p *= (1 - .45 * np.clip((.34 - r) * 5, 0, 1))[..., None]
+p = p + (np.array((233, 210, 176), np.float32) - p) * np.clip((r - .955) * 40, 0, 1)[..., None]
+out.paste(Image.fromarray(p.clip(0, 255).astype(np.uint8)).resize((n, n), Image.LANCZOS), GILLS[:2])
 out.save(TEX / "hw_board_x.jpg", quality=92)
 print("hw_board_x.jpg")
