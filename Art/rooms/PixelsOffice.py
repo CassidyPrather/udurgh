@@ -444,6 +444,55 @@ def hull(p, rings, mat, caps=(True, True), **kw):
     return skin(p, faces, mat, **kw)
 
 
+# Where each thing lies on print_x: left, right, foot and top, in pixels of 2048 counted down from its top.
+PRINT = {k: (a / 2048, b / 2048, 1 - c / 2048, 1 - e / 2048) for k, (a, b, c, e) in dict(
+    can=(0, 1344, 768, 0), dial=(1344, 2048, 704, 0), duster=(0, 1024, 2048, 1216), pull=(1024, 2048, 1216, 768), gauge=(1024, 1280, 2048, 1792), candle=(1356, 1972, 2036, 1804)).items()}
+
+
+def wrapped(p, prof, seg, on, at=(0, 0, 0), face=0, front=.25, span=1.0, move=None, mat="print", rot=(0, 0, 0), **kw):
+    """Something printed, laid round a thing that is turned: prof is (radius, height), foot to top. front is how far along the print
+    is what faces face; span is how much of the way round one print goes. move(q) is what has happened to it since."""
+    u0, u1, v0, v1 = PRINT[on]
+    run = [0]
+    for a, b in zip(prof, prof[1:]):
+        run.append(run[-1] + math.dist(a, b))
+    n = round(seg * span)
+    a0 = math.radians(90 - face) - front * span * math.tau
+    P = [[Vector((q * math.cos(a), y, q * math.sin(a))) for q, y in prof] for a in (a0 + span * math.tau * i / n for i in range(n + 1))]
+    if move:
+        P = [[Vector(move(q)) for q in line] for line in P]
+    if span == 1:
+        P[n] = P[0]
+    uv = lambda i, k: (u0 + (u1 - u0) * i / n, v0 + (v1 - v0) * run[k] / run[-1])
+    skin(p, [([P[i][k], P[i][k + 1], P[i + 1][k + 1], P[i + 1][k]], [uv(i, k), uv(i, k + 1), uv(i + 1, k + 1), uv(i + 1, k)]) for i in range(n) for k in range(len(prof) - 1)], mat, at=at, rot=rot, **kw)
+
+
+def printed(p, on, q, at, mat="print", seg=32, rot=(0, 0, 0)):
+    """A disc of radius q with a round print on it, looking along +z before it is turned."""
+    u0, u1, v0, v1 = PRINT[on]
+    pt = lambda i: (math.cos(math.tau * i / seg), math.sin(math.tau * i / seg))
+    uv = lambda a, b: ((u0 + u1) / 2 - a * (u1 - u0) / 2, (v0 + v1) / 2 + b * (v1 - v0) / 2)
+    skin(p, [([(0, 0, 0), (q * a, q * b, 0), (q * c, q * d, 0)], [uv(0, 0), uv(a, b), uv(c, d)]) for (a, b), (c, d) in ((pt(i), pt(i + 1)) for i in range(seg))], mat, at=at, rot=rot)
+
+
+def heaped(p, rings, mat, paint, **kw):
+    """A skin through rings of points, each going round from x to z as one goes up; paint(ring, place) is its colour there.
+    A ring may be one point."""
+    n = max(len(g) for g in rings)
+    rings = [[Vector(q) for q in (g if len(g) > 1 else g * n)] for g in rings]
+    faces = []
+    for k in range(len(rings) - 1):
+        for j in range(n):
+            i = (j + 1) % n
+            four = [(k, j), (k + 1, j), (k + 1, i), (k, i)]
+            if (rings[k][j] - rings[k][i]).length < 1e-6:
+                four = four[:3]
+            elif (rings[k + 1][j] - rings[k + 1][i]).length < 1e-6:
+                four = [four[0], four[1], four[3]]
+            faces.append(([rings[a][b] for a, b in four], None, [rgb(paint(a, b)) if isinstance(paint(a, b), str) else paint(a, b) for a, b in four]))
+    return skin(p, faces, mat, **kw)
+
+
 def strap(p, path, wide, thick, mat, **kw):
     """A flat bar bent along a line of (up, in), its width across."""
     path = [Vector((0, *q)) for q in path]
@@ -902,7 +951,7 @@ r.mat("key", "#d8cfb6", gloss=.35)
 r.mat("screen_dark", "#0c1a14", gloss=.92)
 r.mat("screen_glow", "#0c1a14", glow="#3fbf7f", power=.85, gloss=.9)
 r.mat("machine_glow", "#f1e6c4", glow="#fff0b8", power=.72)
-r.mat("can", "#e9ddb8", metal=.35, gloss=.7)
+r.mat("print", "#ffffff", tex="print_x", metal=.08, gloss=.62)  # what is printed, on tin or on paper: make_textures.py
 r.mat("rubber_pink", "#e58f8f", gloss=.7)
 r.mat("rug", "#ffffff", tex="tuft", tile=.34, gloss=.05, wrap=.6)
 r.mat("shade", "#c9a04e", tex="cloth", tile=.5, gloss=.1, glow="#8a5a1c", power=.35)
@@ -911,7 +960,7 @@ r.mat("stock", "#ffffff", gloss=.12, wrap=.3)  # card and paper: its colour is i
 r.mat("crack", "#dcecee", shader="Glass", alpha=.62, gloss=.8)
 r.mat("signal_red", "#a8241c", gloss=.75)
 r.mat("pool_ice", "#ffffff", gloss=.75)
-r.mat("wick", "#ff9a40", glow="#ff9434", power=1.25)
+r.mat("wick", "#ffdc96", glow="#ffdc96", power=1.15)  # A flame; how red it is lies in the mesh.
 
 HT, PH = 3.36, 3.2
 plan = [(3.1, 0), (7.4, 2.1), (7.9, 11.0), (7.6, 19.2), (-3.4, 19.6), (-7.4, 16.2), (-7.8, 6.0), (-6.9, 1.6), (-2.6, 0)]
@@ -1233,7 +1282,7 @@ r.spot("sound", (0, 2, 10), clip="loop_hum", volume=.12, reach=26, near=8, pitch
 # A tile has come down, and there is nothing much above it. It leans where somebody put it.
 shaft(*HOLE, .6, .6)
 odds = r.part("ceiling_odds", lm=0)
-gone = r.part("fallen", touch=dict(sounds=["plate_1", "wood_1"], volume=.3, burst="dust", count=5))
+gone = r.part("fallen", touch=dict(sounds=["thud_0", "thud_1"], volume=.25, burst="dust", count=5))
 gone.cyl(.11, .9, (HOLE[0] - .45, HT + .42, HOLE[1] + .12), "steel", seg=20, rot=(0, 0, -90))
 for k in range(4):
     gone.lathe([(.112, 0), (.116, .006), (.112, .012)], (HOLE[0] - .28 + .18 * k, HT + .42, HOLE[1] + .12), "steel", 20, (0, 0, -90), caps=False)
@@ -1666,19 +1715,26 @@ for z0, z1, r0, r1, c in ((-.078, -.068, .0033, .0033, "#d98a86"), (-.068, -.056
 # A candle in a jar, against the smell of the carpet. Nobody has ever seen it lit, and nobody has ever seen it out.
 jar = tuple(desk_at @ Vector((.105, TOP + .0003, -.20)))
 cn = r.part("candle_jar", jar, (0, dy, 0), grab=dict(name="Candle", mass=.3, tags_out=["Fire", "Hot"], tip=[0, .092, 0], radius=.04, sounds=["tink_0", "tink_1"], home_after=90))
-cn.lathe([(0, .003), (.030, 0), (.0345, .004), (.036, .012), (.036, .080), (.0342, .0805), (.0335, .012), (0, .008)], (0, 0, 0), "glass_clear", 18, caps=False)
-cn.lathe([(.0308, .0115), (.0308, .046), (.026, .0430), (0, .0425)], (0, 0, 0), "key", 18, caps=False)
-cn.tube([(0, .042, 0), (.001, .050, 0), (.0025, .056, .0005)], .0011, "void", seg=3)
-cn.lathe([(0, .0510), (.0040, .0555), (.0062, .0640), (.0052, .0740), (.0027, .0860), (.0009, .0950), (0, .0985)], (.0015, 0, 0), "wick", 8, caps=False)
+cn.lathe([(0, .003), (.030, 0), (.0345, .0035), (.036, .012), (.036, .078), (.0368, .0800), (.0364, .0820), (.0346, .0818), (.0338, .012), (0, .008)], (0, 0, 0), "glass_clear", 24, caps=False)
+# The wax has gone down with a rim left standing, wet round the wick; a run of it has set down the inside.
+cn.lathe([(.0315, .0105), (.0326, .0140), (.0326, .0500), (.0314, .0508), (.0290, .0468), (.0200, .0432), (.0105, .0424), (0, .0424)], (0, 0, 0), "key", 22, caps=False,
+         colour=lambda c: mix("#fff4da", "#e8c07c", max(0, 1 - math.hypot(c.x, c.z) / .024)) if c.y < .0445 and math.hypot(c.x, c.z) < .025 else "#fbf0da")
+cn.tube([(0, .042, 0), (.0008, .048, 0), (.0024, .0530, .0004), (.0046, .0560, .0006)], [.0012, .0012, .0011, .0008], "void", seg=5)
+FLAME = [(0, .0480), (.0034, .0505), (.0054, .0550), (.0062, .0605), (.0057, .0670), (.0045, .0740), (.0030, .0810), (.0014, .0880), (0, .0945)]
+cn.lathe(FLAME, (.0022, 0, 0), "wick", 12, caps=False, soft_to=80, colour=lambda c: mix("#5a5f86", "#ffd9a0", min(1, (c.y - .048) / .010)) if c.y < .058 else mix("#ffffff", "#ff9a3a", max(0, (c.y - .066) / .028) ** .8))
+wrapped(cn, [(.0369, .020), (.0369, .0445)], 24, "candle", face=0, front=.5, span=.45)
 # What one blows the crumbs out of a keyboard with. Upside down it comes out as frost.
 du = r.part("duster", tuple(desk_at @ Vector((-.585, TOP + .0003, -.20))), (0, dy + 28, 0), smooth_angle=50,
             grab=dict(name="Compressed air", mass=.4, tags_out=["Cold", "Freezer"], tip=[0, .208, .085], radius=.05, sounds=["metal_1"], volume=.3, home_after=90))
-du.lathe([(.030, 0), (.0325, .002), (.0325, .006), (.0318, .0075), (.0318, .060), (.0318, .0602), (.0318, .160), (.0325, .162), (.0325, .165), (.022, .177), (.0165, .184), (0, .184)], (0, 0, 0), "stock", 18, caps=False,
-         colour=lambda c: "#c9ccca" if c.y < .007 or c.y > .1605 else "#2d6f86" if c.y < .0601 else "#e6e4da")
-du.lathe([(.0130, .184), (.0118, .203), (.0100, .206), (0, .206)], (0, 0, 0), "carbon", 12, caps=False)
-bar(du, (.012, .012, .020), (0, .200, .012), "carbon", bevel=0)
-bar(du, (.010, .0035, .034), (0, .2085, -.006), "carbon", (-14, 0, 0), 0)
-du.tube([(0, .2005, .020), (0, .2015, .060), (0, .2005, .105)], .0014, "signal_red", seg=5)
+# A drawn tin: a rolled seam at the foot, print from there to the shoulder, a dome crimped on, a cup in that, and the trigger.
+du.lathe([(0, .004), (.024, .0035), (.0285, .0005), (.0312, 0), (.0327, .0016), (.0327, .0052), (.0316, .0068)], (0, 0, 0), "steel", 22, caps=False)
+wrapped(du, [(.0316, .0064), (.0318, .0090), (.0318, .1580), (.0314, .1612)], 22, "duster", face=0)
+du.lathe([(.0312, .1604), (.0327, .1618), (.0327, .1650), (.0310, .1664), (.0296, .1700), (.0250, .1765), (.0190, .1808), (.0172, .1812), (.0172, .1840), (.0158, .1848), (.0142, .1822), (0, .1822)], (0, 0, 0), "steel", 22, caps=False)
+du.lathe([(.0136, .1815), (.0136, .1870), (.0118, .1905), (.0098, .2010), (.0092, .2030), (0, .2030)], (0, 0, 0), "carbon", 14, caps=False)
+bar(du, (.0125, .0130, .0230), (0, .1985, .0100), "carbon", bevel=.002)
+strap(du, [(.2040, .0175), (.2078, .0120), (.2100, .0020), (.2092, -.0100), (.2040, -.0190), (.1965, -.0232)], .0130, .0026, "carbon", caps=(True, True))
+du.lathe([(.0036, 0), (.0036, .0040), (.0022, .0046)], (0, .2002, .0212), "void", 8, (90, 0, 0), caps=False)
+du.tube([(0, .2002, .020), (0, .2008, .055), (.0006, .2000, .108)], .0014, "signal_red", seg=6)
 
 # The chair that goes with it: five feet on castors, a column, a seat and a back on a sprung arm.
 dc = r.part("desk_chair", (-6.42, 0, 7.45), (0, 268, 0), solid=True)
@@ -1754,7 +1810,7 @@ def beanbag(p, mat, size=1.0, yaw=0, seam=.0055):
 
 
 for (x, z, c, y) in ((-3.4, 6.7, "mustard", 210),):
-    b = r.part("beanbag", (x, 0, z), solid=True, lm=0, touch=dict(sounds=["cloth_1"], volume=.25))
+    b = r.part("beanbag", (x, 0, z), solid=True, lm=0, touch=dict(sounds=["cloth_1", "rustle_3"], volume=.25))
     beanbag(b, c, .95, y)
     r.spot("seat", (x, .33, z), (0, y, 0), name="beanbag", lie=True)
 
@@ -1897,49 +1953,118 @@ bar(papers, (.0075, .0075, .145), tuple(pap @ Vector((.02, .0118, -.03))), "carb
 
 # -- a club, with strips -------------------------------------------------------------------------------------------
 # On the hatch's counter: three slices of toast 115 mm square, cut once from corner to corner, and too much chicken.
-r.mat("lunch", "#ffffff", gloss=.30, wrap=.45)
+r.mat("lunch", (1.45, 1.45, 1.45), tex="teddy", tile=.055, gloss=.16, wrap=.45, relief=.5)  # crumb, and what is fried in it. What is wet is glaze.
 plate_at = place(q(.06, y0 + .012, -.10), (0, hyaw + 180, 0))
 pl = r.part("club_plate", tuple(plate_at @ Vector((0, 0, 0))), (0, hyaw + 180, 0), lm=0, smooth_angle=50)
-pl.lathe([(.085, 0), (.088, .003), (.142, .016), (.146, .019), (.142, .020), (.092, .008), (0, .007)], (0, 0, 0), "white", 48, caps=False)
-pl.lathe([(.024, 0), (.030, .026), (.032, .027), (.029, .027), (.027, .020), (0, .021)], (0, .0075, -.075), "lunch", 24, caps=False, colour=lambda co: "#d99a26" if (co.x ** 2 + (co.z + .075) ** 2) ** .5 < .0275 else "#f4efe2")
+# Canteen china: a green line and a thin one round the rim, and a foot to stand on.
+pl.lathe([(.079, 0), (.085, 0), (.087, .0035), (.142, .0160), (.1462, .0186), (.1440, .0204), (.1395, .0192), (.1325, .0172), (.1305, .0166), (.1270, .0156), (.0950, .0082), (.0880, .0072), (0, .0070)], (0, 0, 0), "glaze", 40, caps=False,
+         colour=lambda c: "#f1ecdd" if not (.1320 < math.hypot(c.x, c.z) < .1400 and c.y > .0165) else "#5f8f7c")
+for i in range(9):  # Crumbs.
+    a, q_ = 2.4 * i + .5, .098 + .020 * ((i * 5) % 4) / 3
+    heaped(pl, [[(0, 0, 0)], *[[(.0024 * k_ * math.cos(t), y, .0019 * k_ * math.sin(t)) for t in (j * math.tau / 5 for j in range(5))] for k_, y in ((1, .0006), (.7, .0026))], [(0, .0030, 0)]], "lunch",
+           lambda k, j, i=i: ("#c98a45", "#8f5423", "#e6b76c")[i % 3], at=(math.cos(a) * q_, .0072 + max(0, q_ - .095) * .26, math.sin(a) * q_), rot=(0, 40 * i, 0))
+# And a pot of something, which comes up its sides a little.
+pl.lathe([(.022, 0), (.0238, .0012), (.0262, .0075), (.0255, .0088), (.0278, .0160), (.0272, .0172), (.0298, .0262), (.0312, .0274), (.0308, .0288), (.0288, .0284), (.0276, .0222)], (0, .0075, -.075), "glaze", 26, caps=False, colour="#f4efe2")
+pl.lathe([(.0278, .0232), (.0266, .0216), (.0200, .0208), (.0100, .0216), (0, .0210)], (0, .0075, -.075), "glaze", 26, caps=False, wobble=.03, colour=lambda c: "#e0a02c" if math.hypot(c.x, c.z + .075) < .024 else "#b8761c")
 CLUB, TOAST = .081, .0120
-PALE, DARK = (.90, .64, .27), (.71, .40, .11)
+PALE, DARK = "#eebd6a", "#a2561a"
 
 
 def crumbed(co):
-    t = .5 + .5 * math.sin(co.x * 610 + co.z * 420 + co.y * 530)
-    return "#" + "".join(f"{round(255 * (d + (l - d) * t)):02x}" for d, l in zip(DARK, PALE))
+    t = .5 + 1.1 * noise.noise(co * 95) + .5 * noise.noise(co * 260)
+    return mix(DARK, PALE, max(0, min(1, t)))
+
+
+def toast(p, cut, y, seed):
+    """A slice, cut: crust down the two sides that had it, crumb where the knife went, and browned on its faces."""
+    area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(cut, cut[1:] + cut[:1]))
+    line, crust = [], []
+    onleg = lambda q: q[1] < -.004 and abs(CLUB - abs(q[0]) + q[1]) < .007
+    for a, b in zip(cut, cut[1:] + cut[:1]):
+        rind = (onleg(a) or a[1] == 0) and (onleg(b) or b[1] == 0) and not (a[1] == 0 and b[1] == 0)
+        n = max(1, round(math.dist(a, b) / .030))
+        for i in range(n):
+            line.append((a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n))
+            crust.append(rind)
+    if area < 0:
+        line, crust = line[::-1], (crust[::-1][1:] + crust[::-1][:1])
+    rind = [crust[j] or crust[j - 1] for j in range(len(line))]
+    cx, cz = (sum(q[i] for q in line) / len(line) for i in (0, 1))
+    ring = lambda k_, h_: [(cx + (x - cx) * k_, y + h_ + .0009 * noise.noise(Vector((x * 40, z * 40, seed))), cz + (z - cz) * k_) for x, z in line]
+    brown = lambda j, k: .84 + .22 * noise.noise(Vector((line[j][0] * 45, line[j][1] * 45, seed + k)))
+
+    def paint(k, j):
+        c = "#dca45c" if k in (0, 5, 6) else ("#7a421a" if k in (1, 4) else "#9a5a28") if rind[j] else "#dda95e" if k in (1, 4) else "#f6e4bd"
+        return tuple(v * min(1, brown(j, k)) for v in rgb(c))
+    heaped(p, [[(cx, y + .0004, cz)], ring(.985, .0004), ring(1, .0028), ring(1, TOAST - .0028), ring(.985, TOAST - .0002), ring(.80, TOAST + .0003), [(cx, y + TOAST + .0005, cz)]], "lunch", paint)
+
+
+def fried(p, x, y, back, out, seed, sliced):
+    """A strip of chicken: flattened, knobbly, and crumbed. sliced: the knife went through it too, and it is white inside."""
+    ends = [(.0, 0), (.02, .55), (.12, .93), (.32, 1.02), (.55, .94), (.76, 1.04)] + ([(.985, 1), (1, .88)] if sliced else [(.90, .90), (.98, .52), (1, 0)])
+    rings = []
+    for t, k_ in ends:
+        z = back + (out - back) * t
+        mid = Vector((x + .0022 * math.sin(t * 5 + seed), y + .0014 * math.sin(t * 7 + 2 * seed), z))
+        ring = []
+        for j in range(9):
+            a = j * math.tau / 9
+            way = Vector((math.sin(a), math.cos(a), t * 2.2))
+            lump = 1 + .30 * noise.noise(way * 1.5 + Vector((seed * 3.7, 0, 0))) + .16 * noise.noise(way * 3.9 + Vector((0, seed * 2.3, 0)))
+            ring.append(mid + Vector((math.sin(a) * .0150, math.cos(a) * .0112, 0)) * k_ * lump)
+        rings.append(ring if k_ else [mid])
+    heaped(p, rings, "lunch", lambda k, j: crumbed(rings[k][j % len(rings[k])]), soft_to=0 if sliced else 80)
+    if sliced:
+        mid = sum(rings[-1], Vector()) / 9
+        heaped(p, [rings[-1], [mid + Vector((0, 0, .0010))]], "glaze", lambda k, j: mix("#ead2ac", "#f6ead4", k))
+
+
+def lettuce(p, y, seed, right):
+    """One leaf, wider than the bread, thin, and frilled where it comes out."""
+    nu, nv = 18, 3
+    top_, under_ = [], []
+    for i in range(nu + 1):
+        x = -CLUB - .003 + (right + CLUB + .003) * i / nu
+        back = -(CLUB - min(CLUB, abs(x))) - .0030  # It hangs over the crust behind.
+        out = .0075 + .0045 * math.sin(x * 92 + seed) + .0025 * math.sin(x * 211 + 2 * seed)
+        col = []
+        for j in range(nv + 1):
+            t = (j / nv) ** .7
+            frill = max(0, t - .55) / .45
+            col.append(Vector((x + .0016 * frill * math.sin(x * 390 + seed), y + (.0014 if j else -.0024) + frill * (.0034 * math.sin(x * 262 + seed) - .0022), back + (out - back) * t)))
+        top_.append(col)
+        under_.append([q - Vector((0, .0009 if 0 < j < nv and 0 < i < nu else 0, 0)) for j, q in enumerate(col)])
+    dye = lambda i, j: mix(("#a9c65c", "#8fb548", "#6d9c36", "#4f8428")[j], "#dbe6a0", .35 * max(0, noise.noise(Vector((i * .7, j, seed)))))
+    faces = []
+    for i in range(nu):
+        for j in range(nv):
+            q = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]
+            faces += [([top_[a][b] for a, b in q], None, [rgb(dye(a, b)) for a, b in q]), ([under_[a][b] for a, b in q[::-1]], None, [rgb(dye(a, b)) for a, b in q[::-1]])]
+    skin(p, faces, "glaze", soft_to=70)
 
 
 def club(p, bitten=False):
     """Half of one, lying down. The cut faces +z, and what is in it comes out there."""
     leg = lambda t: (t, -(CLUB - abs(t)))
-    cut = [(-CLUB, 0), *([(.022, 0), (.016, -.013), (.028, -.023), (.022, -.034), leg(.040)] if bitten else [(CLUB, 0)]), (0, -CLUB)]
-    ends = -CLUB, .040 if bitten else CLUB
+    cut = [(-CLUB, 0), *([(.022, 0), (.0165, -.006), (.0170, -.014), (.0270, -.021), (.0205, -.028), (.0235, -.036), leg(.040)] if bitten else [(CLUB, 0)]), (.0085, -CLUB + .0085), (0, -CLUB + .0050), (-.0085, -CLUB + .0085)]
     for k in range(3):
-        y = .042 * k
-        p.prism(cut, TOAST, (0, y, 0), "lunch", colour=("#e2b871", "#eccb8c", "#d9a75c")[k])
-        for e in ends:
-            s = math.copysign(.0035, e)
-            a, b = leg(e), (0, -CLUB)
-            p.prism([a, b, (b[0] + s * .3, b[1] - .0045), (a[0] + s, a[1] - .0035)], TOAST + .0012, (0, y - .0006, 0), "lunch", colour="#8f5423")
+        toast(p, cut, .042 * k, k + 1)
     for k in range(2):
         y = TOAST + .042 * k
-        # A leaf, wider than the bread and never flat at the edge.
-        edge = [(-CLUB - .004, .008), *((x * .001, .009 + .004 * math.sin(x * .55 + k)) for x in range(-72, 17 if bitten else 73, 8)), *([(.020, -.02), (.036, -.040)] if bitten else [(CLUB + .004, .006)]), (.004, -CLUB - .003), (-.004, -CLUB - .003)]
-        p.prism(edge, .0022, (0, y + .0005, 0), "lunch", colour="#7fae3c" if k else "#93bd4b")
-        for i, x in enumerate((-.051, -.0195, .0115, .0425)):
+        lettuce(p, y, k + 1.3, .021 if bitten else CLUB + .003)
+        for i, x in enumerate((-.0505, -.0185, .0135, .0450)):
             if bitten and i > 1:
                 continue
-            back, out = -(CLUB - abs(x)) + .012, .010 + .009 * ((i * 2 + k) % 3) / 2
-            steps = [back + (out - back) * j / 5 for j in range(6)]
-            wob = lambda j, m: .0016 * math.sin(j * 2.3 + i * 1.7 + k * 2.9 + m)
-            p.tube([(x + wob(j, 0), y + .0150 + wob(j, 2), z) for j, z in enumerate(steps)], [.0062, .0112, .0122, .0110, .0118, .0066], "lunch", seg=9,
-                   colour=lambda co: crumbed(co))
-        for x in ((-.030,) if bitten else (-.030, .028)):
-            p.lathe([(.020, 0), (.0235, .0005), (.0235, .0028), (.020, .0033)], (x, y + .0265, -.013), "lunch", 20, colour="#c93a24")
-    p.tube([(-.012, .060, -.030), (-.012, .128, -.030)], .0012, "lunch", seg=6, colour="#dcb67c")
-    p.ball(.0085, (-.012, .116, -.030), "lunch", (1, 1.2, 1), seg=12, colour="#7c8b2e")
+            back, out = -(CLUB - abs(x)) + .012, .009 + .008 * ((i * 2 + k) % 3) / 2
+            sliced = (i + k) % 2 == 1
+            fried(p, x, y + .0148, back, .0035 if sliced else out, 3 * k + i + 1, sliced)
+        for i, x in enumerate((-.032,) if bitten else (-.032, .026)):
+            q = math.hypot
+            p.lathe([(0, 0), (.0205, 0), (.0232, .0006), (.0236, .0020), (.0222, .0032), (.0205, .0034), (.0120, .0032), (0, .0034)], (x, y + .0262, -.0125), "glaze", 18, caps=False,
+                    colour=lambda c, x=x: "#a9281a" if q(c.x - x, c.z + .0125) > .0215 else "#e2694c" if q(c.x - x, c.z + .0125) > .016 else "#c93f28")
+    p.tube([(-.012, .060, -.030), (-.012, .1265, -.030), (-.012, .1300, -.030)], [.0012, .0012, .0003], "stock", seg=6, colour="#dcb67c")
+    p.lathe([(0, .1050), (.0045, .1058), (.0078, .1092), (.0086, .1140), (.0074, .1192), (.0042, .1226), (.0022, .1232), (.0016, .1224), (0, .1224)], (-.012, 0, -.030), "glaze", 14, caps=False,
+            colour=lambda c: "#c2402a" if c.y > .1215 and math.hypot(c.x + .012, c.z + .030) < .0030 else mix("#6f8026", "#94a03c", .5 + noise.noise(c * 160)))
 
 
 for i, a in enumerate((-45, 45)):
@@ -1949,51 +2074,59 @@ for i, a in enumerate((-45, 45)):
     club(r.part("club", lie_, turn_, smooth_angle=40, edible=dict(stages=["club_bit" + tail, "club_pick" + tail], returns=30, name="Chicken strip club", bite="bite", crumbcolour="#d99a4e")))
     club(r.part("club_bit", lie_, turn_, smooth_angle=40, loose=True), True)
     left = r.part("club_pick", lie_, turn_, smooth_angle=40, loose=True)
-    left.tube([(-.040, .0012, -.030), (.028, .0012, -.030)], .0012, "lunch", seg=6, colour="#dcb67c")
+    left.tube([(-.040, .0012, -.030), (.026, .0012, -.030), (.0295, .0012, -.030)], [.0012, .0012, .0003], "stock", seg=6, colour="#dcb67c")
     left.prism([(-.030, -.046), (0, -.076), (.012, -.064), (.004, -.056), (-.004, -.060), (-.022, -.040)], .010, (0, 0, 0), "lunch", colour="#b9793a")
 
 # Four minutes past four, as it was yesterday.
 clock = r.part("clock", through((hatch_back[1], hatch_back[0]), 2.25, 0, 2.62), (0, wall_at((hatch_back[1], hatch_back[0]), (1, 10))[2], 0), touch=dict(sounds=["tink_1"], volume=.25))
-clock.lathe([(.165, 0), (.168, .010), (.166, .032), (.158, .040), (.150, .036), (.148, .024)], (0, 0, 0), "carbon", 48, (90, 0, 0), caps=False)
-clock.lathe([(.150, .024), (0, .024)], (0, 0, 0), "white", 48, (90, 0, 0), caps=False)
-for k in range(60):
-    a = math.radians(6 * k)
-    big = k % 5 == 0
-    bar(clock, (.006 if big else .0022, .022 if big else .009, .0012), (math.sin(a) * (.134 if big else .140), math.cos(a) * (.134 if big else .140), .0252), "carbon", (0, 0, -6 * k), 0)
-for deg, long, wide, z in ((122, .078, .008, .028), (24, .118, .005, .031)):
+clock.lathe([(.160, 0), (.167, .003), (.1695, .010), (.1690, .028), (.1650, .037), (.1590, .0405), (.1545, .0390), (.1520, .0340), (.1512, .0250)], (0, 0, 0), "carbon", 48, (90, 0, 0), caps=False)
+printed(clock, "dial", .1520, (0, 0, .0258), seg=40)
+# Broad hands with their tails, and a thin red one that has stopped where it was.
+for deg, long, wide, thin, z in ((122, .112, .0125, .60, .0290), (24, .158, .0095, .55, .0318)):
     # Clockwise for somebody looking at it, whose right is the clock's left.
     a = math.radians(-deg)
-    bar(clock, (wide, long, .0015), (math.sin(a) * long * .40, math.cos(a) * long * .40, z), "carbon", (0, 0, deg), .0004)
-clock.lathe([(.008, .024), (.008, .034), (0, .035)], (0, 0, 0), "carbon", 16, (90, 0, 0))
+    bar(clock, (wide, long, .0016), (math.sin(a) * long * .30, math.cos(a) * long * .30, z), "carbon", (0, 0, deg), .0004, taper=thin)
+a = math.radians(-222)
+bar(clock, (.0022, .165, .0010), (math.sin(a) * .049, math.cos(a) * .049, .0342), "signal_red", (0, 0, 222), 0)
+clock.lathe([(.0085, 0), (.0080, .0010), (0, .0010)], (-math.sin(a) * .033, -math.cos(a) * .033, .0338), "signal_red", 14, (90, 0, 0), caps=False)
+clock.lathe([(.0095, .0258), (.0095, .0325), (.0060, .0335), (.0060, .0360), (.0045, .0372), (0, .0374)], (0, 0, 0), "carbon", 16, (90, 0, 0), caps=False)
 
 # -- a machine that only sells the one thing, and it is almond water ---------------------------------------------
 def tin(p, at=(0, 0, 0), empty=False, seg=20, face=None):
-    """A drinks can: necked at both ends, a lid set down in its rim, a ring to pull. An almond on it, towards face."""
-    band = [(.033, .022), (.0300, .038), (.0322, .050), (.0290, .064), (.033, .082)] if empty else [(.033, .022), (.033, .082)]
+    """A drinks can: printed from the foot to the shoulder, a rolled rim, a lid set down in it, a ring to pull. The almonds look
+    towards face. empty: somebody has had it, and given it a squeeze."""
     fine = seg > 17
-    if seg > 11:
-        p.lathe([(0, .0045), (.018, .004), (.0225, 0), (.0245, .0005), (.0305, .0065), (.033, .013), (.033, .022)][0 if fine else 4:], at, "can", seg, caps=False)
-    p.lathe(band if seg > 11 else [(.031, .004), *band], at, "can", seg, caps=False, colour="#d9b04c")
-    if seg > 11:
-        p.lathe([(.033, .082), (.033, .1010), (.0318, .1070), (.0275, .1145), (.0272, .1175), (.0262, .1178), (.0252, .1150), (0, .1150)], at, "can", seg, caps=False)
+    foot, top = (.0305, .0065), [(.0318, .1070), (.0275, .1145)]
+    prof = [foot, (.0330, .0130), *((.0330, y) for y in ((.030, .044, .056, .068, .084, .1010) if empty else (.1010,))), *top] if seg > 11 else [(.0326, .0045), (.0330, .1040), (.0268, .1160)]
+    tipped = (-7, 0, 6) if empty else (0, 0, 0)
+    lid = place((.0025, .1062, -.002), tipped) @ place((0, -.1145, 0)) if empty else place((0, 0, 0))
+
+    def squeezed(q):
+        a, dent = math.atan2(q.z, q.x), .34 * math.exp(-((q.y - .060) / .021) ** 2)
+        k = 1 - dent * (.5 + .5 * math.cos(2 * a + q.y * 30)) - .16 * dent * math.cos(5 * a + q.y * 60)
+        w = Vector((q.x * k, q.y, q.z * k))
+        return w.lerp(lid @ w, max(0, min(1, (q.y - .034) / .064)))
+    wrapped(p, prof, seg, "can", at=at, face=face or 0, front=230 / 1344, move=squeezed if empty else None, **(dict(soft_to=40) if empty else {}))
+    if seg < 12:
+        p.lathe([(.0268, .1160), (0, .1155)], at, "steel", seg, caps=False)
+        return
+    q = lambda x, y, z: tuple(Vector(at) + lid @ Vector((x, y, z)))
+    p.lathe([(.0272, .1138), (.0283, .1165), (.0270, .1182), (.0256, .1166), (.0246, .1132), (.0215, .1148), (0, .1148)] if fine else [(.0275, .1143), (.0270, .1180), (.0248, .1136), (0, .1140)],
+            q(0, 0, 0), "steel", seg, tipped, caps=False)
+    if not fine:
+        return
+    p.lathe([(0, .0045), (.018, .004), (.0225, 0), (.0245, .0005), (.0305, .0063), (.0308, .0082)], at, "steel", seg, caps=False)
+    round_ = lambda rx, rz, y, z, n: [q(math.cos(a) * rx, y, z + math.sin(a) * rz) for a in (i / n * math.tau for i in range(n))]
+    if empty:
+        skin(p, [(round_(.0092, .0076, .1152, .0112, 14)[::-1], None)], "void")
+        hoop(p, round_(.0096, .0080, .1150, .0112, 14), .0006, "steel", 4)
     else:
-        p.lathe([(.033, .082), (.033, .104), (.0268, .1165), (0, .1160)], at, "can", seg, caps=False)
-    x, y, z = at
-    if face is not None:
-        def skin_of(s, t):
-            h_ = .033 + .038 * t
-            q = next(a[0] + (b[0] - a[0]) * (h_ - a[1]) / (b[1] - a[1]) for a, b in zip(band, band[1:]) if h_ <= b[1] + 1e-9) + .0006
-            a = math.radians(face) + (s - .5) * 2 * .0112 * math.sin(math.pi * (1 - (1 - t) ** 1.45)) ** .72 / .033
-            return x + math.sin(a) * q, y + h_, z + math.cos(a) * q
-        tall = 8 if empty else 6
-        # Split down the middle, one half a little in shade, as an almond is.
-        skin(p, [([skin_of(i / 4, j / tall), skin_of((i + 1) / 4, j / tall), skin_of((i + 1) / 4, (j + 1) / tall), skin_of(i / 4, (j + 1) / tall)], None, [rgb("#fff6dc" if i < 2 else "#e2c794")] * 4)
-                 for i in range(4) for j in range(tall)], "can")
-    if fine:
-        if empty:
-            p.lathe([(.0095, .1164), (0, .1165)], (x, y, z + .010), "void", 14, caps=False, scale=(1, 1, 1.1))
-        hoop(p, [(x + math.cos(a) * .0068, y + .1172, z - .008 + math.sin(a) * .0095) for a in (i / 12 * 2 * math.pi for i in range(12))], .0011, "steel", 5)
-        bar(p, (.008, .0012, .006), (x, y + .1168, z + .002), "steel", bevel=0)
+        hoop(p, round_(.0094, .0078, .1146, .0112, 14), .0005, "steel", 4)
+    # The ring, its nose over the mouth, and the rivet.
+    hoop(p, round_(.0066, .0068, .1164, -.0092, 12), .0012, "steel", 5)
+    heaped(p, [[(q_ * math.cos(a) * .0072, y, .0006 + q_ * math.sin(a) * .0066) for a in (i / 10 * math.tau for i in range(10))] for q_, y in ((1, .1156), (1.04, .1166), (.90, .1172), (0, .1172))], "steel",
+           lambda k, j: (1, 1, 1), at=q(0, 0, 0), rot=tipped)
+    p.lathe([(.0026, .1168), (.0024, .1180), (0, .1184)], q(0, 0, 0), "steel", 8, tipped, caps=False)
 
 
 x, z, yaw = wall_at(north, (1.35, 19.4), .42)
@@ -2049,8 +2182,8 @@ bar(v, (.12, .045, .006), (-.349, 1.62, F_ + .012), "ink", bevel=.002)
 bar(v, (.055, .012, .002), (-.330, 1.62, F_ + .0155), "screen_glow", bevel=0)
 for k in range(6):
     for s in (-1, 1):
-        v.lathe([(.0165, 0), (.0165, .006), (.013, .009), (0, .0095)], (-.349 + s * .030, 1.545 - .050 * k, F_ + .010), "key", 18, (90, 0, 0))
-        v.lathe([(.0195, 0), (.0195, .002), (.0168, .003)], (-.349 + s * .030, 1.545 - .050 * k, F_ + .010), "steel", 18, (90, 0, 0), caps=False)
+        v.lathe([(.0165, 0), (.0165, .006), (.013, .009), (0, .0095)], (-.349 + s * .030, 1.545 - .050 * k, F_ + .010), "key", 14, (90, 0, 0))
+        v.lathe([(.0195, 0), (.0195, .002), (.0168, .003)], (-.349 + s * .030, 1.545 - .050 * k, F_ + .010), "steel", 14, (90, 0, 0), caps=False)
 bar(v, (.10, .055, .012), (-.349, 1.185, F_ + .014), "steel", bevel=.004)
 bar(v, (.004, .032, .002), (-.349, 1.185, F_ + .0205), "void", bevel=0)
 bar(v, (.13, .10, .014), (-.349, 1.02, F_ + .008), "steel", bevel=.004)
@@ -2081,15 +2214,34 @@ end = outlet(wires, wx, wz, wy, y=.32, plug=True)
 flex(wires, [tuple(vm @ Vector((-.42, .10, -F_ + .008))), tuple(vm @ Vector((-.47, .02, -F_ - .025))), tuple(vm @ Vector((-.56, .012, -F_ - .01))), tuple(end + Vector((.02, -.20, 0))), tuple(end)], .005)
 # A bin beside it. It has never been emptied and never been full.
 bn = r.part("bin", tuple(vm @ Vector((.78, 0, -.08))), solid=True, touch=dict(sounds=["metal_1", "metal_2"], volume=.3), burn=dict(takes=12, burnt="bin_burnt", flame=1.1))
-bn.lathe([(0, .012), (.135, .012), (.14, 0), (.145, .004), (.172, .56), (.180, .565), (.180, .578), (.166, .578), (.164, .565), (.140, .03), (0, .03)], (0, 0, 0), "putty", 36)
+
+
+def pail(p, mat, **kw):
+    """Pressed out of sheet: a foot, two beads round it so that it keeps its shape, a rolled rim, and the lap down one side."""
+    wall_ = lambda y: .1405 + .0325 * y / .56
+    prof = [(0, .010), (.128, .010), (.133, 0), (.1415, 0), (.1450, .006), (.1450, .020), (.1416, .026)]
+    for y in (.150, .405):
+        prof += [(wall_(y), y), (wall_(y) + .0048, y + .008), (wall_(y) + .0048, y + .016), (wall_(y), y + .024)]
+    prof += [(.1722, .550), (.1795, .555), (.1822, .565), (.1795, .575), (.1735, .578), (.1690, .572), (.1680, .555), (.1385, .030), (0, .030)]
+    p.lathe(prof, (0, 0, 0), mat, 24, caps=False, **kw)
+    m = place((0, 0, 0), (0, 152, 0))
+    for lo, hi in ((.030, .148), (.176, .403), (.431, .548)):
+        bar(p, (.020, hi - lo, .0030), tuple(m @ Vector((0, (lo + hi) / 2, wall_((lo + hi) / 2) + .0004))), mat, (3.32, 152, 0), 0, **kw)
+
+
+pail(bn, "putty")
 for i, (a, q_) in enumerate(((20, .055), (150, .062), (260, .070), (330, .03))):
     bn.rock(.042 + .006 * (i % 3), (math.sin(a) * q_, .068 + (.05 if i == 3 else 0), math.cos(a) * q_), "white", (1, .85, 1), .35, 2, smooth=False)
+# A bag in it, turned down over the rim and never quite straight.
+crease = lambda j, k, much: much * (noise.noise(Vector((3.1 * math.cos(j * math.tau / 32), 3.1 * math.sin(j * math.tau / 32), k * .7))) + .7 * math.sin(j * 2.36 + k * .5) * (j % 2 - .5))
+BAG = ((.1360, .060, .012), (.1500, .300, .010), (.1650, .545, .004), (.1690, .582, .002), (.1770, .5865, .001), (.1862, .580, .002), (.1885, .560, .004), (.1880, .520, .006))
+heaped(bn, [[((q_ - abs(crease(j, k, much)) * (1 if k < 4 else -1)) * math.cos(j * math.tau / 32), y + (.030 * noise.noise(Vector((2 * math.cos(j * math.tau / 32), 2 * math.sin(j * math.tau / 32), 7))) if k == 7 else 0),
+             (q_ - abs(crease(j, k, much)) * (1 if k < 4 else -1)) * math.sin(j * math.tau / 32)) for j in range(32)][::-1] for k, (q_, y, much) in enumerate(BAG)][::1], "stock",
+       lambda k, j: tone((.62, .74, .84, .93, .98, .97, .93, .88)[k] - .06 * (j % 2), .10), soft_to=50)
 # It is now empty.
 bb = r.part("bin_burnt", tuple(vm @ Vector((.78, 0, -.08))), loose=True)
-bb.lathe([(.139, .070), (.10, .088), (.04, .102), (0, .104)], (0, 0, 0), "stock", 12, caps=False, wobble=.12, colour="#6f6a65")
-bb.lathe([(.14, 0), (.151, .20), (.161, .38), (.172, .56), (.180, .565), (.180, .578), (.166, .578), (.153, .34), (.140, .03), (0, .03)], (0, 0, 0), "stock", 20, caps=False,
-                  colour=lambda c: mix("#14110f", "#b8ad92", max(0, min(1, (.43 - c.y) * 2.6 + .5 * noise.noise(c * 9))) if math.hypot(c.x, c.z) > .139 + .0415 * max(0, c.y) else 0))
-
+bb.lathe([(.137, .070), (.10, .088), (.04, .102), (0, .104)], (0, 0, 0), "stock", 12, caps=False, wobble=.12, colour="#6f6a65")
+pail(bb, "stock", colour=lambda c: mix("#14110f", "#b8ad92", max(0, min(1, (.43 - c.y) * 2.6 + .5 * noise.noise(c * 9))) if math.hypot(c.x, c.z) > .137 + .0325 * max(0, c.y) / .56 else 0))
 
 # -- and then, round a corner, for no reason, a swimming pool -----------------------------------------------------
 wet = r.part("pool_walls", solid=True)
@@ -2325,16 +2477,29 @@ strewn(bo, [(fate.uniform(-.8, .8), .001 - bm_.translation.y, s * (.24 + abs(fat
 ex, ez, eyaw = wall_at(pool_west, (3.2, 13.55), .092)
 fx_ = r.part("extinguisher", (ex, .62, ez), (0, eyaw, 0), smooth_angle=50, sender=dict(tags=["Weapon", "Damage", "DamageBlunt"], at_local=[0, .03, 0], radius=.09),
              grab=dict(name="Fire extinguisher", mass=2.5, tags_out=["DamageBlunt"], pour=dict(lip=[0, .13, .085], tags=["Water", "Wet"]), sounds=["metal_0", "metal_1"], volume=.5, home_after=90))
-fx_.lathe([(0, .008), (.062, 0), (.0735, .010), (.0745, .355), (.070, .382), (.056, .404), (.024, .420), (.024, .430)], (0, 0, 0), "signal_red", 18, caps=False)
-fx_.lathe([(.0740, .1495), (.0775, .151), (.0775, .274), (.0740, .2755)], (0, 0, 0), "key", 18, caps=False)
-fx_.lathe([(.027, .428), (.027, .446), (.019, .450), (.019, .468), (0, .468)], (0, 0, 0), "brass_dull", 12, caps=False)
-bar(fx_, (.022, .008, .118), (0, .472, .034), "steel", (4, 0, 0), 0)
-bar(fx_, (.022, .008, .128), (0, .502, .036), "steel", (-13, 0, 0), 0)
-bar(fx_, (.014, .040, .012), (0, .484, -.018), "steel", bevel=0)
-fx_.lathe([(.014, 0), (.0145, .007), (.0125, .009), (0, .009)], (.019, .458, 0), "key", 12, (0, 0, -90))
-fx_.curve([(0, .455, .016), (0, .452, .055), (0, .415, .092), (0, .330, .0935), (0, .240, .092), (0, .200, .092)], .0085, "carbon", seg=6, steps=3)
-fx_.lathe([(.0115, .085), (.0125, 0), (.0095, -.012), (.0060, -.050), (.0075, -.070)][::-1], (0, .200, .092), "carbon", 10)
-bar(fx_, (.034, .014, .022), (0, .284, .0820), "steel", bevel=0)
+fx_.lathe([(0, .008), (.057, 0), (.0655, .0012), (.0722, .0070), (.0745, .0170), (.0745, .3380), (.0736, .3600), (.0695, .3820), (.0610, .4000), (.0480, .4135), (.0340, .4215), (.0256, .4245), (.0250, .4310)], (0, 0, 0), "signal_red", 24, caps=False)
+for s in (-1, 1):  # The hose hangs between the two halves of the label.
+    wrapped(fx_, [(.0762, .1500), (.0762, .2600)], 24, "pull", face=90 * s, front=.5, span=.5)
+fx_.lathe([(.0270, .4280), (.0270, .4400), (.0245, .4425), (.0245, .4470), (.0165, .4490), (.0165, .4690), (.0140, .4715), (0, .4715)], (0, 0, 0), "brass_dull", 16, caps=False)
+bar(fx_, (.0200, .0170, .0300), (0, .4590, .0080), "brass_dull", bevel=.002)
+# What one carries it by, and what one squeezes against that, on a pin through two cheeks.
+strap(fx_, [(.4705, -.0180), (.4735, .0050), (.4735, .0420), (.4680, .0740), (.4570, .0960), (.4500, .1010)], .0215, .0030, "steel")
+strap(fx_, [(.4860, -.0240), (.4960, -.0060), (.5030, .0300), (.5120, .0760), (.5130, .0980), (.5070, .1070)], .0200, .0030, "steel")
+for s in (-1, 1):
+    bar(fx_, (.0022, .0340, .0260), (s * .0120, .4830, -.0100), "steel", bevel=0)
+fx_.tube([(-.0150, .4900, -.0140), (.0150, .4900, -.0140)], .0028, "steel", seg=8)
+# The pin that has to come out first, on its ring, and a bit of plastic to show that nobody has.
+fx_.tube([(-.0190, .4840, .0020), (.0210, .4840, .0020)], .0017, "steel", seg=6)
+hoop(fx_, [(.0222 + .0020 * math.cos(a), .4735 + .0112 * math.cos(a), .0020 + .0112 * math.sin(a)) for a in (i / 14 * math.tau for i in range(14))], .0013, "steel", 5)
+hoop(fx_, [(-.0165, .4745 + .0105 * math.cos(a), .0020 + .0045 * math.sin(a)) for a in (i / 10 * math.tau for i in range(10))], .0009, "key", 4)
+# How hard it is pressed.
+fx_.lathe([(.0060, 0), (.0060, .0040), (.0145, .0045), (.0162, .0060), (.0162, .0135), (.0150, .0150), (.0138, .0138), (.0138, .0125)], (.0155, .4590, .0020), "brass_dull", 18, (0, 0, -90), caps=False)
+printed(fx_, "gauge", .0140, (.0155 + .0128, .4590, .0020), seg=18, rot=(0, 90, 0))
+fx_.lathe([(.0110, 0), (.0110, .0080), (.0098, .0090)], (0, .4590, .0220), "steel", 12, (90, 0, 0), caps=False)
+fx_.curve([(0, .4590, .0240), (0, .4570, .0560), (0, .4180, .0900), (0, .3300, .0935), (0, .2400, .0920), (0, .2000, .0920)], .0085, "carbon", seg=7, steps=3)
+fx_.lathe([(.0045, -.0560), (.0078, -.0700), (.0082, -.0690), (.0062, -.0500), (.0098, -.0120), (.0100, .0060), (.0118, .0080), (.0118, .0300), (.0100, .0320), (.0092, .0330)], (0, .2000, .0920), "carbon", 12, caps=False)
+strap(fx_, [(.2900, .0750), (.2900, .0800), (.2900, .0830)], .0300, .0150, "steel")
+fx_.lathe([(.0100, 0), (.0108, .0010), (.0108, .0130), (.0100, .0140)], (0, .2830, .0928), "steel", 12, caps=False)
 for y in (.10, .30):
     bar(bw, (.045, .035, .030), tuple(place((ex, .62 + y, ez), (0, eyaw, 0)) @ Vector((0, 0, -.0845))), "carbon", (0, eyaw, 0), 0)
 dw = [wall_at((south_back[1], south_back[0]), q) for q in door_ends]
@@ -2342,7 +2507,33 @@ cx, cz, yaw = (dw[0][0] + dw[1][0]) / 2, (dw[0][1] + dw[1][1]) / 2, dw[0][2]
 sweep(bw, [(-.75, 0), (-.75, 2.6), (.75, 2.6), (.75, 0)], [(.075, 0), (.075, .012), (.060, .020), (.010, .020), (-.006, .014), (-.006, 0), (.003, 0)], "trim", wall=True, at=(cx, 0, cz), rot=(0, yaw, 0))
 
 
-f.home_mat(r, (0, .005, 1.3), 0, "mustard", "carbon")
+# The mat is the kind that lies inside every office: a rubber tray with a sloping edge, and ribs of pile that people wipe
+# their feet on. They have done it in the same two places for a long time.
+hm_ = f.home_mat(r, (0, .005, 1.3), 0, "mustard", "carbon")
+bmesh.ops.delete(hm_.bm, geom=hm_.bm.verts[:], context="VERTS")
+hm_.sweep([(-.003, -.0046), (.004, -.0030), (.028, .0075), (.034, .0102), (.041, .0102), (.0425, .0040)], [(a, 0, b) for a, b in ((-.475, -.300), (.475, -.300), (.475, .300), (-.475, .300))], "carbon", closed=True)
+hm_.box((.870, .0036, .520), (0, .0032, 0), "mustard", bevel=0, colour="#5d4a35")
+RIBS, LONG = 27, 8
+
+
+def trod(x, z):
+    """How much is left of the pile there: least where the feet go, in the middle of either way in."""
+    worn = max(math.exp(-((x - s * .14) / .10) ** 2 - ((z + .03) / .19) ** 2) for s in (-1, 1))
+    return worn * (.75 + .5 * noise.noise(Vector((x * 9, z * 9, 3))))
+
+
+for k in range(RIBS):
+    z = (k - (RIBS - 1) / 2) * .0190
+    faces, dark = [], k % 9 in (2, 6)
+    for i in range(LONG):
+        at_ = [(-.4345, -.420, *(-.420 + .84 * n / (LONG - 2) for n in range(1, LONG - 1)), .4345)[i + e] for e in (0, 1)]
+        dye = [[tuple(a * b for a, b in zip(rgb("#7d6444" if dark else "#ffffff"), tone(k_ * (1 - .42 * trod(x, z)) * (.93 + .14 * noise.noise(Vector((x * 14, k, 1)))), .5 * trod(x, z)))) for k_ in (.72, 1)] for x in at_]
+        ridge = [.0040 if abs(x) > .43 else .0118 - .0026 * trod(x, z) for x in at_]
+        for s in (-1, 1):
+            q = [(at_[0], .0040, z + s * .0090), (at_[0], ridge[0], z), (at_[1], ridge[1], z), (at_[1], .0040, z + s * .0090)]
+            c = [dye[0][0], dye[0][1], dye[1][1], dye[1][0]]
+            faces.append((q[::-s], None, c[::-s]))
+    skin(hm_, faces, "mustard", soft_to=100)
 r.spawn((0, .03, 1.3), 0)
 r.spot("bits", (0, 1.7, 9), of="motes", size=[13, 2.6, 16], rate=9)
 r.spot("probe", (0, 1.6, 5.4), size=[15.4, HT, 10.6], centre=[0, HT / 2 - 1.6, 0])

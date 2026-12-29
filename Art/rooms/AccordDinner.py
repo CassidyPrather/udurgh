@@ -1,6 +1,7 @@
 """Dinner for a 2014 sedan. Eight items on linen, for a guest that arrived with its headlights on.
 
 Quantities are for the 2.4 L engine. Cars only: this menu is poisonous to people and pets."""
+import json
 import math
 import pathlib
 import random
@@ -10,7 +11,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
 import flora
 import furniture as f
 import bmesh
-from kit import AXES, Room, mix, place, rotation
+from kit import AXES, Room, mix, place, rotation, through
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.geometry import delaunay_2d_cdt
@@ -21,7 +22,7 @@ rng = r.random
 r.mat("panel", "#1f4239", tex="skim", tile=2.4, gloss=.45, relief=.4)
 r.mat("floor_marble", "#8f9a94", tex="marble_black", tile=3.2, gloss=.9)
 r.mat("floor_pale", "#c9c1ae", tex="marble_white", tile=2.2, gloss=.86)
-r.mat("panel_rich", "#28564b", tex="skim", tile=2.4, gloss=.5, relief=.3)
+r.mat("panel_rich", "#28564b", tex="skim", tile=2.4, gloss=.5, relief=.3, covers=True)  # raised fields, open behind
 r.mat("drape", "#8e2f37", tex="cloth", tile=.7, gloss=.12, wrap=.8, twosided=True)
 r.mat("alabaster", "#ffe9c8", glow="#ffcf96", power=.75, gloss=.5)
 r.mat("panel_dark", "#0f221f", gloss=.55)
@@ -55,8 +56,8 @@ r.mat("shutter", "#22332e", tex="skim", tile=1.6, metal=.35, gloss=.5)
 r.mat("cream_sauce", "#fff2cf", gloss=.6)
 r.mat("oil", "#c8861d", gloss=.95, glow="#5a2f04", power=.5)
 r.mat("jus", "#0b0908", gloss=.95)
-r.mat("coolant", "#2b8de0", gloss=.95, glow="#1258b0", power=.9)
-r.mat("red_wine_fuel", "#d8a53a", gloss=.95, glow="#7a4a08", power=.6)
+r.mat("coolant", "#2b8de0", shader="Glass", alpha=.58, gloss=.95, glow="#1258b0", power=.3)
+r.mat("red_wine_fuel", "#d8942a", shader="Glass", alpha=.60, gloss=.95, glow="#7a4a08", power=.3)
 r.mat("filter_paper", "#e8c98a", tex="cloth", tile=.2, gloss=.1)
 r.mat("cast", "#8d8f92", metal=.9, gloss=.55)
 r.mat("cherry", "#c9161c", glow="#ff2a1c", power=1.0, gloss=.9)
@@ -1354,31 +1355,75 @@ in_gilt(heir, Matrix(), 0, 1.14, .70, light=False)
 heir.card(1.14, .70, (0, 0, .018), "family_b", uv_box=(.004, .003, .996, 1 / 3 - .003))
 
 
-def dust_sheet(u, v):
-    x = (u - .5) * 1.50
-    ends = .56 + .30 * abs(2 * u - 1) ** 2.4 + .035 * math.sin(u * 19 + .6)           # corners hang lowest
-    ends = .56 - .40 * max(0, (u - .60) / .40) ** 1.3 if u > .60 else ends             # but this one has ridden up
-    run_ = v * (.09 + .47 + ends)
-    over = .012 + .072 * math.sin(min(1, run_ / .09) * math.pi / 2)
-    y = .485 - max(0, run_ - .09) + .010 * math.sin(min(1, run_ / .09) * math.pi)
-    down = max(0, min(1, (run_ - .09) / .9))
-    folds = (.030 * math.sin(u * 31 + 1.4 * math.sin(v * 2.1)) + .016 * math.sin(u * 53 + 2 * v)) * down ** .7
-    side = max(0, abs(x) - .66) / .09                                                  # past the frame it falls in, to the wall
-    z = over + (folds + .046 * down ** .7) * .75 + .004 - .052 * min(1, side) * (1 - .5 * down)
-    pull = 1 - .045 * down + .02 * math.sin(v * 5)
-    return x * pull, y - .03 * min(1, side), max(.006, z)
+FELL = json.loads((pathlib.Path(__file__).with_suffix("") / "dust_sheet.json").read_text(encoding="utf-8"))  # see make_dust_sheet.py
+NC, NR = FELL["cols"], FELL["rows"]
+fell = lambda key, n, i, j: Vector(FELL[key][(i * NR + j) * n:][:n])
 
 
-r.part("dust_sheet", HEIR, smooth_angle=60, lm=1.5, touch=dict(sounds=["cloth_0", "cloth_1"], volume=.35),
-       burn=dict(takes=11, burnt="dust_sheet_ash", flame=1.2)).sheet(dust_sheet, 48, 15, "dust_linen", uv_scale=(2.2, 2.2))
+def lies_at(key, n, u, v):
+    """The sheet between the places that were kept of it, u and v counted in those."""
+    i, j = min(int(u), NC - 2), min(int(v), NR - 2)
+    s, t = u - i, v - j
+    return (fell(key, n, i, j) * (1 - s) + fell(key, n, i + 1, j) * s) * (1 - t) + (fell(key, n, i, j + 1) * (1 - s) + fell(key, n, i + 1, j + 1) * s) * t
+
+
+def dust_sheet(p):
+    """Heavy cotton. A hem an inch deep down both sides and along the foot: turned over twice, so that it stands up a little, with its
+    stitches drawn in along the inside, and as thick at the edge as cloth folded three times is."""
+    hem = [(0, 0, .84), (.10, .0016, 1), (.66, .0017, 1), (.76, .0003, .60), (.86, .0014, .94), (1, 0, .82)]  # in from the edge, how high, how light
+    tu, tv = p.room.tiles("dust_linen")
+    b, tone = bmesh.new(), {}
+    uv = b.loops.layers.uv.new("UVMap")
+    cols = [(u, h_, k) for u, h_, k in hem] + [(u, 0, 1) for u in range(2, NC - 2)] + [(NC - 1 - u, h_, k) for u, h_, k in hem[::-1]]
+    rows = [(v, 0, 1) for v in range(NR - 2)] + [(NR - 1 - v, h_, k) for v, h_, k in hem[::-1]]
+
+    def spot(u, v, h_, k):
+        n = lies_at("faces", 3, u, v).normalized()
+        w = b.verts.new(lies_at("at", 3, u, v) / 1e4 + n * h_)
+        tone[tuple(w.co)] = (k,) * 3
+        q = lies_at("weave", 2, u, v) / 1e4
+        return w, (q.x / tu, q.y / tv)
+
+    def skin(net, lo, hi):
+        for i in range(len(net) - 1):
+            for j in range(len(net[0]) - 1):
+                at = [net[i][j], net[i][j + 1], net[i + 1][j + 1], net[i + 1][j]]
+                f_ = b.faces.new([w for w, _ in at])
+                for l, (_, q) in zip(f_.loops, at):
+                    l[uv].uv = q
+
+    net = [[spot(u, v, max(h_, g_), min(k, l_)) for v, g_, l_ in rows] for u, h_, k in cols]
+    skin(net, 0, 0)
+    # The edge, and the back of the hem: down the one side, along the foot and up the other.
+    round_ = [(0, j) for j in range(len(rows))] + [(i, len(rows) - 1) for i in range(1, len(cols))] + [(len(cols) - 1, j) for j in range(len(rows) - 2, -1, -1)]
+    back = []
+    for i, j in round_:
+        u, v = cols[i][0], rows[j][0]
+        iu, iv = min(max(u, 1), NC - 2), min(v, NR - 2)
+        back.append([spot(iu, iv, -.0003, .7), spot(u + (iu - u) * .12, v + (iv - v) * .12, -.0028, .85), net[i][j]])
+    skin(back, 0, 0)
+    p._take(b, "dust_linen", Matrix(), uv="keep", soft_to=70, colour=lambda c: tone.get(tuple(c), (1, 1, 1)))
+
+
+dust_sheet(r.part("dust_sheet", HEIR, smooth_angle=60, lm=1.5, touch=dict(sounds=["cloth_0", "cloth_1"], volume=.35), burn=dict(takes=11, burnt="dust_sheet_ash", flame=1.2)))
 f.ash(r, (HEIR[0] + .05, 0, .40), .27, 12, name="dust_sheet_ash")
 gone = r.parts[-1]
-# One corner is still up there, over the frame.
-rag = [(.65, .505), (.31, .505), (.35, .415), (.42, .44), (.48, .35), (.55, .39), (.605, .27), (.65, .33)]
-for flip in (1, -1):
-    gone.mesh([(x, HEIR[1] + y, HEIR[2] - .40 + .078 + flip * .0006 + .012 * math.sin(x * 40)) for x, y in rag][::-flip], [range(len(rag))], "cinder", closed=False,
-              colour=lambda c: mix("#120f0e", "#8f8676", max(0, min(1, (c.y - HEIR[1] - .40) * 11))))
-gone.mesh([(x, HEIR[1] + .506, HEIR[2] - .40 + z) for x, z in ((.31, -.02), (.31, .076), (.65, .076), (.65, -.02))], [range(4)], "cinder", closed=False, colour="#8f8676")
+# One corner is still up there, over the frame, as it lay, charred along where it burnt off.
+left_ = [i for i in range(1, NC - 1) if .26 < fell("at", 3, i, 0).x / 1e4 < .67]
+rag = []
+for n, i in enumerate(left_):
+    burnt_ = (.040 + .200 * (n / (len(left_) - 1)) ** 1.8) * (1 + .20 * math.sin(n * 2.3) + .12 * math.sin(n * 5.1))  # how much of it hangs there yet
+    long_ = next((k / 8 for k in range(1, 8 * (NR - 1)) if fell("at", 3, i, 0).y / 1e4 - lies_at("at", 3, i, k / 8).y / 1e4 > burnt_), NR - 1)
+    rag.append([lies_at("at", 3, i, long_ * t) / 1e4 + HEIR_ - Vector(gone.at) + lies_at("faces", 3, i, long_ * t).normalized() * (.006 * t ** 4 * math.sin(n * 1.9)) for HEIR_ in (Vector(HEIR),) for t in (0, .3, .55, .75, .9, 1)])
+tone = {tuple(Vector(q)): t for row in rag for q, t in zip(row, (0, .1, .3, .6, .9, 1))}
+for flip in (0, 1):
+    b = bmesh.new()
+    vs = [[b.verts.new(q - Vector((0, 0, .0012 * flip))) for q in row] for row in rag]
+    for lo, hi in zip(vs, vs[1:]):
+        for j in range(5):
+            b.faces.new([lo[j], lo[j + 1], hi[j + 1], hi[j]][::-1 if flip else 1])
+    shade_ = {tuple(v.co): t for row in vs for v, t in zip(row, (0, .1, .3, .6, .9, 1))}
+    gone._take(b, "cinder", Matrix(), soft_to=70, colour=lambda c: mix("#a39a88", "#0f0d0c", min(1, shade_.get(tuple(c), 1) * 1.15)))
 
 # Curtains either side of the garage door, on rings, on a pole.
 drape = r.part("drapes", smooth_angle=85)
@@ -2316,25 +2361,47 @@ def folded(p, y=.0149, at=(0, 0), yaw=180):
 
 
 def in_pieces(p, r_, n=6, m=6):
-    """The same plate, dropped: wedges of it, each a little out from where it was."""
-    rings = [(.30, .0082), (.60, .0082), (.68, .0100), (.955, .0205), (1.0, .0216)]
-    cut = [[(j + fate.uniform(-.22, .22)) / n * 6.283 + fate.uniform(-.09, .09) for _ in rings] for j in range(n)]
-    for j in range(n):
-        a, b = cut[j], [q + (6.283 if j == n - 1 else 0) for q in cut[(j + 1) % n]]
-        mid = (a[-1] + b[-1]) / 2
-        way = place((math.cos(mid) * fate.uniform(.012, .045), .0035, math.sin(mid) * fate.uniform(.012, .045)), (fate.uniform(-2, 2), fate.uniform(-13, 13), fate.uniform(-2, 2)))
+    """The same plate, dropped: it broke from where it struck, in wedges and a few bits of the middle, and each lies a little out from its place."""
+    luck = random.Random(4)
+    crown_ = [(.31, .0082), (.60, .0082), (.70, .0104), (.825, .0157), (.84, .0160), (.974, .0217), (1.0, .0204)]
+    glaze = ["white", "white", "white", "brass", "china_green", "brass"]
+    under = [(.31, .0014), (.56, .0010), (.985, .0186)]
+
+    def shard(top, bottom, a, b, m_, way):
+        """Between two cracks, each a way round for every ring of it."""
         on = lambda q, t, y: way @ Vector((math.cos(t) * q * r_, y, math.sin(t) * q * r_))
-        pts = [on(q, a[k] + (b[k] - a[k]) * i / m, y - low) for low in (0, .0042) for k, (q, y) in enumerate(rings) for i in range(m + 1)]
-        w, h_ = m + 1, len(rings)
-        at_ = lambda s, k, i: s * w * h_ + k * w + i
-        faces = [(at_(s, k, i), at_(s, k, i + 1), at_(s, k + 1, i + 1), at_(s, k + 1, i)) for s in (0, 1) for k in range(h_ - 1) for i in range(m)]
-        around = [(0, i) for i in range(m)] + [(k, m) for k in range(h_ - 1)] + [(h_ - 1, i) for i in range(m, 0, -1)] + [(k, 0) for k in range(h_ - 1, 0, -1)]
-        faces += [(at_(0, *p0), at_(0, *p1), at_(1, *p1), at_(1, *p0)) for p0, p1 in zip(around, around[1:] + around[:1])]
-        p.mesh(pts, faces, "white")
-        p.tube([on(.998, a[-1] + (b[-1] - a[-1]) * (i + .02) / (m + .04), .0212) for i in range(m + 1)], .0016, "brass", seg=5)
-    for k in range(5):
-        t, q = k * 2.4, r_ * fate.uniform(.10, .26)
-        p.prism([(-.012, -.008), (.013, -.004), (.004, .012)], .0042, (math.cos(t) * q, .0008, math.sin(t) * q), "white", (0, k * 70, 0))
+        at_ = lambda edge, q: edge[0] + (edge[1] - edge[0]) * q + edge[2] * math.sin(q * edge[3] + edge[4])
+        def put(pts, faces, mat, out, **kw):
+            i, j, k = faces[0][:3]
+            turn = (pts[j] - pts[i]).cross(pts[k] - pts[i]).dot(way.to_3x3() @ Vector(out)) < 0
+            p.mesh(pts, [f_[::-1] if turn else f_ for f_ in faces], mat, closed=False, uv="box", **kw)
+
+        rows = {s: [[on(q, at_(a, q) + (at_(b, q) - at_(a, q)) * i / m_, y) for i in range(m_ + 1)] for q, y in ring] for s, ring in ((1, top), (0, bottom))}
+        strip = lambda lo, hi: (lo + hi, [(i, i + 1, m_ + 2 + i, m_ + 1 + i) for i in range(m_)])
+        mid_ = (at_(a, 1) + at_(b, 1)) / 2
+        far = (math.cos(mid_), 0, math.sin(mid_))
+        for k, mat in enumerate(glaze[:len(top) - 1]):
+            put(*strip(rows[1][k], rows[1][k + 1]), mat, (0, 1, 0))
+        for k in range(len(bottom) - 1):
+            put(*strip(rows[0][k], rows[0][k + 1]), "white", (0, -1, 0))
+        put(*strip(rows[0][0], rows[1][0]), "white", [-c for c in far])
+        put(*strip(rows[0][-1], rows[1][-1]), "brass", far)
+        for i, s in ((0, 1), (m_, -1)):  # the broken edge
+            ring = [row[i] for row in rows[1]] + [row[i] for row in rows[0]][::-1]
+            t_ = at_(a if i == 0 else b, .6)
+            put(ring, [list(range(len(ring)))], "white", (s * math.sin(t_), 0, -s * math.cos(t_)), colour="#d8d0c0")
+
+    cut = [((j + luck.uniform(-.26, .26)) / n * 6.283, j / n * 6.283 + luck.uniform(-.28, .28), luck.uniform(.03, .07), luck.uniform(4, 8), luck.uniform(0, 6)) for j in range(n)]
+    cut = [(a0, a0 + (a1 - a0) * .5, *rest) for a0, a1, *rest in cut]
+    for j in range(n):
+        a, b = cut[j], cut[(j + 1) % n]
+        if j == n - 1:
+            b = (b[0] + 6.283, b[1] + 6.283, *b[2:])
+        mid, out = (a[1] + b[1]) / 2, luck.uniform(.012, .034)
+        shard(crown_, under, a, b, m, place((math.cos(mid) * out, .0004, math.sin(mid) * out), (luck.uniform(-1.5, 1.5), luck.uniform(-9, 9), luck.uniform(-1.5, 1.5))))
+    for j in range(3):
+        a, b = [((j + d) * 2.094 + .5, (j + d) * 2.094 + .4, .10, 7, (j + d) % 3) for d in (0, 1)]
+        shard([(.012, .0082), (.30, .0082)], [(.012, .0014), (.30, .0014)], a, b, 3, place((math.cos((j + .5) * 2.094 + .5) * .006, .0002, math.sin((j + .5) * 2.094 + .5) * .006), (0, luck.uniform(-6, 6), 0)))
 
 
 # A plate to stand the plate on, of brass, as the first thing that is laid and the last that goes.
@@ -2372,7 +2439,7 @@ sweep(cf, m, [(-.026, .0052, .0045, .0075), (.000, .0040, .0036, .0078), (.018, 
 for s in (-1, 1):
     sweep(cf, Matrix.Translation((s * .0132, 0, 0)), [(.036, .0034, .0024, .0082), (.070, .0030, .0022, .0068), (.110, .0024, .0019, .0082), (.140, .0014, .0013, .0125), (.148, .0004, .0004, .0140)], "chrome", 6)
 # Water, for the staff, or for accidents.
-cr = r.part("carafe", (-.80, th + .0003, TZ + .23), grab=dict(name="Water", mass=.8, pour=dict(lip=[0, .232, .036], tags=["Water", "Wet"]), sounds=["tink_0", "tink_1"], volume=.4, home_after=60),
+cr = r.part("carafe", (-.80, th + .0003, TZ + .23), grab=dict(name="Water", mass=.8, pour=dict(lip=[0, .232, .036], tags=["Water", "Wet"]), sounds=["glass_0", "glass_1"], volume=.4, home_after=60),
             shatter=dict(of="glass", broken="carafe_broken", mends=300, count=30))
 cr.lathe([(0, .004), (.036, .0), (.044, .002), (.052, .016), (.0555, .050), (.050, .092), (.032, .132), (.0215, .165), (.0205, .190), (.0265, .218), (.0335, .232), (.0322, .2334),
           (.0250, .219), (.0188, .190), (.0198, .166), (.0300, .1335), (.0478, .093), (.0532, .050), (.0500, .018), (.040, .0075), (0, .0075)], (0, 0, 0), "glass_clear", 24, caps=False)
@@ -2391,7 +2458,63 @@ lg.lathe([(.0086, .0392), (0, .0392)], (0, 0, 0), "ink", 24, caps=False)
 lg.tube([(math.cos(a) * a * .00036, .0402, math.sin(a) * a * .00036) for a in [k * .42 for k in range(3, 52, 2)]], .0012, "coil", seg=3)
 
 
-def dish(name, x, z, food, r_=.15, drink=False, **kw):
+def poured(p, path, mat, high=.0030, bridge=.026, steps=4):
+    """A sauce, let run from a spoon: it lies on whatever is under it, closes a narrow gap, and goes down to nothing at its edges.
+    path: (x, z, half of how wide it is there)."""
+    under = BVHTree.FromBMesh(p.bm)
+    line, wide = through([(x, 0, z) for x, z, _ in path], [w for *_, w in path], steps)
+    n, across = len(line), (-1, -.62, 0, .62, 1)
+    way = [(line[min(i + 1, n - 1)] - line[max(i - 1, 0)]).normalized() for i in range(n)]
+    side = [Vector((-t.z, 0, t.x)) for t in way]
+    run_ = [0]
+    for a, b in zip(line, line[1:]):
+        run_.append(run_[-1] + (b - a).length)
+    rows = []
+    for c in across:
+        hit = []
+        for q, w, s in zip(line, wide, side):
+            down = under.ray_cast(q + s * c * w + Vector((0, .3, 0)), Vector((0, -1, 0)))[0]
+            hit.append(down.y if down else .009)
+        top = [max([hit[i]] + [hit[j] - 2.2 * abs(run_[i] - run_[j]) for j in range(n)] +
+                   [hit[j] + (hit[k] - hit[j]) * (run_[i] - run_[j]) / (run_[k] - run_[j]) - .0003 for j in range(i) for k in range(i + 1, n) if run_[k] - run_[j] < bridge]) for i in range(n)]
+        for _ in range(2):
+            top = [top[0]] + [max(hit[i], (top[i - 1] + 2 * top[i] + top[i + 1]) / 4) for i in range(1, n - 1)] + [top[-1]]
+        rows.append([y + .0004 + (high * (1 - c * c) ** .5 if abs(c) < 1 else 0) * min(1, wide[i] / .006) for i, y in enumerate(top)])
+    p.loft([[tuple(line[i] + side[i] * c * wide[i] + Vector((0, rows[k][i], 0))) for k, c in enumerate(across)] + [tuple(line[i] + Vector((0, rows[2][i] - high - .0012, 0)))] for i in range(n)], mat)
+
+
+def swipe(p, path, mat, seed=1, lanes=4, high=.0007):
+    """What a knife, or a tongue, leaves of a sauce: a few thin lanes side by side, and no two as long."""
+    luck, wide = random.Random(seed), sum(w for *_, w in path) / len(path)
+    line, _ = through([(x, 0, z) for x, z, _ in path], 0, 2)
+    n = len(line)
+    for k in range(lanes):
+        off, lo, hi = (k / (lanes - 1) - .5) * 2 * wide, luck.randrange(0, max(1, n // 3)), n - luck.randrange(0, max(1, n // 3))
+        lane = []
+        for i in range(lo, hi):
+            d = (line[min(i + 1, n - 1)] - line[max(i - 1, 0)]).normalized()
+            t = (i - lo) / max(1, hi - lo - 1)
+            lane.append((line[i].x - d.z * off * (1 - .25 * t), line[i].z + d.x * off * (1 - .25 * t), max(.0008, wide / lanes * luck.uniform(.8, 1.35) * (1 - .75 * t ** 2) * (.5 if i == lo else 1))))
+        poured(p, lane, mat, high, steps=1)
+
+
+def puddle(p, x, z, far, mat, high=.0026, seed=1, slope=1.1, n=20):
+    """Something that melted where it lies: over whatever is under it, with an edge that is round and not a circle."""
+    under, off = BVHTree.FromBMesh(p.bm), seed * 1.7
+    spots = [(0, 0)] + [(k, i) for k in (.38, .68, .90, 1) for i in range(n)]
+    at = []
+    for k, i in spots:
+        a = i / n * 2 * math.pi
+        d = k * far * (1 + .13 * math.sin(2 * a + off) + .09 * math.sin(3 * a + 2 * off) + .05 * math.sin(5 * a + off))
+        at.append(Vector((x + math.cos(a) * d, 0, z + math.sin(a) * d)))
+    hit = [(lambda h_: h_.y if h_ else 0)(under.ray_cast(q + Vector((0, .3, 0)), Vector((0, -1, 0)))[0]) for q in at]
+    top = [max(h_ - slope * (q - w).length for w, h_ in zip(at, hit)) + .0003 + high * (1 - k ** 3) ** .6 for q, (k, _) in zip(at, spots)]
+    ring = lambda k, i: 1 + k * n + i % n
+    faces = [(0, ring(0, i + 1), ring(0, i)) for i in range(n)] + [(ring(k, i), ring(k, i + 1), ring(k + 1, i + 1), ring(k + 1, i)) for k in range(3) for i in range(n)]
+    p.mesh([(q.x, y, q.z) for q, y in zip(at, top)], faces, mat, closed=False, _round=True)
+
+
+def dish(name, x, z, food, left=None, r_=.15, drink=False, **kw):
     """A plate of something, and the plate after it has been."""
     n = f"dish_{name}"
     on = LAID if abs(z) < .10 else th + .0002
@@ -2403,53 +2526,92 @@ def dish(name, x, z, food, r_=.15, drink=False, **kw):
     if drink:
         food(q, empty=True)
     else:
-        china(q, (0, 0, 0), r_, seg=18)
-        q.lathe([(.034, .0082), (.030, .0106), (0, .0108)], (r_ * .12, 0, -r_ * .1), "jus", 16, caps=False, wobble=.5)
-        for k in range(6):
-            a = rng.uniform(0, 6.28)
-            q.ball(rng.uniform(.002, .0042), (math.cos(a) * r_ * rng.uniform(.2, .55), .0092, math.sin(a) * r_ * rng.uniform(.2, .55)), "jus", (1, .55, 1), seg=5)
+        china(q, (0, 0, 0), r_, seg=26, foot=False)
+        left(q)
 
 
 def butter(p, at, rot=(0, 24, 0), k=1.0):
     p.box((.024 * k, .011 * k, .022 * k), at, "cream_sauce", rot, bevel=.003, segments=2)
 
 
-def steak(p):
-    """A slab cut out of a tyre and laid on its side: tread, belts and bead, seared."""
-    p.lathe([(.078, .0084), (.074, .0110), (.058, .0120), (0, .0120)], (-.004, 0, .002), "jus", 40, caps=False, wobble=.12)
-    # Its section, out from the axle and up: bead, side, shoulder, tread, shoulder, side, bead, and back inside.
-    sect = [(.046, 0), (.056, -.001), (.074, .001), (.088, .005), (.0915, .012), (.0920, .029), (.088, .036), (.074, .040), (.056, .042), (.046, .041), (.046, .036), (.060, .035), (.074, .033), (.0815, .029), (.0815, .012), (.074, .008), (.060, .006), (.046, .005)]
-    a0, a1 = -1.05, 1.05
-    turn_ = lambda a, q: (math.sin(a) * q[0] - .0, .0120 + q[1], math.cos(a) * q[0] - .058)
-    rings = [[turn_(a0 + (a1 - a0) * i / 16, q) for q in sect] for i in range(17)]
-    loft(p, rings[::-1], "tyre")
-    # Two belts of steel and a ply, seen where it was cut.
+def tyre_slab(p, a0, a1, m=Matrix(), blocks=0, sear=()):
+    """Some of a tyre, laid on its side and cut across: black outside, rare within, with its two belts showing at the cut."""
+    # Its section, out from the axle and up: bead, side, shoulder, tread, shoulder, side, bead; then the inside, where the meat is.
+    rind = [(.046, 0), (.056, -.001), (.074, .001), (.088, .005), (.0915, .012), (.0920, .029), (.088, .036), (.074, .040), (.056, .042), (.046, .041), (.046, .036), (.060, .035), (.074, .033), (.0815, .029), (.0815, .012), (.074, .008), (.060, .006), (.046, .005)]
+    flesh = [(.0475, .0045), (.060, .0055), (.074, .0075), (.0820, .0115), (.0820, .0295), (.074, .0335), (.060, .0355), (.0475, .0365)]
+    turn_ = lambda a, q: m @ Vector((math.sin(a) * q[0], .0120 + q[1], math.cos(a) * q[0] - .058))
+    n = max(1, round((a1 - a0) / .15))
+    loft(p, [[turn_(a0 + (a1 - a0) * i / n, q) for q in rind] for i in range(n + 1)][::-1], "tyre")
+    home, mid = m.inverted(), (.0665, .0205)
+
+    def rare(c):
+        v = home @ c
+        x, y = math.hypot(v.x, v.z + .058) - mid[0], v.y - .012 - mid[1]
+        k = max(abs(x) / .017, abs(y) / .0155)
+        k += .10 * math.sin(x * 900 + y * 500)
+        return mix("#d4525c", "#6e3a2c", max(0, min(1, (k - .35) / .6)))
+    into = lambda k: [(mid[0] + (x - mid[0]) * k, mid[1] + (y - mid[1]) * k) for x, y in flesh]
+    e = .010 if a1 - a0 < .3 else .008
+    p.loft([[turn_(a, q) for q in into(k)] for a, k in ((a0 + .002, .42), (a0 + .003, .80), (a0 + e, 1), (a1 - e, 1), (a1 - .003, .80), (a1 - .002, .42))], "cream_sauce", colour=rare)
     for a, s in ((a0, -1), (a1, 1)):
-        for lo, hi, m_ in ((.0840, .0852, "brass"), (.0868, .0880, "cast")):
-            line = [turn_(a + s * .004, (rr, y)) for rr in (lo, hi) for y in (.013, .028)]
+        for lo, hi, m_ in ((.0832, .0848, "brass"), (.0872, .0888, "cast")):
+            line = [turn_(a + s * .012, (rr, y)) for rr, y in ((lo, .013), (lo, .028), (hi, .028), (hi, .013))]
             b = bmesh.new()
-            vs = [b.verts.new(q) for q in (line[0], line[1], line[3], line[2])]
-            b.faces.new(vs)
+            b.faces.new([b.verts.new(q) for q in line])
             b.normal_update()
-            if b.faces[:][0].normal.dot(Vector((s * math.cos(a), 0, -s * math.sin(a)))) < 0:
+            if b.faces[:][0].normal.dot(turn_(a + s * .1, (.07, .02)) - turn_(a, (.07, .02))) < 0:
                 bmesh.ops.reverse_faces(b, faces=b.faces[:])
             p._take(b, m_, Matrix())
-    for i in range(13):
-        a = a0 + .09 + i * (a1 - a0 - .18) / 12
-        for j, y in enumerate((.0135, .0205, .0275)):
-            aa = a + (.035 if j == 1 else 0)
-            p.box((.0105, .0058, .0040), turn_(aa, (.0928, y)), "tyre", (0, math.degrees(aa), 14 * (j - 1)), bevel=0)
-    for i in range(7):
-        a = a0 + .24 + i * .27
-        p.box((.0045, .0030, .034), turn_(a, (.066, .0418)), "ink", (4, math.degrees(a) + 32, 0), bevel=.0005)
-    butter(p, turn_(.12, (.068, .0465)), (4, 40, 3))
-    p.lathe([(.014, .0100), (.013, .014), (.006, .018), (0, .0185)], turn_(.12, (.068, .0265)), "cream_sauce", 14, caps=False, scale=(1, .5, 1.3))
-    # Mash, piped, and a sprig.
-    for k in range(9):
-        a = k / 9 * 2 * math.pi
-        p.ball(.0135, (-.004 + .020 * math.cos(a), .017, -.052 + .018 * math.sin(a)), "cream_sauce", (1, .75, 1), 10)
-    p.lathe([(.024, .012), (.022, .026), (.013, .034), (.004, .042), (0, .043)], (-.004, 0, -.052), "cream_sauce", 14, caps=False)
-    sprig(p, (.050, .012, -.060), 30)
+    for i in range(blocks):
+        a = a0 + (a1 - a0) * (i + .5) / blocks
+        for j, y in enumerate((.0125, .0205, .0285)):
+            aa = a + (.035 if j == 1 and blocks > 1 else 0)
+            q = m @ place((math.sin(aa) * .0928, .012 + y, math.cos(aa) * .0928 - .058), (0, math.degrees(aa), 14 * (j - 1)))
+            p.mesh([tuple(q @ Vector((x * k, y_ * k, z_))) for z_, k in ((-.0020, 1), (.0022, .80)) for x, y_ in ((-.0052, -.0029), (.0052, -.0029), (.0052, .0029), (-.0052, .0029))],
+                   [(4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], "tyre", closed=False)
+    for a in sear:
+        p.box((.0045, .0030, .034), tuple(turn_(a, (.066, .0418))), "ink", (4, math.degrees(a) + 32, 0), bevel=.0005)
+    return turn_
+
+
+def steak(p):
+    """A slab cut out of a tyre and laid on its side, seared, and carved as far as somebody got: three slices have gone over."""
+    p.lathe([(.078, .0084), (.075, .0114), (.058, .0120), (0, .0120)], (-.004, 0, .002), "jus", 32, caps=False, wobble=.12)
+    turn_ = tyre_slab(p, -1.05, .16, blocks=8, sear=[-.86 + .27 * i for i in range(4)])
+    for a, tip in ((.40, 27), (.66, 35), (.93, 42)):
+        foot = turn_(a, (.069, 0))
+        lie = Matrix.Translation(foot) @ Matrix.Rotation(math.radians(tip), 4, Vector((math.sin(a), 0, math.cos(a)))) @ Matrix.Translation(-foot)
+        tyre_slab(p, a - .042, a + .042, lie, blocks=1)
+    butter(p, tuple(turn_(-.36, (.068, .0465))), (4, 40, 3))
+    # Mash, piped from a star nozzle in one go, and a sprig.
+    rosette(p, (-.004, .0090, -.056), .0290, 0, 1.25, 18, 9)
+    for a, k in ((35, .0125), (150, .0115), (262, .0120)):
+        rosette(p, (-.004 + .036 * math.cos(math.radians(a)), .0088, -.056 + .036 * math.sin(math.radians(a))), k, a)
+    sprig(p, (.054, .012, -.066), 30)
+
+
+def steak_left(p):
+    """What there is of a bone in it: the bead, two turns of cord with the rubber gnawed off. A swipe of gravy and the last of the mash."""
+    swipe(p, [(-.074, .030, .014), (-.046, .056, .014), (-.004, .064, .014), (.038, .052, .014), (.066, .028, .014)], "jus", 3)
+    puddle(p, .052, -.030, .017, "jus", .0014, 2, n=14)
+    turn_ = lambda a, rr, y: (math.sin(a) * rr, .0112 + y, math.cos(a) * rr - .058)
+    for k in (0, math.pi):
+        p.tube([turn_(-1.0 + 1.9 * i / 26, .062 + .0019 * math.cos(i * 1.1 + k), .0015 + .0019 * math.sin(i * 1.1 + k)) for i in range(27)], .0017, "cast", seg=5, _smooth=True)
+    for a0, a1 in ((-1.02, -.74), (.62, .92)):
+        ends = [(.0035, .002), (.0066, .006), (.0052, .011), (.0072, .017), (.0050, .022), (.0025, .026)]
+        p.tube([turn_(a0 + (a1 - a0) * i / 5, .062, .002) for i in range(6)], [w for w, _ in ends], "tyre", seg=7, _smooth=True)
+    swipe(p, [(-.056, -.052, .010), (-.030, -.070, .010), (.008, -.078, .010)], "cream_sauce", 5, 4, .0012)
+    rosette(p, (-.046, .0088, -.060), .0125, 20, .60)
+    sprig(p, (.054, .010, -.066), 30, n=4)
+    crumbs(p, .11, "tyre", 9)
+
+
+def crumbs(p, far, mat, n, seed=3, y=.0086, size=.0021):
+    luck = random.Random(seed)
+    for _ in range(n):
+        a, d, s = luck.uniform(0, 6.28), far * luck.uniform(.2, .8), size * luck.uniform(.5, 1.2)
+        q = place((math.cos(a) * d, y + s * .4, math.sin(a) * d), (luck.uniform(-30, 30), luck.uniform(0, 90), luck.uniform(-30, 30)))
+        p.mesh([tuple(q @ Vector(c)) for c in ((s, 0, 0), (-s * .8, 0, s * .7), (-s * .5, 0, -s), (0, s * .9, 0), (0, -s * .7, .2 * s))], [(0, 1, 3), (1, 2, 3), (2, 0, 3), (1, 0, 4), (2, 1, 4), (0, 2, 4)], mat)
 
 
 def sprig(p, at, yaw, n=9, k=1.0):
@@ -2468,33 +2630,66 @@ def sprig(p, at, yaw, n=9, k=1.0):
             p._take(b, "herb", Matrix())
 
 
+def deep_plate(p, seg=34):
+    p.lathe([(.040, .0084), (.044, .0084), (.047, .014), (.080, .026), (.104, .046), (.112, .062)], (0, 0, 0), "white", seg, caps=False)
+    p.lathe([(.112, .062), (.1138, .0652), (.1122, .0668), (.1098, .0655)], (0, 0, 0), "brass", seg, caps=False)
+    p.lathe([(.1098, .0655), (.107, .060), (.098, .044), (.076, .029), (0, .024)], (0, 0, 0), "white", seg, caps=False)
+
+
+def dipstick(p, a, b, wet=.35):
+    """Flat steel with its two marks, dark as far as the oil came, and a ring to pull it by. From a to b, and lying as they do."""
+    a, b = Vector(a), Vector(b)
+    line = lambda t: a + (b - a) * t
+    loft(p, [[line(t) + Vector((0, y, z)) for y, z in ((-.0007, -.0030), (.0007, -.0030), (.0007, .0030), (-.0007, .0030))] for t in (0, wet, wet + .01, .5, .75, 1)], "chrome")
+    for t in (.14, .30):
+        p.box((.0014, .0020, .0068), tuple(line(t)), "ink", bevel=0)
+    e, lean_ = line(1), math.degrees(math.atan2((b - a).y, math.hypot((b - a).x, (b - a).z)))
+    p.lathe([(.0035, -.004), (.0050, 0), (.0050, .014), (.0038, .018)], tuple(e), "oil_ring", 12, (0, 0, -90 + lean_), caps=True)
+    p.tube([(e.x + .033 + .0165 * math.cos(a), e.y + .0030 + .002 * math.cos(a), e.z + .0165 * math.sin(a)) for a in [i / 20 * 2 * math.pi for i in range(21)]], .0030, "oil_ring", seg=8, caps=False)
+
+
 def soup(p):
     """Motor oil bisque, with its own dipstick, which lies across the rim."""
-    p.lathe([(.040, .0084), (.044, .0084), (.047, .014), (.080, .026), (.104, .046), (.112, .062)], (0, 0, 0), "white", 34, caps=False)
-    p.lathe([(.112, .062), (.1138, .0652), (.1122, .0668), (.1098, .0655)], (0, 0, 0), "brass", 34, caps=False)
-    p.lathe([(.1098, .0655), (.107, .060), (.098, .044), (.076, .029), (0, .024)], (0, 0, 0), "white", 34, caps=False)
-    p.lathe([(.1015, .0490), (0, .0490)], (0, 0, 0), "oil", 36, caps=False)
+    deep_plate(p)
+    p.lathe([(.1027, .0506), (.1005, .0492), (.0950, .0490), (0, .0490)], (0, 0, 0), "oil", 36, caps=False)  # it climbs a little where it meets the china
     swirl = [((.012 + .0055 * k) * math.cos(k * .55), .0492, (.012 + .0055 * k) * math.sin(k * .55)) for k in range(13)]
     p.curve(swirl, [.0010 + .0028 * math.sin(math.pi * k / 12) for k in range(13)], "cream_sauce", seg=6, steps=2)
-    line = lambda t: Vector((-.062 + .29 * t, .0495 + .0305 * t, .030 + .030 * t))
-    loft(p, [[line(t) + Vector((0, y, z)) for y, z in ((-.0007, -.0030), (.0007, -.0030), (.0007, .0030), (-.0007, .0030))] for t in (0, .25, .5, .75, 1)], "chrome")
-    e = line(1)
-    p.lathe([(.0035, -.004), (.0050, 0), (.0050, .014), (.0038, .018)], tuple(e), "oil_ring", 12, (0, 0, -84), caps=True)
-    p.tube([(e.x + .033 + .0165 * math.cos(a), e.y + .0030 + .002 * math.cos(a), e.z + .0165 * math.sin(a)) for a in [i / 20 * 2 * math.pi for i in range(21)]], .0030, "oil_ring", seg=8, caps=False)
+    dipstick(p, (-.062, .0495, .030), (.228, .0800, .060))
+
+
+def soup_left(p):
+    """Drunk down to a film, a line round the bowl where it had stood, and the stick to say so."""
+    deep_plate(p, 30)
+    puddle(p, .006, -.004, .044, "oil", .0016, 2, n=24)
+    p.lathe([(.1000, .0476), (.0972, .0444), (.0962, .0442)], (0, 0, 0), "oil", 30, caps=False, colour="#c8a070")
+    p.curve([(-.012, .0278, .010), (.002, .0278, .015), (.013, .0278, .007), (.008, .0278, -.004)], [.0006, .0016, .0014, .0005], "cream_sauce", seg=6, steps=3)
+    dipstick(p, (-.050, .0310, -.040), (.150, .0800, .030), .22)
+
+
+def bowl_of(p, seg=34):
+    p.lathe([(.050, .0084), (.056, .012), (.086, .024), (.094, .038)], (0, 0, 0), "white", seg, caps=False)
+    p.lathe([(.094, .038), (.0958, .0405), (.0942, .0420), (.0920, .0408)], (0, 0, 0), "brass", seg, caps=False)
+    p.lathe([(.0920, .0408), (.083, .028), (.054, .0145), (0, .0125)], (0, 0, 0), "white", seg, caps=False)
 
 
 def peas(p):
     """Twenty lug nuts, five to a wheel."""
-    p.lathe([(.050, .0084), (.056, .012), (.086, .024), (.094, .038)], (0, 0, 0), "white", 34, caps=False)
-    p.lathe([(.094, .038), (.0958, .0405), (.0942, .0420), (.0920, .0408)], (0, 0, 0), "brass", 34, caps=False)
-    p.lathe([(.0920, .0408), (.083, .028), (.054, .0145), (0, .0125)], (0, 0, 0), "white", 34, caps=False)
+    bowl_of(p)
     spots = [(0, 0, 0)] + [(.0265, a, 0) for a in range(0, 360, 60)] + [(.050, a + 14, .1) for a in range(0, 360, 45)] + [(.0150, a + 30, 1.55) for a in (0, 120, 240)] + [(.032, 75, 1.62), (.034, 215, 1.62)]
     for i, (rr, a, up_) in enumerate(spots):
         a = math.radians(a)
         tip = (rng.uniform(-9, 9), rng.uniform(0, 60), rng.uniform(-9, 9)) if up_ < 1 else (rng.uniform(-28, 28), rng.uniform(0, 60), rng.uniform(-28, 28))
         nut(p, (rr * math.cos(a), .0135 + .0115 * up_ + (.004 if rr > .04 else 0), rr * math.sin(a)), tip, .92)
+    puddle(p, .005, .002, .021, "cream_sauce", .0020, 4, 1.6, 16)
     butter(p, (.004, .0455, .003), (6, 20, 9))
-    p.lathe([(.017, 0), (.015, .003), (0, .004)], (.004, .0395, .003), "cream_sauce", 14, (6, 0, 9), wobble=.5, caps=False)
+
+
+def peas_left(p):
+    """Two that rolled under the edge, in what was the butter."""
+    bowl_of(p, 28)
+    puddle(p, .004, .003, .040, "cream_sauce", .0012, 3)
+    nut(p, (-.030, .0150, .022), (4, 20, -5), .92)
+    nut(p, (.026, .0225, -.018), (94, 40, 0), .92)
 
 
 def nut(p, at, rot=(0, 0, 0), k=1.0):
@@ -2504,34 +2699,47 @@ def nut(p, at, rot=(0, 0, 0), k=1.0):
     p.lathe(s([(.0092, .0108), (.0086, .0150), (.0062, .0185), (.0030, .0202), (0, .0206)]), at, "chrome", 8, rot, caps=False)
 
 
+def spear(p, x, y, yaw, bitten=False):
+    """A spark plug, and what grows out of it. bitten: as far as somebody got."""
+    m = place((x, y, 0), (0, yaw, 0))
+    q = lambda z: tuple(m @ Vector((0, 0, z)))
+    rot = (90, yaw, 0)
+    p.lathe([(.0030, 0), (.0046, .001), (.0046, .0055), (.0030, .0065), (.0030, .0085), (.0046, .0095), (.0046, .0105)], q(-.108), "cast", 10, rot)
+    p.lathe([(.0050, .0100), (.0066, .0110), (.0066, .0130), (.0056, .0140), (.0066, .0150), (.0066, .0178), (.0056, .0195), (.0068, .0230), (.0072, .0460)], q(-.108), "white", 10, rot, caps=False)
+    p.lathe([(.0078, .0455), (.0085, .0465), (.0085, .0500)], q(-.108), "chrome", 12, rot)
+    p.lathe([(.0104, .0500), (.0118, .0512), (.0118, .0610), (.0104, .0622)], q(-.108), "chrome", 6, rot)
+    p.lathe([(.0095, .0620), (.0095, .0655), (.0072, .0660)], q(-.108), "chrome", 12, rot, caps=False)
+    thread = []
+    for k in range(3):
+        thread += [(.0062, .0660 + k * .0060), (.0072, .0684 + k * .0060)]
+    p.lathe(thread + [(.0062, .0842)], q(-.108), "cast", 10, rot)
+    p.tube([m @ Vector((.0054, 0, -.025)), m @ Vector((.0054, 0, -.018)), m @ Vector((.003, 0, -.0165)), m @ Vector((-.002, 0, -.0165))], .0011, "cast", seg=6)
+    if bitten:  # through, and not straight: pale inside, with a few threads
+        p.loft([[m @ Vector((rr * math.cos(a), rr * math.sin(a), z - .108 + (.0022 * math.sin(2 * a + 1) + .0015 * math.cos(3 * a) if z > .10 else 0))) for a in [k / 10 * 2 * math.pi for k in range(10)]]
+                for rr, z in ((.0034, .0820), (.0058, .0860), (.0062, .1040), (.0061, .1180), (.0048, .1172), (.0016, .1155))], "herb_pale", colour=lambda c: mix("#8fae70", "#ffffff", max(0, min(1, ((m.inverted() @ c).z - .0065) / .004))))
+        return
+    p.lathe([(.0034, .0820), (.0058, .0860), (.0062, .1050), (.0060, .1500), (.0066, .1650), (.0074, .1760), (.0062, .1880), (.0034, .1980), (0, .2020)], q(-.108), "herb", 10, rot, caps=False)
+    for k in range(11):
+        a, z = k * 2.4, .006 + (k / 10) ** .8 * .083
+        rr = .0062 if z < .05 else .0070 * (1 - max(0, (z - .070) / .034) ** 2)
+        if math.sin(a) < -.45:
+            continue  # under it
+        c_ = m @ Vector((math.cos(a) * rr * .82, math.sin(a) * rr * .82, z))
+        p.lathe([(0, -.001), (.0027, .004), (0, .0125)], tuple(c_), "herb_pale" if k % 3 else "herb", 5, (90, yaw, 0), caps=False, scale=(1, 1, .8))
+
+
 def asparagus(p):
-    """Four spark plugs, a spear on the end of each, tied with hollandaise. They lie across the lip of the plate."""
+    """Four spark plugs, a spear on the end of each, under hollandaise. They lie across the lip of the plate."""
     for i in range(4):
-        x, y = -.042 + i * .028, .0300 + (.0016 if i % 2 else 0)
-        yaw = (-3, 2, -1, 4)[i]
-        m = place((x, y, 0), (0, yaw, 0))
-        q = lambda z: tuple(m @ Vector((0, 0, z)))
-        rot = (90, yaw, 0)
-        p.lathe([(.0030, 0), (.0046, .001), (.0046, .0055), (.0030, .0065), (.0030, .0085), (.0046, .0095), (.0046, .0105)], q(-.108), "cast", 12, rot)
-        p.lathe([(.0050, .0100), (.0066, .0110), (.0066, .0130), (.0056, .0140), (.0066, .0150), (.0066, .0178), (.0056, .0195), (.0068, .0230), (.0072, .0460)], q(-.108), "white", 10, rot, caps=False)
-        p.lathe([(.0078, .0455), (.0085, .0465), (.0085, .0500)], q(-.108), "chrome", 14, rot)
-        p.lathe([(.0104, .0500), (.0118, .0512), (.0118, .0610), (.0104, .0622)], q(-.108), "chrome", 6, rot)
-        p.lathe([(.0095, .0620), (.0095, .0655), (.0072, .0660)], q(-.108), "chrome", 14, rot, caps=False)
-        thread = []
-        for k in range(4):
-            thread += [(.0062, .0660 + k * .0045), (.0072, .0678 + k * .0045)]
-        p.lathe(thread + [(.0062, .0842)], q(-.108), "cast", 10, rot)
-        p.tube([m @ Vector((.0054, 0, -.025)), m @ Vector((.0054, 0, -.018)), m @ Vector((.003, 0, -.0165)), m @ Vector((-.002, 0, -.0165))], .0011, "cast", seg=6)
-        # What grows out of it.
-        p.lathe([(.0034, .0820), (.0058, .0860), (.0062, .1050), (.0060, .1500), (.0066, .1650), (.0074, .1760), (.0062, .1880), (.0034, .1980), (0, .2020)], q(-.108), "herb", 10, rot, caps=False)
-        for k in range(11):
-            a, z = k * 2.4, .006 + (k / 10) ** .8 * .083
-            rr = .0062 if z < .05 else .0070 * (1 - max(0, (z - .070) / .034) ** 2)
-            c_ = m @ Vector((math.cos(a) * rr * .82, math.sin(a) * rr * .82, z))
-            p.lathe([(0, -.001), (.0027, .004), (0, .0125)], tuple(c_), "herb_pale" if k % 3 else "herb", 5, (90, yaw, 0), caps=False, scale=(1, 1, .8))
-    p.curve([(-.066, .0345, -.012), (-.040, .0425, -.008), (-.020, .0405, -.012), (.0, .0430, -.006), (.020, .0408, -.012), (.045, .0425, -.008), (.066, .033, -.016), (.074, .0165, -.020), (.080, .0140, -.026)],
-            [.006, .0085, .0080, .0088, .0080, .0085, .007, .006, .005], "cream_sauce", seg=7, steps=2)
-    p.curve([(-.066, .0345, -.012), (-.074, .017, -.016), (-.079, .0140, -.030)], [.0065, .0055, .006], "cream_sauce", seg=8, steps=3)
+        spear(p, -.042 + i * .028, .0300 + (.0016 if i % 2 else 0), (-3, 2, -1, 4)[i])
+    poured(p, [(-.076, -.022, .004), (-.066, -.012, .010), (-.042, .001, .0135), (-.014, -.007, .0120), (.014, .004, .0140), (.042, -.003, .0125), (.062, -.012, .010), (.078, -.024, .004)], "cream_sauce", .0030)
+
+
+def asparagus_left(p):
+    """Nobody eats that end of it."""
+    swipe(p, [(-.058, .026, .013), (-.030, .044, .013), (.006, .047, .013), (.040, .032, .013), (.058, .012, .013)], "cream_sauce", 7)
+    spear(p, -.012, .0300, -17, True)
+    crumbs(p, .07, "herb_pale", 5, 8)
 
 
 def waffles(p):
@@ -2550,41 +2758,78 @@ def waffles(p):
         for z in (-.036, .036):
             p.box((.134, .0022, .0030), tuple(q(0, .0206, z)), "cream_sauce", (0, yaw, 0), bevel=.0006)
     top_ = y + .0260 + .0195
+    puddle(p, .008, .002, .033, "oil", .0024, 5, .25, 22)
+    for path in ([(.030, .008, .006), (.052, .014, .0065), (.074, .020, .0055), (.086, .023, .0050), (.0905, .0242, .0055), (.098, .026, .010), (.106, .028, .004)],
+                 [(-.010, -.012, .006), (-.030, -.042, .0065), (-.046, -.070, .0055), (-.0515, -.0850, .0050), (-.0530, -.0905, .0055), (-.056, -.099, .010), (-.058, -.107, .004)]):
+        poured(p, path, "oil", .0026, .030, 3)
     butter(p, (.008, top_ + .0085, .002), (0, 24, 0), 1.25)
-    p.lathe([(.028, .0), (.026, .0028), (0, .0036)], (.008, top_ + .0005, .002), "oil", 18, caps=False, wobble=.5)
-    for pts in ([(.03, top_ + .001, .008), (.060, top_ + .0035, .016), (.078, top_ + .0055, .020), (.0865, top_ + .001, .022), (.088, top_ - .018, .023), (.0885, .017, .024)],
-                [(-.012, top_ + .001, -.014), (-.035, top_ + .0030, -.045), (-.050, top_ + .0055, -.075), (-.052, top_ + .001, -.0885), (-.053, top_ - .015, -.0895), (-.053, .020, -.0895)]):
-        p.curve(pts, [.0045, .0040, .0036, .0034, .0036, .0055], "oil", seg=8, steps=4)
-        p.lathe([(.011, .0), (.010, .0030), (0, .0040)], (pts[-1][0] * .98, .0132, pts[-1][2] * .98), "oil", 14, caps=False, wobble=.4)
+
+
+def waffles_left(p):
+    """A corner of the crust, some pleats still in it, in the syrup."""
+    puddle(p, -.004, -.002, .060, "oil", .0018, 6, n=26)
+    m = place((-.020, .0098, -.012), (0, 24, 0))
+    q = lambda *v: m @ Vector(v)
+    chew = lambda a, k: 1 + .10 * math.sin(a * 5 + k) + .05 * math.sin(a * 11 + 2 * k)
+    for (ax, az), (bx, bz) in (((-.050, -.052), (-.050, .034)), ((-.050, -.052), (.040, -.052))):  # two sides of the frame, gnawed at the ends
+        ring = lambda t, k: [q(ax + (bx - ax) * t + (c * k if ax == bx else 0), .0118 + h_ * k, az + (bz - az) * t + (c * k if az == bz else 0)) for c, h_ in ((-.0058, -.0098), (-.0058, .0098), (-.0036, .0117), (.0036, .0117), (.0058, .0098), (.0058, -.0098), (.0036, -.0117), (-.0036, -.0117))]
+        p.loft([ring(t, k) for t, k in ((-.06, .9), (0, 1), (.62, 1), (.80, .97), (.90, .80), (.96, .84), (1, .45))], "tyre", soft=False)
+    n = 7
+    fold = [(-.042 + .0072 * i / 2 * 1.08, .0035 if i % 2 else .0195) for i in range(2 * n + 1)]
+    p.sheet(lambda u, v: q(fold[round(u * 2 * n)][0], fold[round(u * 2 * n)][1], -.045 + v * (.070 - .050 * u) * chew(u * 6, 1)), 2 * n, 2, "filter_paper", both=True, colour=lambda c: mix("#ffffff", "#a8742c", max(0, min(1, ((m.inverted() @ c).z + .012) / .03))))
+    crumbs(p, .11, "tyre", 7, 5)
 
 
 def glass87(p, empty=False):
     """The house 87, in a wine glass."""
-    p.lathe([(.036, 0), (.037, .0015), (.030, .0030), (.010, .0050), (.0042, .0110), (.0034, .030), (.0034, .070), (.0046, .083), (.014, .092), (.030, .107), (.040, .130), (.0415, .150), (.038, .178), (.0345, .200),
-             (.0335, .2008), (.0332, .1995), (.0365, .177), (.0400, .150), (.0385, .131), (.029, .1095), (.013, .0945), (0, .0920)], (0, 0, 0), "glass_clear", 26)
-    if not empty:
-        p.lathe([(0, .0926), (.0125, .0955), (.0282, .1105), (.0376, .1315), (.0388, .1440), (0, .1440)], (0, 0, 0), "red_wine_fuel", 26, caps=False)
+    if empty:  # the last of it, in the point of the bowl
+        p.lathe([(0, .0926), (.0070, .0938), (.0125, .0955), (.0150, .0972), (0, .0965)], (0, 0, 0), "red_wine_fuel", 24, caps=False)
+    else:  # it climbs the glass a little, all round
+        p.lathe([(0, .0926), (.0125, .0955), (.0215, .1025), (.0282, .1105), (.0345, .1225), (.0376, .1315), (.0390, .1420), (.0391, .1452), (.0375, .1440), (.0330, .1434), (0, .1434)], (0, 0, 0), "red_wine_fuel", 30, caps=False)
+    p.lathe([(.036, 0), (.037, .0015), (.030, .0030), (.010, .0056), (.0042, .0130), (.0034, .070), (.0085, .0885), (.0225, .0985), (.0350, .1160), (.040, .130), (.0415, .150), (.0390, .174), (.0345, .200),
+             (.0335, .2008), (.0332, .1995), (.0376, .173), (.0400, .150), (.0385, .131), (.0338, .1170), (.0215, .1010), (0, .0920)], (0, 0, 0), "glass_clear", 20 if empty else 26)
+
+
+def cube(p, at, s, rot):
+    """Ice out of a tray: narrower below, its edges gone, and a dip in the top where it swelled and sank."""
+    q = place(at, rot)
+    ring = lambda k, y, c=.30: [q @ Vector((s / 2 * k * x, y * s, s / 2 * k * z)) for x, z in ((1, -1 + c), (1, 1 - c), (1 - c, 1), (-1 + c, 1), (-1, 1 - c), (-1, -1 + c), (-1 + c, -1), (1 - c, -1))]
+    p.loft([ring(.62, -.48), ring(.84, -.40), ring(.98, .36), ring(.82, .48), ring(.45, .42)], "ice")
 
 
 def spritz(p, empty=False):
     """Blue coolant over ice."""
-    p.lathe([(.029, 0), (.0325, .0015), (.0335, .005), (.0365, .1380), (.0360, .1400), (.0350, .1395), (.0322, .0125), (0, .0110)], (0, 0, 0), "glass_clear", 28)
-    if not empty:
-        p.lathe([(0, .0116), (.0312, .0130), (.0335, .1120), (0, .1120)], (0, 0, 0), "coolant", 28, caps=False)
-        for k, (x, y, z, rot) in enumerate(((.010, .1130, .008, (16, 20, 8)), (-.013, .1120, -.004, (-12, 50, 18)), (.006, .1115, -.016, (8, 75, -14)))):
-            p.box((.021, .021, .021), (x, y, z), "ice", rot, bevel=.003, segments=2)
-        p.tube([(-.017, .014, .010), (.022, .140, -.004), (.034, .180, -.0085), (.050, .196, -.012)], .0026, "cherry", seg=10)
-        # A slice of orange with a cut in it, astride the rim.
-        c_ = (-.0360, .1470, .004)
-        p.lathe([(.0205, -.0024), (.0220, -.0014), (.0220, .0014), (.0205, .0024)], c_, "oil", 24, (90, 0, 0))
-        for s in (-1, 1):
-            p.lathe([(.0196, 0), (.0196, .0024), (0, .0024)], (c_[0], c_[1], c_[2] + s * .0020), "cream_sauce", 24, (90 * s, 0, 0), caps=False)
-            for k in range(8):
-                a0, a1, t = k * math.pi / 4 + .09, (k + 1) * math.pi / 4 - .09, []
-                wedge = [(.0030, (a0 + a1) / 2), (.0176, a0), (.0184, (a0 + a1) / 2), (.0176, a1)]
-                b = bmesh.new()
-                face = b.faces.new([b.verts.new((c_[0] + rr * math.cos(a), c_[1] + rr * math.sin(a), c_[2] + s * .0062)) for rr, a in wedge][::s])
-                p._take(b, "oil", Matrix())
+    if empty:
+        for at, s, rot in (((.008, .0205, .009), .015, (10, 20, 12)), ((-.011, .0190, -.006), .012, (-14, 50, 6))):
+            cube(p, at, s, rot)
+        p.lathe([(0, .0116), (.0312, .0130), (.0316, .0190), (.0300, .0182), (0, .0182)], (0, 0, 0), "coolant", 28, caps=False)
+    else:
+        for at, s, rot in (((.011, .1130, .010), .023, (16, 20, 8)), ((-.014, .1115, -.002), .023, (-12, 50, 18)), ((.007, .1105, -.017), .022, (8, 75, -14)), ((-.004, .0880, .013), .022, (30, 10, 24)), ((.010, .0850, -.010), .022, (-20, 60, 9)), ((-.013, .0660, -.007), .021, (14, 35, -22))):
+            cube(p, at, s, rot)
+        p.lathe([(0, .0116), (.0312, .0130), (.0336, .1130), (.0322, .1121), (.0290, .1118), (0, .1118)], (0, 0, 0), "coolant", 28, caps=False)
+    # A straw of steel, bent, with a hole down it.
+    straw = [(-.017, .014, .010), (.022, .140, -.004), (.0300, .1660, -.0070), (.036, .178, -.0088), (.046, .187, -.0112), (.060, .194, -.0142)]
+    p.tube(straw, .0027, "chrome", seg=9, caps=False, _smooth=True)
+    p.tube([Vector(straw[-1]) + (Vector(straw[-2]) - Vector(straw[-1])) * t for t in (.9, 0)], .0021, "ink", seg=9, caps=False)
+    a, d = Vector(straw[-1]), (Vector(straw[-1]) - Vector(straw[-2])).normalized()
+    u_ = d.cross(Vector((0, 1, 0))).normalized()
+    w_ = d.cross(u_)
+    lip = [[tuple(a + (u_ * math.cos(t) + w_ * math.sin(t)) * rr) for t in [k / 9 * 2 * math.pi for k in range(9)]] for rr in (.0027, .0021)]
+    p.mesh(lip[0] + lip[1], [(k, (k + 1) % 9, 9 + (k + 1) % 9, 9 + k) for k in range(9)], "chrome", closed=False)
+    # A slice of orange with a cut in it, astride the rim: peel, pith, and eight segments that stand up a little between their skins.
+    c_ = Vector((-.0360, .1470, .004))
+    on = lambda rr, t, z: tuple(c_ + Vector((rr * math.cos(t), rr * math.sin(t), z)))
+    p.lathe([(.0205, -.0026), (.0220, -.0015), (.0223, 0), (.0220, .0015), (.0205, .0026)], tuple(c_), "oil", 20, (90, 0, 0), caps=False)
+    for s in (-1, 1):
+        p.lathe([(.0205, .0026), (.0192, .0025), (0, .0022)], tuple(c_), "cream_sauce", 20, (90 * s, 0, 0), caps=False)
+        for k in range(8):
+            a0, a1 = k * math.pi / 4 + .30, (k + 1) * math.pi / 4 + .30
+            am = (a0 + a1) / 2
+            rim = [(.0034, am), (.0110, a0 + .10), (.0168, a0 + .085), (.0182, a0 + .20), (.0186, am), (.0182, a1 - .20), (.0168, a1 - .085), (.0110, a1 - .10)]
+            pts = [on(rr, t, s * .0024) for rr, t in rim] + [on(.0052 + (rr - .0052) * .80, am + (t - am) * .72, s * .0036) for rr, t in rim]
+            faces = [(i, (i + 1) % 8, 8 + (i + 1) % 8, 8 + i) for i in range(8)] + [tuple(range(8, 16))]
+            p.mesh(pts, [f_[::s] for f_ in faces], "oil", closed=False, _round=True, colour=lambda c: mix("#ffb45a", "#ffe0a0", max(0, min(1, (math.hypot(c.x - c_.x, c.y - c_.y) - .006) / .012))))
+    p.lathe([(.029, 0), (.0325, .0015), (.0335, .005), (.0365, .1380), (.0360, .1400), (.0350, .1395), (.0322, .0125), (0, .0110)], (0, 0, 0), "glass_clear", 20 if empty else 28)
 
 
 class Flat(View):
@@ -2610,7 +2855,7 @@ def torte(p):
     panel(p, Flat(.0470), ring(.1080, .0470, 40), "cast", holes=[ring(.0500, .0470, 28)] + holes, hole_turn=.009, turn=0, gap=0, cell=.042, step=.017)
     p.lathe([(.1080, .0370), (.1095, .0382), (.1095, .0458), (.1080, .0470)], (0, 0, 0), "cast", 40, caps=False)
     p.lathe([(.050, .0370), (.1080, .0370)], (0, 0, 0), "cast", 40, caps=False)
-    p.lathe([(.050, .0140), (.106, .0140), (.1095, .0155), (.1095, .0235), (.1080, .0250), (.050, .0250)], (0, 0, 0), "cast", 40, caps=False)
+    p.lathe([(.106, .0140), (.1095, .0155), (.1095, .0235), (.1080, .0250), (.050, .0250)], (0, 0, 0), "cast", 40, caps=False)
     for k in range(24):
         a = k / 24 * 2 * math.pi
         p.box((.0040, .0130, .054), (math.sin(a) * .0795, .0310, math.cos(a) * .0795), "cast", (0, math.degrees(a) + 8, 0), bevel=0)
@@ -2623,32 +2868,50 @@ def torte(p):
         a = (k + .5) / 9 * 2 * math.pi
         rosette(p, (math.sin(a) * .1005 * .985, .0468, math.cos(a) * .1005 * .985), .0095, k * 20)
     rosette(p, (0, .0560, 0), .0230, 0, 1.0)
-    p.ball(.0125, (0, .0560 + .0320, 0), "cherry", seg=18)
+    p.ball(.0125, (0, .0560 + .0320, 0), "cherry", seg=14)
     p.curve([(0, .0985, 0), (.004, .112, .002), (.014, .122, .004)], [.0009, .0008, .0011], "herb", seg=6, steps=4)
 
 
-def rosette(p, at, k, yaw, tall=1.15):
-    """Cream from a star nozzle."""
+def torte_left(p):
+    """A crust: a piece of the rim with its vanes, a smear of cream, and the stalk."""
+    q = place((.062, 0, -.052), (0, 16, 0))
+    arc = lambda rr, y, a: q @ Vector((math.sin(a) * rr - .080, y, math.cos(a) * rr))
+    a0, a1, n = 1.18, 1.92, 7
+    wide = lambda t: .0290 * (.55 + .45 * math.sin(t * 7 + 1) ** 2) * (.45 + .55 * math.sin(math.pi * (.12 + .76 * t)))
+    for lo, hi in ((.0088, .0180), (.0290, .0382)):
+        p.loft([[arc(rr, y, a0 + (a1 - a0) * i / n) for rr, y in ((.1090 - wide(i / n), lo + .001), (.1080, lo), (.1095, lo + .0014), (.1095, hi - .0014), (.1080, hi), (.1090 - wide(i / n) * 1.08, hi))] for i in range(n + 1)], "cast", soft=False)
+    for i in range(5):
+        a = a0 + .10 + (a1 - a0 - .20) * i / 4
+        p.box((.0040, .0130, .017), tuple(arc(.0990, .0235, a)), "cast", (0, math.degrees(a) + 16, 0), bevel=0)
+    rosette(p, tuple(arc(.1010, .0380, 1.70)), .0095, 20)
+    swipe(p, [(-.070, .030, .012), (-.044, .042, .012), (-.010, .040, .012), (.030, .050, .012)], "cream_sauce", 9)
+    puddle(p, -.062, .024, .012, "cream_sauce", .0030, 4, n=12)
+    p.curve([(-.050, .0096, -.030), (-.036, .0110, -.040), (-.020, .0100, -.046)], [.0009, .0008, .0012], "herb", seg=6, steps=4)
+    p.ball(.0032, (-.052, .0110, -.0285), "jus", (1.2, .8, 1), seg=8)  # and the stone
+    crumbs(p, .10, "cast", 8, 6)
+
+
+def rosette(p, at, k, yaw, tall=1.15, n=12, rows=5):
+    """Cream from a star nozzle. With more rows than a few, it went round more than once."""
     b = bmesh.new()
-    n, rows = 12, 5
-    vs = []
+    vs, turns = [], 2.5 if rows > 5 else 0
     for j in range(rows):
         t = j / (rows - 1)
-        rr = k * (1 - t) ** .75 * (1.0 if j else .92)
+        rr = k * (1 - t) ** .75 * (1.0 if j else .92) * (1 + (.13 * math.sin(t * turns * 2 * math.pi) if turns else 0))
         vs.append([b.verts.new((rr * (1 + .16 * (-1) ** i) * math.cos(i / n * 2 * math.pi + t * 1.1), k * tall * t, rr * (1 + .16 * (-1) ** i) * math.sin(i / n * 2 * math.pi + t * 1.1))) for i in range(n)] if j < rows - 1 else [b.verts.new((0, k * tall, 0))])
     for lo, hi in zip(vs, vs[1:]):
         for i in range(n):
             j = (i + 1) % n
             b.faces.new([lo[i], hi[i], hi[j], lo[j]] if len(hi) > 1 else [lo[i], hi[0], lo[j]])
-    p._take(b, "cream_sauce", place(at, (0, yaw, 0)))
+    p._take(b, "cream_sauce", place(at, (0, yaw, 0)), soft_to=52 if rows > 5 else 0)
 
 
-dish("steak", -1.40, -.02, steak, .16)
-dish("soup", -.79, -.015, soup, .13)
-dish("peas", -.44, .13, peas, .11)
-dish("asparagus", -.12, -.20, asparagus, .13)
-dish("waffles", .36, .02, waffles, .14)
-dish("torte", 1.44, -.04, torte, .15)
+dish("steak", -1.40, -.02, steak, steak_left, .16)
+dish("soup", -.79, -.015, soup, soup_left, .13)
+dish("peas", -.44, .13, peas, peas_left, .11)
+dish("asparagus", -.12, -.20, asparagus, asparagus_left, .13)
+dish("waffles", .36, .02, waffles, waffles_left, .14)
+dish("torte", 1.44, -.04, torte, torte_left, .15)
 dish("glass87", .74, .02, glass87, drink=True)
 dish("spritz", .92, -.15, spritz, drink=True)
 
@@ -2657,7 +2920,7 @@ dish("spritz", .92, -.15, spritz, drink=True)
 GX, GZ, GY = -2.95, 5.9, 1.62
 g = r.part("gauge", (GX, 0, GZ), (0, -34, 0), solid=True)
 g.lathe([(.240, 0), (.250, .006), (.250, .016), (.236, .024), (.150, .040), (.070, .058), (.046, .080), (.034, .110), (.030, .130), (.038, .142), (.038, .156), (.026, .170), (.021, .200), (.019, .66), (.028, .675), (.032, .690), (.028, .705),
-         (.019, .72), (.018, 1.18), (.026, 1.195), (.034, 1.215), (.034, 1.250)], (0, 0, 0), "brass", 26)
+         (.019, .72), (.018, 1.18), (.026, 1.195), (.034, 1.215), (.034, 1.250)], (0, 0, 0), "brass", 22)
 dl = r.part("gauge_dial", (GX, GY, GZ), (0, -34, 0), turned=True)
 dl.lathe([(0, -.055), (.300, -.055), (.350, -.045), (.376, -.020), (.384, .010), (.384, .032), (.372, .046), (.356, .046), (.352, .036), (.352, .012)], (0, 0, 0), "brass", 48, (-90, 0, 0), caps=False)
 dl.box((.10, .10, .06), (0, -.385, .008), "brass", bevel=.012)
@@ -2683,7 +2946,7 @@ mn = r.part("menu_stand", (1.75, 0, 1.55), (0, 205, 0), solid=True)
 
 def easel(p, w, h_, y, frame, back_=0.0, paper=None):
     """A card in a frame on a post: a foot, a stem, a swivel, a ledge. paper: what the card itself is part of, if not of the stand."""
-    p.lathe([(.195, 0), (.205, .005), (.205, .014), (.190, .020), (.110, .030), (.045, .046), (.026, .070), (.018, .095), (.0145, .13), (.0135, y - .10), (.020, y - .092), (.020, y - .060), (.012, y - .052), (.0105, y)], (0, 0, -.045), "brass", 24)
+    p.lathe([(.195, 0), (.205, .005), (.205, .014), (.190, .020), (.110, .030), (.045, .046), (.026, .070), (.018, .095), (.0145, .13), (.0135, y - .10), (.020, y - .092), (.020, y - .060), (.012, y - .052), (.0105, y)], (0, 0, -.045), "brass", 19)
     m = place((0, y, 0), (-16, 0, 0))
     q = lambda *v: tuple(m @ Vector(v))
     p.lathe([(.022, -.018), (.022, .018)], q(0, -.004, -.036), "brass", 18, (0, 0, 90))
@@ -2831,11 +3094,17 @@ r.air(ambient="#6e5c4a", bounds=((0, 2.3, D / 2), (W + .4, 5, D + .6)))
 p = r.part("porch_tyre", (-1.40, 0, -.50), porch=True, solid=True)
 p.lathe([(.205, .004), (.262, .0), (.312, .010), (.332, .032), (.334, .058), (.326, .060), (.326, .070), (.334, .072), (.334, .144), (.326, .146), (.326, .156), (.334, .158), (.332, .184),
          (.312, .206), (.285, .214), (.264, .2155), (.260, .2135), (.240, .213), (.205, .208), (.198, .196), (.214, .170), (.290, .150), (.300, .108), (.290, .066), (.214, .046), (.198, .020), (.205, .004)], (0, 0, 0), "tyre", 32, caps=False)
-for k in range(18):
-    a = k / 18 * 2 * math.pi
-    for y, t_ in ((.0445, 18), (.1715, -18)):
-        p.box((.004, .020, .0030), (math.sin(a) * .3324, y, math.cos(a) * .3324), "ink", (0, math.degrees(a), t_), bevel=0)
-china(p, (0, .1955, 0), .215)
+lug = [(-.026, -.0165), (.020, -.0165), (.026, -.0050), (.026, .0165), (-.020, .0165), (-.026, .0050)]  # a block of the tread, its corners cut aslant
+for k in range(56):
+    y, s = ((.0445, 1), (.1715, -1))[k % 2]
+    q = place((0, y, 0), (0, k / 56 * 360, 0)) @ Matrix.Translation((0, 0, .3335)) @ Matrix.Rotation(math.radians(-6 * s), 4, "X")
+    p.mesh([tuple(q @ Vector((x * k_, y_ * k_ * s, z_))) for z_, k_ in ((-.004, 1), (.0075, .90)) for x, y_ in lug], [tuple(range(6, 12))[::s]] + [(i, (i + 1) % 6, 6 + (i + 1) % 6, 6 + i)[::s] for i in range(6)], "tyre", closed=False)
+for k in range(44):  # and the thin cuts across the middle of it
+    y, s = ((.092, 1), (.124, -1))[k % 2]
+    a = k / 44 * 2 * math.pi
+    q = place((math.sin(a) * .3335, y, math.cos(a) * .3335), (0, math.degrees(a), 0)) @ Matrix.Rotation(math.radians(32 * s), 4, "Z")
+    p.mesh([tuple(q @ Vector(c)) for c in ((-.0016, -.014, .0030), (.0016, -.014, .0030), (.0016, .014, .0030), (-.0016, .014, .0030))], [range(4)], "ink", closed=False)
+china(p, (0, .1955, 0), .215, foot=False)
 m = place((0, .2037, .02), (0, 180, 0))
 FAN = 15
 pleats, folds_, tone_ = [], [], []

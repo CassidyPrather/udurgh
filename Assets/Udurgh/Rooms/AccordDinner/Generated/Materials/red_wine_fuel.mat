@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: red_wine_fuel
-  m_Shader: {fileID: 4800000, guid: 479e6cf8a3e1e9f4995670652bc305d8, type: 3}
+  m_Shader: {fileID: 4800000, guid: bec74d235449ebc468d4f2f3c776983f, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -23,35 +23,15 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
-    - _BumpMap:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _EmissionMap:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
     - _MainTex:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BumpScale: 1
-    - _Cull: 2
-    - _Cutoff: 0.5
-    - _GlossFromTexture: 0
     - _Glossiness: 0.95
-    - _Metallic: 0
-    - _Relief: 0
-    - _Sway: 0.05
-    - _SwaySpeed: 1.2
-    - _TileMetres: 2
-    - _UseCutout: 0
-    - _UseSway: 0
-    - _WorldUV: 0
-    - _Wrap: 0
+    - _Shine: 1
     m_Colors:
-    - _Color: {r: 0.84705883, g: 0.64705884, b: 0.22745098, a: 1}
-    - _EmissionColor: {r: 0.11677069, g: 0.041086912, b: 0.0014569296, a: 0.6}
+    - _Color: {r: 0.84705883, g: 0.5803922, b: 0.16470589, a: 0.6}
+    - _EmissionColor: {r: 0.058385346, g: 0.020543456, b: 0.0007284648, a: 0.3}
   m_BuildTextureStacks: []

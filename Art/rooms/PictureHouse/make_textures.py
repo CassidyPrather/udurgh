@@ -598,10 +598,53 @@ def labels():
     hare(d, x + q * .47, y + q * .56, q * .50, "#c8a45a")
     d.rectangle([*cell(10)[2][:2], *cell(10)[2][2:]], fill="#c8a45a")
     d.rectangle([*cell(11)[2][:2], *cell(11)[2][2:]], fill="#efe3c6")
+    # 12, 13, 14: round the tubs. Two bands and a scalloped edge in the colour of what is in there, and what it tastes of between them.
+    for i, (ground, mark, light) in enumerate((("#f4ead2", "#b8403a", "#e8a39a"), ("#eef0dc", "#2f6d56", "#a9c99a"), ("#efe0bc", "#5b3520", "#c89a5c"))):
+        x, y, box = cell(12 + i)
+        d.rectangle(box, fill=ground)
+        d.rectangle([x, y + q * .84, x + q, y + q], fill=mark)
+        d.rectangle([x, y + q * .79, x + q, y + q * .815], fill=light)
+        d.rectangle([x, y, x + q, y + q * .13], fill=mark)
+        for j in range(4):
+            d.pieslice([x + q * j / 4 + 2, y + q * .02, x + q * (j + 1) / 4 - 2, y + q * .24], 0, 180, fill=mark)
+        if i == 0:
+            for a, b in ((.28, .50), (.72, .54)):
+                d.polygon([(x + q * (a - .10), y + q * (b - .05)), (x + q * (a + .10), y + q * (b - .05)), (x + q * (a + .055), y + q * (b + .09)), (x + q * a, y + q * (b + .14)), (x + q * (a - .055), y + q * (b + .09))], fill=mark)
+                d.polygon([(x + q * (a - .09), y + q * (b - .10)), (x + q * a, y + q * (b - .02)), (x + q * (a + .09), y + q * (b - .10)), (x + q * a, y + q * (b - .07))], fill="#5d8a4d")
+        elif i == 1:
+            for a, b, s in ((.28, .48, 1), (.72, .54, .8)):
+                d.polygon([(x + q * (a - .13), y + q * (b + .10 * s)), (x + q * (a - .06), y + q * (b - .05)), (x + q * (a + .13), y + q * (b - .10 * s)), (x + q * (a + .05), y + q * (b + .07))], fill=mark)
+                d.line([(x + q * (a - .11), y + q * (b + .085 * s)), (x + q * (a + .10), y + q * (b - .075 * s))], fill=light, width=k * 2)
+        else:
+            for a, b in ((.28, .50), (.72, .54)):
+                d.ellipse([x + q * (a - .11), y + q * (b - .09), x + q * (a + .11), y + q * (b + .09)], fill=mark)
+                d.line([(x + q * (a - .09), y + q * (b + .02)), (x + q * (a + .09), y + q * (b - .02))], fill=light, width=k * 2)
     keep("labels_x.jpg", np.asarray(im.resize((n // 2, n // 2), Image.LANCZOS), np.float32) / 255, 94)
 
 
-ALL = dict(carpet=carpet, buttoned=buttoned, velvet=velvet, bullion=bullion, plaid=plaid, stucco=stucco, paint=paint, gilt=gilt, veneer=veneer, ornament=ornament, grille=grille, labels=labels)
+def wicker():
+    """Willow, over one stake and under the next. Six stakes and twenty rods to a picture, so that it joins up."""
+    n, k, rods, stakes = 512, 2, 20, 6
+    y, x = (np.mgrid[0:n * k, 0:n * k] + .5) / (n * k)
+    row = np.floor(y * rods).astype(int)
+    t = (y * rods) % 1 * 2 - 1
+    over = np.cos(TAU / 2 * x * stakes * 2 / 2 * 1 + math.pi * row)  # +1 where it goes over a stake, -1 where it goes under one
+    rod = np.sqrt(np.clip(1 - (t / .96) ** 2, 0, 1)) * .34 + .33 * over
+    s = (x * stakes + .5) % 1 - .5
+    stake = np.sqrt(np.clip(1 - (s / .15) ** 2, 0, 1)) * .34 - .06
+    high = np.maximum(rod, stake)
+    on_rod = rod >= stake
+    grain = cloud(n * k, n * k, .5, 20, 400, (12, 1))
+    upright = cloud(n * k, n * k, .5, 20, 400, (1, 12))
+    each = dice.uniform(-1, 1, rods)[row]
+    tone = np.where(on_rod, .52 + .10 * each + .035 * grain, .44 + .03 * upright) + .22 * (high - .3)
+    tone = np.clip(tone * np.clip(.42 + 1.0 * (high + .30), .30, 1.08), 0, 1)[..., None]
+    a = np.array((.20, .115, .055)) * (1 - tone) + np.array((.93, .66, .36)) * tone
+    keep("wicker_c.jpg", smaller(a, k))
+    keep("wicker_n.jpg", bumps(smaller(high + .010 * grain * on_rod, k), 9))
+
+
+ALL = dict(carpet=carpet, buttoned=buttoned, velvet=velvet, bullion=bullion, plaid=plaid, stucco=stucco, paint=paint, gilt=gilt, veneer=veneer, ornament=ornament, grille=grille, labels=labels, wicker=wicker)
 if __name__ == "__main__":
     for name in sys.argv[1:] or ALL:
         ALL[name]()

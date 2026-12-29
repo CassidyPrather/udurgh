@@ -577,7 +577,82 @@ def console():
     keep("desk_glow_x.jpg", np.asarray(lit.resize((n, n), Image.LANCZOS), np.float32) / 255, 92)
 
 
-ALL = (floor, brick, warnex, foam, weave, perf, deck, metal, tile, meter, paper, console)
+def cans():
+    """Two drinks that nobody sells: melon over, peach under. Each goes once round its can, and reads the same from both sides."""
+    n, k = 1024, 2
+    im = Image.new("RGB", (n * k, n * k))
+    d = ImageDraw.Draw(im)
+    H = 512
+    looks = (((6, 74, 78), (44, 178, 164), (240, 246, 226), (216, 50, 120)), ((112, 18, 62), (228, 66, 128), (255, 236, 214), (40, 170, 160)))
+    for which, (deep, bright, pale, other) in enumerate(looks):
+        own = random.Random(3 + which)
+        top = which * H
+        for y in range(H * k):
+            t = y / (H * k)
+            f = min(1, max(0, (t - .08) / .84)) ** 1.2
+            d.line([(0, top * k + y), (n * k, top * k + y)], fill=tuple(round(a + (b - a) * f) for a, b in zip(bright, deep)))
+        # Two ribbons blown round it, which come back to where they set out.
+        for colour, y0, wide, at in ((pale, 330, 34, 0), (other, 374, 20, .7), (pale, 398, 5, .7)):
+            wave = [(x, top + y0 - 44 * math.sin(4 * math.pi * x / n + at) - 14 * math.sin(6 * math.pi * x / n)) for x in range(0, n + 1, 8)]
+            thick = [wide * (.55 + .45 * math.sin(4 * math.pi * x / n + 1.1 + at)) + 3 for x, _ in wave]
+            d.polygon([(x * k, (y - t_ / 2) * k) for (x, y), t_ in zip(wave, thick)] + [(x * k, (y + t_ / 2) * k) for (x, y), t_ in zip(wave[::-1], thick[::-1])], fill=colour)
+        for _ in range(64):  # Bubbles, more of them and smaller towards the top.
+            x, y = own.uniform(0, n), own.uniform(0, 1) ** 1.5
+            rad = own.uniform(2, 4) + 8 * y * own.random()
+            y = top + 40 + y * 420
+            tone = tuple(round(b + (p - b) * .55) for b, p in zip(bright, pale))
+            for ox in (-n, 0, n):
+                d.ellipse(((x + ox - rad) * k, (y - rad) * k, (x + ox + rad) * k, (y + rad) * k), outline=tone, width=3)
+        for face in (256, 768):
+            c = lambda u, v, face=face, top=top: ((face + u) * k, (top + 208 + v) * k)
+            dot = lambda u, v, a, b, col: d.ellipse((*c(u - a, v - b), *c(u + a, v + b)), fill=col)
+            dot(6, 7, 118, 118, tuple(v // 2 for v in deep))
+            dot(0, 0, 118, 118, pale)
+            if which == 0:  # A melon, with a net on it, and a wedge out of it.
+                dot(-14, 4, 86, 82, (62, 142, 88))
+                for i in range(-4, 5):
+                    d.arc((*c(-14 - 84 * math.cos(i * .34), -78), *c(-14 + 84 * math.cos(i * .34), 86)), 90 if i < 0 else -90, 270 if i < 0 else 90, fill=(158, 200, 136), width=5)
+                for i in range(-3, 4):
+                    half = math.sqrt(1 - (i / 4) ** 2) * 86
+                    d.arc((*c(-14 - half, 4 + i * 20 - 9), *c(-14 + half, 4 + i * 20 + 9)), 0, 180, fill=(158, 200, 136), width=5)
+                d.line([c(-14, -76), c(-10, -98), c(10, -104)], fill=(70, 98, 52), width=16, joint="curve")
+                fan = lambda r0, a0, a1: [c(26 + r0 * math.cos(math.radians(a)), -12 + r0 * math.sin(math.radians(a))) for a in range(a0, a1 + 1, 4)]
+                d.polygon([c(26, -12)] + fan(98, 4, 92), fill=(48, 124, 78))
+                d.polygon([c(26, -12)] + fan(89, 5, 91), fill=(214, 236, 170))
+                d.polygon([c(26, -12)] + fan(80, 6, 90), fill=(168, 218, 118))
+                for a in (18, 34, 50, 66, 82):
+                    u, v = 26 + 34 * math.cos(math.radians(a)), -12 + 34 * math.sin(math.radians(a))
+                    d.ellipse((*c(u - 4, v - 5), *c(u + 4, v + 5)), fill=(250, 240, 196))
+            else:  # A peach, with its cleft, its blush and a leaf.
+                for i in range(30):
+                    f = i / 29
+                    col = tuple(round(a + (b - a) * f) for a, b in zip((236, 96, 84), (255, 196, 118)))
+                    dot(-6 - 24 * f, 8 - 16 * f, 84 * (1 - f * .82), 80 * (1 - f * .82), col)
+                d.line([c(8 - 26 * math.sin(math.pi * t) * -1, -66 + 142 * t) for t in [i / 24 for i in range(25)]], fill=(196, 62, 72), width=9, joint="curve")
+                d.line([c(6, -64), c(2, -90)], fill=(96, 62, 44), width=14)
+                leaf_ = [c(4 + 82 * t, -84 - 26 * math.sin(math.pi * t) - 10 * t) for t in [i / 12 for i in range(13)]] + [c(4 + 82 * t, -84 + 16 * math.sin(math.pi * t) - 10 * t) for t in [1 - i / 12 for i in range(13)]]
+                d.polygon(leaf_, fill=(58, 142, 92))
+                d.line([c(4, -84), c(80, -93)], fill=(150, 206, 150), width=5)
+            star_(d, *c(-136, -96), 15 * k, pale)
+            star_(d, *c(142, 74), 10 * k, other)
+        # What is in it, for whoever can read that, and the stripes that a till reads.
+        for x0 in (396, 908):
+            d.rounded_rectangle((x0 * k, (top + 88) * k, (x0 + 108) * k, (top + 236) * k), 10 * k, fill=pale)
+            for i in range(8):
+                scrawl(d, (x0 + 9) * k, (top + 106 + i * 9) * k, own.uniform(60, 88) * k, 7 * k, (40, 48, 52), 3, own)
+            x = x0 + 12
+            while x < x0 + 94:
+                w_ = own.choice((1, 1, 2, 3))
+                d.rectangle((x * k, (top + 184) * k, (x + w_) * k, (top + 224) * k), fill=(28, 32, 36))
+                x += w_ + own.choice((1, 2, 2))
+        # Bare metal where the print stops at the shoulder and at the foot.
+        d.rectangle((0, top * k, n * k, (top + 12) * k), fill=(196, 202, 206))
+        d.rectangle((0, (top + H - 14) * k, n * k, (top + H) * k), fill=(196, 202, 206))
+    a = np.asarray(im.resize((n, n), Image.LANCZOS), np.float32) / 255
+    keep("can_x.jpg", a * (1 + .03 * cloud(n, n, 1.4, 2, 60)[..., None]), 92)
+
+
+ALL = (floor, brick, warnex, foam, weave, perf, deck, metal, tile, meter, paper, console, cans)
 want = sys.argv[1:]
 for f in ALL:
     if not want or f.__name__ in want:
