@@ -5,7 +5,7 @@ using VRC.SDKBase;
 
 /// <summary>
 /// Glass, china, a crate. Something sharp cracks it and the next blow breaks it; something blunt
-/// breaks it at once. Bare hands only do where the room says so. Everyone sees it broken, until it mends by itself or somebody asks the Restorer. One that is
+/// breaks it at once. Bare hands only do where the room says so, or where it is cracked already and the blow is meant. Everyone sees it broken, until it mends by itself or somebody asks the Restorer. One that is
 /// carried about breaks where it lands.
 /// </summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
@@ -25,6 +25,10 @@ public class Shatter : UdonSharpBehaviour
     public float blow;
     [Tooltip("Seconds. 0 waits for the Restorer.")]
     public float mends = 600f;
+    [Tooltip("Tells a blow from somebody brushing past. Only for what has a cracked look.")]
+    public Blows blows;
+    [Tooltip("The way through it, in its own space. Zero for a thing that has no front.")]
+    public Vector3 through;
 
     [Header("Only for something that is picked up")]
     public VRCPickup carried;
@@ -53,6 +57,7 @@ public class Shatter : UdonSharpBehaviour
         // What it hangs on may have burnt.
         if (_state == 0 && whole != null && !whole.activeInHierarchy) return;
         int how = reactor.Blow(blow);
+        if (how == 0 && _state == 1 && blows != null && reactor.byPlayer && blows.Meant(reactor.at, transform.TransformDirection(through))) how = 2;
         if (how > 0) Break(how == 2);
     }
 

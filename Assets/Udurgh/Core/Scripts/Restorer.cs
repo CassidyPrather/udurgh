@@ -5,8 +5,8 @@ using VRC.SDKBase;
 using VRC.Udon.Common.Interfaces;
 
 /// <summary>
-/// Puts back whatever has been smashed, burnt or frozen, everywhere. Everybody is told, and each thing is seen to by the
-/// machine that has it.
+/// Puts back whatever has been smashed, burnt, frozen or carried off. The one in the commons sees to the whole world, and each room
+/// has one of its own by the door. Everybody is told, and each thing is seen to by the machine that has it.
 /// </summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.NoVariableSync)]
 public class Restorer : UdonSharpBehaviour

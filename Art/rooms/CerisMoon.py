@@ -807,19 +807,27 @@ for i, (deg, d, y, w) in enumerate(((78, 17, 7.6, 7), (118, 19, 9.6, 6), (158, 1
 bx, bz = BED
 bed = r.part("cloud_bed", (bx, 0, bz), (0, 128, 0), solid=True, lm=0, smooth_angle=70)
 balls = [(0, .10, 0, .5, (1.7, .4, 2.1))]
+# On the side towards the tea there is a hollow under it, and things have been pushed to the back of that.
+DEEP, JAMBS = .12, ((-.96, .10, -.27, .155), (-.96, .10, .93, .155))
+def hollow_(v):
+    return v.x < DEEP + .01 and -.17 < v.z < .83 and v.y < (.262 if v.x > -.70 else .235) and all((v - Vector(j[:3])).length > j[3] * 1.12 for j in JAMBS)
+balls += [*JAMBS, (-.70, .16, 1.08, .25), (-.88, .15, 1.02, .15), (-.80, .20, -.40, .20)]
+balls += [(-.835 + .012 * math.sin(k * 2.3), .325 + .010 * math.sin(k * 1.7), -.16 + .092 * k, .092) for k in range(12)]       # the brow of it, under the quilt
 for i in range(20):
     a = i / 20 * 6.283
     s = .27 + .06 * math.sin(i * 2.7)
+    if math.cos(a) < -.4 and -.32 < math.sin(a) * 1.12 < .98:
+        continue
     balls.append((math.cos(a) * .95, .17 + .03 * math.sin(i * 1.9), math.sin(a) * 1.12, s))
     if i % 2:
         balls.append((math.cos(a) * 1.07, .30 + .05 * math.sin(i * 4.1), math.sin(a) * 1.25, s * .52))
 for x, y, z, s in ((-.78, .68, -1.16, .36), (-.36, .92, -1.22, .42), (.18, 1.02, -1.24, .46), (.68, .80, -1.18, .38), (-1.02, .44, -1.0, .30), (1.0, .46, -1.0, .31), (-.62, 1.18, -1.22, .22), (-.05, 1.38, -1.26, .25), (.50, 1.28, -1.24, .24), (.94, 1.02, -1.18, .20), (-1.0, .92, -1.14, .20), (.24, 1.50, -1.28, .15)):
     balls.append((x, y, z, s, (1, 1, .74)))
 TOP, HX, HEAD, FOOT = .565, .775, -.955, 1.005
-under = lambda v: abs(v.x) < HX - .05 and HEAD + .05 < v.z < FOOT - .05 and v.y < TOP - .02
+under = lambda v: hollow_(v) or abs(v.x) < HX - .05 and HEAD + .05 < v.z < FOOT - .05 and v.y < TOP - .02
 # Nothing new grows into the quilt either, where it hangs.
-quilted = lambda v: abs(v.x) < HX + .17 and -.42 < v.z < FOOT + .17 and v.y > .20
-cloud(bed, billows(balls, 4, .070, hide=quilted), 5000, .030, "#ffb6d2", floor=0, fade=(-.05, 1.0), hide=under, soften=2)
+quilted = lambda v: hollow_(v) or abs(v.x) < HX + .17 and -.42 < v.z < FOOT + .17 and v.y > .20
+cloud(bed, billows(balls, 4, .070, hide=quilted), 6400, .028, "#ffb6d2", floor=0, fade=(-.05, 1.0), hide=under, soften=2)
 bed.box((HX * 2, .26, FOOT - HEAD), (0, TOP - .13, (HEAD + FOOT) / 2), "cotton", bevel=.07, segments=4, colour="#fff3e2")
 
 
@@ -862,6 +870,8 @@ for i in range(nu + 1):
         # Its corners are round, or they would hang to the floor.
         da, db = a - max(-HX + .10, min(HX - .10, a)), b - min(FOOT - .10, b)
         k = min(1, hang / max(1e-6, math.hypot(da, db)))
+        if da < 0:      # caught up a little, over the hollow
+            a -= da * .24 * math.exp(-((b - .34) / .34) ** 4)
         pts.append(over(a - da * (1 - k), b - db * (1 - k), max(.006, fat)))
         cols.append(mix("#e0608e", "#ff9dbb", ease(puff * 1.2 - .05)))
 w = nv + 1
@@ -893,6 +903,49 @@ for x, c, yaw, roll, y in ((-.40, "#cdb8f2", 9, 3, .775), (.38, "#b9efdd", -8, -
     pillow(bed, place((x, y, -.745), (-30, yaw, roll)), .70, .45, .24, c)
 star(bed, (-.05, .740, -.560), (-39, 0, 8), .25, "cotton", .36, "#ffe9b8", True)
 bm_ = place((bx, 0, bz), (0, 128, 0))
+
+# In the hollow: three paperbacks that nobody was meant to see, the torch that they are read by, and what lives under beds.
+r.mat("books", "#ffffff", tex="books_x", relief=False, gloss=.30)
+ub = r.part("under_bed", (bx, 0, bz), (0, 128, 0), lm=1.4, smooth_angle=40)
+lining = [(-.76, .300), (-.70, .262), (-.45, .268), (-.10, .262), (DEEP - .05, .245), (DEEP, .19), (DEEP + .004, .0)]
+pts, cols = [], []
+for j in range(9):
+    v = j / 8
+    for x, y in lining:
+        pinch = .10 * ease(1 - min(v, 1 - v) * 5)
+        pts.append(Vector((x, y - (pinch if y > .1 else 0) + .008 * noise.noise(Vector((x * 9, v * 9, 1))), -.16 + .98 * v)))
+        cols.append(mix("#8f5f9a", "#4a2f63", ease((x + .84) / .7)))
+n_ = len(lining)
+mesh(ub, pts, fronts(pts, [(j * n_ + k, j * n_ + k + 1, (j + 1) * n_ + k + 1, (j + 1) * n_ + k) for j in range(8) for k in range(n_ - 1)], Vector((-.6, -.8, 0))), "cotton", cols=cols)
+for z, s in ((-.16, 1), (.82, -1)):
+    pts = [Vector((x, y - .10 if y > .1 else y, z)) for x, y in lining] + [Vector((-.90, 0, z))]
+    mesh(ub, pts, fronts(pts, [tuple(range(len(pts)))], Vector((0, 0, s))), "cotton", cols=[mix("#8f5f9a", "#4a2f63", ease((q.x + .84) / .7)) for q in pts], smooth=False)
+
+
+def paperback(p, m, k, thick, spine):
+    """Its back at z = 0 and the cover facing +z, standing on y = 0."""
+    w, h = .113, .176
+    def slab_(x0, x1, y0, y1, z0, z1, colour):
+        q = [m @ Vector((x, y, z)) for z in (z0, z1) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
+        mesh(p, q, [(4, 5, 6, 7), (3, 2, 1, 0), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], "icing", cols=[rgb(colour)] * 8, smooth=False)
+    slab_(-w / 2 + .002, w / 2 - .001, .002, h - .002, .0008, thick - .0008, "#e8dcc4")
+    for z in (0, thick - .0008):
+        slab_(-w / 2, w / 2, 0, h, z, z + .0008, spine)
+    slab_(w / 2 - .0008, w / 2 + .0006, 0, h, 0, thick, spine)
+    u0, v0, v1 = (1 + 341 * k) / 1024, 1 - 538 / 544, 1 - 6 / 544
+    mesh(p, [m @ Vector((x, y, thick + .0004)) for x, y in ((-w / 2, 0), (w / 2, 0), (w / 2, h), (-w / 2, h))], [(0, 1, 2, 3)], "books", uvs=[(u0 + 340 / 1024, v0), (u0, v0), (u0, v1), (u0 + 340 / 1024, v1)], smooth=False)
+
+
+paperback(ub, place((DEEP - .062, .001, .24), (-19, -86, 0)), 1, .016, "#dfe6ec")
+paperback(ub, place((DEEP - .075, .001, .385), (-24, -97, 0)), 0, .017, "#ff8fab")
+paperback(ub, place((DEEP - .058, .004, .535), (-17, -80, -7)), 2, .015, "#3a2a8c")
+tq = place((-.22, .021, .66), (90, 38, 0))
+ub.lathe([(.013, -.075), (.015, -.070), (.015, .030), (.021, .046), (.021, .062), (.018, .063)], tuple(tq.translation), "icing", 16, (90, 38, 0), colour="#7fc7e8")
+ub.lathe([(.0175, .0615), (0, .058)], tuple(tq.translation), "star_glow", 14, (90, 38, 0), caps=False)
+r.light(tuple(bm_ @ Vector((-.20, .07, .56))), "#ffdca6", .035, .7, bulb=.03)
+r.light(tuple(bm_ @ Vector((-.16, .16, .38))), "#ffdca6", .030, .6, bulb=.03)
+db_ = bm_ @ Vector((-.36, 0, .06))
+rabbit(r.part("dust_bunny", tuple(db_), touch=dict(sounds=["cloth_0"], volume=.2, burst="dust", count=3)), (0, 0, 0), 128 - 70, .085, "#b7a9bd", "one", 420)
 for x in (-.38, .38):
     r.spot("seat", tuple(bm_ @ Vector((x, .62, -.1))), (0, 128, 0), name="cloud_bed", lie=True, text="Lie in the cloud")
 for x, z, yaw, s, c, pose, bow in ((.50, -.20, -30, .33, "#fffaf4", "one", "#ff91af"), (-.64, -.18, 26, .27, "#ffd3e2", "lop", None)):
@@ -1426,6 +1479,131 @@ for k in range(5):
     q = Vector(cq_.translation)
     d.y = max(d.y, -.012)
     warren.tube([q, q + d * .55 + Vector((0, .004, 0)), q + d], [.0028, .0045, .0012], "icing", seg=4, colour="#7fc78c")
+
+# A photograph, on the wall that whoever comes in looks at first, in a frame that some of the cloud has got onto.
+fx, fz, fyaw = along(plan[9], plan[10], math.dist(plan[9], plan[10]) / 2, .012)
+FW, FH, FY = 1.28, .72, 1.95
+fr = r.part("photo_frame", (fx, FY, fz), (0, fyaw, 0), lm=.6, smooth_angle=50, touch=dict(sounds=["wood_0"], volume=.25))
+fr.box((FW + .03, FH + .03, .012), (0, 0, .006), "moonstone", bevel=0)
+def border(p, profile, mat, **kw):
+    """A moulding round the picture: how far out from its edge, and how far from the wall."""
+    pts = [Vector((sx * (FW / 2 + o), sy * (FH / 2 + o), z)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)) for o, z in profile]
+    n = len(profile)
+    faces = []
+    for i in range(4):
+        for j in range(n - 1):
+            q = (i * n + j, (i + 1) % 4 * n + j, (i + 1) % 4 * n + j + 1, i * n + j + 1)
+            a, b, c = (pts[k] for k in q[:3])
+            side = (b - a).cross(c - b)
+            mid = (a + c) / 2
+            out = Vector((mid.x / FW if i % 2 else 0, 0 if i % 2 else mid.y / FH, 0)) * (1 if j >= n // 2 else -1) + Vector((0, 0, .6))
+            faces.append(q if side.dot(out) > 0 else q[::-1])
+    mesh(p, pts, faces, mat, smooth=False, **kw)
+border(fr, [(-.004, .014), (.002, .030), (.030, .040), (.052, .034), (.062, .018), (.062, 0)], "icing", cols=[rgb("#fff1f6")] * 24)
+border(fr, [(-.006, .012), (-.006, .021), (.004, .031), (.007, .028)], "gold")
+for sx, sy, turn, seed_ in ((-1, -1, 0, 3), (1, 1, 0, 8)):
+    x, y = sx * (FW / 2 + .02), sy * (FH / 2 + .02)
+    puff = [(x, y, .040, .070), (x - sx * .085, y + sy * .004, .036, .052), (x - sx * .150, y + sy * .010, .030, .034), (x + sx * .004, y - sy * .085, .034, .048), (x + sx * .012, y - sy * .145, .028, .030), (x + sx * .045, y + sy * .030, .030, .046)]
+    cloud(fr, billows(puff, seed_, .020, None, lambda v: v.z < .003), 760, .010, "#ffc4dc", hide=lambda v: v.z < .003, soften=2)
+star(fr, (FW / 2 + .030, -FH / 2 - .012, .046), (0, 0, -14), .062, "gold", .30)
+star(fr, (FW / 2 - .055, -FH / 2 - .040, .042), (0, 0, 20), .036, "star_glow", .30)
+r.spot("pictures", tuple(place((fx, FY, fz), (0, fyaw, 0)) @ Vector((0, 0, .0135))), (0, fyaw, 0), name="photo", size=[FW, FH])
+
+# -- the bow of light ----------------------------------------------------------------------------------------------------------------------
+# It hangs by the inside of its moon on a peg with a star on it. In its own axes: +z the way it shoots, +y up, nought where the hand
+# closes. The light goes past the moon, not through it.
+SIDE, NOCK = .030, .050
+hx_, hz_, hyaw_ = along(plan[10], plan[11], math.dist(plan[10], plan[11]) / 2, .100)
+MOON = Vector((0, 0, -.140))
+bow_at = place((hx_, 1.96, hz_), (0, hyaw_ - 90, 0))
+mb = r.part("moon_bow", (hx_, 1.96, hz_), (0, hyaw_ - 90, 0), turned=True, loose=True, smooth_angle=60,
+            bow=dict(tips=[[0, .597, -.196], [0, -.597, -.196]], rest=[SIDE, NOCK, -.196], muzzle=[SIDE, NOCK, .10], arrow="moon_arrow", name="", mass=.6, lands="wood"))
+# The moon, with its back to whatever is shot at: gold, in the plane of the limbs.
+flat = MOON.copy()
+moon_m = Matrix.Translation(flat) @ place((0, 0, 0), (0, -90, 0))
+line = crescent(mb, moon_m, .140, .036, -112, 112, "gold", 48, 16, .62)
+# Its grip, wound with ribbon.
+grip = [moon_m @ Vector((math.cos(a) * .140, math.sin(a) * .140, 0)) for a in (math.radians(-19 + 38 * k / 12) for k in range(13))]
+mb.tube(grip, [.0365 - .009 * math.sin(math.pi * k / 12) for k in range(13)], "icing", 14, caps=False, _smooth=True, colour="#ff8fb4")
+wind = []
+for k in range(73):
+    a, b, fat_ = math.radians(-18 + 36 * k / 72), k * math.pi / 6, .0372 - .009 * math.sin(math.pi * k / 72)
+    c = moon_m @ Vector((math.cos(a) * (.140 + math.cos(b) * fat_), math.sin(a) * (.140 + math.cos(b) * fat_), math.sin(b) * fat_))
+    wind.append(c)
+mb.tube(wind, .0026, "ribbon", 5, caps=False, _smooth=True, colour="#fff2f6")
+for a in (-20, 20):
+    q = moon_m @ Vector((math.cos(math.radians(a)) * .140, math.sin(math.radians(a)) * .140, 0))
+    mb.lathe([(.0340, -.006), (.0395, -.003), (.0405, 0), (.0395, .003), (.0340, .006)], tuple(q), "gold", 16, (-a, 0, 0), caps=False)
+for s in (-1, 1):
+    # The limbs: pink, pearl along the back, out of a gold socket in the moon's shoulder, and curling over at the tip.
+    run = [(.110, -.045), (.180, .004), (.290, .030), (.410, .005), (.515, -.080), (.580, -.170), (.617, -.200), (.655, -.186), (.664, -.150), (.645, -.132)]
+    pts = [(0, s * y, z) for y, z in run]
+    limb(mb, pts, [.0190, .0200, .0185, .0160, .0135, .0110, .0096, .0082, .0062, .0045], "icing", 10, 4, colour=lambda t, a: mix("#fffafc", "#ff7fab", ease(t * 1.5 - .45)))
+    limb(mb, [(0, y, z + .0170 - .009 * abs(y) / .6) for _, y, z in pts[1:6]], [.0034, .0052, .0052, .0044, .0026], "gold", 6, 5)
+    mb.lathe([(.0190, -.024), (.0275, -.014), (.0235, .004), (.0275, .014), (.0210, .021)], (0, s * .136, -.026), "gold", 16, (s * 30 + (180 if s < 0 else 0), 0, 0), caps=False)
+    for y, z, tilt, q in ((.290, .030, 2, .0205), (.515, -.080, -48, .0150)):
+        mb.lathe([(q - .0015, -.0045), (q + .0022, 0), (q - .0015, .0045)], (0, s * y, z), "gold", 14, (s * tilt, 0, 0), caps=False)
+    # Where the string is tied.
+    mb.lathe([(.0108, -.005), (.0140, 0), (.0108, .005)], (0, s * .597, -.186), "gold", 12, (s * -58, 0, 0), caps=False)
+    mb.ball(.0115, (0, s * .638, -.128), "pearl", seg=10)
+    # A pair of wings on each shoulder, folded back along the limb.
+    for side in (-1, 1):
+        for k, (long, up) in enumerate(((.245, 14), (.205, 34), (.160, 55), (.110, 76))):
+            a = math.radians(up)
+            root = Vector((side * (.022 + .003 * k), s * (.140 - .006 * k), -.026 - .010 * k))
+            way = Vector((side * .24, s * math.cos(a), -math.sin(a))).normalized()
+            wide = Vector((0, s * math.sin(a), math.cos(a)))
+            thin = way.cross(wide).normalized()
+            rows, cols = [], []
+            for j in range(9):
+                t = j / 8
+                half = .0330 * math.sin(math.pi * min(1, t * .86 + .10)) ** .75 * (1 - .12 * k)
+                for u in range(8):
+                    b = 2 * math.pi * u / 8
+                    rows.append(root + way * long * t + wide * (math.cos(b) * half + .018 * t * t) + thin * math.sin(b) * half * .20)
+                    cols.append(mix("#ffd3e4", "#ffffff", ease(t * 1.6)))
+            quads = [(j * 8 + u, j * 8 + (u + 1) % 8, (j + 1) * 8 + (u + 1) % 8, (j + 1) * 8 + u) for j in range(8) for u in range(8)] + [tuple(range(64, 72))]
+            a0_, b0_, c0_ = (rows[i] for i in quads[20][:3])
+            out_ = (a0_ + rows[quads[20][2]]) / 2 - (root + way * long * 2.5 / 8)
+            good = (b0_ - a0_).cross(c0_ - b0_).dot(out_) > 0
+            mesh(mb, rows, [q if good else q[::-1] for q in quads], "icing", cols=cols)
+# The gem that it all comes from, a star on both sides of the moon, and a smaller moon's worth of charm on a chain from the top.
+for side in (-1, 1):
+    star(mb, (side * .020, .118, -.022), (0, 90 * side, 0), .056, "gold", .22)
+    star(mb, (side * .0285, .118, -.022), (0, 90 * side, 0), .036, "star_glow", .32)
+    star(mb, (side * .020, -.118, -.022), (0, 90 * side, 36), .040, "gold", .24)
+    knot(mb, place((0, -.168, .018), (0, 90, 0)), side, .110, .040, "#ffffff", "ribbon")
+mb.ball(.0150, (0, -.168, .018), "ribbon", (1.4, 1, 1), 10, colour="#fff0f4")
+for side in (-1, 1):
+    pts, cols = [], []
+    for j in range(13):
+        v = j / 12
+        for i in (-1, 0, 1):
+            x, y, z = side * (.010 + .016 * math.sin(v * 5)), -.172 - .260 * v, .020 + side * (.052 * v + .016 * math.sin(v * 7))
+            cut_ = .012 * abs(i) * ease((v - .9) / .1)
+            pts.append((x + .003 * i, y - cut_, z + i * (.008 + .011 * ease(v * 2))))
+            cols.append(mix("#e87aa2", "#ffffff", ease(.55 + .5 * math.sin(v * 8 + i))))
+    mesh(mb, pts, [(j * 3 + i, j * 3 + i + 1, (j + 1) * 3 + i + 1, (j + 1) * 3 + i) for j in range(12) for i in (0, 1)], "ribbon", cols=cols)
+mb.tube([(0, .652, -.136), (0, .600, -.122), (0, .565, -.122)], .0014, "gold", 4, caps=False)
+star(mb, (0, .535, -.122), (0, 90, 0), .032, "star_glow", .32)
+
+ma = r.part("moon_arrow", tuple(bow_at @ Vector((SIDE, NOCK, -.196))), (0, hyaw_ - 90, 0), turned=True, loose=True)
+r.mat("arrow_light", "#3a1c2c", glow="#ffc2dd", power=1.0)
+ma.tube([(0, 0, 0), (0, 0, .50)], .0042, "arrow_light", 6)
+star(ma, (0, 0, .535), (0, 90, 90), .036, "star_glow", .30)
+star(ma, (0, 0, .535), (90, 0, 0), .036, "star_glow", .30)
+for k in range(3):
+    a = math.radians(90 + 120 * k)
+    d = Vector((math.cos(a), math.sin(a), 0))
+    q = [Vector((0, 0, .02)), d * .026 + Vector((0, 0, -.012)), d * .030 + Vector((0, 0, .040)), Vector((0, 0, .085))]
+    mesh(ma, q + [Vector(v) for v in q], [(0, 1, 2, 3), (7, 6, 5, 4)], "arrow_light", smooth=False)
+
+# The peg goes through the moon, under its upper horn.
+peg_in = bow_at @ (moon_m @ Vector((math.cos(math.radians(70)) * .1080, math.sin(math.radians(70)) * .1080, 0)))
+pg = r.part("moon_peg", (hx_, 1.96, hz_), (0, hyaw_, 0), lm=.4, smooth_angle=50)
+q = place((hx_, 1.96, hz_), (0, hyaw_, 0)).inverted() @ peg_in
+pg.lathe([(.030, 0), (.030, .004), (.022, .010), (.008, .014), (.0055, .030), (.0055, .150)], (q.x, q.y - .0055, -.100), "gold", 14, (90, 0, 0), caps=False)
+star(pg, (q.x, q.y - .0055, .054), (0, 0, 10), .026, "gold", .34)
 
 # A bow over the door.
 bow = r.part("bow")

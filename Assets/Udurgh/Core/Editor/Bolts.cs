@@ -7,7 +7,8 @@ namespace Udurgh.Editor
 {
     /// <summary>
     /// A bolt for every room, and what goes with one that is shot: the closed door on both sides, and the box that hides
-    /// the room from everybody else. The commons has the bolt itself, as the parts lock_plate, lock_bolt and lock_flag.
+    /// the room from everybody else. The commons has the bolt itself, as the parts lock_plate, lock_bolt and lock_flag, and
+    /// lock_reset, the button under it that puts that one room back.
     /// </summary>
     public static class Bolts
     {
@@ -17,7 +18,7 @@ namespace Udurgh.Editor
         public static void Hang(RoomDirector director, HomeKeeper keeper, Dictionary<Room, GameObject> shut)
         {
             Room commons = director.rooms[0];
-            var made = new[] { "lock_plate", "lock_bolt", "lock_flag" }.Select(n => commons.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == n)).ToArray();
+            var made = new[] { "lock_plate", "lock_bolt", "lock_flag", "lock_reset" }.Select(n => commons.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == n)).ToArray();
             if (made.Any(m => m == null)) return;
             var root = new GameObject("Locks");
             int count = director.rooms.Length;
@@ -60,6 +61,23 @@ namespace Udurgh.Editor
                 box.size = new Vector3(0.24f, 0.16f, 0.12f);
                 box.center = new Vector3(0, 0, 0.04f);
                 var voice = RoomRig.Voice(go, 0.7f, 7);
+                var reset = new GameObject("reset");
+                reset.transform.SetParent(go.transform, false);
+                reset.transform.localPosition = new Vector3(0, -0.115f, 0);
+                var button = Copy(made[3]);
+                button.SetParent(reset.transform, false);
+                button.localPosition = Vector3.zero;
+                var press = reset.AddComponent<BoxCollider>();
+                press.isTrigger = true;
+                press.size = new Vector3(0.08f, 0.06f, 0.08f);
+                press.center = new Vector3(0, 0, 0.02f);
+                var ding = RoomRig.Voice(reset, 0.4f, 6);
+                Udon.Add<Press>(reset, p =>
+                {
+                    p.message = nameof(Restorer._Restore);
+                    p.voice = ding;
+                    p.click = RoomRig.Clip("ding");
+                }, "Put this room back", 1.8f);
                 int index = i;
                 bolts[i] = Udon.Add<Bolt>(go, b =>
                 {

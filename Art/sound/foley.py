@@ -32,6 +32,7 @@ LEVEL = {
     "loop_fire": (-3.6, -30.1), "loop_rain": (-4.9, -16.4), "loop_pour": (-6.1, -22.7), "loop_night": (-9.4, -22.8),
     "loop_fry": (-6, -24), "loop_simmer": (-6, -25), "sizzle_0": (-5, -20.5), "sizzle_1": (-5, -20.5), "pop_toast": (-2, -27), "knife_chop_0": (-2, -28), "knife_chop_1": (-2, -28),
     "lid_0": (-3, -23), "drawer_0": (-3, -21), "page_0": (-6, -25), "thud_0": (-3, -21), "thud_1": (-3, -21),
+    "pane_smash": (-2, -17.5), "glass_crash": (-2.5, -20), "wall_heavy": (-2, -17), "wall_light": (-3, -21), "splash_3": (-3.9, -20), "plunge_0": (-3, -17.5), "plunge_1": (-3, -17.5),
     "china_0": (-3.5, -24.5), "china_1": (-7, -24.5), "mug_0": (-5, -25),
     "firework_rise_0": (-8, -19), "firework_rise_1": (-13, -20), "firework_burst_0": (-1.5, -14), "firework_burst_1": (-1.5, -14), "firework_burst_2": (-1.5, -14), "firework_burst_3": (-1.5, -17),
     "firework_crackle_0": (-3, -19), "firework_crackle_1": (-3, -19),
@@ -41,6 +42,9 @@ LEVEL = {
 # Whose it is, when only one room uses it.
 HOME = {"loop_harbour": "TheKeelhouse", "loop_projector": "PictureHouse", "loop_diningroom": "AccordDinner", "loop_boughs": "CorsNest", "loop_bush": "BigWalk", "loop_shore": "BigWalk",
         "loop_grass": "PinkHillZone", "loop_moon": "CerisMoon", "loop_pools": "AlienBloom", "loop_flat": "CatTower"}
+# Made with OpenAI's tools by Pixel, who gave them: files kept in Art/.cache/pixel, which are not in the repository.
+PIXEL = {"pane": "Glass-Pane.mp3", "small": "Glass-Small.mp3", "heavy": "Wall-Heavy.mp3", "light": "Wall-Light.mp3", "deep": "Water-Deep.mp3", "shallow": "Water-Shallow.mp3",
+         "b1519": "1519.flac"}         # and one of BigSoundBank's that the mirror has not got
 # From archive.org: the item, and the file in it. From Wikimedia Commons: its name there. fetch() looks at the licence again.
 JUDY = "_Nicholas Judy_TDC.wav"
 ELSEWHERE = {
@@ -93,6 +97,8 @@ def fetch(source):
     """The recording with BigSoundBank's number, b0726 for 726, or one of ELSEWHERE."""
     if source in ELSEWHERE:
         return elsewhere(*ELSEWHERE[source])
+    if source in PIXEL:
+        return CACHE / "pixel" / PIXEL[source]
     index = CACHE / "bigsoundbank.json"
     if not index.exists():
         CACHE.mkdir(parents=True, exist_ok=True)
@@ -481,6 +487,9 @@ ONES = {
     "ignite": ignite, "hiss": lambda: ends(dying(mix(1.2, (one(cut("b0145", 1, 1.2, low=300, high=9000)), 0, 1), (one(cut("b0314", 13, 1.2, low=300)), 0, .8)), .24), .004, .35),
     "drip_0": lambda: plain("b1382", 2.02, .135, .04, pitch=.92), "drip_1": lambda: plain("b1382", 5.82, .135, .04, pitch=1.12), "drip_2": lambda: plain("b1382", 8.73, .135, .04, pitch=1.36),
     "splash_0": lambda: plain("b1534", 0, .75, .3), "splash_1": lambda: plain("b1529", .05, .85, .35), "splash_2": lambda: plain("b1533", .1, .85, .4),
+    "pane_smash": lambda: ends(start(cut("pane", 0, 2.9)), .0005, .7), "glass_crash": lambda: ends(start(cut("small", 0, 1.7)), .0005, .5),
+    "wall_heavy": lambda: ends(start(cut("heavy", 0, .88)), .0005, .3), "wall_light": lambda: ends(start(cut("light", 0, .75)), .0005, .3),
+    "splash_3": lambda: ends(start(cut("shallow", 0, 1.9), -34), .002, .7), "plunge_0": lambda: ends(start(cut("deep", 0, 2.5), -34), .002, .9), "plunge_1": lambda: ends(start(cut("b1519", 0, 2.6), -34), .002, .9),
     "bite": lambda: plain("b0407", 9.6, .4, .06, high=9000), "click": lambda: plain("b0026", 1.86, .08, .03), "ding": lambda: plain("b0479", 0, 2.6, 1.2),
     "sizzle_0": lambda: sizzle("b0143", .5, .35, 315.33), "sizzle_1": lambda: sizzle("b0144", 6.2, .28, 22.33),
     "pop_toast": lambda: ends(mix(.4, (plain("b0540", 3.05, .2), 0, 1), (plain("b1198", .19, .3, .1, .08), .012, .7), (plain("b0053", 4.80, .15), .05, .35)), .0005, .1),

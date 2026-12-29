@@ -2617,7 +2617,9 @@ r.spot("touch", (DX, G + .06, -24.7), name="leaves", size=[1.9, .16, 1.9], tags=
 r.spot("touch", (DX, G + 1.2, Z0 - .05), name="september_door", size=[.9, 2.1, .10], sounds=["wood_0", "wood_1"], volume=.5, cooldown=.2)
 r.collider((X1 - X0, .10, 6.2), ((X0 + X1) / 2, G - .051, -25.8))
 r.collider((X1 - X0, 3.6, .06), ((X0 + X1) / 2, G + 1.8, Z0))
-r.collider((.05, 3.6, 5.2), (X0 - .025, G + 1.8, -26.28))
+# No higher than what is over it: the landing is 2.25 up, and this once stood a metre and a half out of it, where nobody saw it.
+r.collider((.05, 3.6, 2.7), (X0 - .025, G + 1.8, -25.05))
+r.collider((.05, 2.16, 2.5), (X0 - .025, G + 1.08, -27.63))
 r.spot("portal", (DX, G, -24.24), (0, 180, 0), name="september", world="wrld_6d4d49e1-07ca-4cd1-9f99-a53dc61ab384")
 
 rn = r.part("runner", (-13.2, G, 0))
@@ -2921,7 +2923,7 @@ def station(p):
     p.lathe([(.013, 0), (.012, .005), (0, .008)], (.075, -.095, .034), "ink", 10, (90, 0, 0), caps=False)
 
 
-for at, yaw in (((-11.62, G + 1.36, -4.897), 0), ((20.080, L1 + 1.36, -1.24), 90), ((20.080, L2 + 1.36, -.84), 90)):
+for at, yaw in (((-11.90, G + 1.36, -4.897), 0), ((20.080, L1 + 1.36, -1.24), 90), ((20.080, L2 + 1.36, -.84), 90)):
     station(r.part("intercom", at, (0, yaw, 0), smooth_angle=40, lm=.5))
     m = place(at, (0, yaw, 0))
     b = r.part("intercom_button", tuple(m @ Vector((0, -.095, .036))), (0, yaw, 0), loose=True, press=dict(message="_Talk", text="Speak to the whole house", sound="click", handle=.16))
@@ -2929,19 +2931,52 @@ for at, yaw in (((-11.62, G + 1.36, -4.897), 0), ((20.080, L1 + 1.36, -1.24), 90
     b = r.part("intercom_lit", tuple(m @ Vector((.075, -.095, .036))), (0, yaw, 0), loose=True)
     b.lathe([(.017, 0), (.015, .009), (0, .014)], (0, 0, 0), "intercom_red", 12, (90, 0, 0), caps=False)
 
+
+
+def round_again(p, at, r_, rad, material, **kw):
+    """An arrow that has gone nearly all the way round, facing +z."""
+    arc = [math.radians(60 - 300 * k / 22) for k in range(23)]
+    p.tube([(at[0] + math.cos(a) * r_, at[1] + math.sin(a) * r_, at[2]) for a in arc], rad, material, seg=5, **kw)
+    a = arc[0]
+    c, s = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
+    m = Vector(at) + c * r_
+    tip = [m + s * rad * 4.6, m - s * rad * .6 + c * rad * 3.4, m - s * rad * .6 - c * rad * 3.4]
+    p.mesh([q + Vector((0, 0, h)) for h in (-rad * .8, rad * .8) for q in tip], [(3, 5, 4), (0, 1, 2), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)], material, **kw)
+
+
+# Whatever has been broken or carried off, put back: a vase in pieces, the same vase, and a large button.
+RESET = (-11.61, G + 1.36, -4.897)
+rs = r.part("reset", RESET, smooth_angle=40, lm=.5)
+rs.box((.250, .400, .026), (0, 0, .013), "brass_dull", bevel=.007)
+rs.box((.216, .366, .010), (0, 0, .030), "enamel", bevel=.004, colour="#efe4cc")
+rs.lathe([(.069, 0), (.069, .010), (.060, .014), (.057, .004)], (0, -.070, .034), "brass", 28, (90, 0, 0), caps=False)
+vase = lambda x: [(x + a, .105 + b) for a, b in ((-.014, .040), (-.009, .022), (-.026, .000), (-.020, -.030), (-.011, -.042), (.011, -.042), (.020, -.030), (.026, .000), (.009, .022), (.014, .040))]
+ink_line = lambda pts, rad=.0034: rs.tube([(a, b, .037) for a, b in pts], rad, "ink", seg=4, caps=False)
+v_ = vase(-.058)          # seen from the front, +x is on the left
+ink_line(v_ + v_[:1])
+v_ = vase(.058)
+ink_line([(a - .004, b - .002) for a, b in v_[2:6]] + [(.046, .078), (.056, .092), (.042, .102), v_[2]])
+ink_line([(a + .006, b - .004) for a, b in v_[5:9]] + [(.064, .112), (.072, .098), (.062, .086), (v_[5][0] + .006, v_[5][1] - .004)])
+ink_line([(.082, .150), (.074, .132), (.060, .138), (.066, .154), (.082, .150)])
+ink_line([(-.013, .105), (.013, .105)])
+ink_line([(-.004, .114), (-.014, .105), (-.004, .096)])
+rb = r.part("reset_button", (RESET[0], RESET[1] - .070, RESET[2] + .036), loose=True, press=dict(message="_Restore", text="Put everything back", sound="ding", handle=.16), smooth_angle=40)
+rb.lathe([(.055, 0), (.055, .014), (.048, .021), (0, .022)], (0, 0, 0), "enamel", 28, (90, 0, 0), caps=False, colour="#2f7d63")
+round_again(rb, (0, 0, .0225), .026, .0040, "enamel", colour="#fff6e2")
+
 # Five switches, each under a picture of what it is for.
-at = Vector((-12.46, G + 1.36, -4.897))
+at = Vector((-12.59, G + 1.36, -4.897))
 cs = r.part("comforts", tuple(at), smooth_angle=40, lm=.5)
-cs.box((1.215, .400, .026), (0, 0, .013), "brass_dull", bevel=.007)
-cs.box((1.181, .366, .010), (0, 0, .030), "enamel", bevel=.004, colour="#efe4cc")
+cs.box((1.050, .400, .026), (0, 0, .013), "brass_dull", bevel=.007)
+cs.box((1.016, .366, .010), (0, 0, .030), "enamel", bevel=.004, colour="#efe4cc")
 INK_ = "ink"
 line = lambda pts, x, y=.075, rad=.0065: cs.tube([(x + a, y + b, .038) for a, b in pts], rad, INK_, seg=4, caps=False)
 for k, (x, turns, words) in enumerate((
-        (.47, (40, -80), ("Furniture lets you through", "Furniture is solid")),
-        (.235, (40, -80), ("Seats are off", "Seats are on")),
+        (.40, (40, -80), ("Furniture lets you through", "Furniture is solid")),
+        (.20, (40, -80), ("Seats are off", "Seats are on")),
         (0, (50, -50), ("Rooms at full volume", "Rooms at half volume", "Rooms hushed")),
-        (-.235, (40, -80), ("Doors stand open", "Doors show a picture, which is lighter to run")),
-        (-.47, (40, -80), ("Arrive straight in", "Arrive on the doorstep first")))):
+        (-.20, (40, -80), ("Doors stand open", "Doors show a picture, which is lighter to run")),
+        (-.40, (40, -80), ("Arrive straight in", "Arrive on the doorstep first")))):
     for i in range(len(words)):
         a = math.radians(turns[0] + turns[1] * i)
         cs.lathe([(.0075, 0), (.006, .004), (0, .005)], (x - math.sin(a) * .066, -.070 + math.cos(a) * .066, .034), INK_, 8, (90, 0, 0), caps=False)
@@ -3020,8 +3055,8 @@ for s in (-1, 1):
         lc.lathe([(.0075, 0), (.0065, .004), (0, .005)], (s * .238, t * .138, .010), "brass", 8, (90, 0, 0), caps=False)
 r.spot("licence", (22.462 - .0125, G + 1.50, 1.80), (0, -90, 0), size=[.44, .24], areas=dict(words=[0, .045, .42, .10], link=[0, -.060, .42, .080]))
 
-# A dustpan and brush on a hook, for whoever has to put everything back.
-dp = r.part("dustpan", (-11.62, G + 1.03, -4.897), (0, 0, 0), press=dict(message="_Restore", text="Put everything back", sound="ding"), loose=True, smooth_angle=45)
+# A dustpan and brush on a hook under the button that does the same.
+dp = r.part("dustpan", (RESET[0], G + 1.03, -4.897), (0, 0, 0), press=dict(message="_Restore", text="Put everything back", sound="ding"), loose=True, smooth_angle=45)
 dp.lathe([(.020, 0), (.018, .006), (.006, .009), (.005, .030)], (0, .004, 0), "brass", 12, (90, 0, 0), caps=False)
 dp.curve([(0, .004, .028), (0, -.004, .050), (0, .016, .062), (0, .030, .058)], .0045, "brass", seg=6, steps=3)
 TIN = dict(colour="#2f7d63")
@@ -3063,7 +3098,7 @@ lb = r.part("letterboxes", (-19.55, G, 4.897), (0, 180, 0), solid=True, smooth_a
 CW, CH, FRONT = .168, .250, .100
 Y0 = 1.120
 box_at = lambda i: (CW * (5.5 - i % 12), Y0 + CH * (i // 12 + .5))
-AJAR = 8                                # the one that somebody did not shut
+AJAR = 7                                # Ceri's is never shut: somebody lives in it
 ax, ay = box_at(AJAR)
 NAVY = "#12283a"
 lb.box((12 * CW, CH, FRONT), (0, Y0 + CH * 1.5, FRONT / 2), "lacquer", bevel=0, colour=NAVY)
@@ -3124,8 +3159,23 @@ for i, x, rot, c in ((2, .006, (-24, 3, 2), "#efe4cc"), (5, -.004, (-15, 0, -3),
 bx_, by_ = box_at(16)                    # the morning paper
 lb.tube([(bx_ + .012, by_ + .066, FRONT - .01), (bx_ - .004, by_ + .110, FRONT + .115)], .0145, "board", 7, colour="#ddd5c0")
 lb.tube([(bx_ + .0045, by_ + .087, FRONT + .049), (bx_ + .0025, by_ + .092, FRONT + .063)], .0158, "board", 7, colour="#9c4a3c")
-for k, (c, a) in enumerate((("#efe4cc", 4), ("#9db6c4", -5), ("#dccfae", 2))):
-    lb.box((.0035, .105 + .02 * k, .075), (ax - .045 + .020 * k, ay - CH / 2 + .066 + .010 * k, .052), "board", (0, 0, a), bevel=0, colour=c)
+for k, (c, a) in enumerate((("#efe4cc", 3), ("#9db6c4", 6))):       # its letters are in the way, so they have been stood to one side
+    lb.box((.0025, .105 + .02 * k, .060), (ax - .070 + .010 * k, ay - CH / 2 + .066 + .010 * k, .040), "board", (0, 0, -a), bevel=0, colour=c)
+# There is a light on in it, and a stamp for a doormat.
+r.mat("wee_lamp", "#ffe2a8", glow="#ffb75e", power=1.0)
+r.mat("wee_wall", "#5a3a22", glow="#ff9d45", power=.16)
+wm_ = place((-19.55, G, 4.897), (0, 180, 0)) @ place((ax, ay - CH / 2, 0))
+wee = r.part("letterbox_108", tuple(wm_ @ Vector((0, CH / 2, .06))), (0, 180, 0), lm=.6, hole=dict(way="letterbox", yaw=180, out=1.0, down=ay, handle=.16, text="Post yourself"), smooth_angle=40)
+B_ = -CH / 2
+wee.card(CW - .010, CH - .016, (0, .002, -.0470), "wee_wall")
+wee.curve([(-.078, .096, -.020), (-.030, .078, .002), (.020, .082, .008), (.078, .100, -.012)], .0009, "ink", seg=4, steps=4)
+for x, y, z in ((-.030, .072, .002), (.020, .076, .008)):
+    wee.lathe([(.0022, .006), (.0026, .001), (.0052, -.003), (.0060, -.008), (.0040, -.013), (0, -.0145)][::-1], (x, y, z), "wee_lamp", 10)
+wee.box((.024, .0012, .030), (.026, B_ + .0130, .026), "board", (0, 12, 0), bevel=0, colour="#a8433a")
+wee.box((.019, .0014, .025), (.026, B_ + .0132, .026), "board", (0, 12, 0), bevel=0, colour="#e9dcc0")
+wee.box((.030, .012, .044), (.050, B_ + .0185, -.016), "board", (0, -8, 0), bevel=0, colour="#3f6f8c")      # the end of a matchbox, made up as a bed
+wee.box((.027, .006, .030), (.0505, B_ + .0270, -.010), "board", (0, -8, 0), bevel=.002, colour="#e7d6b4")
+r.light(tuple(wm_ @ Vector((0, CH / 2 + .03, .075))), "#ffb75e", .10, .9, bulb=.02)
 tied(lb, (.36, .085, .20), (.63, Y0, .125), 4)
 tied(lb, (.17, .12, .13), (.68, Y0 + .088, .125), -14, "#c9b28c")
 for k, (w, c, a) in enumerate(((.21, "#8d5a48", 3), (.20, "#e4d9bf", -6), (.19, "#4d6d7e", 5))):   # magazines
@@ -4427,6 +4477,11 @@ bo.lathe([(.0045, 0), (.0040, .010), (.0085, .015), (.0100, .021), (.0070, .027)
 fl = r.part("lock_flag", UNDER, loose=True, smooth_angle=40)
 for s, c in ((1, "#3f9a86"), (-1, "#c23343")):
     fl.mesh([(math.cos(a) * .0195, math.sin(a) * .0195 * s, .0042) for a in (math.pi * k / 10 for k in range(11))], [tuple(range(11)) if s > 0 else tuple(range(10, -1, -1))], "enamel", closed=False, colour=c)
+
+rs = r.part("lock_reset", UNDER, loose=True, smooth_angle=40)
+rs.lathe([(.032, 0), (.032, .008), (.028, .011), (.026, .006), (0, .006)], (0, 0, 0), "brass", 22, (90, 0, 0), caps=False)
+rs.lathe([(.0245, .006), (.0245, .013), (.021, .016), (0, .0165)], (0, 0, 0), "enamel", 22, (90, 0, 0), caps=False, colour="#2f7d63")
+round_again(rs, (0, 0, .0168), .0115, .0018, "enamel", colour="#fff6e2")
 
 # A pane with a hole in it, and one that has gone, each a metre square about the origin: stretched to whatever it stands in for.
 luck = __import__("random").Random(4)

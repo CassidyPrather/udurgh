@@ -107,7 +107,7 @@ namespace Udurgh.Editor
                 p.shards = shards;
                 p.voice = voice;
                 p.crackSound = RoomRig.Clip("glass_2");
-                p.breakSound = RoomRig.Clip("glass_smash");
+                p.breakSounds = new[] { RoomRig.Clip("pane_smash"), RoomRig.Clip("glass_smash") };
             });
             var ears = Enumerable.Range(0, 4).Select(i =>
             {

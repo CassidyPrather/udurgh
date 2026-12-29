@@ -1210,7 +1210,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["c_enamel", "c_check", "paint", "ink", "c_wool", "brass_dull", "soil", "c_log", "steel", "c_grey", "c_tartan", "c_wicker", "c_iron", "glass_amber", "brass", "linen", "c_firs"],
-   "tris": 18760,
+   "tris": 18776,
    "loose": true,
    "lm": 0
   },
@@ -1437,7 +1437,7 @@
    "at": [2.42, 0.0, 2.52],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark", "c_end", "paint", "c_wool", "c_snow", "c_log", "brass", "c_enamel", "c_words", "c_iron", "brass_dull", "white", "c_check", "ink", "ceri_pink", "c_grey"],
-   "tris": 10129,
+   "tris": 10308,
    "solid": true,
    "lm": 1.2,
    "whereabouts": {
@@ -1470,7 +1470,8 @@
      "L2-11": "mark_L2_11",
      "L2-12": "mark_L2_12",
      "BigWalk": "mark_BigWalk",
-     "MouseHole": "mark_MouseHole"
+     "MouseHole": "mark_MouseHole",
+     "Letterbox": "mark_Letterbox"
     }
    }
   },
@@ -1729,6 +1730,15 @@
   {
    "name": "mark_MouseHole",
    "at": [2.0432, 0.5884, 2.1771],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["c_mark"],
+   "tris": 56,
+   "loose": true,
+   "lm": 0
+  },
+  {
+   "name": "mark_Letterbox",
+   "at": [2.1169, 0.5777, 2.0178],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["c_mark"],
    "tris": 56,
@@ -2751,5 +2761,5 @@
    [28, 10, 31]
   ]
  },
- "triangles": 194397
+ "triangles": 194648
 }

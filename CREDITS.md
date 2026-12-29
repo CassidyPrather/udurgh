@@ -5,9 +5,8 @@ Everything not listed is ours, [AGPL-3.0](LICENSE), with a
 
 ## People
 
-The building is Pixel's. The rooms were asked for by Cassidy, Ceri, Cor, Kulvar, Milane, Nimblecat, Pixel and SillyMe. The rope
-bridge was Rita's idea. Claude (Anthropic) wrote
-the code and made the rooms.
+The building is Pixel's. The rooms were asked for by Cassidy, Ceri, Cor, HermitBounce, Kulvar, Milane, Nimblecat, Pixel,
+SillyMe and Wist. The rope bridge was Rita's idea. Claude (Anthropic) wrote the code and made the rooms.
 
 ## In the repository
 
@@ -23,6 +22,7 @@ the code and made the rooms.
 | `Shared/Meshes/manifold-*.asset`, `Shared/Audio/dial_tone.ogg`, the quantum bunny and winter cabbage | wirenook-world and wirenook-assets | Cassidy Prather | AGPL-3.0 |
 | `Shared/Textures/group_art_c.jpg` | The picture of the group in the hall, a commission the group paid for | [Luxar92](https://x.com/Luxar92) | For this world; not for reuse |
 | `Rooms/NewYear2027/Typography/Fonts/`, `LiberationSans SDF.asset` | [Liberation Sans](https://github.com/liberationfonts/liberation-fonts), as shipped with TextMesh Pro, for the countdown | Google and Red Hat | [SIL OFL 1.1](<Assets/Udurgh/Rooms/NewYear2027/Typography/Fonts/LiberationSans - OFL.txt>) |
+| `pane_smash`, `glass_crash`, `wall_heavy`, `wall_light`, `splash_3`, `plunge_0` in `Shared/Audio` | Made with OpenAI's tools, cut by [`Art/sound/foley.py`](Art/sound/foley.py) | Given for this world by Pixel | AGPL-3.0, like the rest |
 | The rest of `Rooms/NewYear2027/Typography/` | TextMesh Pro 3.0.6 essentials: settings, style sheet and one shader | Unity Technologies | [Unity Companion License](https://unity.com/legal/licenses/unity-companion-license) |
 | `Packages/com.vrchat.core.bootstrap/` | [VRChat's package bootstrapper](https://github.com/vrchat-community/template-package), unmodified | VRChat | [VRChat distribution licence](Packages/com.vrchat.core.bootstrap/License.md) |
 
@@ -36,7 +36,7 @@ Fetched from the mirror at cc0.cor.home, which Cor keeps. Textures are in `Share
 | [Poly Haven](https://polyhaven.com) | `bark` (bark_brown_02), `cedar` (chinese_cedar_bark), `cliff` (cliff_side), `cloth` (caban), `cobble` (cobblestone_05), `forest` (forrest_ground_01), `grass` (leafy_grass), `parquet` (herringbone_parquet), `planks` (old_planks_02), `planks_dark` (dark_wooden_planks), `rust` (rust_coarse_01), `sand` (coast_sand_01), `teddy` (curly_teddy_natural) |
 | [ambientCG](https://ambientcg.com) | `boards` (WoodFloor043), `carpet` (Carpet014), `marble_black` (Marble016), `marble_white` (Marble012), `moss` (Moss002), `plaster` (PaintedPlaster017) and `skim` (the same with its cracks filled), `snow` (Snow006), `terrazzo`, `_navy`, `_green` (Terrazzo011, 015, 016) |
 | [Kenney](https://kenney.nl) | RPG Audio: `book_*`, `cloth_*` |
-| [BigSoundBank](https://bigsoundbank.com), by Joseph Sardin unless another is named. Cut by [`Art/sound/foley.py`](Art/sound/foley.py), and some mixed from several | `bite` (0407), `bolt_*` (0792), `bulb_pop` (0116, 1201, 1301), `china_0` (1190), `china_1` (1194), `china_smash` (0201, 0536, 1183, 1189, 1190, 1194, 1200), `click` (0026), `creak_*` (3205, with Axeline T.), `ding` (0479), `door_*` (1270), `drawer_0` (1267), `drip_*` (1382), `glass_0` (1204), `glass_1` (1205), `glass_2` (0050, 1201, 1301), `glass_smash` (0050, 0201, 1201, 1204, 1205, 1301), `hiss` (0145; 0314 by Denis Chardonnet), `ice_sets` (0050, 1204, 1205, 1301), `ignite` (0399, 0987), `knife_chop_*` (2068), `lid_0` (0053; 0726 by faeli83), `metal_*` (0405, 0406, 0403), `mug_0` (1189; 0627 by cecilegatina), `page_0` (0493), `plate_*` (0726 by faeli83), `pop_toast` (0053, 0540, 1198), `rustle_*` (1221, 1222, 1254), `sizzle_*` (0143, 0144; 0314 by Denis Chardonnet; 0726 by faeli83), `splash_*` (1534, 1529, 1533), `thud_*` (0095, 0576), `tink_*` (1205, 0411), `wood_0` (0095), `wood_1` (0666), `wood_smash` (0516, 0536, 1301), `loop_fire` (0987), `loop_fry` (0314 by Denis Chardonnet), `loop_night` (0114), `loop_pour` (1156), `loop_rain` (1019), `loop_simmer` (0491, 0492) |
+| [BigSoundBank](https://bigsoundbank.com), by Joseph Sardin unless another is named. Cut by [`Art/sound/foley.py`](Art/sound/foley.py), and some mixed from several | `bite` (0407), `bolt_*` (0792), `bulb_pop` (0116, 1201, 1301), `china_0` (1190), `china_1` (1194), `china_smash` (0201, 0536, 1183, 1189, 1190, 1194, 1200), `click` (0026), `creak_*` (3205, with Axeline T.), `ding` (0479), `door_*` (1270), `drawer_0` (1267), `drip_*` (1382), `glass_0` (1204), `glass_1` (1205), `glass_2` (0050, 1201, 1301), `glass_smash` (0050, 0201, 1201, 1204, 1205, 1301), `hiss` (0145; 0314 by Denis Chardonnet), `ice_sets` (0050, 1204, 1205, 1301), `ignite` (0399, 0987), `knife_chop_*` (2068), `lid_0` (0053; 0726 by faeli83), `metal_*` (0405, 0406, 0403), `mug_0` (1189; 0627 by cecilegatina), `page_0` (0493), `plate_*` (0726 by faeli83), `plunge_1` (1519), `pop_toast` (0053, 0540, 1198), `rustle_*` (1221, 1222, 1254), `sizzle_*` (0143, 0144; 0314 by Denis Chardonnet; 0726 by faeli83), `splash_0` to `splash_2` (1534, 1529, 1533), `thud_*` (0095, 0576), `tink_*` (1205, 0411), `wood_0` (0095), `wood_1` (0666), `wood_smash` (0516, 0536, 1301), `loop_fire` (0987), `loop_fry` (0314 by Denis Chardonnet), `loop_night` (0114), `loop_pour` (1156), `loop_rain` (1019), `loop_simmer` (0491, 0492) |
 | In `Rooms/CatTower/Textures` | ambientCG: `pile` (Carpet013), `kraft` (Cardboard002) |
 | In `Rooms/CorsNest/Textures` | Poly Haven: `oak_big` (bark_brown_02, tree_bark_03). ambientCG: the moss in `oak_big` (Moss002), `leafage_cut` and `litter_cut` (LeafSet011, 012, 014, 016, 024, 028, 029), `laid` (Rope001), `withy` (Bark003, Bark014). The feathers and cloths are drawn by script |
 | In `Rooms/HallowingWood/Textures` | Poly Haven: the ground in `hw_duff_big`, `hw_trail_*` and `hw_ashes_big_x` (forest_leaves_04, mud_forest, burned_ground_01), `hw_frond_cut` (fern_02). ambientCG: the bark in `hw_old_fir`, `hw_fir_foot_big`, `hw_char`, `hw_firs_far_cut` (Bark001), the moss in `hw_duff_big`, `hw_fir_foot_big`, `hw_ashes_big_x`, `hw_trail_*` (Moss002), `hw_litter_cut` (LeafSet019, 021, 030, StickSet001) |
@@ -81,6 +81,8 @@ The other sounds are made by [`Art/sound/synth.py`](Art/sound/synth.py), and the
 
 - **The doorways** (`Portal.cs`) handle VRChat's cameras and teleports the way [UdonPortals](https://github.com/aurycat/UdonPortals)
   by aurycat (MIT) worked out. The code is our own.
+- **The books under Ceri's bed** are jokes about three manga, and none of them exists: the titles, the covers and the people on them are our
+  own, drawn by `Art/rooms/CerisMoon/make_books.py`.
 - **Alien bloom** is for Cor, after a post at `twitter.com/ljyjeffrey/status/2132903878593052937`. Its picture could not be
   opened while the room was made, so the room is a guess at it. No file from it is here.
 - **Thirty-nine** is a homage to Hatsune Miku, who is Crypton Future Media's. The room uses her colours and a leek, and no

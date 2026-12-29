@@ -5,6 +5,7 @@ using Newtonsoft.Json.Linq;
 using UdonSharp;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 using VRC.Dynamics;
 using VRC.SDK3.Components;
 using VRC.SDK3.Dynamics.Contact.Components;
@@ -38,11 +39,11 @@ namespace Udurgh.Editor
 
         /// <summary>Whether anything on this object has to go on running, for everyone, while nobody looks.</summary>
         public static bool NeedsNetwork(JObject o) =>
-            new[] { "lamp", "shatter", "flame", "edible", "grab", "toggle", "dimmer", "board_game", "pool", "darts", "claw", "collector", "launcher", "carry_home", "hinge" }.Any(k => o[k] != null)
+            new[] { "lamp", "shatter", "flame", "edible", "grab", "toggle", "dimmer", "board_game", "pool", "darts", "claw", "collector", "launcher", "bow", "carry_home", "hinge" }.Any(k => o[k] != null)
             || (string)o["kind"] == "flame" || (string)o["kind"] == "arcade";
 
         public static bool Moves(JObject o) =>
-            new[] { "swing", "idle", "edible", "grab", "shatter", "loose", "guest", "bloom", "shy", "carry_home", "comfort", "collector", "launcher", "hinge" }.Any(k => o[k] != null) || o["parent"] != null;
+            new[] { "swing", "idle", "edible", "grab", "shatter", "loose", "guest", "bloom", "shy", "carry_home", "comfort", "collector", "launcher", "bow", "hinge" }.Any(k => o[k] != null) || o["parent"] != null;
 
         /// <summary>Second pass, once every part exists: gives one part what its rig asks for.</summary>
         public void Dress(GameObject go, JObject o)
@@ -93,6 +94,7 @@ namespace Udurgh.Editor
                     case "comfort": Comfort(go, s); break;
                     case "collector": Collector(go, s); break;
                     case "launcher": Launcher(go, s); break;
+                    case "bow": Bow(go, s); break;
                     case "whereabouts": Whereabouts(go, s); break;
                 }
             }
@@ -138,6 +140,7 @@ namespace Udurgh.Editor
                     go.transform.localScale = new Vector3((float)o["size"][0], (float)o["size"][1], 1);
                     break;
                 case "portal": Portal(go, o); break;
+                case "tops": Tops(go, o); break;
                 case "empty": break;
                 default: Debug.LogWarning($"[Udurgh] {Root.name}: nothing here is called {o["kind"]}"); break;
             }
@@ -320,7 +323,7 @@ namespace Udurgh.Editor
             // A slab at the surface, so a hand held still under it does not go on splashing.
             float deep = F(s, "deep", 0.3f);
             var zone = new JObject(s) { ["size"] = Arr(new Vector3(size.x, 0.12f, size.z)), ["at_local"] = Arr(centre) };
-            if (zone["sounds"] == null) zone["sounds"] = new JArray("splash_0", "splash_1", "splash_2");
+            if (zone["sounds"] == null) zone["sounds"] = deep < 0.4f ? new JArray("splash_0", "splash_1", "splash_2", "splash_3") : new JArray("splash_2", "plunge_0", "plunge_1");
             if (zone["burst"] == null) zone["burst"] = "drops";
             zone.Remove("at");
             var r = Listen(go, zone, ripples, "_Touched", null, Reach.Concat(new[] { "Consumable", "ConsumableFood", "Fire" }).ToArray());
@@ -342,6 +345,20 @@ namespace Udurgh.Editor
             { "plaster", new[] { "wood_0", "china_smash", "dust", "#e8e2d6" } },
             { "ice", new[] { "ice_sets", "glass_1", "shards", "#e4f5ff" } },
         };
+
+        /// <summary>The way through something flat, however it was turned when it was made, or zero for what is not flat.</summary>
+        private static Vector3 Through(GameObject go)
+        {
+            var mesh = go.TryGetComponent(out MeshFilter filter) ? filter.sharedMesh : null;
+            if (mesh == null) return Vector3.zero;
+            Vector3[] at = mesh.vertices;
+            int[] of = mesh.triangles;
+            var faces = Enumerable.Range(0, of.Length / 3).Select(i => Vector3.Cross(at[of[i * 3 + 1]] - at[of[i * 3]], at[of[i * 3 + 2]] - at[of[i * 3]])).OrderByDescending(n => n.sqrMagnitude).ToArray();
+            if (faces.Length == 0) return Vector3.zero;
+            Vector3 way = faces[0].normalized, sum = Vector3.zero;
+            foreach (Vector3 n in faces.Where(n => Mathf.Abs(Vector3.Dot(n.normalized, way)) > 0.9f)) sum += n * Mathf.Sign(Vector3.Dot(n, way));
+            return sum.magnitude > 0.5f * faces.Sum(n => n.magnitude) ? sum.normalized : Vector3.zero;
+        }
 
         /// <summary>s: of, cracked, broken, mends, blow, open, count, shardcolour. carried: it is a thing that is picked up.</summary>
         private void Shatter(GameObject go, JObject s, bool carried)
@@ -373,7 +390,8 @@ namespace Udurgh.Editor
                 g.broken = broken;
                 g.voice = voice;
                 g.crackSound = Clip(how[0]);
-                g.breakSound = Clip(how[1]);
+                // A pane comes down in sheets, and a scent bottle does not.
+                g.breakSound = Clip(of != "glass" ? how[1] : size.magnitude > 0.55f ? "pane_smash" : "glass_crash");
                 g.blocker = blocker;
                 g.shards = shards;
                 g.shardCount = (int)F(s, "count", 40);
@@ -386,7 +404,11 @@ namespace Udurgh.Editor
             var zone = new JObject { ["size"] = Arr(Vector3.Max(size, Vector3.one * 0.08f)), ["at_local"] = Arr(centre), ["volume"] = 0.35f,
                 ["sounds"] = of == "wood" ? new JArray("wood_0", "wood_1") : of == "china" || of == "plaster" ? new JArray("china_0", "china_1") : new JArray("tink_0", "tink_1", "tink_2") };
             var r = Listen(keeper, zone, glass, "_Touched", "_Struck");
-            Udon.Add<Shatter>(keeper, g => g.reactor = r);
+            Udon.Add<Shatter>(keeper, g =>
+            {
+                g.reactor = r;
+                g.through = Through(go);
+            });
             if (carried)
             {
                 Udon.Add<Relay>(go, l => l.fragile = glass);
@@ -784,7 +806,7 @@ namespace Udurgh.Editor
             ("china", new[] { "china_0", "china_1", "mug_0" }),
             ("metal", new[] { "metal_0", "metal_1", "metal_2" }),
             ("soft", new[] { "cloth_0", "cloth_1", "cloth_0" }),
-            ("heavy", new[] { "thud_0", "thud_1", "thud_0" }),
+            ("heavy", new[] { "thud_0", "thud_1", "wall_light" }),
             ("paper", new[] { "book_0", "book_1", "page_0" }),
         };
 
@@ -1851,6 +1873,213 @@ namespace Udurgh.Editor
             var pickup = MakePickup(go, new Bounds(centre, size), s, brain, "Shoot");
             pickup.orientation = VRC.SDKBase.VRC_Pickup.PickupOrientation.Gun;
             pickup.ExactGun = grip;
+        }
+
+        /// <summary>
+        /// Shoots light. s: tips (both ends of the string), rest (the middle of it, unpulled), arrow (the part of light that is on it
+        /// while it is drawn, its nock at its origin), pull, name. The part's origin is where the hand closes, +z the way it shoots.
+        /// </summary>
+        private void Bow(GameObject go, JObject s)
+        {
+            CopyBounds(go, go, out Vector3 centre, out Vector3 size);
+            var works = new GameObject("works");
+            works.transform.SetParent(go.transform, false);
+            var muzzle = new GameObject("muzzle").transform;
+            muzzle.SetParent(works.transform, false);
+            muzzle.localPosition = V(s["muzzle"], new Vector3(0, 0, 0.12f));
+            var grip = new GameObject("grip").transform;
+            grip.SetParent(go.transform, false);
+            // VRChat holds a gun with its x forwards and its z up.
+            grip.localRotation = Quaternion.LookRotation(Vector3.up, Vector3.right);
+            Vector3 rest = V(s["rest"], Vector3.back * 0.14f), top = V(s["tips"][0], Vector3.up * 0.5f), low = V(s["tips"][1], Vector3.down * 0.5f);
+
+            var arrow = Made[(string)s["arrow"]];
+            GameObjectUtility.SetStaticEditorFlags(arrow, 0);
+            arrow.transform.SetParent(works.transform, false);
+            arrow.transform.localPosition = rest;
+            arrow.transform.localRotation = Quaternion.identity;
+            var string_ = new GameObject("string");
+            string_.transform.SetParent(works.transform, false);
+            var cord = string_.AddComponent<LineRenderer>();
+            cord.useWorldSpace = false;
+            cord.widthMultiplier = 0.0045f;
+            cord.numCornerVertices = 2;
+            cord.positionCount = 3;
+            cord.SetPositions(new[] { top, rest, low });
+            cord.sharedMaterial = Plain("bowstring", "Unlit/Color", m => m.SetColor("_Color", new Color(1, 0.9f, 0.96f)));
+            cord.shadowCastingMode = ShadowCastingMode.Off;
+            cord.receiveShadows = false;
+            cord.lightProbeUsage = LightProbeUsage.Off;
+
+            // What it shoots stays where it was shot, whatever the bow does next.
+            var shot = new GameObject(go.name + " shot").transform;
+            shot.SetParent(Logic, false);
+            var ray = new GameObject("ray", typeof(MeshFilter), typeof(MeshRenderer));
+            ray.transform.SetParent(shot, false);
+            ray.GetComponent<MeshFilter>().sharedMesh = RayMesh();
+            var beam = ray.GetComponent<MeshRenderer>();
+            beam.sharedMaterial = Plain("ray", "Udurgh/Ray", null);
+            beam.shadowCastingMode = ShadowCastingMode.Off;
+            beam.receiveShadows = false;
+            beam.lightProbeUsage = LightProbeUsage.Off;
+            beam.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            const float longish = 1.6f;
+            var head = new GameObject("head");
+            head.transform.SetParent(shot, false);
+            var blow = head.AddComponent<VRCContactSender>();
+            blow.shapeType = ContactBase.ShapeType.Capsule;
+            blow.radius = 0.12f;
+            blow.height = longish;
+            blow.collisionTags = new List<string> { "Projectile", "Weapon", "Damage", "DamageBlunt" };
+            blow.contentTypes = DynamicsUsageFlags.Everything;
+            var ember = new GameObject("ember");
+            ember.transform.SetParent(shot, false);
+            var fire = ember.AddComponent<VRCContactSender>();
+            fire.radius = 0.28f;
+            fire.collisionTags = new List<string> { "Fire", "Hot" };
+            fire.contentTypes = DynamicsUsageFlags.Everything;
+            foreach (var (x, wide, high) in new[] { (-0.05f, 0.20f, 0.20f), (0.05f, 0.26f, 0.30f) })
+            {
+                var card = new GameObject("flame", typeof(MeshFilter), typeof(MeshRenderer));
+                card.transform.SetParent(ember.transform, false);
+                card.transform.localPosition = new Vector3(x, -0.03f, x * 0.5f);
+                card.transform.localScale = new Vector3(wide, high, 1);
+                card.GetComponent<MeshFilter>().sharedMesh = Card();
+                Flat(card.GetComponent<MeshRenderer>(), "flame");
+            }
+            var there = new GameObject("landing");
+            there.transform.SetParent(shot, false);
+            var far = Voice(there, 0.9f, 22, 1.5f);
+            var voice = Voice(works, 0.7f, 18, 0.8f);
+            var stars = Burst(shot, "stars", new JValue("#ffd0e6"));
+            var petals = Burst(shot, "petals", null);
+            var bright = stars.main;
+            bright.startSpeed = new ParticleSystem.MinMaxCurve(0.5f, 2.6f);
+            bright.startSize = new ParticleSystem.MinMaxCurve(0.02f, 0.07f);
+            var glow = Glow(shot.gameObject, Vector3.zero, new JObject { ["colour"] = "#ff9ccc", ["power"] = 7, ["reach"] = 5, ["bulb"] = 0.25f, ["moves"] = true });
+            var brain = Udon.Add<global::Bow>(works, b =>
+            {
+                b.muzzle = muzzle;
+                b.arrow = arrow.transform;
+                b.cord = cord;
+                b.rest = rest;
+                b.pull = F(s, "pull", 0.36f);
+                b.ray = beam;
+                b.head = head.transform;
+                b.longish = longish;
+                b.stars = stars;
+                b.petals = petals;
+                b.glow = glow;
+                b.ember = ember;
+                b.voice = voice;
+                b.there = far;
+                b.drawn = Clip("bow_draws");
+                b.loosed = Clip("bow_looses");
+                b.fizzle = Clip("chime_4");
+                b.lands = Clip("wall_heavy");
+            });
+            head.SetActive(false);
+            ember.SetActive(false);
+            beam.enabled = false;
+            arrow.SetActive(false);
+            var pickup = MakePickup(go, new Bounds(centre, size), s, brain, "Hold to draw, let go to shoot");
+            pickup.orientation = VRC.SDKBase.VRC_Pickup.PickupOrientation.Gun;
+            pickup.ExactGun = grip;
+            Udon.Add<Relay>(go, l => l.eased = "_Loose");
+        }
+
+        /// <summary>
+        /// Spinning tops in a bowl that has its lowest place here. s: tops and cords (parts, one cord to each top; a top's origin is its
+        /// point, and a cord is pulled along its z), profile (the bowl: [how far from the middle, how high]).
+        /// </summary>
+        private void Tops(GameObject go, JObject s)
+        {
+            GameObject[] tops = s["tops"].Select(n => Made[(string)n]).ToArray(), cords = s["cords"].Select(n => Made[(string)n]).ToArray();
+            var brain = new GameObject(go.name + " brain");
+            brain.transform.SetParent(Logic, false);
+            brain.transform.SetPositionAndRotation(go.transform.position, go.transform.rotation);
+            var knocks = new GameObject("knocks");
+            knocks.transform.SetParent(brain.transform, false);
+            var voices = tops.Select(t =>
+            {
+                GameObjectUtility.SetStaticEditorFlags(t, 0);
+                var voice = Voice(t, 0.3f, 11, 0.8f);
+                voice.clip = Clip("loop_top");
+                voice.loop = true;
+                return voice;
+            }).ToArray();
+            var sparks = Burst(brain.transform, "sparks", null);
+            var hot = sparks.main;
+            hot.startSize = new ParticleSystem.MinMaxCurve(0.008f, 0.022f);
+            hot.startSpeed = new ParticleSystem.MinMaxCurve(1, 3.4f);
+            var game = Udon.Add<global::Tops>(brain, t =>
+            {
+                t.tops = tops.Select(o => o.transform).ToArray();
+                t.cords = cords.Select(o => o.transform).ToArray();
+                t.far = s["profile"].Select(p => (float)p[0]).ToArray();
+                t.high = s["profile"].Select(p => (float)p[1]).ToArray();
+                t.wide = F(s, "wide", 0.29f);
+                t.voices = voices;
+                t.knocks = Voice(knocks, 0.8f, 16, 1.5f);
+                t.zip = Clip("top_zip");
+                t.clashes = new[] { "top_clash_0", "top_clash_1", "top_clash_2" }.Select(Clip).ToArray();
+                t.falls = Clip("top_falls");
+                t.sparks = sparks;
+                t.seen = tops[0].transform.parent.gameObject;
+            });
+            for (int i = 0; i < cords.Length; i++)
+            {
+                GameObjectUtility.SetStaticEditorFlags(cords[i], 0);
+                int which = i;
+                Udon.Add<Press>(cords[i], p =>
+                {
+                    p.target = game;
+                    p.message = "_Pull" + which;
+                }, "Pull", 2.4f);
+                Interactable(cords[i], s);
+            }
+            Room.listeners = (Room.listeners ?? new UdonSharpBehaviour[0]).Append(game).ToArray();
+        }
+
+        /// <summary>A material that no room asks for by name, made the first time.</summary>
+        private static Material Plain(string name, string shader, Action<Material> set)
+        {
+            string path = Materials + name + ".mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null) return material;
+            material = new Material(Shader.Find(shader));
+            set?.Invoke(material);
+            AssetDatabase.CreateAsset(material, path);
+            return material;
+        }
+
+        /// <summary>For Ray.shader, which makes the shape. x: how far round, y: which part, z: how far along.</summary>
+        private static Mesh RayMesh()
+        {
+            const string path = "Assets/Udurgh/Shared/Meshes/ray.asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh != null) return mesh;
+            var points = new List<Vector3>();
+            var faces = new List<int>();
+            foreach (var (part, round, along) in new[] { (0, 6, 40), (1, 12, 40), (2, 2, 220), (3, 2, 220) })
+            {
+                int first = points.Count;
+                for (int j = 0; j <= along; j++)
+                    // Closer together where it begins, which is where somebody is.
+                    for (int i = 0; i <= round; i++) points.Add(new Vector3((float)i / round, part, Mathf.Pow((float)j / along, 1.5f)));
+                for (int j = 0; j < along; j++)
+                    for (int i = 0; i < round; i++)
+                    {
+                        int a = first + j * (round + 1) + i, b = a + round + 1;
+                        faces.AddRange(new[] { a, b, a + 1, a + 1, b, b + 1 });
+                    }
+            }
+            mesh = new Mesh { name = "ray" };
+            mesh.SetVertices(points);
+            mesh.SetTriangles(faces, 0);
+            mesh.bounds = new Bounds(new Vector3(0, 0, 23), new Vector3(1.5f, 1.5f, 48));
+            AssetDatabase.CreateAsset(mesh, path);
+            return mesh;
         }
 
         // -- odds and ends ------------------------------------------------------------------------------

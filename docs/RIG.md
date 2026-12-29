@@ -22,7 +22,7 @@ takes the [touch settings](#touch-settings).
 | `hinge` | Click it, or touch the edge that swings, and it opens or shuts for everybody. The part's origin is on its hinges. `turned`, `loose`; parts that have it as `parent` go along | `open` degrees (75; less than 0 for the other way), `axis`: x, y or z (y), or for a drawer `slide`: metres it comes out, `[x, y, z]`, `seconds` (0.7), `text`, `sound`, `shuts`: its sound when it is shut |
 | `flash` | Lights up where touched, then fades | `colour`, `power` (3), `fade` seconds (1.2), `slot`: which material |
 | `water` | Ripples, splashes, and is wet to others | `deep` (0.3), `rain` drops a second, `send`: tags (Water, Wet) |
-| `shatter` | [Cracks, breaks](#breaking-burning-freezing), and mends | `of`: glass, china, wood, plaster or ice (glass), `cracked`, `broken`: parts to show instead, `count` of shards, `blow`: metres a second at which a bare hand breaks it (it does not; 3.2 is a real slap), `mends` seconds (600; 0 for never by itself), `open`: never blocks the way |
+| `shatter` | [Cracks, breaks](#breaking-burning-freezing), and mends | `of`: glass, china, wood, plaster or ice (glass), `cracked`, `broken`: parts to show instead, `count` of shards, `blow`: metres a second at which a bare hand breaks it (it does not; 3.2 is a real slap), `mends` seconds (600; 0 for never by itself), `open`: never blocks the way. What has only cracked gives way to people as well, if they mean it |
 | `burn` | [Catches fire](#breaking-burning-freezing) and leaves ash | `takes` seconds (14), `burnt`: the part that is left, `also`: parts that go with it, `flame`: how high, against what suits its size (1), `damp`: seconds that water keeps it from catching (60), `returns` seconds (0: when somebody asks), `size`, `at_local`: where it catches, if not all over (6 m at most) |
 | `freeze` | On a part with `water`: Cold makes it ice, Fire or Hot water again | `ice`: the part to show, `solid` if it is to be walked on, `thaws` seconds (120) |
 | `edible` | Pick up, bring to your face | `stages`: parts, one for each bite, `returns` seconds (30), `drink`: clinks with other drinks and refills from water, `hot`, `cold`, `name`, `crumbs`: a burst |
@@ -47,6 +47,7 @@ takes the [touch settings](#touch-settings).
 | `claw` | A claw machine's works. Its grip depends on the aim, never on luck | `bridge`, `trolley`, `rod`, `head`, `fingers`, `prongs`: where they are hinged, `prizes`: parts with `grab`, `stick`, `button`, `deck`, `flap`, `drop` |
 | `collector` | Comes for whoever takes a prize through the claw machine's glass, and only while they are not looking. The part stands on its feet, facing +z, and is hidden until then | `bench`: `at` and `yaw` of where it leaves people |
 | `launcher` | Pick up, aim, shoot. Its pins stay where they land for a while. The part's origin is where the hand closes, +z the way it shoots | `muzzle`: where the point of a loaded pin is, `ready`: the part that is that pin, `pin`: a loose one to copy, its point at its origin and its length back along -z |
+| `bow` | Pick up, hold to draw, let go to shoot a beam of light. It hits as something blunt does, goes through glass, and now and then leaves a small fire. The part's origin is where the hand closes, +z the way it shoots | `tips`: both ends of the string, `rest`: its middle when nobody pulls it, `muzzle`: where the light starts, `arrow`: a loose part that is there while it is drawn, its nock at its origin, `pull` metres |
 | `comfort` | A switch for how the world treats whoever turns it, kept for them from visit to visit. `which`: 0 solid furniture, 1 seats, 2 how loud rooms are, 3 open doors, 4 whether they arrive on the doorstep first. Furniture is off until somebody turns it on: people pass through, things still land on it. What always stays solid is the list `Stays` in `WorldTools.cs` | `from`, `step`: degrees about z, `words`: one to a place |
 | `whereabouts` | A map's marks: each is shown while somebody is there. It never says who, and a bolted room looks empty | `marks`: a part for each door (`L1-01`), for each room without one by its folder's name, and for the commons' floors (`G`, `L1`, `L2`) |
 | `guest` | Eats what it is offered. See the Honda | `mouth`, `needle`, `courses` (8) |
@@ -71,7 +72,10 @@ What touches a thing says what it is, in VRChat's standard tags, and so do thing
   its origin on the floor. It has no `cracked`.
 - `furniture.ash(r, at, across, seed)` makes a heap of ash and gives its name: `burn=dict(burnt=furniture.ash(r, (1, 0, 3), .4))`. What
   burns takes the seats in it along, and what it touches catches too.
-- Everything broken, burnt or frozen is put back by one switch in the commons: a `press` with the message `_Restore`.
+- Everything broken, burnt, frozen or carried off is put back by the button in the hall: a `press` with the message `_Restore`. The small
+  one under a room's bolt does the same for that room alone. `Bolts.cs` hangs those.
+- Glass that something sharp has cracked breaks for people too, but not by accident: `Blows.cs` wants a run at it, or a hand that goes into
+  it fast and straight for longer than a twitch.
 - The windows of the galleries are one synced script for all of them, `Panes.cs`. The commons lists them under `r.rig["panes"]`: where
   each is, and which `hinge` it swings with.
 
@@ -102,6 +106,7 @@ These change how a part is built and do nothing by themselves:
 | `probe` | What shiny things reflect. One to a room is enough | `size`, `open`: outdoors |
 | `bunny` | Somewhere the quantum bunny may be when nobody is looking. The first in a room counts | |
 | `pictures` | A wall for photographs from [`Assets/Udurgh/Pictures`](../Assets/Udurgh/Pictures/README.md) | `size` of the wall. Walls fill in order of `name`. In any room but the commons they are the pictures in the folder with its name |
+| `tops` | Spinning tops in a bowl. Its place is the bowl's lowest | `tops`: parts, each with its point at its origin, where they wait, `cords`: a part to pull for each, along its z, `profile`: the bowl as [metres from the middle, height], `wide`: how far from its middle a top reaches |
 | `controls` | The video player's buttons | `width` |
 | `board`, `hop_board`, `way` | The board that takes wishes for this world, the desk that takes worlds to visit, and where the portal to those stands. The world has one of each, in the commons. `Boards.cs` puts the words on it; [server/README.md](../server/README.md) has the rest | |
 | `portal` | A VRChat portal to another world, always open. It stands on the floor and is about a metre wide and two high | `world`: its id |

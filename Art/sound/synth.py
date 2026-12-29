@@ -265,8 +265,80 @@ def house():
     save("twang", x + .35 * band(noise(.45), 1500, 7000) * np.exp(-tt * 45), .6)
 
 
+def bow():
+    """Ceri's: light being gathered, and light being let go."""
+    s = 3.2
+    time = t(s)
+    grown = np.clip(time / .9, 0, 1)
+    env = np.interp(time, [0, .05, .9, 1.3, s - .9, s], [0, .10, .75, .55, .42, 0])
+    x = np.zeros(len(time))
+    # A chord that slides up into place as the string comes back, each voice a little out with itself.
+    for f, loud in ((392, .8), (587.3, .6), (740, .45), (1174.7, .35), (1760, .16)):
+        for off in (-.0035, .004):
+            pitch = f * (1 + off) * (.5 + .5 * (1 - (1 - grown) ** 2.2))
+            x += loud * np.sin(2 * np.pi * np.cumsum(pitch) / RATE + rng.uniform(0, 6)) * (1 + .25 * np.sin(2 * np.pi * (5.5 + off * 200) * time))
+    x = x / 4 * env
+    # Glints, closer and closer together, and higher.
+    at, step, notes = .04, .16, (1174.7, 1480, 1760, 2349.3, 2960, 3520, 4698.6)
+    k = 0
+    while at < 1.05:
+        one = ping(notes[min(len(notes) - 1, int(at * 6.4))] * rng.choice((1, 1, 1.5)), .5, [(1, 1, 1), (2.76, .25, 1.8)], 11)
+        i = int(at * RATE)
+        x[i:i + len(one)] += one[:len(x) - i] * (.10 + .16 * at)
+        at, step, k = at + step, max(.045, step * .88), k + 1
+    air = band(noise(s), 2500, 9000) * env * .05 * (1 + .5 * np.sin(2 * np.pi * 9 * time))
+    save("bow_draws", x + air, .5, 5)
+
+    s = 1.9
+    time = t(s)
+    # The string, a push of air under it, the light tearing off, and what it leaves ringing behind it.
+    x = .75 * np.sin(2 * np.pi * np.cumsum(98 + 190 * np.exp(-time * 24)) / RATE) * np.exp(-time * 11)
+    x += .8 * np.sin(2 * np.pi * np.cumsum(46 + 90 * np.exp(-time * 16)) / RATE) * np.exp(-time * 6.5)
+    zap = np.cumsum(520 + 3600 * np.exp(-time * 9)) / RATE
+    x += (.30 * np.sin(2 * np.pi * zap) + .16 * np.sin(2 * np.pi * zap * 1.507) + .10 * np.sign(np.sin(2 * np.pi * zap * .5))) * np.exp(-time * 6) * np.clip(time * 220, 0, 1)
+    x += band(noise(s), 700, 6500) * .22 * np.exp(-time * 7) * np.clip(time * 150, 0, 1)
+    for k, f in enumerate((2349.3, 1760, 1480, 1174.7, 880, 740)):
+        one = ping(f, 1.2, [(1, 1, 1), (2.76, .3, 1.8), (5.4, .1, 3)], 4.2)
+        i = int((.05 + .055 * k) * RATE)
+        x[i:i + len(one)] += one[:len(x) - i] * .13
+    save("bow_looses", x * np.interp(time, [0, s - .3, s], [1, 1, 0]), .75, 5)
+
+
+def tops():
+    """Spinning tops in a plastic bowl: one going round, the cord pulled, two of them meeting, and one lying down."""
+    s = 2.0
+    time = t(s + .5)
+    x = np.zeros(len(time))
+    for f, loud in ((92, .8), (184, .5), (276, .25), (561, .10)):
+        x += loud * np.sin(2 * np.pi * f * time + rng.uniform(0, 6)) * (1 + .35 * np.sin(2 * np.pi * 23 * time + f))
+    grit = band(noise(s + .5), 900, 5200) * (1 + .7 * np.sin(2 * np.pi * 23 * time)) * .16
+    save("loop_top", loop(x * .22 + grit, s, .5), .4)
+
+    time = t(.55)
+    teeth = np.cumsum(60 + 150 * np.clip(time / .22, 0, 1)) / RATE
+    rip = (np.mod(teeth, 1) < .25) * band(noise(.55), 900, 7000) * np.interp(time, [0, .03, .22, .27, .55], [0, .7, 1, 0, 0])
+    whirr = np.sin(2 * np.pi * np.cumsum(120 + 340 * np.clip(time / .24, 0, 1)) / RATE) * np.interp(time, [0, .1, .24, .55], [0, .3, .5, 0])
+    snap = band(noise(.55), 1500, 9000) * np.exp(-np.maximum(0, time - .235) * 90) * (time > .235)
+    save("top_zip", rip + whirr * .5 + snap * .7, .55)
+
+    for k, (base, wood) in enumerate(((1830, .5), (2210, .4), (1520, .7))):
+        time = t(.42)
+        x = sum(a * np.sin(2 * np.pi * base * m * time) * np.exp(-time * d) for m, a, d in ((1, .7, 26), (1.63, .5, 34), (2.41, .35, 48), (3.37, .2, 60)))
+        x += wood * np.sin(2 * np.pi * np.cumsum(190 + 160 * np.exp(-time * 60)) / RATE) * np.exp(-time * 38)
+        save(f"top_clash_{k}", x + band(noise(.42), 1800, 9000) * np.exp(-time * 130) * .8, .6)
+
+    x = np.zeros(int(RATE * 1.0))
+    at, gap = 0.0, .17
+    while at < .86:         # closer and closer, until it lies still
+        one = band(noise(.05), 500, 4200) * np.exp(-t(.05) * 120) + .5 * np.sin(2 * np.pi * 310 * t(.05)) * np.exp(-t(.05) * 90)
+        i = int(at * RATE)
+        x[i:i + len(one)] += one[:len(x) - i] * (.35 + .65 * (1 - at))
+        at, gap = at + gap, max(.022, gap * .80)
+    save("top_falls", x, .45)
+
+
 if __name__ == "__main__":
-    makers = [wind, leaves, sea, hum, orchestra, neon, crowd, hall, ones, house]
+    makers = [wind, leaves, sea, hum, orchestra, neon, crowd, hall, ones, house, bow, tops]
     wanted = set(sys.argv[1:])
     for make in makers:
         if not wanted or make.__name__ in wanted:

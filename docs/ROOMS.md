@@ -12,7 +12,7 @@ A room is a folder, `Assets/Udurgh/Rooms/<Id>/`, with a `room.json`:
 ```
 
 Pick a door nobody has: `scripts/check-rooms.py` complains if it is taken. L2-01 to L2-12 are free, but for L2-04,
-L2-05 and L2-06. Take L2-09 last; somebody is rehearsing in there.
+L2-05, L2-06 and L2-08. Take L2-09 last; somebody is rehearsing in there.
 
 A room can do without a door if there are holes that lead to it, as there are to the one in the walls. Leave `door` out of
 `room.json`, put `r.rig["doorless"] = True` in the script, and give it a [`hole`](RIG.md) for every way in: a mouse hole, or a painting

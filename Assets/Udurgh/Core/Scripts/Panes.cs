@@ -5,7 +5,8 @@ using VRC.SDKBase;
 /// <summary>
 /// The glass of the galleries: a great many panes and one script, because a synced object and a contact receiver for each
 /// would cost more than the glass is worth. A few receivers go to whichever panes the local player is nearest to; what is
-/// thrown or shot says for itself where it hit. Sharp things leave cracks first, blunt ones do not.
+/// thrown or shot says for itself where it hit. Sharp things leave cracks first, blunt ones do not. What is cracked goes at a
+/// real blow from a bare hand, or when somebody runs into it.
 /// </summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
 public class Panes : UdonSharpBehaviour
@@ -25,10 +26,13 @@ public class Panes : UdonSharpBehaviour
     public ParticleSystem shards;
     public AudioSource voice;
     public AudioClip crackSound;
-    public AudioClip breakSound;
+    [Tooltip("One of them each time.")]
+    public AudioClip[] breakSounds;
     [Tooltip("Metres a second a bare hand must be moving to count as a blow. 0: hands do not break it.")]
     public float blow;
     public float mends = 900f;
+    [Tooltip("Tells a blow from somebody brushing past.")]
+    public Blows blows;
 
     [UdonSynced] private byte[] _state = new byte[0];
     private byte[] _shown;
@@ -96,11 +100,18 @@ public class Panes : UdonSharpBehaviour
     private void Felt(Reactor ear)
     {
         int how = ear.Blow(blow);
-        if (how > 0) Hit(ear.at, how == 2);
+        if (how > 0)
+        {
+            Hit(ear.at, how == 2);
+            return;
+        }
+        if (blows == null || !ear.byPlayer) return;
+        int which = Nearest(ear.at);
+        if (which >= 0 && _state[which] == 1 && blows.Meant(ear.at, at[which].forward)) Hit(ear.at, true);
     }
 
-    /// <summary>Something hit the glass here, if there is any here. On one machine only.</summary>
-    public void Hit(Vector3 point, bool blunt)
+    /// <summary>Which pane is here, of those there still are, or -1.</summary>
+    private int Nearest(Vector3 point)
     {
         Wake();
         int best = -1;
@@ -113,6 +124,13 @@ public class Panes : UdonSharpBehaviour
             least = Mathf.Abs(p.z);
             best = i;
         }
+        return best;
+    }
+
+    /// <summary>Something hit the glass here, if there is any here. On one machine only.</summary>
+    public void Hit(Vector3 point, bool blunt)
+    {
+        int best = Nearest(point);
         if (best < 0) return;
         Networking.SetOwner(Networking.LocalPlayer, gameObject);
         _state[best] = (byte)(blunt || _state[best] == 1 ? 2 : 1);
@@ -169,7 +187,7 @@ public class Panes : UdonSharpBehaviour
             stops[i].enabled = now != 2;
             if (!worse || !here) continue;
             voice.transform.position = at[i].position;
-            voice.PlayOneShot(now == 2 ? breakSound : crackSound);
+            voice.PlayOneShot(now == 2 ? breakSounds[Random.Range(0, breakSounds.Length)] : crackSound);
             // Whoever did it has the very place; everybody else has the pane.
             if (!Networking.IsOwner(gameObject)) shards.transform.position = at[i].position;
             shards.Emit(now == 2 ? 60 : 8);

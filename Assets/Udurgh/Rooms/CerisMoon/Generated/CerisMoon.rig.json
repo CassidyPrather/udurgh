@@ -1,6 +1,11 @@
 {
  "id": "CerisMoon",
  "materials": {
+  "arrow_light": {
+   "glow": "#ffc2dd",
+   "power": 1.0,
+   "colour": "#3a1c2c"
+  },
   "ash_char": {
    "gloss": 0.3,
    "colour": "#17120f"
@@ -21,6 +26,12 @@
    "gloss": 0.06,
    "wrap": 0.9,
    "colour": "#cdb9ee"
+  },
+  "books": {
+   "tex": "books_x",
+   "relief": false,
+   "gloss": 0.3,
+   "colour": "#ffffff"
   },
   "ceri_pink": {
    "tex": "cotton",
@@ -365,9 +376,30 @@
    "at": [-2.05, 0.0, 6.0],
    "rot": [0.0, 128.0, 0.0],
    "mats": ["cloud", "cotton"],
-   "tris": 16006,
+   "tris": 17451,
    "solid": true,
    "lm": 0
+  },
+  {
+   "name": "under_bed",
+   "at": [-2.05, 0.0, 6.0],
+   "rot": [0.0, 128.0, 0.0],
+   "mats": ["cotton", "icing", "books", "star_glow"],
+   "tris": 460,
+   "lm": 1.4
+  },
+  {
+   "name": "dust_bunny",
+   "at": [-1.7811, 0.0, 6.2467],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["plush", "ink", "white", "ceri_pink"],
+   "tris": 837,
+   "touch": {
+    "sounds": ["cloth_0"],
+    "volume": 0.2,
+    "burst": "dust",
+    "count": 3
+   }
   },
   {
    "name": "plush",
@@ -1199,6 +1231,56 @@
    }
   },
   {
+   "name": "photo_frame",
+   "at": [0.0, 1.95, 9.3658],
+   "rot": [0.0, -180.0, 0.0],
+   "mats": ["moonstone", "icing", "gold", "cloud", "star_glow"],
+   "tris": 1996,
+   "lm": 0.6,
+   "touch": {
+    "sounds": ["wood_0"],
+    "volume": 0.25
+   }
+  },
+  {
+   "name": "moon_bow",
+   "at": [-1.5657, 1.96, 9.0018],
+   "rot": [0.0, 70.0, 0.0],
+   "mats": ["gold", "icing", "ribbon", "pearl", "star_glow"],
+   "tris": 9934,
+   "turned": true,
+   "loose": true,
+   "bow": {
+    "tips": [
+     [0, 0.597, -0.196],
+     [0, -0.597, -0.196]
+    ],
+    "rest": [0.03, 0.05, -0.196],
+    "muzzle": [0.03, 0.05, 0.1],
+    "arrow": "moon_arrow",
+    "name": "",
+    "mass": 0.6,
+    "lands": "wood"
+   }
+  },
+  {
+   "name": "moon_arrow",
+   "at": [-1.7396, 2.01, 8.9065],
+   "rot": [0.0, 70.0, 0.0],
+   "mats": ["arrow_light", "star_glow"],
+   "tris": 444,
+   "turned": true,
+   "loose": true
+  },
+  {
+   "name": "moon_peg",
+   "at": [-1.5657, 1.96, 9.0018],
+   "rot": [0.0, 160.0, 0.0],
+   "mats": ["gold"],
+   "tris": 352,
+   "lm": 0.4
+  },
+  {
    "name": "bow",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
@@ -1258,6 +1340,28 @@
   }
  ],
  "lights": [
+  {
+   "at": [-1.485581636428833, 0.07000000029802322, 5.812831878662109],
+   "colour": [1.0, 0.7156935005064807, 0.38132601143253014],
+   "power": 0.035,
+   "reach": 0.7,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 0.03
+  },
+  {
+   "at": [-1.6520500183105469, 0.1599999964237213, 5.892130374908447],
+   "colour": [1.0, 0.7156935005064807, 0.38132601143253014],
+   "power": 0.03,
+   "reach": 0.6,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 0.03
+  },
   {
    "at": [2.0723337650299074, 1.7, 5.425329685211182],
    "colour": [1.0, 0.7605245046752924, 0.43415363617474895],
@@ -1390,6 +1494,13 @@
    "text": "Curl up (dibs permitting)"
   },
   {
+   "kind": "pictures",
+   "name": "photo",
+   "at": [1.1802077093392427e-09, 1.9500000476837158, 9.352336883544922],
+   "rot": [0, -180.0, 0],
+   "size": [1.28, 0.72]
+  },
+  {
    "kind": "spawn",
    "name": "spawn",
    "at": [0, 0.03, 1.2],
@@ -1438,5 +1549,5 @@
    [10.4, 7.6, 10.4]
   ]
  },
- "triangles": 183746
+ "triangles": 199214
 }

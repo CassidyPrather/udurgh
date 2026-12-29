@@ -1562,6 +1562,11 @@ into(kiosk, T_ @ place((mx, .0045, mz - .031), (0, 0, 0)), lambda p: (p.box((.09
                                                               p.plate(hole_(1.25), .0035, (0, .0005, .0050), "c_log", colour="#a97a4a"), p.plate(hole_(1), .0010, (0, .001, .0118), "ink")))
 bunny(kiosk, tuple(T_ @ V((mx - .026, .0045, mz + .004))), KY_ + 20, .017, "#8d8378", plush="c_wool", seg=8)
 mark("MouseHole", TW, mx, mz, .092, .072, 0, mx + .024, mz + .004)
+# And one that is in a letterbox, on the wall where those are: a brass one, with a slot.
+qx, qz = ON(-17.6, 7.2)
+into(kiosk, T_, lambda p: (pen(p, qx, qz, 45, .058, "#d8b888", "#c9a468", h=.013), lamp_at(p, qx + .010, qz - .008)))
+into(kiosk, T_ @ place((qx, .0045, qz), (0, 45, 0)), lambda p: (p.box((.054, .042, .008), (0, .021, .0240), "brass_dull", bevel=.0015), p.box((.032, .005, .0100), (0, .031, .0240), "ink", bevel=0)))
+mark("Letterbox", TW, qx, qz, .058, .058, 45, qx + .010, qz - .008)
 # What it is, on a board over it, under a shingle and a bit of a ridge.
 into(kiosk, KB @ place((0, 2.225, -.40), (9, 0, 0)), lambda p: (
     p.box((.86, .272, .026), (0, 0, 0), "c_grey", bevel=.006, colour="#a5835c"), p.card(.80, .225, (0, 0, .0165), "c_words", uv_box=(0, 1 - 736 / 1024, 1, 1 - 448 / 1024)),

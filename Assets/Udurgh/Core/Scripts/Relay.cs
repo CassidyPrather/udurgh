@@ -13,6 +13,8 @@ public class Relay : UdonSharpBehaviour
 {
     public UdonSharpBehaviour target;
     public string used = "_Use";
+    [Tooltip("Sent when the Use button is let go, or the thing with it. Empty for nothing.")]
+    public string eased = "";
     [Tooltip("Sent when the local player picks it up. Empty for nothing.")]
     public string taken = "";
     public VRCObjectSync sync;
@@ -70,9 +72,15 @@ public class Relay : UdonSharpBehaviour
         if (target != null) target.SendCustomEvent(used);
     }
 
+    public override void OnPickupUseUp()
+    {
+        if (target != null && eased != "") target.SendCustomEvent(eased);
+    }
+
     public override void OnDrop()
     {
         gameObject.layer = Loose;
+        if (target != null && eased != "") target.SendCustomEvent(eased);
         if (still) sync.SetKinematic(false);
         if (point != Vector3.zero && !_flies)
         {
@@ -117,11 +125,18 @@ public class Relay : UdonSharpBehaviour
     /// <summary>Somebody's hand, on their own machine.</summary>
     public void _Pawed()
     {
-        if (pickup.IsHeld || !pickup.pickupable || paw.speed < 1.1f) return;
-        Networking.SetOwner(Networking.LocalPlayer, gameObject);
-        if (still) sync.SetKinematic(false);
+        if (paw.speed < 1.1f) return;
         Vector3 push = Vector3.ClampMagnitude(paw.velocity, 2.5f) * 0.7f;
         push.y = Mathf.Max(push.y, 0.2f);
+        Shove(push);
+    }
+
+    /// <summary>Sends it off, unless somebody has hold of it. On one machine only.</summary>
+    public void Shove(Vector3 push)
+    {
+        if (pickup.IsHeld || !pickup.pickupable) return;
+        Networking.SetOwner(Networking.LocalPlayer, gameObject);
+        if (still) sync.SetKinematic(false);
         body.velocity = push;
         body.angularVelocity = Vector3.Cross(Vector3.up, push) * 3f;
         if (goesHome <= 0f) return;
@@ -168,6 +183,14 @@ public class Relay : UdonSharpBehaviour
         _drops--;
         if (_drops > 0 || pickup.IsHeld || !Networking.IsOwner(gameObject)) return;
         // What is broken lies where it broke until it is whole again, and is sent home then.
+        if (fragile != null && !pickup.pickupable) return;
+        _Return();
+    }
+
+    /// <summary>From the Restorer, to everybody; whoever has it does it. What somebody is holding stays with them.</summary>
+    public void _Restore()
+    {
+        if (goesHome <= 0f || pickup.IsHeld || !Networking.IsOwner(gameObject) || (transform.position - home).sqrMagnitude < 0.0004f) return;
         if (fragile != null && !pickup.pickupable) return;
         _Return();
     }

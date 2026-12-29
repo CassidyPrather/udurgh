@@ -512,6 +512,7 @@ namespace Udurgh.Editor
                 Udon.Add<Panes>(panes.gameObject, p => p.director = director);
                 foreach (Relay thing in director.things) Udon.Add<Relay>(thing.gameObject, r => r.panes = panes);
                 foreach (Launcher launcher in Object.FindObjectsOfType<Launcher>(true)) Udon.Add<Launcher>(launcher.gameObject, l => l.panes = panes);
+                foreach (Bow bow in Object.FindObjectsOfType<Bow>(true)) Udon.Add<Bow>(bow.gameObject, b => b.panes = panes);
             }
             var noise = new GameObject("Knocks");
             var voices = Enumerable.Range(0, 6).Select(i =>
@@ -526,16 +527,32 @@ namespace Udurgh.Editor
                 k.clips = RoomRig.Landing.SelectMany(l => l.clips).Select(RoomRig.Clip).ToArray();
             });
             foreach (Relay thing in director.things) Udon.Add<Relay>(thing.gameObject, r => r.knocks = knocks);
-            var restorer = Udon.Add<Restorer>(new GameObject("Restorer"), r => r.things =
-                Object.FindObjectsOfType<Shatter>(true).Cast<UdonSharp.UdonSharpBehaviour>()
-                    .Concat(Object.FindObjectsOfType<Burn>(true)).Concat(Object.FindObjectsOfType<Freeze>(true)).Concat(Object.FindObjectsOfType<Cook>(true)).Concat(Object.FindObjectsOfType<Panes>(true))
-                    .Concat(Object.FindObjectsOfType<Lamp>(true).Where(l => !l.tough)).ToArray());
-            foreach (Press press in Object.FindObjectsOfType<Press>(true).Where(p => p.message == nameof(Restorer._Restore)))
+            // Whether somebody meant to go through a pane that has cracked already.
+            var blows = Udon.Add<Blows>(new GameObject("Blows"));
+            if (panes != null) Udon.Add<Panes>(panes.gameObject, p => p.blows = blows);
+            foreach (Shatter one in Object.FindObjectsOfType<Shatter>(true).Where(s => s.cracked != null)) Udon.Add<Shatter>(one.gameObject, s => s.blows = blows);
+            // What can be carried comes last: by then it is whole again.
+            var things = Object.FindObjectsOfType<Shatter>(true).Cast<UdonSharp.UdonSharpBehaviour>()
+                .Concat(Object.FindObjectsOfType<Burn>(true)).Concat(Object.FindObjectsOfType<Freeze>(true)).Concat(Object.FindObjectsOfType<Cook>(true)).Concat(Object.FindObjectsOfType<Panes>(true))
+                .Concat(Object.FindObjectsOfType<Lamp>(true).Where(l => !l.tough)).Concat(director.things).ToArray();
+            var all = Udon.Add<Restorer>(new GameObject("Restorer"), r => r.things = things);
+            var presses = Object.FindObjectsOfType<Press>(true).Where(p => p.message == nameof(Restorer._Restore)).ToArray();
+            foreach (Press press in presses)
             {
-                press.target = restorer;
+                Restorer to = all;
+                // Beside a bolt it is for that room and nothing else.
+                Bolt bolt = press.GetComponentInParent<Bolt>(true);
+                if (bolt != null)
+                {
+                    Room room = director.rooms[bolt.room];
+                    var own = new GameObject("Restorer " + room.id);
+                    own.transform.SetParent(all.transform, false);
+                    to = Udon.Add<Restorer>(own, r => r.things = things.Where(t => t.GetComponentInParent<Room>(true) == room).ToArray());
+                }
+                press.target = to;
                 Udon.Apply(press);
             }
-            Debug.Log($"[Udurgh] {restorer.things.Length} things can be put back" + (panes != null ? $", one of them {panes.at.Length} panes" : ""));
+            Debug.Log($"[Udurgh] {things.Length} things can be put back, by {presses.Length} buttons" + (panes != null ? $"; one of them is {panes.at.Length} panes" : ""));
         }
 
         private static void Bunny(RoomDirector director)
@@ -630,7 +647,7 @@ namespace Udurgh.Editor
         private static IEnumerable<T> Outside<T>(Room room) where T : Component
         {
             var porch = room.transform.Find("Porch");
-            var pins = room.GetComponentsInChildren<Launcher>(true).SelectMany(l => l.pins).ToArray();
+            var pins = room.GetComponentsInChildren<Launcher>(true).SelectMany(l => l.pins).Concat(room.GetComponentsInChildren<Bow>(true).Select(b => b.ray.transform.parent)).ToArray();
             return room.GetComponentsInChildren<T>(true).Where(c => c.GetComponentInParent<Relay>(true) == null
                 // These go wherever somebody takes them, or runs from them.
                 && c.GetComponentInParent<Collector>(true) == null && c.GetComponentInParent<HomeToken>(true) == null
