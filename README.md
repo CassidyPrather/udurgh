@@ -75,7 +75,7 @@ the friends of whoever is inside as well as the group. Everything else the world
 A round commons, a kitchen, and rooms behind numbered doors on two galleries. The doors
 are open: look through one and you see the room, walk through and you are in it.
 
-![The hall, and the fourteen rooms in the order of their doors](docs/pictures/rooms.jpg)
+![The hall, the rooms in the order of their doors, and last the inside of a letterbox](docs/pictures/rooms.jpg)
 
 | Door | Room | For |
 | --- | --- | --- |
@@ -93,6 +93,9 @@ are open: look through one and you see the room, walk through and you are in it.
 | L2-04 | Pink Hill Zone: a corner of Cor's floating island | Cassidy |
 | L2-05 | The Keelhouse | Cassidy |
 | L2-06 | A winter cottage, with a map of the building that lights up where somebody is. Never who | SillyMe |
+| L2-07 | A bunker, with a tank in its garage | Rita |
+| L2-08 | The inside of a toy arena, and some furniture that has seen better days | HermitBounce |
+| No door | Inside the letterbox of 108 | Wist |
 | No door | In the walls. Look for the mouse holes: there are four | Fratal |
 | No door | The big walk: the beach in the big picture as you come in, and the bush behind it. Jump into the picture | Ceri |
 | L1-01, and the rest of L2 | Vacant. One of these is yours | you |
