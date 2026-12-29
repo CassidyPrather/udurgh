@@ -10,6 +10,7 @@ sheepskin       locks of wool, dark at the root
 crust           snow that the wind has been at, with a grain in it that catches the light
 red_check       gingham, woven thread by thread, and tartan, which is a blanket
 plait           three strips of old shirt, for the rug
+wicker          willow, woven in and out of its stakes, for baskets
 firs_cut.png    boughs to cut out, stalk at the bottom: bare and seen from below | under snow | more snow | a spray at the end of one
 far_firs_cut.png is made by picture_firs.py, out of the trees themselves
 """
@@ -685,6 +686,33 @@ def plait():
     save(relief(*slopes(ndimage.gaussian_filter(high, 1.6, mode="wrap") * 26 + fold * .9)), "plait_n", 90)
 
 
+def wicker():
+    """Peeled willow, over one stake and under the next: ten stakes and twenty-six rods to the picture."""
+    S, M, N = 1024, 10, 26
+    x, y = np.meshgrid((np.arange(S) + .5) / S * M, (np.arange(S) + .5) / S * N)
+    y = y + .16 * fog(S, S, (150, 60), 31, 2)                            # hand-laid
+    j = np.floor(y).astype(int) % N
+    t = (y - np.floor(y)) * 2 - 1
+    r = np.random.default_rng(8)
+    thick = (.86 + .12 * r.random(N))[j]
+    in_out = np.cos(math.pi * (x + j))                                   # in front of a stake where this is 1, and behind where it is -1
+    rod = np.where(np.abs(t) < thick, .52 * in_out + .55 * np.sqrt(np.clip(1 - (t / thick) ** 2, 0, 1)), -9)
+    off = (x - np.round(x)) / .20
+    stake = np.where(np.abs(off) < 1, -.05 + .42 * np.sqrt(np.clip(1 - off ** 2, 0, 1)), -9)
+    mine = rod >= stake
+    high = np.maximum(np.maximum(rod, stake), -.62)
+    grain = fog(S, S, (70, 2.2), 32, 2)                                  # along the rods, and up the stakes
+    up = fog(S, S, (2.2, 70), 33, 2)
+    long = fog(S, S, (260, 14), 34, 2)
+    tone = np.where(mine, (.90 + .13 * r.standard_normal(N))[j] + .05 * grain + .07 * long, .80 + .06 * up)
+    lit = .30 + .70 * step(high, -.62, .62)
+    lit = lit * (.80 + .20 * np.where(mine, np.sqrt(np.clip(1 - t ** 2, 0, 1)), 1))
+    warm = np.clip(tone * lit, 0, 1.2)[..., None]
+    c = warm * hexa("#e0b57c") + (1 - np.clip(warm, 0, 1)) * hexa("#3a2412") * .35
+    save(picture(c).resize((512, 512), Image.LANCZOS), "wicker_c", 90)
+    save(relief(*slopes(ndimage.gaussian_filter(high, 2.2, mode="wrap") * 15 + np.where(mine, grain, up) * .35)).resize((512, 512), Image.LANCZOS), "wicker_n", 90)
+
+
 def far():
     """What picture_firs.py saw: under what is cut away goes the colour of the nearest bough, or the edges would go dark."""
     a = np.asarray(Image.open(CACHE / "far_firs.png").convert("RGBA"), np.float32) / 255
@@ -709,7 +737,7 @@ def far():
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    every = (borrowed, gingham, tartan, pine, ends, logs, chinking, fleece, crust, boughs, knitting, frost, written, plait) + ((far,) if (CACHE / "far_firs.png").exists() else ())
+    every = (borrowed, gingham, tartan, pine, ends, logs, chinking, fleece, crust, boughs, knitting, frost, written, plait, wicker) + ((far,) if (CACHE / "far_firs.png").exists() else ())
     for make in every:
         if len(sys.argv) < 2 or make.__name__ in sys.argv[1:]:
             make()

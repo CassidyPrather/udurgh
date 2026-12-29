@@ -478,9 +478,10 @@ def bottle(p, at, h, mat, label=None, cap="brass", r=0.035):
         p.lathe([(r * .99, h * .2), (r + .0014, h * 0.2015), (r + .0014, h * 0.4485), (r * .99, h * .45)], at, label, 22, caps=False)
 
 
-def ash(room, at, r=.35, seed=1, name=None, ground=None):
+def ash(room, at, r=.35, seed=1, name=None, ground=None, wood=True):
     """What a fire leaves of a piece of furniture: the part to name as burnt in burn=dict(..). at: on the floor, under the middle
-    of what was there. r: about as far across as that was. ground: where that is not flat, its height at (x, z) of the room."""
+    of what was there. r: about as far across as that was. ground: where that is not flat, its height at (x, z) of the room.
+    wood: whether there was any in it, for a rug leaves rags and no sticks."""
     rng = random.Random(seed)
     room.mat("ash_heap", "#ffffff", tex="ash", tile=.24, gloss=.06, relief=.9)
     room.mat("ash_char", "#ffffff", tex="ash", tile=.10, gloss=.28, relief=.9)
@@ -522,7 +523,7 @@ def ash(room, at, r=.35, seed=1, name=None, ground=None):
     if up:
         bmesh.ops.reverse_faces(p.bm, faces=up)
     # Ends of legs and rails, lying as they fell: square, split along the grain and across it, white where they glowed last.
-    for k in range(7):
+    for k in range(7 if wood else 0):
         a, d, long = k * .9 + rng.uniform(-.3, .3), r * rng.uniform(.10, .70), r * rng.uniform(.34, .72)
         w, way = max(.005, min(.026, r * .052)) * rng.uniform(.7, 1.2), a + math.pi / 2 + rng.uniform(-.8, .8)
         c, along = Vector((math.cos(a) * d, 0, math.sin(a) * d)), Vector((math.cos(way), 0, math.sin(way)))
@@ -543,6 +544,21 @@ def ash(room, at, r=.35, seed=1, name=None, ground=None):
             white = max(0, 1 - (q - far).length / (long * .16)) + .7 * noise.noise(q * (9 / r) + off)
             return mix("#120e0c" if noise.noise(q * (16 / r) + off) < .1 else "#2b2320", "#8f877e", max(0, min(1, white)))
         p.tube(line, thick, "ash_char", seg=4, colour=burnt)
+    # Or what is left of cloth: rags, stiff and rucked, that lie over the heap and lift at their edges.
+    for k in range(0 if wood else 6):
+        a, d, s, way = k * 1.05 + rng.uniform(-.3, .3), r * rng.uniform(.18, .66), r * rng.uniform(.13, .24), rng.uniform(0, 2 * math.pi)
+        cx, cz, slim = math.cos(a) * d, math.sin(a) * d, rng.uniform(.55, .9)
+
+        def rag(u, v, k=k, s=s, cx=cx, cz=cz, way=way, slim=slim):
+            b = 2 * math.pi * round(u * 14) / 14
+            q = Vector((math.cos(b), math.sin(b), k * 2.3))
+            far = v * s * (1 + .45 * noise.noise(q * 1.3 + off) + .35 * noise.noise(q * 4.1 + off))
+            e, g = math.cos(b) * far, math.sin(b) * far * slim
+            x, z = cx + math.cos(way) * e - math.sin(way) * g, cz + math.sin(way) * e + math.cos(way) * g
+            ruck = .10 * s * math.sin(e / s * 5.5 + k) * (1 - .4 * v) + .16 * s * noise.noise(Vector((x / s * 1.6, z / s * 1.6, k)))
+            return x, low(x, z) + max(.004, lies(x, z)) + .012 * r + abs(ruck) + .22 * s * max(0, v - .6) ** 1.5 * (1 + noise.noise(q * 2 + off)), z
+        p.sheet(rag, 14, 4, "ash_char", both=True, uv_all=lambda q: (q.x / .10, q.z / .10),
+                colour=lambda q, cx=cx, cz=cz, s=s: mix("#211b18", "#a39a90", max(0, min(1, (math.hypot(q[0] - cx, q[2] - cz) / s - .75) * 2.2 + .6 * noise.noise(Vector((q[0] / s * 4, q[2] / s * 4, seed)))))))
     # Flakes that curled up.
     for k in range(10):
         a, d, s = rng.uniform(0, 2 * math.pi), r * rng.uniform(.2, .98), max(.006, r * rng.uniform(.03, .065))

@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: burnt_ground
+  m_Name: b_crumb
   m_Shader: {fileID: 4800000, guid: 479e6cf8a3e1e9f4995670652bc305d8, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
@@ -25,7 +25,7 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BumpMap:
-        m_Texture: {fileID: 2800000, guid: 75d88077a0ab8e648a242d87e0896b08, type: 3}
+        m_Texture: {fileID: 2800000, guid: aba20778ed5749608132d05d423c9363, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _EmissionMap:
@@ -33,7 +33,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: aec93be1761c95d4aa7566e3900bf53b, type: 3}
+        m_Texture: {fileID: 2800000, guid: b30a1dfc2e414f7caad3b17d099ce156, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Trace:
@@ -42,7 +42,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BumpScale: 1
+    - _BumpScale: 1.2
     - _Cull: 2
     - _Cutoff: 0.5
     - _Dims: 0
@@ -57,7 +57,7 @@ Material:
     - _UseSway: 0
     - _UseTrace: 0
     - _WorldUV: 0
-    - _Wrap: 0
+    - _Wrap: 0.6
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}

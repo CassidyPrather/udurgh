@@ -21,7 +21,7 @@ takes the [touch settings](#touch-settings).
 | `lamp` | Touch or click to switch. A knock makes it flicker, water makes it fizz, and a real blow or anything sharp breaks it: dark until [put back](#breaking-burning-freezing) | `bulb`: the material that glows, `light`: a [glow](#lights), `also`: other parts that glow with it, `off`: starts off, `notap`: only knocks, `dry`: no sparks, `tough`: cannot be broken, `blow`: metres a second at which a bare hand breaks it (it does not) |
 | `hinge` | Click it, or touch the edge that swings, and it opens or shuts for everybody. The part's origin is on its hinges. `turned`, `loose`; parts that have it as `parent` go along | `open` degrees (75; less than 0 for the other way), `axis`: x, y or z (y), or for a drawer `slide`: metres it comes out, `[x, y, z]`, `seconds` (0.7), `text`, `sound`, `shuts`: its sound when it is shut |
 | `flash` | Lights up where touched, then fades | `colour`, `power` (3), `fade` seconds (1.2), `slot`: which material |
-| `water` | Ripples, splashes, and is wet to others | `deep` (0.3), `rain` drops a second, `send`: tags (Water, Wet) |
+| `water` | Ripples, splashes, and is wet to others. Where it is wider than 6 m, only round whoever is there and what they hold | `deep` (0.3), `rain` drops a second, `send`: tags (Water, Wet) |
 | `shatter` | [Cracks, breaks](#breaking-burning-freezing), and mends | `of`: glass, china, wood, plaster or ice (glass), `cracked`, `broken`: parts to show instead, `count` of shards, `blow`: metres a second at which a bare hand breaks it (it does not; 3.2 is a real slap), `mends` seconds (600; 0 for never by itself), `open`: never blocks the way, `guards`: a part with `grab` behind it, which cannot be taken until it is broken, `key`: a part on a `tether` whose Use button breaks it. What has only cracked gives way to people as well, if they mean it |
 | `burn` | [Catches fire](#breaking-burning-freezing) and leaves ash | `takes` seconds (14), `burnt`: the part that is left, `also`: parts that go with it, `flame`: how high, against what suits its size (1), `damp`: seconds that water keeps it from catching (60), `returns` seconds (0: when somebody asks), `size`, `at_local`: where it catches, if not all over (6 m at most) |
 | `freeze` | On a part with `water`: Cold makes it ice, Fire or Hot water again | `ice`: the part to show, `solid` if it is to be walked on, `thaws` seconds (120) |
@@ -127,7 +127,7 @@ These change how a part is built and do nothing by themselves:
 | `burst`, `count` (8), `burstcolour` | shards, splinters, drops, stream, sparks, dust, leaves, petals, crumbs, smoke, notes, bubbles, stars, snow |
 | `cooldown` (0.1) | Seconds before it answers again |
 | `tags` | What it hears. Hands, feet, heads, weapons and thrown things unless you say |
-| `radius`, or `size` with `at_local`, `margin` | Where it listens. The part's own bounds unless you say. No wider than 3 m |
+| `radius`, or `size` with `at_local`, `margin` | Where it listens. The part's own bounds unless you say. No more than 6 m along any side: VRChat listens only in the middle 6 m of anything wider, and says nothing |
 
 ## Lights
 

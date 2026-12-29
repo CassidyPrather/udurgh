@@ -1264,7 +1264,7 @@ leaf(cur, lambda u, v: pleat(u, 1 - v), 34, 12, "airmail", "paper", .007, size=(
 for k in range(4):
     x = (k / 3 - .5) * cw * .86
     cur.tube([(x + math.cos(a) * 0, .008 + math.cos(a) * .040, math.sin(a) * .040) for a in (math.tau * i / 14 for i in range(15))], .007, "wire", 6, _smooth=True)
-ash_ = f.ash(r, (CX, .004, 2.72), .22, 7, "curtain_ash")
+ash_ = f.ash(r, (CX, .004, 2.72), .22, 7, "curtain_ash", wood=False)
 crod = r.part("curtain_rod", loose=False)
 crod.tube([(CX, 2.043, 3.22), (CX, 2.043, 1.86)], .013, "wire", 8, ends="round")
 for z in (1.90, 3.16):

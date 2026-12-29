@@ -956,7 +956,7 @@
    "at": [-1.115, 0.004, 2.72],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ash_heap", "ash_scorch", "ash_char"],
-   "tris": 1190,
+   "tris": 2306,
    "loose": true
   },
   {
@@ -1617,5 +1617,5 @@
   ]
  },
  "doorless": true,
- "triangles": 180120
+ "triangles": 181236
 }

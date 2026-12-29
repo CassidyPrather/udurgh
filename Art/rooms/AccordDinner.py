@@ -1406,7 +1406,7 @@ def dust_sheet(p):
 
 
 dust_sheet(r.part("dust_sheet", HEIR, smooth_angle=60, lm=1.5, touch=dict(sounds=["cloth_0", "cloth_1"], volume=.35), burn=dict(takes=11, burnt="dust_sheet_ash", flame=1.2)))
-f.ash(r, (HEIR[0] + .05, 0, .40), .27, 12, name="dust_sheet_ash")
+f.ash(r, (HEIR[0] + .05, 0, .40), .27, 12, name="dust_sheet_ash", wood=False)
 gone = r.parts[-1]
 # One corner is still up there, over the frame, as it lay, charred along where it burnt off.
 left_ = [i for i in range(1, NC - 1) if .26 < fell("at", 3, i, 0).x / 1e4 < .67]
@@ -2964,7 +2964,7 @@ q = easel(mn, .42, .58, 1.32, "walnut", paper=r.part("menu", mn.at, mn.rot, burn
 # Burnt, it is a black edge along the bottom of the frame, and what fell off the ledge.
 stood = place(mn.at, mn.rot)
 fell = stood @ Vector((-.05, 0, .27))
-f.ash(r, tuple(fell), .10, 13, name="menu_ash")
+f.ash(r, tuple(fell), .10, 13, name="menu_ash", wood=False)
 ma = r.parts[-1]
 top_ = [(-.21 + .42 * k / 12, -.29 + .05 + .05 * abs(math.sin(k * 1.9)) + .035 * (k % 3 == 0)) for k in range(13)]
 for (x0, y0), (x1, y1) in zip(top_, top_[1:]):

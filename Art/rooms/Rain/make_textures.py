@@ -1,5 +1,5 @@
 """What the wood beyond the porch wears: run with
-    uv run --no-project --with pillow --with numpy --with scipy python Art/rooms/Rain/make_textures.py [boughs] [duff] [bark] [pads] [rock] [rope] [logend] [hearth]
+    uv run --no-project --with pillow --with numpy --with scipy python Art/rooms/Rain/make_textures.py [boughs] [duff] [bark] [pads] [rock] [rope] [logend] [hearth] [knit] [coir]
 and after it make_firs.py, which needs Blender.
 
 boughs_cut.png   boughs from above, the trunk's end at the bottom, three by two: fir | fir | an old thin one / cedar | cedar | a dead limb
@@ -10,6 +10,8 @@ wetrock_c.jpg    a boulder with moss on it, a metre of it, and wetrock_n.jpg
 rope_c.jpg       one turn of a rope of three strands, and rope_n.jpg
 logend_c.jpg     the sawn end of a fir, 26 cm of it, and logend_n.jpg
 hearth_x.jpg     the fire in the stove, behind its mica
+knit_c.jpg       wool, knitted, ten stitches across and fourteen rows up, and knit_n.jpg
+coir_c.jpg       a doormat from above, 24 cm of it, and coir_n.jpg
 """
 import math
 import os
@@ -463,8 +465,57 @@ def hearth():
     save(c, "hearth_x.jpg", quality=92)
 
 
+def knit():
+    """Plain knitting from its right side: every stitch a V, its two legs coming up out of the one below. Pale, to be dyed."""
+    S, across, up = 512, 10, 14
+    v, u = np.mgrid[0:S, 0:S].astype(np.float32) / S
+    wob = (fog(S, S, (40, 40), 61, 2) - .5) * .16
+    x = (u * across + wob) % 1 - .5
+    way = np.abs(x) * 2                                   # 0 where the legs of a stitch meet, 1 at the next column
+    y = (v * up + .95 * way + wob * .6) % 1
+    leg = np.sqrt(np.clip(1 - ((way - .5) / .52) ** 2, 0, 1)) * np.sqrt(np.clip(1 - ((y - .5) / .56) ** 2, 0, 1))
+    ply = .5 + .5 * np.sin(math.tau * (y * 2.0 + way * 1.4))
+    fuzz = fog(S, S, (2.2, 5), 62, 2)
+    high = leg * 9 + ply * leg * 1.2 + fuzz * 1.4
+    c = (.20 + .72 * leg ** .8) * (.86 + .14 * ply) * (.86 + .26 * fuzz)
+    save(np.clip(c, 0, 1)[..., None] * rgb(.96, .94, .90), "knit_c.jpg")
+    bumps(relief(high, .30), "knit_n.jpg")
+
+
+def coir():
+    """Husk of coconut, cut short and standing up: tufts in rows, every one of them a bunch of ends."""
+    S, r = 1024, random.Random(63)
+    im, tall = Image.new("RGB", (S, S), (46, 29, 16)), Image.new("L", (S, S), 20)
+    d, t = ImageDraw.Draw(im), ImageDraw.Draw(tall)
+    rows = 26
+    for k in range(15000):
+        level = k / 15000
+        j = r.randrange(rows)
+        x, y = r.uniform(0, S), (j + .5 + r.gauss(0, .24)) * S / rows
+        a, long = r.gauss(0, 1.0) + (math.pi / 2 if r.random() < .5 else -math.pi / 2), r.uniform(12, 36) * (1.1 - .4 * level)
+        tint = r.uniform(.62, 1.12) * (.62 + .56 * level)
+        c = tuple(int(min(255, q * tint)) for q in r.choice(((176, 124, 72), (150, 98, 54), (196, 150, 96), (128, 82, 46))))
+        dx, dy = math.cos(a) * long, math.sin(a) * long
+        for ox in (-S, 0, S):
+            for oy in (-S, 0, S):
+                p = (x + ox, y + oy, x + ox + dx, y + oy + dy)
+                if max(p[0], p[2]) > -8 and min(p[0], p[2]) < S + 8 and max(p[1], p[3]) > -8 and min(p[1], p[3]) < S + 8:
+                    d.line(p, fill=c, width=5)
+                    t.line(p, fill=int(40 + 190 * level), width=5)
+    c = np.asarray(im, np.float32) / 255 * (.80 + .36 * fog(S, S, (110, 110), 64, 3))[..., None]
+    high = ndimage.gaussian_filter(np.asarray(tall, np.float32) / 255, 1.0, mode="wrap")
+    im = Image.fromarray((np.clip(np.dstack([c, high]), 0, 1) * 255).astype(np.uint8), "RGBA").resize((512, 512), Image.LANCZOS)
+    a = np.asarray(im, np.float32) / 255
+    save(a[..., :3], "coir_c.jpg")
+    bumps(relief(a[..., 3], 1.6), "coir_n.jpg")
+
+
 if wanted("rope"):
     rope()
+if wanted("knit"):
+    knit()
+if wanted("coir"):
+    coir()
 if wanted("logend"):
     logend()
 if wanted("hearth"):

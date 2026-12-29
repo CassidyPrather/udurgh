@@ -115,8 +115,9 @@ def spline(points, radii, steps=5):
     return out + [q[-1]], rad + [rr[-1]]
 
 
-def limb(p, points, radii, mat, seg=10, steps=5, ribs=0, deep=.12, twist=0, colour=None, tip=True, sway=None):
-    """A stem or a root: ribbed if you like, the ribs winding round it, and rounded off at the far end."""
+def limb(p, points, radii, mat, seg=10, steps=5, ribs=0, deep=.12, twist=0, colour=None, tip=True, sway=None, joints=1.0):
+    """A stem or a root: ribbed if you like, the ribs winding round it, and rounded off at the far end. joints: how much further
+    apart than on a stem the rings in its skin are."""
     line, rad = spline(points, radii, steps)
     if tip:
         d = (line[-1] - line[-2]).normalized()
@@ -127,7 +128,7 @@ def limb(p, points, radii, mat, seg=10, steps=5, ribs=0, deep=.12, twist=0, colo
     pts, cols, sways, faces, uvs, up = [], [], [], [], [], Vector((.123, 1, .077)).normalized()
     n = len(line)
     times = max(1, round(max(rad) * 6.283 / 1.4))  # the skin goes round this often, and is stretched up it by as much as across
-    run, tall = 0, max(.35, max(rad) * 6.283 / times * 1.6)
+    run, tall = 0, max(.35, max(rad) * 6.283 / times * 1.6) * joints
     for i, c in enumerate(line):
         d = (line[min(i + 1, n - 1)] - line[max(i - 1, 0)]).normalized()
         side = up.cross(d)
@@ -185,6 +186,12 @@ def blade(p, L, W, bend, inner, outer, mat, edge=None, m=None, nu=8, nv=11, cup=
         for j in range(most + 1, nv):
             line = min(shows[a] + (shows[b] - shows[a]) * (stops[j] - stops[a]) / (stops[b] - stops[a]) for a in range(most, j) for b in range(j + 1, nv + 1))
             wide[j] = min(wide[j], round_[j] * math.asin(min(1, line * 1.10 / round_[j])))
+        # And how far it is rolled changes slowly from one row to the next, or its edge has a tooth in it.
+        turned = [min(1.9, w / o) for w, o in zip(wide, round_)]
+        for _ in range(max(2, nv // 5)):
+            # Never further round than it was, or it lies in the petal next to it.
+            turned = [turned[0], *(min(b_, (a + 2 * b_ + c) / 4) for a, b_, c in zip(turned, turned[1:], turned[2:])), turned[-1]]
+        wide = [min(w, q * o) if j <= most - 2 else q * o for j, (w, q, o) in enumerate(zip(wide, turned, round_))]
     for j, (y, z, a) in enumerate(spine):
         v, w, rho = stops[j], wide[j], round_[j]
         n = Vector((0, -math.sin(a), math.cos(a)))
@@ -564,7 +571,7 @@ def flower(name, at, size, n, kind, lean=(0, 0), big=False, note="glow_2", open_
             bend = [(0, 28), (.76, -48), (1, -20 + 8 * (i % 2))] if ring == 0 else [(0, 25), (.76, -37), (1, -14)]
             inner, outer = tints(kind if ring == 0 else "coral", i * 3.7 + ring)
             blade(p, L, L * (.31 if ring == 0 else .27) * (1.12 if n < 7 else 1), bend, inner, outer, mat if ring == 0 else "petal_coral", "petal_edge",
-                  nu=12 if big else 6, nv=(24, 18)[ring] if big else 15, cup=1.25, rr=back, tuck=.16, ruffle=.011 if big else .005, thick=.012 if big else .02, slack=.08)
+                  nu=12 if big else 6, nv=(24, 18)[ring] if big else 15, cup=1.25, rr=back, tuck=.16 if big else .19, ruffle=.011 if big else .005, thick=.012 if big else .02, slack=.08)
             (names, within)[ring].append(p.name)
     h = r.part(name + "_heart", at, euler(tilt), turned=True, loose=True)
     many = 22 if big else 6
@@ -602,19 +609,40 @@ bx, bz = BIG
 by = level(bx, bz)
 root = r.part("great_stem", (bx, by, bz), solid=True, smooth_angle=75)
 skin = lambda u, a: mix(mix("#5a3f86", "#2f8f80", ease(u * 1.5)), "#8fe0b8", ease(math.cos(5 * a) * .5 - .1) * .5)
+feel = random.Random(61)
 for i in range(6):
     a = i / 6 * 6.283
     at = lambda q, d, y: (math.cos(a + q) * d, y, math.sin(a + q) * d)
-    deep = level(bx + math.cos(a) * 2.1, bz + math.sin(a) * 2.1) - by
-    mid = level(bx + math.cos(a + .3) * 1.1, bz + math.sin(a + .3) * 1.1) - by
-    limb(root, [at(1.55, .11, .93), at(1.15, .17, .72), at(.75, .33, .33), at(.36, 1.0, mid + .10), at(.12, 1.6, mid + .055), at(0, 2.15, deep - .10)], [.10, .125, .165, .135, .09, .035], "stalk", seg=15, steps=3, ribs=5, deep=.10, twist=.6, colour=skin)
+    wave = feel.uniform(0, 6.283)
+    end = feel.uniform(2.05, 2.40)
+    fat = lambda d: .165 - .125 * ease((d - .33) / (end - .33)) ** .9
+    def along(d, side=0.0, lift=0.0):
+        """A place in a root, d from the middle of the flower: it feels its way, and goes over and under the silt as it does."""
+        q = .80 * math.exp(-(d - .33) * 1.15) + (.085 * math.sin(d * 3.9 + wave) * ease((d - .45) / .5) + side) / d
+        x, z = math.cos(a + q) * d, math.sin(a + q) * d
+        up = .20 * max(0, (.80 - d) / .47) ** 1.7 + .030 * math.sin(d * 5.3 + wave) * ease((d - .7) / .4) - .13 * ease((d - end + .42) / .42)
+        return x, level(bx + x, bz + z) - by + fat(d) * .58 + up + lift, z
+    ways = [.33, .45, .60, .78, .98, 1.18, 1.38, 1.58, 1.80, end - .15, end]
+    path = [along(d) for d in ways]
+    # Two or three lesser ones leave it, from its flank, where it has room.
+    lesser = []
+    for k, (d0, long, r0) in enumerate(((.98 + .1 * (i % 3), .78, .060), (1.42 - .08 * (i % 2), .52, .042))[:2 - (i % 3 == 1)]):
+        s = (1, -1)[(i + k) % 2]
+        lesser.append(([along(d0 + long * t, s * long * .62 * ease(t * .8 + .12) ** 1.1 * (1 if t else .2), -.030 - .05 * t ** 2) for t in (0, .2, .4, .6, .8, 1)], [r0, r0 * .95, r0 * .8, r0 * .62, r0 * .42, r0 * .16]))
+    limb(root, [at(1.55, .11, .93), at(1.30, .145, .80), at(1.03, .215, .58), *path], [.10, .115, .140, *(fat(d) for d in ways)], "stalk", seg=15, steps=2, ribs=5, deep=.10, twist=.6, colour=skin, joints=1.7)
+    for line_, thick_ in lesser:
+        limb(root, line_, thick_, "stalk", seg=6, steps=2, colour=lambda u, b_: mix("#39807a", "#6f6a92", ease(u * 1.2)))
+    lights = [(along(d), fat(d)) for d in (1.02, 1.29, 1.53)]
     for q in range(5):
         u = .95 + .30 * q
-        heap(bx + math.cos(a + .36 - .09 * q) * u, bz + math.sin(a + .36 - .09 * q) * u, .34 - .03 * q, .085 - .008 * q)
-    for k in range(3):
-        # Buttons of light up the roots.
-        q = at(.36 - .12 * k + .1, 1.0 + .27 * k, mid + .10 + .094 - .045 * k)
-        root.ball(.036 - .005 * k, q, "bead", (1, .7, 1), 8)
+        x, _, z = along(u)
+        heap(bx + x, bz + z, .34 - .03 * q, .085 - .008 * q)
+    for k, ((x, y, z), wide_) in enumerate(lights):
+        # Buttons of light up the roots, each in a collar of its own.
+        size = .034 - .005 * k
+        y += wide_ * 1.07
+        root.lathe([(size * 1.75, -.018), (size * 1.50, .005), (size * .98, .004)], (x, y, z), "stalk", 10, caps=False, colour=lambda c, o=y: mix("#3a8a7c", "#a8f0cc", ease((c.y - o + .004) / .012)))
+        root.lathe([(size, 0), (size * .80, size * .48), (0, size * .74)], (x, y, z), "bead", 10, caps=False, colour=lambda c, o=y, size=size: mix("#5a86b8", "#ffffff", ease((c.y - o) / size * 1.8)))
 for i in range(6):
     a = 30 + 60 * i + rng.uniform(-10, 10)
     m = place((0, 0, 0), (0, a, 0))
@@ -622,7 +650,7 @@ for i in range(6):
     foot.y = .02
     m.translation = foot
     dark, pale = mix("#1f6a62", "#3a4f9a", (i % 3) / 2), mix("#6fd8b8", "#b08ae0", (i % 2))
-    blade(root, rng.uniform(1.35, 1.8), .33, [(0, 22), (.55, 62), (1, 118)], lambda s, v: mix(dark, pale, ease(v * .8) * .7 + .2 * abs(s)), lambda s, v: mix("#54407e", pale, v * .5), "leaf_alien", m=m, nu=8, nv=13, cup=2.4, rr=.35, ruffle=.012, thick=.012, claw=.10)
+    blade(root, rng.uniform(1.35, 1.8), .33, [(0, 16), (.30, 42), (.70, 82), (1, 108)], lambda s, v: mix(dark, pale, ease(v * .8) * .7 + .2 * abs(s)), lambda s, v: mix("#54407e", pale, v * .5), "leaf_alien", m=m, nu=8, nv=13, cup=2.4, rr=.35, ruffle=.012, thick=.012, claw=.10)
 flower("great_bloom", (bx, by + .95, bz), 2.35, 9, "violet", (13, 184), big=True, note="gong_0")
 r.light((bx, by + 2.6, bz), "#ff8fc0", 3.4, 10, bulb=.4)
 r.spot("glow", (bx, by + 1.7, bz), colour="#ffb36a", power=3, reach=6, bulb=.3)
@@ -690,8 +718,8 @@ for i in range(60):
         thick[:4] = [.030, .027, .0185, .0135]  # it is a bulb, down where the silt is
         n.tube([path[j] for j in rows], [thick[j] for j in rows], "reed", seg=5, _smooth=True, colour=lambda c, hh=hh: mix(mix("#2c1f48", "#7a56a8", ease(c.y / .12)), "#58b89a", ease((c.y - .08) / hh * 1.6)), caps=False)
         e = line[-1]
-        n.lathe([(.004, .014), (.016, .006), (.0255, -.012), (.019, -.017)][::-1], e, "reed", 8, colour="#8a62c4", caps=False)
-        n.lathe([(0, -.094), (.008, -.086), (.021, -.064), (.0285, -.040), (.025, -.018), (.012, -.006)], e, "bead_pink" if pink else "bead", 9, caps=False,
+        n.lathe([(.004, .014), (.015, .008), (.0270, -.012), (.0285, -.021), (.022, -.018)][::-1], e, "reed", 9, colour=lambda c, y=e[1]: mix("#b894e8", "#6f4aa8", ease((c.y - y + .020) / .022)), caps=False)
+        n.lathe([(0, -.097), (.0085, -.093), (.0195, -.076), (.0275, -.052), (.0265, -.030), (.021, -.014)], e, "bead_pink" if pink else "bead", 9, caps=False,
                 colour=lambda c, y=e[1]: mix("#ffffff", "#7a6ad0", ease((c.y - y + .075) / .07) * .75))
 fr = r.part("fronds", lm=0, smooth_angle=80)
 
@@ -807,11 +835,11 @@ for (px, pz, pr, dp), (ax, az) in ((POOLS[a], b) for a in range(3) for b in ((.3
     y = level(x, z)
     s = rng.uniform(.10, .16)
     tone = rng.choice(("#c84a9a", "#5a8ad8", "#e0a860"))
-    an.lathe([(s * .66, -.03), (s * .52, s * .08), (s * .47, s * .30), (s * .56, s * .50), (s * .50, s * .56), (s * .22, s * .52), (s * .07, s * .55), (0, s * .47)], (x, y, z), "flesh", 18, caps=False,
+    an.lathe([(s * .66, -.03), (s * .52, s * .08), (s * .47, s * .30), (s * .56, s * .50), (s * .50, s * .56), (s * .22, s * .52), (s * .07, s * .55), (0, s * .47)], (x, y, z), "flesh", 15, caps=False,
              colour=lambda c_, y=y, s=s, tone=tone: mix(mix(tone, "#30204a", .55), mix(tone, "#ffe6b8", .5), ease((c_.y - y) / s * 1.7)))
     heap(x, z, s * 1.7, s * .22)
-    for k in range(18):
-        a, f_ = k * 2.4, k / 17
+    for k in range(15):
+        a, f_ = k * 2.4, k / 14
         q, long = s * (.24 + .26 * f_), s * (1.05 - .25 * f_)
         lie = .35 + 1.05 * f_ + .25 * math.sin(k * 5.1)
         top_ = min(-.165, y + s * .5 + long * math.cos(lie) ** 2)
@@ -851,9 +879,9 @@ for i in range(13):
             cols.append(body if j <= last else mix(body, "#ffd0a0", .35 * (1 - v)))
     mesh(ar, pts, [(j * many + k, j * many + (k + 1) % many, (j + 1) * many + (k + 1) % many, (j + 1) * many + k) for j in range(len(turn) - 1) for k in range(many)] + [range(many)[::-1]], "bell", uvs, cols, around=6)
     # The cap it hangs by, and the pistil. No stamens: two of them beside it make a face.
-    ar.lathe([(0, .12), (.10, .11), (.20, .02), (.30, -.06), (.27, -.09)][::-1], tuple(e), "stalk", 14, caps=False, colour="#5a4a94")
-    ar.tube([(e.x, e.y - .1, e.z), (e.x + .02, e.y - .8, e.z), (e.x, e.y - 1.5, e.z)], [.05, .045, .08], "stalk", seg=8, caps=False, _smooth=True, colour="#8fe0b8")
-    ar.ball(.27, (e.x, e.y - 1.66, e.z), "bead", (1, 1.25, 1), seg=12, colour=lambda c_, y=e.y - 1.66: mix("#ffffff", "#6a7ae0", ease((c_.y - y) / .34 * .6 + .35) * .8))
+    ar.lathe([(0, .12), (.10, .11), (.20, .02), (.30, -.06), (.27, -.09)][::-1], tuple(e), "stalk", 10, caps=False, colour="#5a4a94")
+    ar.tube([(e.x, e.y - .1, e.z), (e.x + .02, e.y - .8, e.z), (e.x, e.y - 1.5, e.z)], [.05, .045, .08], "stalk", seg=6, caps=False, _smooth=True, colour="#8fe0b8")
+    ar.ball(.27, (e.x, e.y - 1.66, e.z), "bead", (1, 1.25, 1), seg=10, colour=lambda c_, y=e.y - 1.66: mix("#ffffff", "#6a7ae0", ease((c_.y - y) / .34 * .6 + .35) * .8))
 # Jellyfish, who take this for the sea.
 for i in range(6):
     a = i / 6 * 6.283
@@ -899,14 +927,14 @@ for i in range(6):
             w_ = R * .175 * math.sin(math.pi * min(1, .20 + .80 * v)) ** .75 * (1 - .35 * v)
             for q in (-1, -.55, 0, .55, 1):
                 # The lips are longer than what they are on, so they fold: one way and then the other, and more towards the edge.
-                fold = math.sin(v * 31 + (0 if q > 0 else 1.9) + abs(q) * .7) * abs(q) ** 1.6 * R * .085 * min(1, v * 5)
-                pull = math.cos(v * 31 + (0 if q > 0 else 1.9)) * abs(q) ** 2 * R * .022 * min(1, v * 5)
+                fold = math.sin(v * 19 + (0 if q > 0 else 1.9) + abs(q) * .7) * abs(q) ** 1.6 * R * .105 * min(1, v * 5)
+                pull = math.cos(v * 19 + (0 if q > 0 else 1.9)) * abs(q) ** 2 * R * .030 * min(1, v * 5)
                 pts.append((cx - math.sin(turn_) * (q * w_ + (pull if q > 0 else -pull)) + math.cos(turn_) * fold, R * .05 - long * v, cz + math.cos(turn_) * (q * w_ + (pull if q > 0 else -pull)) + math.sin(turn_) * fold))
-                cols.append(mix(mix(mix(pale, dusk, .30 + .50 * v), "#ffffff", ease(abs(q) * 1.7 - .75) * (.80 if j % 2 else .62)), pale, .5 * ease(1 - v * 5)))
+                cols.append(mix(mix(mix(pale, dusk, .30 + .50 * v), "#ffffff", ease(abs(q) * 1.7 - .75) * .71), pale, .5 * ease(1 - v * 5)))
                 sw.append(v)
         mesh(s, pts, [(j * 5 + q, j * 5 + q + 1, j * 5 + q + 6, j * 5 + q + 5) for j in range(rows - 1) for q in range(4)], "jelly_lace", cols=cols, sways=sw)
-    for k in range(13):
-        b = (k + .5 + .25 * math.sin(k * 5.1)) / 13 * 6.283
+    for k in range(11):
+        b = (k + .5 + .25 * math.sin(k * 5.1)) / 11 * 6.283
         long = R * (.65 + 1.5 * abs(math.sin(k * 2.3)) ** 1.5)
         drift_ = .10 + .16 * math.sin(k * 1.7)
         s.curve([(math.cos(b + drift_ * u) * R * f_, -R * .31 - long * u, math.sin(b + drift_ * u) * R * f_) for u, f_ in ((0, .955), (.22, .99), (.48, .90), (.76, .93), (1, .84))],
@@ -1076,38 +1104,70 @@ def bed(at, dark, pale, n=5, size=.17):
     """A rosette of leaves for a fruit to sit in."""
     for k in range(n):
         m = Matrix.Translation(at) @ place((0, 0, 0), (0, 360 * k / n + 15, 0)) @ place((0, -.012, .035))
-        blade(beds, size * (1 + .15 * (k % 2)), size * .24, [(0, 48), (.5, 74), (1, 52)], lambda s, v: mix(dark, pale, ease(v)), lambda s, v: mix(dark, pale, .4 * v), "leaf_alien", m=m, nu=4, nv=6, cup=2, rr=.06, ruffle=.02, thick=.025)
+        blade(beds, size * (1 + .15 * (k % 2)), size * .24, [(0, 44), (.45, 76), (1, 48)], lambda s, v: mix(dark, pale, ease(v)), lambda s, v: mix(dark, pale, .4 * v), "leaf_alien", m=m, nu=4, nv=9, cup=2, rr=.06, ruffle=.02, thick=.025)
 
 
 # This is cold enough: a fruit that keeps the winter in.
 q = clearing(-1.62, 4.85)
 bed(q, "#1f4a7a", "#bfe6f4")
 ff = r.part("frost_fruit", (q[0], q[1] + .012, q[2]), grab=dict(name="Frost fruit", mass=.2, tags_out=["Cold", "Freezer"], tip=[0, .055, 0], radius=.075, sounds=["tink_1", "glow_3"], volume=.4, home_after=90))
-ff.lathe([(0, 0), (.028, .005), (.048, .026), (.054, .052), (.047, .080), (.027, .100), (0, .107)], (0, 0, 0), "rime", 14, caps=False, colour=lambda c: mix("#5fa8d8", "#f2fcff", max(0, min(1, c.y * 7 + .5 * noise.noise(c * 60)))))
-for k in range(13):
-    t, a = 1 - 2 * (k + .8) / 14, k * 2.4
-    way = Vector((math.cos(a) * math.sqrt(1 - t * t), t, math.sin(a) * math.sqrt(1 - t * t)))
-    foot = Vector((way.x * .050, .054 + way.y * .049, way.z * .050))
-    if way.y > -.55:
-        ff.tube([foot - way * .008, foot + way * fate.uniform(.012, .026), foot + way * .036], [.0065, .0050, .0006], "rime", seg=4, caps=False, colour="#e6f8ff")
+# It has grown in seven, like a mandarin, and the cold has drawn feathers of rime out of the ridges.
+FROST = [(.004, .004), (.022, .001), (.038, .010), (.049, .027), (.054, .049), (.051, .071), (.040, .089), (.024, .099), (.010, .098), (.002, .093)]
+frosty = [q for q, _ in zip(*spline([(d, y, 0) for d, y in FROST], 0, 2))]
+pts, cols = [], []
+for q in frosty:
+    for k in range(28):
+        a = k / 28 * 6.283
+        ridge = abs(math.cos(a * 3.5)) ** .55
+        d = q.x * (.86 + .16 * ridge)
+        v = Vector((math.cos(a) * d, q.y, math.sin(a) * d))
+        pts.append(v)
+        cols.append(mix(mix("#2f78b4", "#a8dcf4", ridge ** 1.6), "#ffffff", max(0, min(1, .10 + ridge * (.35 + 1.1 * noise.noise(v * 95)) * ease(q.y / .07)))))
+mesh(ff, pts, [((j + 1) * 28 + k, (j + 1) * 28 + (k + 1) % 28, j * 28 + (k + 1) % 28, j * 28 + k) for j in range(len(frosty) - 1) for k in range(28)] + [tuple(range(28))], "rime", cols=cols)
+for k in range(5):  # what is left of its flower, gone stiff
+    blade(ff, .030, .0095, [(0, 40), (.5, 88), (1, 62)], lambda s, v: mix("#4f8fae", "#f4feff", v), lambda s, v: mix("#3a6f92", "#cfeefa", v), "rime", m=place((0, .0945, 0), (0, 72 * k + 11, 0)) @ place((0, 0, .003)), nu=4, nv=4, cup=1.4, rr=.012, thick=.05, claw=.25)
+ff.tube([(0, .090, 0), (.001, .104, .001), (.004, .115, .002)], [.0048, .0034, .0042], "rime", seg=7, _smooth=True, colour="#5f8fa4")
+cold = random.Random(5)
+for k in range(11):
+    a, t = k % 7 / 3.5 * math.pi + cold.uniform(-.09, .09), (.34, .66)[k // 7] + cold.uniform(-.10, .10)
+    out = Vector((math.cos(a), t * 1.5, math.sin(a))).normalized()
+    d, y = min(((q.x, q.y) for q in frosty), key=lambda e: abs(e[1] - .049 - t * .055))
+    foot = Vector((math.cos(a) * d * 1.0, y, math.sin(a) * d * 1.0))
+    across = out.cross(Vector((0, 1, 0))).normalized()
+    for lean, long in ((0, cold.uniform(.020, .031)), (-.55, cold.uniform(.010, .017)), (.6, cold.uniform(.009, .016))):
+        way = (out + across * lean + Vector((0, cold.uniform(-.1, .25), 0))).normalized()
+        ff.tube([foot - way * .003, foot + way * long * .42, foot + way * long], [.0015, .0024, .0002], "rime", seg=4, caps=False, _smooth=True, colour=lambda c, o=foot, long=long: mix("#8fcdea", "#ffffff", ease((c - o).length / long * 1.2)))
 
 # And this is the other sort.
 q = clearing(1.62, 4.75)
 bed(q, "#4a1c3a", "#e0743a")
 ef = r.part("ember_fruit", (q[0], q[1] + .012, q[2]), grab=dict(name="Ember fruit", mass=.2, tags_out=["Fire", "Hot"], tip=[0, .135, 0], radius=.05, sounds=["rustle_0"], volume=.4, home_after=90))
-ef.lathe([(0, .006), (.026, .010), (.043, .032), (.046, .056), (.036, .080), (.020, .094), (.014, .098), (0, .092)], (0, 0, 0), "ember", 12, caps=False)
+EMBER = [(.004, .008), (.020, .007), (.036, .018), (.0445, .036), (.0455, .056), (.038, .076), (.025, .091), (.012, .097), (.001, .094)]
+line_ = spline([(d, y, 0) for d, y in EMBER], 0, 2)[0]
+# Hot where its skin is thin, and nearly black where that has gone to crust.
+def crust(c):
+    n = noise.noise(c * 52) + .55 * noise.noise(c * 118)
+    return mix(mix("#2a0a06", "#ffffff", ease(.50 + 1.5 * n)), "#fff0d8", .25 * ease((c.y - .06) / .04))
+ef.lathe([(q.x * .90, q.y) for q in line_], (0, 0, 0), "ember", 18, caps=False, colour=crust)
+# The lantern it grew in: a husk that split into six when it was ripe, all of one foot, their ends singed and curled away from it.
+ef.lathe([(.0045, -.010), (.0050, -.004), (.013, .000), (.024, .0045), (.022, .009), (.010, .011)], (0, 0, 0), "husk", 12, caps=False, colour=lambda c: mix("#3a2018", "#7a4a34", ease((c.y + .008) / .014)))
 for k in range(6):
-    # Its husk has split into ribs.
-    a = k * math.pi / 3
-    at = lambda d, y: (math.cos(a) * d, y, math.sin(a) * d)
-    ef.tube([at(.010, .001), at(.046, .020), at(.055, .056), at(.040, .090), at(.026, .108), at(.034, .124)], [.007, .0085, .0082, .0065, .0045, .0015], "husk", seg=4, caps=False, colour="#2a1420")
-for dx, dz, k in ((0, 0, 1), (.007, .004, .6)):
-    ef.lathe([(0, .086), (.008, .096), (.0115, .112), (.0090, .134), (.0040, .158), (0, .172)], (dx, .086 * (1 - k), dz), "wick", 7, scale=k, caps=False, lean=(.004, .002))
+    long = .162 + .006 * math.sin(k * 2.2)
+    inside = lambda s, v: mix(mix("#8a3414", "#c8682a", ease(1 - abs(s) * 1.1)), "#1a0c10", ease((v - .62) / .3))
+    outside = lambda s, v: mix(mix("#2c1622", "#74404a", .85 * ease(1 - abs(s) * 2.6) + .25 * ease(abs(s) * 2 - 1.1)), "#120a0e", ease((v - .70) / .25))
+    blade(ef, long, .0150, [(0, 84), (.30, 12), (.62, -36), (.82, -14), (1, 74)], inside, outside, "husk", m=place((0, .0035, 0), (0, 60 * k + 7 * math.sin(k * 1.7), 0)) @ place((0, 0, .012)), nu=4, nv=10, cup=1.0, rr=.018, ruffle=.006, thick=.022, claw=.30)
+# And the tongue that it puts out: three, wound round one another.
+for k, (tall, wide_) in enumerate(((1.0, 1.0), (.74, .72), (.58, .62))):
+    a = k * 2.2
+    p_ = [(math.cos(a + h_ * 34) * r_ * (k > 0) + .0035 * math.sin(h_ * 70) * tall, .088 + h_ * tall, math.sin(a + h_ * 34) * r_ * (k > 0)) for h_, r_ in ((0, .006), (.014, .008), (.030, .007), (.048, .005), (.068, .003), (.086, .001))]
+    ef.tube(p_, [q * wide_ for q in (.0065, .0105, .0098, .0068, .0033, .0004)], "wick", seg=8, caps=False, _smooth=True, colour=lambda c, tall=tall: mix("#c8481c", "#fff4d0", ease((c.y - .088) / (.070 * tall))))
 
 # Last year's fronds, and as dry as that sounds. Something had been waiting underneath.
 q = clearing(2.8, 4.8, .2)
 heap(q[0], q[2], .36, .060)
 q = Vector((q[0], level(q[0], q[2]), q[2]))
+for _ in range(11):  # as many as the frost once took, or these would fall another way and lie in one another
+    fate.random()
 tinder = r.part("dry_fronds", q, burn=dict(takes=9, burnt="dry_fronds_ash", flame=1.5), touch=dict(sounds=["rustle_0"], volume=.4), loose=True)
 for k in range(17):
     a, L, hang = k * 2.4 + fate.uniform(-.2, .2), fate.uniform(.55, .95), fate.uniform(.35, .85)
@@ -1125,7 +1185,7 @@ for k in range(17):
             cols.append(mix(mix(mix("#4a3428", "#c9a46a", v ** .7), "#efdcae", .38 * (s == 0) + .25 * (k % 3 == 0)), "#5a3f34", .75 * ease(noise.noise(Vector((v * 5, k * 2.3 + s * .4, 7))) * 2.4 - .1)))
             sw.append(v)
     mesh(tinder, pts, [(j * 3 + s, j * 3 + s + 1, j * 3 + s + 4, j * 3 + s + 3) for j in range(11) for s in (0, 1)], "husk", cols=cols, sways=sw)
-f.ash(r, tuple(q), .24, 9, name="dry_fronds_ash", ground=lambda x, z: level(x, z) + .004)
+f.ash(r, tuple(q), .24, 9, name="dry_fronds_ash", ground=lambda x, z: level(x, z) + .004, wood=False)
 sprout = r.parts[-1]
 for k in range(2):
     m = place((.02, .04, .01), (0, 180 * k + 30, 0)) @ place((0, 0, .008))
@@ -1134,10 +1194,36 @@ for k in range(2):
 # A leaf that fills when it rains. It is as much use as a bucket, for somebody small.
 q = clearing(2.2, 7.9)
 lc = r.part("leaf_cup", (q[0], q[1] - .004, q[2]), (0, 200, 0), grab=dict(name="Leaf cup", mass=.3, pour=dict(lip=[0, .150, .068], tags=["Water", "Wet"]), sounds=["rustle_0", "drip_1"], volume=.4, home_after=60))
-lc.lathe([(0, 0), (.026, .003), (.050, .026), (.058, .062), (.050, .104), (.047, .128), (.066, .152), (.0665, .1575), (.056, .1535), (.0435, .128), (.046, .110)], (0, 0, 0), "leaf_alien", 14, caps=False,
-         colour=lambda c: mix("#2f8a78", "#e6a0d8", max(0, min(1, (c.y - .085) * 14 + .4 * math.sin(math.atan2(c.z, c.x) * 9)))))
-lc.lathe([(.0462, 0), (0, .0006)], (0, .112, 0), "water_clear", 14, caps=False)
-blade(lc, .15, .040, [(0, 12), (.55, 34), (1, 80)], lambda s, v: mix("#2f8a78", "#e6a0d8", v), lambda s, v: mix("#1f6a62", "#8fe8c0", v), "leaf_alien", m=place((0, .118, -.050)), nu=4, nv=5, cup=2, rr=.05, thick=.02)
+# One leaf, wound once round and a bit over itself, so that it has an edge that runs up its side; and its lip is rolled out to pour from.
+CUP = [(.003, .0015), (.020, .000), (.038, .008), (.052, .028), (.0580, .054), (.0560, .082), (.0495, .108), (.0478, .126), (.0535, .142), (.0630, .1515), (.0685, .1550), (.0700, .1525)]
+cup_ = [CUP[0], *[(q.x, q.y) for q in spline([(d, y, 0) for d, y in CUP], 0, 2)[0][3:-1:2]][:4], *CUP[6:9], (.0585, .1475), *CUP[9:]]
+pts, cols, uvs, faces, around_ = [], [], [], [], 21
+wound = 2 * math.pi + .85
+rosy = lambda s, y: mix(mix("#246e62", "#4fae90", .5 + .5 * math.sin(s * 40)), "#e6a0d8", ease((y - .070 + .020 * math.sin(s * 19)) / .070))
+n = 2 * (around_ + 1)
+for j, (d, y) in enumerate(cup_):
+    for k in range(n):
+        inner_ = k > around_
+        s = (n - 1 - k if inner_ else k) / around_  # out along one side of it and back along the other
+        a = 2.3 + s * wound - (y - .06) * 3.4
+        lies = .0036 * s * min(1, d / .012)  # it lies on what it began with
+        rib = .0009 * math.cos(s * wound * 5.5) * min(1, d / .04) * (1 - ease((y - .125) / .02))
+        flesh = (.0026 + .0014 * math.exp(-((s - .5) / .035) ** 2)) * min(1, d / .003) if inner_ else 0
+        turned_ = ease((y - .140) / .012)  # at the lip its thickness is up and down
+        q = d + lies + rib - flesh * (1 - turned_)
+        pts.append(Vector((math.cos(a) * q, y + flesh * (.9 * turned_ + .6 * ease((.03 - y) / .03)), math.sin(a) * q)))
+        uvs.append((s, .04 + .92 * j / (len(cup_) - 1)))
+        cols.append(mix(rosy(s, y), "#0f3a3a", .45 * ease((.13 - y) / .05)) if inner_ else mix(rosy(s, y), "#ffe0f4", .5 * ease((abs(s - .5) - .47) / .03)))
+for j in range(len(cup_) - 1):
+    faces += [((j + 1) * n + k, (j + 1) * n + (k + 1) % n, j * n + (k + 1) % n, j * n + k) for k in range(n)]
+last = (len(cup_) - 1) * n
+faces += [(last + n - 1 - k, last + n - 2 - k, last + k + 1, last + k) for k in range(around_)]
+mesh(lc, pts, faces, "leaf_alien", uvs, cols)
+lc.lathe([(.0052, .004), (.0040, -.004), (0, -.005)][::-1], (0, 0, 0), "stalk", 8, caps=False, colour="#54407e")
+lc.lathe([(.0462, 0), (.030, -.0004), (0, 0)], (0, .112, 0), "water_clear", 20, caps=False)
+# Its lid, on a stalk that comes up the back.
+lc.tube([(0, .060, -.0605), (0, .100, -.0575), (0, .132, -.0600), (0, .156, -.0710)], [.0012, .0034, .0040, .0032], "stalk", seg=7, caps=False, _smooth=True, colour="#3f8a78")
+blade(lc, .140, .046, [(0, -34), (.22, 14), (.6, 58), (1, 86)], lambda s, v: mix("#2f8a78", "#e6a0d8", v), lambda s, v: mix("#1f6a62", "#8fe8c0", v), "leaf_alien", m=place((0, .154, -.0705)), nu=6, nv=10, cup=1.8, rr=.06, ruffle=.012, thick=.022, claw=.09)
 
 # A seed in its own glass, on a stalk. Whoever wants the seed has to break something.
 q = clearing(1.48, 3.25, .05)
@@ -1146,22 +1232,30 @@ heap(q[0], q[2], .24, .05)
 stalk_ = r.part("glass_stalk", q)
 limb(stalk_, [(.05, -.08, .03), (.02, .25, -.03), (-.03, .60, .01), (0, high, 0)], [.046, .023, .017, .024], "stalk", seg=9, steps=5, ribs=3, deep=.12, twist=.6, colour=lambda u, a: mix("#54407e", "#46a88c", ease(u * 1.6)))
 for k in range(5):
-    m = place((0, high - .012, 0), (0, 72 * k, 0)) @ place((0, 0, .014))
-    blade(stalk_, .10, .030, [(0, 62), (.5, 48), (1, 80)], lambda s, v: mix("#3f9a80", "#b07ad0", v), lambda s, v: mix("#2f7a64", "#b07ad0", v), "stalk", m=m, nu=4, nv=3, cup=1.6, rr=.02, thick=.03)
-stalk_.tube([(0, high, 0), (.004, high + .10, 0)], [.006, .003], "reed", seg=6, caps=False, colour="#ffc9a0")
-stalk_.ball(.030, (.004, high + .125, 0), "heart", (1, 1.35, 1), 8)
-EGG = [(.030, .004), (.078, .030), (.112, .080), (.122, .140), (.108, .205), (.066, .262), (0, .288)]
+    m = place((0, high - .016, 0), (0, 72 * k, 0)) @ place((0, 0, .014))
+    blade(stalk_, .10, .030, [(0, 72), (.5, 60), (1, 92)], lambda s, v: mix("#3f9a80", "#b07ad0", v), lambda s, v: mix("#2f7a64", "#b07ad0", v), "stalk", m=m, nu=4, nv=3, cup=1.6, rr=.02, thick=.03)
+stalk_.tube([(0, high, 0), (.003, high + .05, .002), (.004, high + .096, 0)], [.0065, .0038, .0046], "reed", seg=7, caps=False, _smooth=True, colour="#ffc9a0")
+# A nut, ribbed, that has begun to come out of its shell, and the down that it means to fly with.
+nut = spline([(d, y, 0) for d, y in ((.004, .086), (.017, .092), (.027, .110), (.0285, .130), (.021, .152), (.009, .167), (.0005, .171))], 0, 2)[0]
+mesh(stalk_, [Vector((.004 + math.cos(k / 16 * 6.283) * q.x * (1 + .05 * (k % 2)), high + q.y, math.sin(k / 16 * 6.283) * q.x * (1 + .05 * (k % 2)))) for q in nut for k in range(16)],
+     [((j + 1) * 16 + k, (j + 1) * 16 + (k + 1) % 16, j * 16 + (k + 1) % 16, j * 16 + k) for j in range(len(nut) - 1) for k in range(16)], "heart", cols=[mix(mix("#6a2a18", "#d8702c", k % 2), "#fff2c8", ease((q.y - .100) / .05)) for q in nut for k in range(16)])
+for k in range(3):
+    blade(stalk_, .068, .021, [(0, 74), (.30, 14), (.72, -18), (1, 30)], lambda s, v: mix("#c86a34", "#5a2c4a", v), lambda s, v: mix("#54407e", "#c08ad8", v), "stalk", m=place((.004, high + .087, 0), (0, 120 * k + 20, 0)) @ place((0, 0, .008)), nu=4, nv=7, cup=1.0, rr=.027, thick=.03, claw=.25)
+for k in range(9):
+    a, w = k * 2.4, .012 + .026 * (k / 9) ** .5
+    stalk_.tube([(.004 + math.cos(a) * .003, high + .168, math.sin(a) * .003), (.004 + math.cos(a) * w * .6, high + .196, math.sin(a) * w * .6), (.004 + math.cos(a) * w * 1.25, high + .216 - .18 * w, math.sin(a) * w * 1.25)], [.0010, .0008, .0005], "reed", seg=3, caps=False, _smooth=True, colour="#ffe8d0")
+EGG = [(max(0, q.x), q.y) for q in spline([(d, y, 0) for d, y in ((.030, .004), (.078, .030), (.112, .080), (.122, .140), (.108, .205), (.066, .262), (0, .288))], 0, 2)[0]]
 egg = (q[0], q[1] + high, q[2])
 
 
-def glassy(p, line=EGG, seg=14):
+def glassy(p, line=EGG, seg=20):
     p.lathe(line, (0, 0, 0), "bubble", seg, caps=False)
     p.lathe([(max(0, d - .003), y) for d, y in line][::-1], (0, 0, 0), "bubble", seg, caps=False)
 
 
 glassy(r.part("glass_seed", egg, loose=True, shatter=dict(of="glass", cracked="glass_seed_cracked", broken="glass_seed_broken", mends=600, count=34, open=True)))
 ec, eb = r.part("glass_seed_cracked", egg, loose=True), r.part("glass_seed_broken", egg, loose=True)
-ec.lathe(EGG, (0, 0, 0), "bubble", 14, caps=False)
+ec.lathe(EGG, (0, 0, 0), "bubble", 20, caps=False)
 hit = Vector((-.35, .25, -.90)).normalized()
 side_ = hit.cross(Vector((0, 1, 0))).normalized()
 over_ = side_.cross(hit)
@@ -1204,7 +1298,7 @@ for (a, ya), (b, yb) in zip(rim, rim[1:] + [(2 * math.pi, rim[0][1])]):
 strewn(eb, [(x, level(q[0] + x, q[2] + z) - egg[1] + .006, z) for x, z in ((fate.gauss(0, .20), fate.gauss(0, .20)) for _ in range(9))], .035, "bubble")
 
 # On the landing: a cutting. It took.
-p = r.part("porch_pot", (-1.40, 0, -.50), porch=True, solid=True)
+p = r.part("porch_pot", (-1.40, 0, -.50), porch=True, solid=True, touch=dict(sounds=["stone_0", "stone_1"], volume=.4))
 flora.pot(p, (0, 0, 0), .20, .30, "basalt")
 for k in range(9):
     a = k * 2.4
@@ -1271,7 +1365,7 @@ for px, pz, pr, _ in POOLS:
 # Small ones of the big shell that people come in by.
 for x, z, size, turn in ((-1.28, 5.62, .085, 40), (1.22, 2.95, .070, 200), (2.62, 5.35, .10, 110), (-2.2, 7.35, .075, 300), (.95, 6.55, .06, 20), (-3.2, 3.42, .09, 160)):
     x, z = next((u, v) for u, v in ((x + math.cos(i * 2.4) * .03 * i ** .5, z + math.sin(i * 2.4) * .03 * i ** .5) for i in range(200)) if all(math.hypot(u - a, v - b) > c + size * .95 for a, b, c in laid))
-    y, pts, cols, uvs, seg, rows = floor(x, z) - size * .05, [], [], [], 8, 27
+    y, pts, cols, uvs, seg, rows = floor(x, z) - size * .05, [], [], [], 10, 25
     spin = place((x, y + size * .33, z), (0, turn, 0)) @ place((0, 0, 0), (74, 0, 12))
     for i in range(rows + 1):
         t = i / rows * 3.3 * 6.283
@@ -1280,7 +1374,7 @@ for x, z, size, turn in ((-1.28, 5.62, .085, 40), (1.22, 2.95, .070, 200), (2.62
             a = n / seg * 6.283
             q = size * k * .46 * (1 + .10 * math.cos(t * 5) * (i > 0))
             d = size * k * .50 + math.cos(a) * q
-            pts.append(spin @ Vector((math.cos(t) * d, size * (1.75 * (1 - k)) + math.sin(a) * q * 1.12, math.sin(t) * d)))
+            pts.append(spin @ Vector((math.cos(t) * d, size * (1.22 * (1 - k)) + math.sin(a) * q * 1.12, math.sin(t) * d)))
             uvs.append((n / seg, .03 + .9 * i / rows))
             cols.append(mix("#ffffff", "#c8a8e8", i / rows))
     mesh(pb, pts, [(i * seg + n, i * seg + (n + 1) % seg, (i + 1) * seg + (n + 1) % seg, (i + 1) * seg + n) for i in range(rows) for n in range(seg)], "whorl", uvs, cols, around=1)
@@ -1312,7 +1406,7 @@ def mould(p, x, z, arms, long, turn=0.0):
                 break
             bend_ = bend_ * .45 + slime.uniform(-.34, .34)
             way += bend_
-            x, z = x + math.cos(way) * .027, z + math.sin(way) * .027
+            x, z = x + math.cos(way) * .031, z + math.sin(way) * .031
             if deep < 2 and i > 1 and slime.random() < .36:
                 run(x, z, way + slime.choice((-1, 1)) * slime.uniform(.45, .95), w * .66, max(4, int((steps - i) * .75)), deep + 1)
         faces.extend((a + k, b + k, b + k + 1, a + k + 1)[::-1] for a, b in zip(rows, rows[1:]) for k in (0, 1))
@@ -1337,7 +1431,7 @@ def mould(p, x, z, arms, long, turn=0.0):
 
 slime = random.Random(44)
 sl = r.part("mould", lm=0, smooth_angle=89)
-for x, z, arms, long, turn in ((-1.22, 5.98, 5, 16, -.6), (1.42, 6.42, 4, 16, 2.2), (-1.52, 8.30, 4, 16, 2.8)):  # out from under the stones, and a root
+for x, z, arms, long, turn in ((-1.22, 5.98, 5, 14, -.6), (1.42, 6.42, 4, 14, 2.2), (-1.52, 8.30, 4, 14, 2.8)):  # out from under the stones, and a root
     mould(sl, x, z, arms, long, turn)
 
 # Where one column stands against a taller one it is damp, and these come up: fingers, all from one foot.

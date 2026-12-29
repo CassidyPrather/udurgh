@@ -1716,7 +1716,7 @@ def singed(co):
 wb.sheet(lambda u, v: sheet_(0)(u, eaten[round(u * 24)] + (1 - eaten[round(u * 24)]) * v ** 1.6), 24, 4, "map", uv_all=of_map, colour=singed)
 wb.lathe([(0, -.775), (.012, -.775), (.021, -.762), (.021, -.750), (.013, -.742), (.013, .30), (.007, .36), (0, .37)], (mid_ - .1, .022, .15), "twig", 10, rot=(0, 7, 90), colour="#2a2420")
 q = wb.q(mid_ + .1, .001, .20)
-f.ash(r, tuple(q), .17, 8, "map_ash")
+f.ash(r, tuple(q), .17, 8, "map_ash", wood=False)
 r.parts[-1].parent = mb
 
 # -- the balcony, which is the front door as far as the occupant is concerned ----------------------------------------------

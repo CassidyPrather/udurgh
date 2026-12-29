@@ -1035,7 +1035,7 @@
    "at": [-6.3, 0.065, 8.6],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ash_heap", "ash_scorch", "ash_char"],
-   "tris": 2532,
+   "tris": 3575,
    "loose": true
   },
   {
@@ -2096,5 +2096,5 @@
    [32, 14, 32]
   ]
  },
- "triangles": 207692
+ "triangles": 208735
 }

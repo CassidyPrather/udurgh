@@ -11,6 +11,8 @@ using VRC.SDKBase;
 public class Ripples : UdonSharpBehaviour
 {
     public Reactor reactor;
+    [Tooltip("Of a wide water, which listens in patches. See Shallows.")]
+    public Reactor[] patches;
     public Renderer water;
     [Tooltip("Rings a second that fall by themselves, for rain. 0 for none.")]
     public float rain;
@@ -38,6 +40,17 @@ public class Ripples : UdonSharpBehaviour
     public void _Touched()
     {
         Ring(reactor.at, Mathf.Clamp(reactor.speed * 0.4f, 0.25f, 1f));
+    }
+
+    public void _Touched0() { From(patches[0]); }
+
+    public void _Touched1() { From(patches[1]); }
+
+    public void _Touched2() { From(patches[2]); }
+
+    private void From(Reactor patch)
+    {
+        Ring(patch.at, Mathf.Clamp(patch.speed * 0.4f, 0.25f, 1f));
     }
 
     public void _Drop()

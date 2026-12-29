@@ -1529,7 +1529,7 @@ for s in (-1, 1):
     if s > 0:
         # Afterwards: a black rag along the rail, the hook that held the cord, and a good deal of ash on the boards.
         # The heap keeps off the edge of the stage, and the rag is measured from the heap.
-        f.ash(r, (s * 4.35 + .45, .6225, TZ - .02), .38, 14, name="drape_ash")
+        f.ash(r, (s * 4.35 + .45, .6225, TZ - .02), .38, 14, name="drape_ash", wood=False)
         da = r.parts[-1]
         hx, hy, hz = s * 4.35 - da.at[0], .62 - da.at[1], TZ - da.at[2]
         low = lambda u: .915 - .055 * abs(math.sin(u * 9 + 1)) - .045 * noise.noise(Vector((u * 11, 0, 3))) - .10 * max(0, u - .8)

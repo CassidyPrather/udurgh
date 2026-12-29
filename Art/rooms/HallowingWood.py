@@ -866,7 +866,7 @@ camp.sleeping_bag(bags, (.50, 0, .10), 3, "#a03a2c", small)
 camp.sleeping_bag(bags, (-.49, 0, .12), -4, "#4f7f9e", small)
 put(bags, "camp/sack", (.53, .150, .88), (0, 7, 0), (1, .95, 1), colour="#b0503a")
 # What is left if somebody brings the fire over: the poles, down and bent, and the pegs.
-f.ash(r, (TENT[0], ty, TENT[1]), 1.0, 31, name="tent_ash", ground=lambda x, z: level(x, z) + .004)
+f.ash(r, (TENT[0], ty, TENT[1]), 1.0, 31, name="tent_ash", ground=lambda x, z: level(x, z) + .004, wood=False)
 gone = r.parts[-1]
 for a, lift in ((20, .30), (104, .24), (236, .34), (300, .20)):
     foot, tip = Vector((sin(a) * 1.27, .012, cos(a) * 1.27)), Vector((sin(a + 28) * -.25, .13, cos(a + 28) * -.25))

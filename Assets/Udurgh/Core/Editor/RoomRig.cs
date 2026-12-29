@@ -222,6 +222,13 @@ namespace Udurgh.Editor
 
         private static void Shape(ContactBase contact, GameObject go, JObject s)
         {
+            Outline(contact, go, s);
+            if (contact.shapeType == ContactBase.ShapeType.Box && Mathf.Max(contact.size.x, contact.size.y, contact.size.z) > Widest + 0.01f)
+                Debug.LogWarning("[Udurgh] " + go.name + " is " + contact.size + " and only listens in the middle " + Widest + " m of it");
+        }
+
+        private static void Outline(ContactBase contact, GameObject go, JObject s)
+        {
             Vector3 at = V(s["at_local"] ?? s["at"] ?? null, Vector3.zero);
             if ((string)s["kind"] != null) at = V(s["at_local"], Vector3.zero);
             if (s["radius"] != null)
@@ -328,14 +335,55 @@ namespace Udurgh.Editor
             if (zone["sounds"] == null) zone["sounds"] = deep < 0.4f ? new JArray("splash_0", "splash_1", "splash_2", "splash_3") : new JArray("splash_2", "plunge_0", "plunge_1");
             if (zone["burst"] == null) zone["burst"] = "drops";
             zone.Remove("at");
-            var r = Listen(go, zone, ripples, "_Touched", null, Reach.Concat(new[] { "Consumable", "ConsumableFood", "Fire" }).ToArray());
-            Udon.Add<Ripples>(go, w => w.reactor = r);
-            var wet = go.AddComponent<VRCContactSender>();
-            wet.shapeType = ContactBase.ShapeType.Box;
-            wet.size = new Vector3(size.x, deep, size.z);
-            wet.position = centre - Vector3.up * deep * 0.5f;
-            wet.collisionTags = new List<string>(s["send"] != null ? s["send"].Select(t => (string)t) : new[] { "Water", "Wet" });
-            wet.contentTypes = DynamicsUsageFlags.Everything;
+            string[] hears = Reach.Concat(new[] { "Consumable", "ConsumableFood", "Fire" }).ToArray();
+            void Wets(GameObject from, Vector3 at, Vector3 wide)
+            {
+                var wet = from.AddComponent<VRCContactSender>();
+                wet.shapeType = ContactBase.ShapeType.Box;
+                wet.size = new Vector3(wide.x, deep, wide.z);
+                wet.position = at - Vector3.up * deep * 0.5f;
+                wet.collisionTags = new List<string>(s["send"] != null ? s["send"].Select(t => (string)t) : new[] { "Water", "Wet" });
+                wet.contentTypes = DynamicsUsageFlags.Everything;
+            }
+            if (Mathf.Max(size.x, size.z) <= Widest)
+            {
+                var r = Listen(go, zone, ripples, "_Touched", null, hears);
+                Udon.Add<Ripples>(go, w => w.reactor = r);
+                Wets(go, centre, size);
+                return;
+            }
+            Vector3 patch = Vector3.Min(size, new Vector3(Widest, 1, Widest));
+            var near = new Transform[3];
+            var ears = new Reactor[3];
+            for (int i = 0; i < 3; i++)
+            {
+                GameObject one = Patch(go, go.name + " patch " + i, centre);
+                var here = new JObject(zone) { ["size"] = Arr(new Vector3(patch.x, 0.12f, patch.z)), ["at_local"] = Arr(Vector3.zero) };
+                ears[i] = Listen(one, here, ripples, "_Touched" + i, null, hears);
+                Wets(one, Vector3.zero, patch);
+                near[i] = one.transform;
+            }
+            Udon.Add<Ripples>(go, w => w.patches = ears);
+            Udon.Add<Shallows>(go, w =>
+            {
+                w.mine = new[] { near[0] };
+                w.thing = near[1];
+                w.other = near[2];
+                w.middle = centre;
+                w.slack = new Vector2(size.x - patch.x, size.z - patch.z) / 2;
+                w.patch = new Vector2(patch.x, patch.z);
+            });
+        }
+
+        /// <summary>VRChat makes any wider contact this wide, without a word.</summary>
+        private const float Widest = 6;
+
+        private static GameObject Patch(GameObject on, string name, Vector3 at)
+        {
+            var one = new GameObject(name);
+            one.transform.SetParent(on.transform, false);
+            one.transform.localPosition = at;
+            return one;
         }
 
         /// <summary>What each thing sounds like, and what flies off it. The first sound is a crack, the second the end of it.</summary>
@@ -536,8 +584,12 @@ namespace Udurgh.Editor
                 f.frost = frost;
                 f.thaws = F(s, "thaws", 120);
             });
-            var zone = new JObject { ["size"] = Arr(new Vector3(size.x, Mathf.Max(size.y, 0.3f), size.z)), ["at_local"] = Arr(centre), ["cooldown"] = 0.3f };
-            var r = Listen(keeper, zone, cold, null, "_Mine", new[] { "Cold", "Freezer", "Fire", "Hot" });
+            // A wide water listens for this too in a patch that goes with whoever is there.
+            var along = go.GetComponent<Shallows>();
+            GameObject ear = along == null ? keeper : Patch(keeper, keeper.name + " patch", centre);
+            var zone = new JObject { ["size"] = Arr(Vector3.Min(new Vector3(size.x, Mathf.Max(size.y, 0.3f), size.z), Vector3.one * Widest)), ["at_local"] = Arr(along == null ? centre : Vector3.zero), ["cooldown"] = 0.3f };
+            var r = Listen(ear, zone, cold, null, "_Mine", new[] { "Cold", "Freezer", "Fire", "Hot" });
+            if (along != null) Udon.Add<Shallows>(go, w => w.mine = w.mine.Append(ear.transform).ToArray());
             Udon.Add<Freeze>(keeper, f => f.reactor = r);
             Room.listeners = (Room.listeners ?? new UdonSharpBehaviour[0]).Append(cold).ToArray();
             ice.SetActive(false);

@@ -458,7 +458,7 @@ LYING = [(0, .22, -.12, 1, (.25, .22, .37)), (0, .17, .14, 1, (.18, .16, .19)), 
 stamped = {}
 
 
-def rabbit(p, at, yaw, s, colour, pose="up", tris=1000, bow=None):
+def rabbit(p, at, yaw, s, colour, pose="up", tris=1000, bow=None, sewn=None):
     small = tris < 900      # stands on a shelf
     m = place(at, (0, yaw, 0), s)
     lying = pose == "lying"
@@ -510,6 +510,33 @@ def rabbit(p, at, yaw, s, colour, pose="up", tris=1000, bow=None):
         for q in (-1, 1):
             bit((q * .103, .605, .058), (.040, .014, .18), "ceri_pink", (24, q * 10, 0))
     bit((0, .20, -.50) if lying else (0, .17, -.41), (.095, .095, .085), "plush", colour="#ffffff")
+    if sewn:
+        # A toy, and somebody made it: a seam down the front and another over the back, toes drawn in with thread, and a label in the side.
+        tree = BVHTree.FromPolygons(pts, faces)
+
+        def thread(eye, to, wide):
+            hit, n, _, _ = tree.ray_cast(Vector(eye), (Vector(to) - Vector(eye)).normalized())
+            if hit is None:
+                return None
+            across = n.cross(Vector(wide)).cross(n).normalized() * Vector(wide).length
+            p.tube([m @ (hit - across - n * .006), m @ (hit - across * .5 + n * .0025), m @ (hit + across * .5 + n * .0025), m @ (hit + across - n * .006)], .0042 * s, "cotton", seg=3, caps=False, colour=sewn)
+            return hit, n
+        for k in range(8):
+            y_ = .16 + .046 * k
+            thread((0, y_, 1), (0, y_ + .02, 0), (.024, 0, 0))
+        for k in range(17):
+            mid = head if k < 7 else Vector((0, .42, -.02))
+            a = math.radians(50 + 17 * k) if k < 7 else math.radians(142 + 7.5 * (k - 7))
+            thread(mid + Vector((0, math.sin(a), math.cos(a))), mid, (.024, 0, 0))
+        for q in (-1, 1):
+            for w in (-.022, 0, .022):
+                thread((q * .10 + w, .10, 1), (q * .10 + w * .8, .055, .30), (0, .015, -.004))
+        hit, n = thread((1, .16, -.10), (0, .16, -.12), (0, .02, 0))
+        side = Vector((0, 0, 1))
+        label = [hit + n * o + side * w + Vector((0, d, 0)) for o, d in ((-.01, 0), (.030, -.004), (.066, -.022)) for w in (-.026, .026)]
+        for lift in (1, -1):
+            c = [m @ (v + Vector((0, .0015 * lift, 0))) for v in label]
+            mesh(p, c, fronts(c, [(0, 1, 3, 2), (2, 3, 5, 4)], m.to_3x3() @ Vector((.3, lift, 0))), "ribbon", cols=[mix("#fff4f8", "#ff9dbb", k_) for k_ in (0, 0, 0, 0, 1, 1)])
     if bow:
         # Tied at the neck.
         for q in (-1, 1):
@@ -1030,7 +1057,7 @@ for x in (-.38, .38):
 for x, up, z, yaw, s, c, pose, bow in ((.50, .074, -.20, -30, .33, "#fffaf4", "one", "#ff91af"), (-.64, .062, -.18, 26, .27, "#ffd3e2", "lop", None)):
     p = bm_ @ Vector((x, TOP + up, z))
     b = r.part("plush", tuple(p), (0, 128 + yaw, 0), grab=dict(name="Usagi", free=True, mass=.3, sounds=["cloth_0"]), touch=dict(sounds=["toy_0", "toy_1"], volume=.35, burst="notes", count=2))
-    rabbit(b, (0, 0, 0), 0, s, c, pose, 1500, bow)
+    rabbit(b, (0, 0, 0), 0, s, c, pose, 1500, bow, "#efafc1" if bow else "#a98ad8")
 
 # -- a moon to sit in -------------------------------------------------------------------------------------------------------
 
@@ -1162,7 +1189,7 @@ r.light((-2.4, 2.0, 3.0), "#e8c8ff", 2.0, 7, bulb=.5)
 # -- a dressing table ----------------------------------------------------------------------------------------------------------
 
 vx, vz, vy = along(plan[VANITY], plan[VANITY + 1], math.dist(plan[VANITY], plan[VANITY + 1]) / 2, .56)
-va = r.part("vanity", (vx, 0, vz), (0, vy, 0), solid=True)
+va = r.part("vanity", (vx, 0, vz), (0, vy, 0), solid=True, touch=dict(sounds=["wood_2", "tink_1"], volume=.35))
 def bowed(w, d, n=28):
     """The outline of the top from the front: straight at the back, and out and in again along the front."""
     front = [(w / 2 * (1 - 2 * k / n), d / 2 - .035 * math.cos(2 * math.pi * k / n) + .010) for k in range(n + 1)]
@@ -1209,6 +1236,34 @@ va.lathe([(.034, -.008), (.036, .004), (.017, .012), (.012, .026), (.020, .036),
 star(va, (0, GLASS + .536, -.165), (0, 0, 0), .095, "star_glow", fine=True)
 # What is on it: scent, pearls in a dish, a brush, a box with a rabbit on the lid.
 Y = .770
+
+
+def cut_glass(p, m, rows, mat, n=10):
+    """Rows of (radius, height), ground flat: turned half a side is another row of facets, so they meet in points as they do on a stopper."""
+    pts, faces = [], []
+    for q, y, turned in rows:
+        pts += [m @ Vector((math.cos(math.tau * (k + turned / 2) / n) * q, y, math.sin(math.tau * (k + turned / 2) / n) * q)) for k in range(n)]
+    for j in range(len(rows) - 1):
+        a, b, by = j * n, (j + 1) * n, rows[j + 1][2] - rows[j][2]
+        for k in range(n):
+            i = (k + 1) % n
+            if by == 0:
+                faces.append((a + k, b + k, b + i, a + i))
+            elif by > 0:
+                faces += [(a + k, b + k, a + i), (b + k, b + i, a + i)]
+            else:
+                faces += [(a + k, b + k, b + i), (a + k, b + i, a + i)]
+    faces += [tuple(range(n)), tuple(range(len(pts) - n, len(pts)))[::-1]]
+    return mesh(p, pts, faces, mat, smooth=False)
+
+
+def scent_top(p, at, rot, w, h_, mat):
+    """The collar, beaded, and the stopper that is ground to fit it. Nought is where they sit on the neck."""
+    p.lathe([(w * .36, 0), (w * .45, h_ * .012), (w * .45, h_ * .028), (w * .39, h_ * .038), (w * .39, h_ * .066), (w * .47, h_ * .080), (w * .47, h_ * .100), (w * .30, h_ * .118), (w * .18, h_ * .135)], at, "gold", 16, rot, caps=False)
+    q = w * .50
+    cut_glass(p, place(at, rot) @ Matrix.Translation((0, h_ * .13, 0)), [(q * .34, 0, 0), (q * .52, q * .16, 0), (q * 1.0, q * .74, 1), (q * 1.0, q * .92, 1), (q * .78, q * 1.42, 0), (q * .44, q * 1.72, 1)], mat, 8)
+
+
 own = random.Random(108)
 r.mat("spilt", shader="Glass", colour="#ff9ac0", alpha=.30, gloss=.98)
 for x, z, h_, w, m_ in ((-.44, .03, .125, .030, "scent"), (-.35, -.06, .095, .036, "crystal"), (-.375, .095, .070, .026, "scent")):
@@ -1216,19 +1271,19 @@ for x, z, h_, w, m_ in ((-.44, .03, .125, .030, "scent"), (-.35, -.06, .095, .03
     at = tuple(place((vx, 0, vz), (0, vy, 0)) @ Vector((x, Y, z)))
     gone = f"scent_bottle_broken_{int(h_ * 1000)}"
     sb = r.part("scent_bottle", at, (0, vy, 0), shatter=dict(of="glass", broken=gone, open=True, shardcolour="#ff9ac0" if m_ == "scent" else "#d9f4ff"), loose=True)
-    sb.lathe([(w * .80, 0), (w, .006), (w * 1.05, h_ * .35), (w * .85, h_ * .62), (w * .34, h_ * .74), (w * .34, h_ * .84)], (0, 0, 0), m_, 18)
-    sb.lathe([(w * .42, h_ * .80), (w * .46, h_ * .84), (w * .42, h_ * .90), (w * .2, h_ * .93)], (0, 0, 0), "gold", 14)
-    sb.ball(w * .48, (0, h_ * .93 + w * .42, 0), "crystal" if m_ == "scent" else "gold", seg=12)
+    if m_ == "scent":  # what is left in it, seen through the glass
+        cut_glass(sb, Matrix(), [(w * .76, .0075, 0), (w * .88, .0115, 0), (w * .90, h_ * (.30 + .10 * (h_ > .1)), 0)], m_)
+    cut_glass(sb, Matrix(), [(w * .84, 0, 0), (w * 1.0, .0045, 0), (w * 1.05, h_ * .12, 0), (w * 1.05, h_ * .40, 0), (w * .98, h_ * .55, 1), (w * .70, h_ * .68, 0), (w * .36, h_ * .74, 1), (w * .36, h_ * .82, 1)], m_)
+    scent_top(sb, (0, h_ * .80, 0), (0, 0, 0), w, h_, "crystal" if m_ == "scent" else "gold")
     bb = r.part(gone, at, (0, vy, 0), loose=True)
-    n = 12
-    rows = [[(0, .0028)] * n, [(w * .72, .003)] * n, [(w * .97, .007)] * n, [(w * (1.0 + .04 * q), h_ * (.10 + .22 * q)) for q in (own.random() * (1 if k % 2 else .35) for k in range(n))]]
-    pts = [(math.cos(-math.tau * k / n) * q, y + .002, math.sin(-math.tau * k / n) * q) for row in rows for k, (q, y) in enumerate(row)]
+    n = 10
+    rows = [[(0, .0028)] * n, [(w * .80, .003)] * n, [(w * 1.0, .0075)] * n, [(w * (1.0 + .04 * q), h_ * (.10 + .22 * q)) for q in (own.random() * (1 if k % 2 else .35) for k in range(n))]]
+    pts = [(math.cos(-math.tau * k / n) * q, y + .0045, math.sin(-math.tau * k / n) * q) for row in rows for k, (q, y) in enumerate(row)]
     faces = [(j * n + k, (j + 1) * n + k, (j + 1) * n + (k + 1) % n, j * n + (k + 1) % n) for j in range(3) for k in range(n)]
-    mesh(bb, pts + [(a * 1.03, b - .0014, c * 1.03) for a, b, c in pts], faces + [tuple(i + len(pts) for i in q[::-1]) for q in faces], m_)
+    mesh(bb, pts + [(a * 1.03, b - .0030, c * 1.03) for a, b, c in pts], faces + [tuple(i + len(pts) for i in q[::-1]) for q in faces], m_, smooth=False)
     bb.lathe([(w * 1.7, 0), (w * 1.55, .0012), (0, .0013)], (w * .25, .0004, w * .2), "spilt", 18, caps=False, wobble=.22)
     slivers(bb, (w * .3, .002, w * .4), (w * 1.6, w * 1.2), 6, m_, own, w * .55, .0016)
-    bb.lathe([(w * .42, 0), (w * .46, h_ * .04), (w * .42, h_ * .10), (w * .2, h_ * .13)], (w * 1.7, w * .46, -w * .3), "gold", 14, (0, 40, 84))
-    bb.ball(w * .48, (w * 1.7 - h_ * .13 - w * .40, w * .48, -w * .3), "crystal" if m_ == "scent" else "gold", seg=10)
+    scent_top(bb, (w * 1.75, w * .50, -w * .3), (0, 40, 84), w, h_, "crystal" if m_ == "scent" else "gold")
 va.lathe([(.030, 0), (.034, .006), (.062, .020), (.068, .026), (.064, .027), (.040, .014), (0, .011)], (.20, Y, .10), "icing", 28, colour="#ffd6e6")
 # A string of pearls, let down into it in a coil, with the end of it over the edge.
 run = [(.014 + .0125 * t / math.tau, t) for t in (k * .25 for k in range(62))]
@@ -1266,7 +1321,7 @@ for i in range(-3, 4):
             va.tube([foot, foot + Vector((x * .10, .0125, 0))], [.0011, .0008], "icing", seg=3, caps=False, colour="#c98aa8")
 vm = place((vx, 0, vz), (0, vy, 0))
 r.spot("mirror", tuple(vm @ Vector((0, GLASS, -.145))), (0, vy, 0), name="vanity_mirror", size=[.8, .8], round=True, off=True)
-st = r.part("pouf", tuple(vm @ Vector((0, 0, .66))), solid=True, lm=0)
+st = r.part("pouf", tuple(vm @ Vector((0, 0, .66))), solid=True, lm=0, touch=dict(sounds=["cloth_1", "cloth_2"], volume=.35))
 for k in range(4):
     a = k * math.pi / 2 + .7
     st.lathe([(.018, 0), (.026, .010), (.024, .034), (.016, .078)], (math.cos(a) * .165, 0, math.sin(a) * .165), "gold", 14, caps=False)
@@ -1304,7 +1359,7 @@ for i in range(3):
 r.spot("bits", (px, .5, pz), of="bubbles", size=[1, .5, 1], rate=2)
 
 tx, tz, TABLE = .35, 7.0, .3925
-tb = r.part("tea_table", (tx, 0, tz), solid=True)
+tb = r.part("tea_table", (tx, 0, tz), solid=True, touch=dict(sounds=["wood_0", "wood_2"], volume=.35))
 tb.lathe([(.200, 0), (.225, .008), (.225, .022), (.17, .042), (.085, .060), (.052, .085), (.045, .12), (.062, .165), (.070, .20), (.050, .245), (.045, .28), (.075, .315), (.16, .345), (.22, .355)], (0, 0, 0), "icing", 32, colour="#f3e4f4")
 hoop(tb, (0, .024, 0), .222, .007, "gold", 36, seg=4)
 hoop(tb, (0, .245, 0), .052, .008, "gold", 20, seg=5)
@@ -1410,15 +1465,24 @@ for k in range(9):
 
 def teacup(p, colour, drink=None, yaw=0):
     """Rounder than a mug, with a handle that a rabbit could manage."""
-    p.lathe([(.020, 0), (.022, .004), (.019, .007), (.030, .014), (.040, .032), (.043, .052), (.0445, .064), (.0435, .0655), (.0415, .064), (.0395, .050), (.036, .032), (.026, .016), (0, .012)], (0, 0, 0), "icing", 26, colour=colour, caps=False)
-    hoop(p, (0, .0648, 0), .0436, .0013, "gold", 26, seg=4)
+    p.lathe([(.020, 0), (.022, .004), (.019, .007), (.030, .014), (.040, .032), (.043, .052), (.0445, .064), (.0435, .0655), (.0415, .064), (.0395, .050), (.036, .032), (.026, .016), (0, .012)], (0, 0, 0), "icing", 32, colour=colour if drink else lambda c: mix(colour, mix(colour, "#8a5230", .55), ease(1.2 - abs(c.y - .0545) / .0035) * ease((.0425 - c.xz.length) / .002)), caps=False)
+    hoop(p, (0, .0648, 0), .0436, .0013, "gold", 32, seg=4)
     a = math.radians(yaw)
     p.curve([(math.sin(a) * q, y, math.cos(a) * q) for q, y in ((.041, .053), (.056, .057), (.066, .044), (.058, .028), (.037, .023))], .0042, "icing", seg=6, steps=3, colour=colour, caps=False)
     if drink:
-        p.lathe([(.0405, 0), (0, .0002)], (0, .0545, 0), "icing", 28, colour=drink, caps=False)
+        # Milk that was poured in and stirred once, and marshmallows that have begun to go.
+        rows, n = (.0405, .0330, .0245, .0140), 24
+        pts = [Vector((0, .0546, 0))] + [Vector((math.cos(math.tau * k / n) * q, .0546, math.sin(math.tau * k / n) * q)) for q in rows for k in range(n)]
+        milk = lambda q, b: mix(drink, "#fbe9cf", .75 * ease(math.sin(2 * b + q * 260) * 1.2 - .1) * ease((.040 - q) / .008))
+        cols = [mix(drink, "#fbe9cf", .5)] + [mix(milk(q, math.tau * k / n), "#8a5230", .5 * (q > .040)) for q in rows for k in range(n)]
+        faces = [(1 + j * n + k, 1 + (j + 1) * n + k, 1 + (j + 1) * n + (k + 1) % n, 1 + j * n + (k + 1) % n) for j in range(len(rows) - 1) for k in range(n)]
+        faces += [(1 + (len(rows) - 1) * n + k, 0, 1 + (len(rows) - 1) * n + (k + 1) % n) for k in range(n)]
+        mesh(p, pts, fronts(pts, faces, Vector((0, 1, 0))), "icing", cols=cols)
         for k in range(6):
             q = .012 + .0035 * k
-            p.ball(.0048, (math.cos(k * 2.4) * q, .0545, math.sin(k * 2.4) * q), "icing", (1, .45, 1), 8, colour="#fff6ea")
+            p.lathe([(.0056, -.0020), (.0057, .0020), (.0046, .0034), (0, .0037)], (math.cos(k * 2.4) * q, .0550, math.sin(k * 2.4) * q), "icing", 10, (9 * math.sin(k * 2), 0, 11 * math.cos(k * 3)), caps=False, colour=("#fff6ea", "#ffd3e2", "#fff6ea")[k % 3])
+    else:  # the last of it, in the bottom
+        p.lathe([(.0165, .0149), (0, .0149)], (.0012, 0, .0008), "icing", 16, colour="#c08a5e", caps=False, wobble=.12)
 
 
 for i, (dx, dz) in enumerate(((.10, -.24), (.18, .20))):
@@ -1522,7 +1586,7 @@ for i in range(rim_n):
 mesh(cb, pts, [(i * tube_n + j, i * tube_n + (j + 1) % tube_n, (i + 1) % rim_n * tube_n + (j + 1) % tube_n, (i + 1) % rim_n * tube_n + j) for i in range(rim_n) for j in range(tube_n)], "bolster", cols=cols, soft_to=180)
 # A cushion inside, with the shape of whoever was last in it.
 ring_n, round_n = 12, 48
-pts, cols = [Vector((.02, .058, .01))], [mix("#f3cf8e", "#fff6df", .1)]
+pts, cols = [Vector((0, .043, 0))], [mix("#f3cf8e", "#c98a5a", .5)]
 for j in range(1, ring_n):
     for i in range(round_n):
         a, k = i / round_n * math.tau, .84 * j / (ring_n - 1)
@@ -1530,11 +1594,14 @@ for j in range(1, ring_n):
         lain = math.hypot((x - .02) / .19, (z - .01) / .145)
         # Its edge goes down inside the bolster, below where that is fattest.
         y = .058 + .034 * ease(lain - .35) - .070 * ease((k - .47) / .20) + .004 * noise.noise(Vector((x * 16, 0, z * 16)))
+        gather = (1 - abs(math.sin(a * 6))) ** 2 * ease(k / .12) * ease((.62 - k) / .25)
+        y -= .0085 * gather + .012 * ease(1 - k / .13)
         pts.append(Vector((x, y, z)))
-        cols.append(mix("#f3cf8e", "#fff6df", ease(.1 + lain * .7)))
+        cols.append(mix(mix("#f3cf8e", "#fff6df", ease(.1 + lain * .7)), "#c98a5a", min(1, .55 * gather + .45 * ease(1 - k / .14))))
 faces = [(0, 1 + (i + 1) % round_n, 1 + i) for i in range(round_n)]
 faces += [(1 + j * round_n + i, 1 + j * round_n + (i + 1) % round_n, 1 + (j + 1) * round_n + (i + 1) % round_n, 1 + (j + 1) * round_n + i) for j in range(ring_n - 2) for i in range(round_n)]
 mesh(cb, pts, faces, "cotton", cols=cols, soft_to=180)
+cb.ball(.0125, (0, .0470, 0), "ceri_pink", (1, .45, 1), 12)
 # Whose it is, sewn on at the front.
 tag = place((0, .062, .303), (-14, 0, 0))
 cb.box((.155, .040, .004), tuple(tag @ Vector((0, 0, 0))), "cotton", (-14, 0, 0), bevel=.0015, colour="#fff6e6")
@@ -1545,16 +1612,52 @@ r.spot("seat", tuple(cat @ Vector((0, .12, 0))), (0, 207, 0), name="cat_bed", te
 # The deposit.
 q = cat @ Vector((-.40, .026, .30))
 ms = r.part("toy_mouse", tuple(q), (0, 250, 0), grab=dict(name="Security deposit", free=True, mass=.1, sounds=["toy_2"]), touch=dict(sounds=["toy_0", "toy_2"], volume=.4, burst="notes", count=1))
-ms.ball(.026, (0, 0, 0), "plush", (.86, .82, 1.35), 14, colour="#b9b4c8")
-ms.ball(.0042, (0, .003, .0350), "ceri_pink", seg=8)
+# Two halves of felt sewn along the back, stuffed until its cheeks are round; ears of one piece, folded at the root.
+def mouse_ring(z):
+    """Half its width, how high its back is, and how low it hangs, at each place from its tail to its nose."""
+    q = max(0, 1 - ((z + .009) / (.030 if z < -.009 else .050)) ** 2) ** (.5 if z < -.009 else .80)
+    return .0235 * q, .0235 * q * (1 - .10 * ease((z - .005) / .03)), .0215 * q ** .8
+
+
+rows, cols = [], []
+for z in (-.0388, -.0365, -.031, -.022, -.011, 0, .011, .021, .029, .035, .0390, .0408):
+    w, up, low_ = mouse_ring(z)
+    for k in range(16):
+        b = math.tau * k / 16
+        y = math.sin(b) * (up if math.sin(b) > 0 else low_)
+        rows.append((math.cos(b) * w, y - .0012 * (abs(math.sin(b) - 1) < .01), z))
+        c = mix("#aaa3bd", "#dcd6e6", ease(.5 - y / .036))
+        cols.append(mix(c, "#ff9dbb", .55 * ease(1.3 - math.dist((abs(rows[-1][0]), y, z), (.0125, -.002, .022)) / .0085)))
+rings(ms, [rows[i:i + 16] for i in range(0, len(rows), 16)], "plush", cols=cols, soft_to=180)
+for z in (-.031, -.024, -.017, -.010, -.003, .004, .011, .018, .025):  # the seam
+    y = mouse_ring(z)[1]
+    ms.tube([(-.0026, y - .0016, z), (-.0008, y - .0001, z + .0004), (.0008, y - .0001, z + .0008), (.0026, y - .0016, z + .0012)], .00055, "cotton", seg=3, caps=False, colour="#fff0f4")
+ms.ball(.0042, (0, .0006, .0412), "ceri_pink", (1.1, .85, .8), 10)
 for s in (-1, 1):
-    ms.lathe([(0, .0015), (.0105, .0025), (.0125, 0), (.0105, -.0025), (0, -.0015)][::-1], (s * .0145, .0185, .012), "ceri_pink", 12, (70, s * 24, 0), caps=False)
-    ms.ball(.0028, (s * .0095, .0085, .0275), "ink", seg=8)
-ms.curve([(0, -.008, -.033), (.010, -.017, -.058), (-.006, -.022, -.084), (.012, -.022, -.110)], [.0026, .0024, .002, .0014], "ceri_pink", seg=6, steps=4)
+    m = place((s * .0125, .0150, .0085), (-16, s * 30, -s * 22))
+    front_, back_, cols = [], [], []
+    for q in (0, .45, .80, 1):
+        for i in range(16 if q else 1):
+            a = math.tau * i / 16
+            x, y = q * math.cos(a), q * math.sin(a)
+            v = m @ Vector((x * .0130 * (1 - .45 * ease(-y)), .0118 + .0128 * y, .0052 * x * x - .0030 * y))
+            front_.append(v)
+            back_.append(v - m.to_3x3() @ Vector((0, 0, .0020 * (1 - q ** 3))))
+            cols.append(mix("#ff9dba", "#c65f86", ease(.75 - q * .5 - y * .6)))
+    turns = [(0, 1 + i, 1 + (i + 1) % 16) for i in range(16)] + [(1 + j * 16 + i, 1 + (j + 1) * 16 + i, 1 + (j + 1) * 16 + (i + 1) % 16, 1 + j * 16 + (i + 1) % 16) for j in (0, 1) for i in range(16)]
+    mesh(ms, front_, fronts(front_, turns, m.to_3x3() @ Vector((0, 0, 1))), "cotton", cols=cols, soft_to=180)
+    mesh(ms, back_, fronts(back_, turns, m.to_3x3() @ Vector((0, 0, -1))), "plush", cols=[rgb("#c4bfd2")] * 49, soft_to=180)
+    ms.ball(.0030, (s * .0098, .0088, .0268), "ink", (.8, 1, 1), 10)
+    ms.ball(.0009, (s * .0112, .0104, .0286), "white", seg=8)
+    for k in range(3):
+        ms.tube([(s * .0050, .0004 - .0012 * k, .0375), (s * .0125, .0022 - .0030 * k, .0395 - .001 * k), (s * .0205, .0018 - .0052 * k, .0378 - .002 * k)], [.00055, .00045, .0002], "cotton", seg=3, caps=False, colour="#fff6fa")
+# Its tail is a bit of cord, with a knot in the end of it so that it stays a tail.
+limb(ms, [(0, -.004, -.034), (.004, -.011, -.047), (.011, -.0165, -.062), (.004, -.0190, -.078), (-.007, -.0195, -.092), (-.002, -.0195, -.106), (.010, -.0195, -.114)], [.0031, .0028, .0026, .0025, .0024, .0023, .0022], "ceri_pink", 6, 4)
+ms.ball(.0040, (.0105, -.0180, -.1145), "ceri_pink", (1.2, .9, 1), 10)
 
 # The paper trail, in order, with string.
 n = math.dist(plan[WALL], plan[WALL + 1])
-trail = r.part("paper_trail", lm=0, touch=dict(sounds=["book_0"], volume=.4, burst="stars", count=2), burn=dict(takes=9, burnt="paper_trail_burnt", flame=1.2, damp=45))
+trail = r.part("paper_trail", lm=0, touch=dict(sounds=["page_0"], volume=.4, burst="stars", count=2), burn=dict(takes=9, burnt="paper_trail_burnt", flame=1.2, damp=45))
 # What fire leaves of a case: whatever was under a pin.
 gone = r.part("paper_trail_burnt", lm=0, loose=True)
 own = random.Random(6)
@@ -1579,7 +1682,7 @@ for a, b in zip(pins, pins[1:]):
     trail.tube([a.lerp(b, t / 8) - Vector((0, .10 * d * (1 - (t / 4 - 1) ** 2), 0)) + (Vector((C[0], 0, C[1])) - Vector((a.x, 0, a.z))).normalized() * .012 for t in range(9)], .0016, "string_red", seg=5)
 
 x, z, _ = along(plan[WALL], plan[WALL + 1], n / 2 - .42, .66)
-f.ash(r, (x, .002, z), .13, 6, "paper_ash")
+f.ash(r, (x, .002, z), .13, 6, "paper_ash", wood=False)
 r.parts[-1].parent = gone
 
 # -- a way through to the burrow, which its owner has not been told about --------------------------------------------------------------
@@ -1737,41 +1840,89 @@ star(mb, (0, .535, -.122), (0, 90, 0), .032, "star_glow", .32)
 
 ma = r.part("moon_arrow", tuple(bow_at @ Vector((SIDE, NOCK, -.196))), (0, hyaw_ - 90, 0), turned=True, loose=True)
 r.mat("arrow_light", "#3a1c2c", glow="#ffc2dd", power=1.0)
-ma.tube([(0, 0, 0), (0, 0, .50)], .0042, "arrow_light", 6)
+limb(ma, [(0, 0, -.004), (0, 0, .10), (0, 0, .30), (0, 0, .50)], [.0040, .0046, .0043, .0033], "arrow_light", 8, 1, tip=False, colour=lambda t, a: mix("#ffffff", "#ff8fc0", ease(1 - t * 3)))
 star(ma, (0, 0, .535), (0, 90, 90), .036, "star_glow", .30)
 star(ma, (0, 0, .535), (90, 0, 0), .036, "star_glow", .30)
+# Gold where one thing is joined to another: the head in its socket, thread at both ends of the feathers, and a nock with a slot for the string.
+ma.lathe([(.0036, .468), (.0062, .474), (.0050, .482), (.0062, .496), (.0088, .508), (.0060, .516)], (0, 0, 0), "gold", 12, (90, 0, 0), caps=False)
+for z in (-.003, .091):
+    ma.lathe([(.0046, z - .004), (.0058, z - .0028), (.0052, z - .0014), (.0058, z), (.0052, z + .0014), (.0058, z + .0028), (.0046, z + .004)], (0, 0, 0), "gold", 10, (90, 0, 0), caps=False)
+for s in (-1, 1):
+    ma.tube([(0, s * .0024, -.004), (0, s * .0036, -.010), (0, s * .0041, -.017)], [.0026, .0023, .0016], "gold", seg=6)
 for k in range(3):
     a = math.radians(90 + 120 * k)
-    d = Vector((math.cos(a), math.sin(a), 0))
-    q = [Vector((0, 0, .02)), d * .026 + Vector((0, 0, -.012)), d * .030 + Vector((0, 0, .040)), Vector((0, 0, .085))]
-    mesh(ma, q + [Vector(v) for v in q], [(0, 1, 2, 3), (7, 6, 5, 4)], "arrow_light", smooth=False)
+    d, over = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
+    n, pts, cols = 10, [], []
+    for side in (1, -1):
+        for i in range(n + 1):
+            v = i / n
+            high = .0285 * math.sin(math.pi * (.10 + .88 * (1 - v) ** .75)) ** .7
+            for j, u in enumerate((0, .35, .72, 1)):
+                # Barbs lie back towards the string, and have come apart here and there.
+                nick = (.0035 if i in (3, 6, 7) else 0) * u ** 3
+                z = .002 + .084 * v - .020 * u * (.4 + .6 * (1 - v)) + nick
+                pts.append(d * (.0040 + (high - .4 * nick) * u) + over * (.0009 * side * (1 - u) + .0040 * u * u * math.sin(math.pi * v)) + Vector((0, 0, z)))
+                cols.append(mix(mix("#ff9cc8", "#ffffff", ease(u * 1.3)), "#c9549a", (.30 if i % 2 else 0) * ease(u * 3)))
+    w = 4
+    quads = [(i * w + j, i * w + j + 1, (i + 1) * w + j + 1, (i + 1) * w + j) for i in range(n) for j in range(w - 1)]
+    for side in (0, 1):
+        some = pts[side * (n + 1) * w:(side + 1) * (n + 1) * w]
+        mesh(ma, some, fronts(some, quads, over * (1 - 2 * side)), "arrow_light", cols=cols[:(n + 1) * w])
 
 # The peg goes through the moon, under its upper horn.
 peg_in = bow_at @ (moon_m @ Vector((math.cos(math.radians(70)) * .1080, math.sin(math.radians(70)) * .1080, 0)))
 pg = r.part("moon_peg", (hx_, 1.96, hz_), (0, hyaw_, 0), lm=.4, smooth_angle=50)
 q = place((hx_, 1.96, hz_), (0, hyaw_, 0)).inverted() @ peg_in
-pg.lathe([(.030, 0), (.030, .004), (.022, .010), (.008, .014), (.0055, .030), (.0055, .150)], (q.x, q.y - .0055, -.100), "gold", 14, (90, 0, 0), caps=False)
+pg.lathe([(.030, 0), (.030, .004), (.022, .010), (.008, .014), (.0055, .030), (.0055, .150)], (q.x, q.y - .0055, -.100), "gold", 24, (90, 0, 0), caps=False)
 star(pg, (q.x, q.y - .0055, .054), (0, 0, 10), .026, "gold", .34)
 
 # A bow over the door.
 bow = r.part("bow")
 at = place((0, 3.63, .215))
+# Satin, wide enough to fall into folds: each loop is gathered at the knot and opens out, hemmed along both its edges.
 for s in (-1, 1):
-    knot(bow, at, s, .52, .19, "#ffffff", "ribbon")
-    pts, cols = [], []
-    for j in range(15):
-        v = j / 14
-        for i in range(7):
-            u = i / 6 * 2 - 1
-            half = .035 + .055 * ease(v * 1.6)
-            x, y = s * (.02 + .60 * v ** .9), 3.61 - .17 * v ** 1.25 - .025 * math.sin(v * 5)
-            nx, ny = s * .42, .90
-            cutx = -.050 * (1 - abs(u)) * ease((v - .85) / .15)
-            pts.append((x + nx * u * half + s * cutx, y + ny * u * half, .205 - .035 * v + .022 * math.sin(v * 9 + u) + .012 * math.sin(u * 5) * (1 - v)))
-            cols.append(mix("#d86a92", "#ffffff", ease(.6 + .5 * math.sin(v * 9 + u * 1.5))))
-    faces = [(j * 7 + i, j * 7 + i + 1, (j + 1) * 7 + i + 1, (j + 1) * 7 + i) for j in range(14) for i in range(6)]
-    mesh(bow, pts, faces if s < 0 else [q[::-1] for q in faces], "ribbon", cols=cols)
-bow.lathe([(.030, -.085), (.058, -.070), (.072, -.030), (.074, .015), (.066, .055), (.036, .080)], (0, 3.64, .215), "ribbon", 18, (0, 0, 4), scale=(1, 1, .95), colour="#fff0f4")
+    nu, nv, pts, cols = 16, 12, [], []
+    for i in range(nu + 1):
+        u = i / nu
+        out = math.sin(math.pi * u) ** .8
+        for j in range(nv + 1):
+            v = j / nv * 2 - 1
+            gather = math.cos(v * 11 + .5) * (1 - out) ** 1.2
+            fold = .30 * gather + .085 * math.sin(v * 5 + 1) * out + .05 * math.sin(v * 9 - u * 5) * out * (1 - out) * 4
+            y = .19 * v * (.30 + .70 * out ** .7) + .19 * .10 * out - .030 * out ** 2
+            pts.append(at @ Vector((s * (.52 * out * (1 - .16 * v * v + .02 * math.sin(v * 8)) + .004), y, .52 * (.36 * math.cos(math.pi * u) * (.25 + .75 * out) + fold * .22))))
+            c = mix(mix("#ffffff", "#7a2a55", .42), "#ffffff", ease(.42 + out * .55 + fold * 1.5))
+            cols.append(mix(c, "#ffd9e6", .8) if j in (1, nv - 1) else c)
+    quads = [(i * (nv + 1) + j, (i + 1) * (nv + 1) + j, (i + 1) * (nv + 1) + j + 1, i * (nv + 1) + j + 1) for i in range(nu) for j in range(nv)]
+    mesh(bow, pts, quads if s > 0 else [q[::-1] for q in quads], "ribbon", cols=cols)
+    # The ends of it hang down over the cornice, and are cut like a swallow's tail.
+    n, w, pts, cols = 17, 7, [], []
+    line_, _ = spline([(s * .015, 3.600, .225), (s * .12, 3.545, .262), (s * .24, 3.455, .290), (s * .32, 3.330, .300), (s * .41, 3.235, .298), (s * .49, 3.165, .302)], 0, 5)
+    for j in range(n + 1):
+        v = j / n
+        k = v * (len(line_) - 1)
+        c = line_[int(k)].lerp(line_[min(int(k) + 1, len(line_) - 1)], k % 1)
+        d = (line_[min(int(k) + 1, len(line_) - 1)] - line_[max(int(k) - 1, 0)]).normalized()
+        out = Vector((d.y, -d.x, 0)).normalized() * -s
+        for i in range(w):
+            u = i / (w - 1) * 2 - 1
+            half = .030 + .062 * ease(v * 2.2)
+            wave = .016 * math.sin(u * 5 + v * 5) * ease(1.3 - v * .8) + .014 * math.sin(v * 13 + u * .8) * ease(v * 3)
+            pts.append(c + out * u * half - d * (.060 * (1 - abs(u)) * ease((v - .86) / .14)) + Vector((0, 0, wave)))
+            shade = mix(mix("#ffffff", "#7a2a55", .42), "#ffffff", ease(.55 + wave * 22 + .4 * v))
+            cols.append(mix(shade, "#ffd9e6", .8) if i in (1, w - 2) else shade)
+    quads = [(j * w + i, j * w + i + 1, (j + 1) * w + i + 1, (j + 1) * w + i) for j in range(n) for i in range(w - 1)]
+    mesh(bow, pts, fronts(pts, quads, Vector((0, 0, 1))), "ribbon", cols=cols)
+# The knot: a short piece round the middle, creased by being pulled.
+rows, cols = [], []
+for j in range(9):
+    v = j / 8 * 2 - 1
+    for k in range(20):
+        a = math.tau * k / 20
+        q = 1 + .10 * math.cos(a * 4 + v * 2.5) * (1 - .5 * v * v)
+        rows.append((math.cos(a) * .086 * q * (1 - .28 * v ** 2 + .16 * v ** 6), 3.640 + .088 * v, .225 + math.sin(a) * .108 * q * (1 - .30 * v * v)))
+        cols.append(mix(mix("#ffffff", "#7a2a55", .45), "#fff0f4", ease(.5 + (q - 1) * 6 - .35 * v ** 6)))
+mesh(bow, rows, [(j * 20 + k, (j + 1) * 20 + k, (j + 1) * 20 + (k + 1) % 20, j * 20 + (k + 1) % 20) for j in range(8) for k in range(20)], "ribbon", cols=cols)
 
 f.home_mat(r, (0, .002, 1.2), 0, "ceri_pink", "gold")
 r.spawn((0, .03, 1.2), 0)
