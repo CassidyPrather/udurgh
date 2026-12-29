@@ -57330,7 +57330,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: da92ce75976b0844b9dbf4fc3ee3f07f, type: 2}
+  - {fileID: 2100000, guid: 7bb92fba83cf2b1479c7c03cb9359a03, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -104540,8 +104540,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.063573405, y: 0.0353237, z: 0.058155473}
-  m_Center: {x: 0.002770979, y: 0.010744217, z: 0.0035132356}
+  m_Size: {x: 0.06358603, y: 0.035364848, z: 0.058103673}
+  m_Center: {x: 0.002764332, y: 0.010765871, z: 0.003527278}
 --- !u!114 &99687149159165946
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -121059,8 +121059,8 @@ MonoBehaviour:
   shapeType: 2
   radius: 0.5
   height: 2
-  size: {x: 0.06691937, y: 0.037182845, z: 0.061216287}
-  position: {x: 0.002770979, y: 0.010744217, z: 0.0035132356}
+  size: {x: 0.06693266, y: 0.037226155, z: 0.06116176}
+  position: {x: 0.002764332, y: 0.010765871, z: 0.003527278}
   rotation: {x: 0, y: 0, z: 0, w: 1}
   localOnly: 0
   contentTypes: -1
@@ -129412,8 +129412,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.063573405, y: 0.0353237, z: 0.058155473}
-  m_Center: {x: 0.002770979, y: 0.010744217, z: 0.0035132356}
+  m_Size: {x: 0.06358603, y: 0.035364848, z: 0.058103673}
+  m_Center: {x: 0.002764332, y: 0.010765871, z: 0.003527278}
 --- !u!114 &2094784810920341310
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -129587,8 +129587,8 @@ MonoBehaviour:
   shapeType: 2
   radius: 0.5
   height: 2
-  size: {x: 0.06691937, y: 0.037182845, z: 0.061216287}
-  position: {x: 0.002770979, y: 0.010744217, z: 0.0035132356}
+  size: {x: 0.06693266, y: 0.037226155, z: 0.06116176}
+  position: {x: 0.002764332, y: 0.010765871, z: 0.003527278}
   rotation: {x: 0, y: 0, z: 0, w: 1}
   localOnly: 0
   contentTypes: -1

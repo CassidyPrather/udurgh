@@ -61,6 +61,14 @@
    "relief": 1,
    "colour": "#ffffff"
   },
+  "frame_cast": {
+   "tex": "frame",
+   "tile": 2.4,
+   "gloss": 0.62,
+   "relief": 0.9,
+   "covers": true,
+   "colour": "#ffffff"
+  },
   "frame_plastic": {
    "tex": "frame",
    "tile": 2.4,
@@ -229,7 +237,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["blue_plastic"],
-   "tris": 16479,
+   "tris": 16478,
    "solid": true
   },
   {
@@ -344,7 +352,7 @@
    "at": [3.7453, 0.64, 9.0027],
    "rot": [66.0, 219.4286, 4.0],
    "mats": ["pillow_cord"],
-   "tris": 2507,
+   "tris": 2500,
    "loose": true,
    "turned": true,
    "grab": {
@@ -363,7 +371,7 @@
    "at": [4.4586, 0.625, 7.9641],
    "rot": [62.0, 259.4286, -8.0],
    "mats": ["pillow_brick"],
-   "tris": 2509,
+   "tris": 2501,
    "loose": true,
    "turned": true,
    "grab": {
@@ -503,7 +511,7 @@
    "at": [3.8214, 1.164, 4.2819],
    "rot": [0.0, 383.5, 0.0],
    "mats": ["cord_plastic"],
-   "tris": 1336,
+   "tris": 1340,
    "turned": true,
    "loose": true
   },
@@ -521,7 +529,7 @@
    "at": [-0.8038, 1.164, 9.5616],
    "rot": [0.0, 263.0, 0.0],
    "mats": ["cord_plastic"],
-   "tris": 1336,
+   "tris": 1340,
    "turned": true,
    "loose": true
   },
@@ -539,7 +547,7 @@
    "at": [-3.5701, 1.164, 3.7042],
    "rot": [0.0, 516.5, 0.0],
    "mats": ["cord_plastic"],
-   "tris": 1336,
+   "tris": 1340,
    "turned": true,
    "loose": true
   },
@@ -574,7 +582,7 @@
    "at": [-3.5517, 0.0, 9.8393],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["lint"],
-   "tris": 5641,
+   "tris": 5633,
    "lm": 0,
    "loose": true,
    "touch": {
@@ -588,7 +596,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["lint"],
-   "tris": 5405,
+   "tris": 5403,
    "lm": 0,
    "loose": true
   },
@@ -609,8 +617,9 @@
    "name": "frame_relief",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["frame_plastic"],
-   "tris": 4381
+   "mats": ["frame_cast", "frame_plastic"],
+   "tris": 4225,
+   "lm": 3
   },
   {
    "name": "home_mat",
@@ -847,5 +856,5 @@
    [12.6, 6, 12.0]
   ]
  },
- "triangles": 183155
+ "triangles": 182985
 }

@@ -96,7 +96,9 @@ namespace Udurgh.Editor
             m.enableInstancing = true;
             // The lightmapper throws away any point that can see the backs of things, and leaves it black. Our
             // walls are one-sided and seen from all over, so it is told that backs are fine.
-            m.doubleSidedGI = true;
+            // Not what lies close over something else: the points under it are to be thrown away, and filled in from beside
+            // it, or they are black and the black is seen all round its edge.
+            m.doubleSidedGI = s["covers"] == null;
             float power = F(s, "power", 1);
             if (shader == "Sky") m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;
             if (shader == "Surface" || shader == "Glass" || shader == "Water" || shader == "Painting")

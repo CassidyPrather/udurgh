@@ -353,8 +353,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.3737243, y: 0.14895204, z: 0.37637174}
-  m_Center: {x: 0.0009645298, y: 0.0013191141, z: -0.0013239607}
+  m_Size: {x: 0.373775, y: 0.14895204, z: 0.37640786}
+  m_Center: {x: 0.000947468, y: 0.0013191141, z: -0.0013222843}
 --- !u!114 &7252833048879187442
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -492,8 +492,8 @@ MonoBehaviour:
   shapeType: 2
   radius: 0.5
   height: 2
-  size: {x: 0.42339402, y: 0.18679161, z: 0.42618078}
-  position: {x: 0.0009645298, y: 0.0013191141, z: -0.0013239607}
+  size: {x: 0.42344737, y: 0.18679161, z: 0.4262188}
+  position: {x: 0.000947468, y: 0.0013191141, z: -0.0013222843}
   rotation: {x: 0, y: 0, z: 0, w: 1}
   localOnly: 0
   contentTypes: -1
@@ -7360,8 +7360,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.4119109, y: 0.16665936, z: 0.41278794}
-  m_Center: {x: 0.00005927682, y: -0.00012423098, z: -0.00045903772}
+  m_Size: {x: 0.41194153, y: 0.16665936, z: 0.41282532}
+  m_Center: {x: 0.000053174794, y: -0.00012423098, z: -0.0004563406}
 --- !u!114 &5327506079920090928
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7499,8 +7499,8 @@ MonoBehaviour:
   shapeType: 2
   radius: 0.5
   height: 2
-  size: {x: 0.4635904, y: 0.20543091, z: 0.46451363}
-  position: {x: 0.00005927682, y: -0.00012423098, z: -0.00045903772}
+  size: {x: 0.46362266, y: 0.20543091, z: 0.46455297}
+  position: {x: 0.000053174794, y: -0.00012423098, z: -0.0004563406}
   rotation: {x: 0, y: 0, z: 0, w: 1}
   localOnly: 0
   contentTypes: -1
@@ -8170,6 +8170,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
+  - {fileID: 2100000, guid: a18deb488f8df5049b169b3fe7726b8e, type: 2}
   - {fileID: 2100000, guid: 6d00b04a1974abf4cac863aa4cba680c, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
@@ -8177,7 +8178,7 @@ MeshRenderer:
   m_StaticBatchRoot: {fileID: 0}
   m_ProbeAnchor: {fileID: 0}
   m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
+  m_ScaleInLightmap: 3
   m_ReceiveGI: 1
   m_PreserveUVs: 0
   m_IgnoreNormalsForChartDetection: 0
@@ -21489,8 +21490,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.06490779, y: 0.15340114, z: 0.23830658}
-  m_Center: {x: 0.015453674, y: 0.039700344, z: 0.08215307}
+  m_Size: {x: 0.064908594, y: 0.1534022, z: 0.23830713}
+  m_Center: {x: 0.015454076, y: 0.039700873, z: 0.08215334}
 --- !u!114 &2817293691671702615
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -21569,8 +21570,8 @@ MonoBehaviour:
   shapeType: 2
   radius: 0.5
   height: 2
-  size: {x: 0.08, y: 0.14340113, z: 0.06}
-  position: {x: 0.015453674, y: 0.039700344, z: 0.17804182}
+  size: {x: 0.08, y: 0.14340219, z: 0.06}
+  position: {x: 0.015454076, y: 0.039700873, z: 0.17804234}
   rotation: {x: 0, y: 0, z: 0, w: 1}
   localOnly: 0
   contentTypes: -1
@@ -23322,8 +23323,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.12, y: 0.18688083, z: 0.79275656}
-  m_Center: {x: 0.00027932087, y: -0.000025589019, z: -0.34212252}
+  m_Size: {x: 0.12, y: 0.186423, z: 0.7925202}
+  m_Center: {x: 0.00015192758, y: -0.000000011175871, z: -0.3422407}
 --- !u!1 &5575008804709361079
 GameObject:
   m_ObjectHideFlags: 0
@@ -23519,8 +23520,8 @@ MonoBehaviour:
   shapeType: 2
   radius: 0.5
   height: 2
-  size: {x: 0.1289385, y: 0.14648713, z: 0.116695456}
-  position: {x: -0.023682842, y: -0.061121717, z: -0.015315034}
+  size: {x: 0.12928528, y: 0.14615338, z: 0.116911106}
+  position: {x: -0.023816187, y: -0.06095484, z: -0.015117609}
   rotation: {x: 0, y: 0, z: 0, w: 1}
   localOnly: 0
   contentTypes: -1
@@ -26381,8 +26382,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.12, y: 0.18688083, z: 0.79275656}
-  m_Center: {x: 0.00027932087, y: -0.000025589019, z: -0.34212252}
+  m_Size: {x: 0.12, y: 0.186423, z: 0.7925202}
+  m_Center: {x: 0.00015192758, y: -0.000000011175871, z: -0.3422407}
 --- !u!1 &8435627390457489960
 GameObject:
   m_ObjectHideFlags: 0
@@ -27286,5 +27287,5 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.12, y: 0.18688083, z: 0.79275656}
-  m_Center: {x: 0.00027932087, y: -0.000025589019, z: -0.34212252}
+  m_Size: {x: 0.12, y: 0.186423, z: 0.7925202}
+  m_Center: {x: 0.00015192758, y: -0.000000011175871, z: -0.3422407}

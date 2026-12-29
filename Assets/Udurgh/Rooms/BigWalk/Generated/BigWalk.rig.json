@@ -1,6 +1,15 @@
 {
  "id": "BigWalk",
  "materials": {
+  "bank_sand": {
+   "tex": "sand_big",
+   "tile": 3.2,
+   "gloss": 0.06,
+   "relief": 0.55,
+   "twosided": true,
+   "covers": true,
+   "colour": "#ffffff"
+  },
   "beach_sand": {
    "tex": "sand_big",
    "tile": 3.2,
@@ -512,7 +521,7 @@
    "name": "drifts",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["beach_sand"],
+   "mats": ["bank_sand"],
    "tris": 2580,
    "lm": 0.8
   },

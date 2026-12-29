@@ -17,7 +17,7 @@ from mathutils.bvhtree import BVHTree
 lerp = lambda a, b, f: a + (b - a) * f
 r = Room("NewYear2027", seed=27)
 r.rig["dressing"] = True
-BRASS = r.mat("ny_brass", "#c49a58", gloss=.58, metal=.72)
+BRASS = r.mat("ny_brass", "#e6bd72", gloss=.66, metal=.95)
 ENAMEL = r.mat("ny_enamel", "#1b303d", gloss=.35, metal=.05, glow="#0a1820", power=.82)
 STONE = r.mat("ny_stone", "#c4ad8b", tex="terrazzo", tile=1.1, gloss=.28, relief=False)
 INLAY = r.mat("ny_inlay", "#e5bf80", gloss=.25, glow="#b8884e", power=.82)

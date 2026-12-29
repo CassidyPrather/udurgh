@@ -281,7 +281,7 @@ Material:
     - _LTCGISpecularOcclusion: 0
     - _LTCGIStrength: 1
     - _LightVolumeBias: 0
-    - _LightVolumeSpecularity: 0
+    - _LightVolumeSpecularity: 1
     - _LightVolumeSpecularityStrength: 1
     - _LightVolumeStrength: 1
     - _LightVolumesToggle: 1

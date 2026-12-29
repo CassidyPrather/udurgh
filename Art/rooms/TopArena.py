@@ -43,6 +43,7 @@ r.mat("bowl_swept", "#ffffff", tex="swept_big", gloss=.70, relief=1)
 r.mat("bowl_middle", "#ffffff", tex="middle_big", gloss=.62, relief=1)
 r.mat("blue_plastic", "#ffffff", tex="blue", tile=2.4, gloss=.72, relief=.9)
 r.mat("frame_plastic", "#ffffff", tex="frame", tile=2.4, gloss=.62, relief=.9)
+r.mat("frame_cast", "#ffffff", tex="frame", tile=2.4, gloss=.62, relief=.9, covers=True)
 r.mat("lid_clear", shader="Glass", colour="#dfeaf2", alpha=.05, gloss=.95, tex="lid", tile=3.2)
 r.mat("lid_rib", shader="Glass", colour="#eef5fa", alpha=.30, gloss=.95)
 r.mat("bedroom", "#000000", glow="#ffffff", glowtex="bedroom_x", power=.62, gloss=0)
@@ -1410,7 +1411,7 @@ po.prism([(x * small, z * small) for x, z in rounded(lobes(3, [(0, .19), (.14, .
 
 
 # -- what was cast in the walls: which three come in the box, and which way they go ----------------------------------------------------
-def raised(p, outline, spot_, h=.012, bevel=.005, mat="frame_plastic", **kw):
+def raised(p, outline, spot_, h=.012, bevel=.005, mat="frame_cast", **kw):
     pts = [V(x, y, 0) for x, y in outline]
     n = len(pts)
     around = sum(a.x * b.y - b.x * a.y for a, b in zip(pts, pts[1:] + pts[:1]))
@@ -1421,10 +1422,15 @@ def raised(p, outline, spot_, h=.012, bevel=.005, mat="frame_plastic", **kw):
     rows = [[spot_(q.x, q.y, -.016) for q in pts], [spot_(q.x, q.y, h - bevel) for q in pts], [spot_(q.x + o.x * bevel, q.y + o.y * bevel, h) for q, o in zip(pts, inn)]]
     faces = [[j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i] for j in range(2) for i in range(n)]
     faces += [[2 * n + k for k in t] for t in tessellate_polygon([[q + o * bevel for q, o in zip(pts, inn)]])]
-    n0 = len(p.bm.verts)
     b = [tuple(q) for row in rows for q in row]
-    faces.append([i for i in range(n)][::-1])
-    p.mesh(b, faces, mat, soft_to=24, colour=kw.get("colour", grey(1.10)), **({"uv_all": kw["uv_all"]} if "uv_all" in kw else {}))
+    f0 = len(p.bm.faces)
+    p.mesh(b, faces, mat, closed=False, soft_to=24, colour=kw.get("colour", grey(1.10)), **({"uv_all": kw["uv_all"]} if "uv_all" in kw else {}))
+    p.bm.faces.ensure_lookup_table()                  # open at the back, against the wall, so it cannot tell its outside by itself
+    new, out = p.bm.faces[f0:], V(*spot_(0, 0, 1)) - V(*spot_(0, 0, 0))
+    bmesh.ops.recalc_face_normals(p.bm, faces=new)
+    p.bm.normal_update()
+    if sum(g.normal.dot(out) * g.calc_area() for g in new) < 0:
+        bmesh.ops.reverse_faces(p.bm, faces=new)
 
 
 def plane_(s0, y0):
@@ -1435,7 +1441,7 @@ def plane_(s0, y0):
     return spot_
 
 
-relief = r.part("frame_relief", smooth_angle=28)
+relief = r.part("frame_relief", smooth_angle=28, lm=3)
 FIELD = .020                                          # each wall has a raised field, which also hides where the halves of the mould met
 def on_field(k, x=0.0):
     spot_ = plane_(middle_of(k) + x, 2.455)

@@ -8,9 +8,9 @@
    "colour": "#e9d3a6"
   },
   "ny_brass": {
-   "gloss": 0.58,
-   "metal": 0.72,
-   "colour": "#c49a58"
+   "gloss": 0.66,
+   "metal": 0.95,
+   "colour": "#e6bd72"
   },
   "ny_enamel": {
    "gloss": 0.35,
@@ -88,7 +88,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ny_gold"],
-   "tris": 2834,
+   "tris": 2833,
    "loose": true
   },
   {
@@ -223,5 +223,5 @@
   ]
  },
  "dressing": true,
- "triangles": 34273
+ "triangles": 34272
 }

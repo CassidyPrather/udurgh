@@ -124,7 +124,8 @@ class Room:
         """A material. tex= a name in Shared/Textures; tile= metres per repeat; gloss, metal, glow
         ('#hex' or (r,g,b)), power (glow times this), shader ('Surface', 'Glass', 'Water', 'Sky',
         'Flame'), sway, wrap, cutout, relief=False to leave the normal map out, props={...} for
-        anything else the shader has. A tint is multiplied with the picture, and most pictures are dark: 'cloth' is a
+        anything else the shader has. covers= for what lies close over a surface that is baked, and is open underneath: a
+        raised field on a wall, a bank of sand. Without it there is a dark smear round its edge. A tint is multiplied with the picture, and most pictures are dark: 'cloth' is a
         grey of 0.27 in linear light. Where the colours are true ones, as of books, lift them: colour=(2.4, 2.4, 2.4).
         The name has to be the room's own: Unity takes a shared material of the same name instead."""
         if name in PALETTE or (SHARED / "Materials" / f"{name}.mat").exists():
@@ -257,7 +258,7 @@ class Room:
                 spec = self._spec(p.slots[f.material_index])
                 if spec.get("shader") not in (None, "Surface") or spec.get("alpha"):
                     clear.add(len(tree_faces) - 1)
-                if spec.get("shader") not in (None, "Surface") or any(spec.get(k) for k in ("alpha", "cutout", "twosided", "emission", "glow")):
+                if spec.get("shader") not in (None, "Surface") or any(spec.get(k) for k in ("alpha", "cutout", "twosided", "covers", "emission", "glow")):
                     continue
                 for l in f.loops:
                     a, b = key(l.vert), key(l.link_loop_next.vert)
@@ -336,7 +337,7 @@ class Room:
                 at = [to @ v.co for v in f.verts]
                 polygons.append(range(len(points), len(points) + len(at)))
                 points.extend(at)
-                if not spec.get("twosided"):
+                if not spec.get("twosided") and not spec.get("covers"):
                     faces.append((f, at))
             own.append((p, faces, to.to_3x3()))
         if not polygons:
@@ -805,19 +806,20 @@ class Part:
         rings, runs = [], [0]
         up = Vector((0.123, 1, 0.077)).normalized()
         ways = [(q - p).normalized() for p, q in zip(pts, pts[1:])]
-        frames = []
+        if abs(up.dot(ways[0])) > .9999:
+            up = Vector((1, 0, 0))
+        frames, up = [], (up - ways[0] * up.dot(ways[0])).normalized()
         for i in range(len(pts)):
             before = ways[i - 1] if i else ways[-1] if ring else ways[0]
             after = ways[i] if i < len(ways) else ways[0] if ring else ways[-1]
             d = before + after
             d = d.normalized() if d.length > 1e-3 else after
+            # Turned into every corner and out of it, and not laid flat into it: that would twist what is printed along the bar.
+            up = ((before if i else after).rotation_difference(d) @ up).normalized()
             side = up.cross(d)
-            if side.length < 1e-3:
-                side = Vector((1, 0, 0))
-            side.normalize()
-            up = d.cross(side).normalized()
             hinge = before.cross(after)
             frames.append((d, side, up, hinge.normalized().cross(d) if hinge.length > 1e-3 else None, 1 / max(.5, d.dot(after))))
+            up = d.rotation_difference(after) @ up
             if i:
                 runs.append(runs[-1] + (pts[i] - pts[i - 1]).length)
         twist = 0
