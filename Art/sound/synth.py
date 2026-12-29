@@ -136,9 +136,6 @@ def hall():
 
 
 def ones():
-    bell = [(0.5, .6, .5), (1, 1, 1), (1.19, .7, 1.1), (1.5, .5, 1.5), (2, .6, 1.4), (2.74, .3, 2.4), (3.76, .2, 3)]
-    save("bell_deep", ping(196, 5, bell, 0.9), 0.7)
-
     time = t(1.0)
     sweep = np.sin(2 * np.pi * np.cumsum(180 + 420 * np.sin(np.pi * time)) / RATE)
     save("doorway", (band(noise(1.0), 300, 2600) * 0.7 + sweep * 0.25) * np.sin(np.pi * time) ** 2, 0.4)

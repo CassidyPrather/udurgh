@@ -387,7 +387,7 @@ for k, (x, z) in enumerate(PLAN):
         trim.lathe([(.077, -.006), (.0845, 0), (.077, .006)], (q.x, y, q.z), "step_gilt", 14, caps=False, colour=GILT)
 
 # Panels that were planed out of one board: a brass bead round them, a gutter, a slope, and the flat in the middle.
-PANEL = lambda w_: [(-.013, -.001, None, None), (-.011, .011, "step_gilt", GILT), (-.004, .0162, "step_gilt", GILT), (.004, .012, "step_gilt", GILT), (.007, .0035, "step_gilt", BRONZE),
+PANEL = lambda w_: [(-.0116, -.006, None, None), (-.011, .011, "step_gilt", GILT), (-.004, .0162, "step_gilt", GILT), (.004, .012, "step_gilt", GILT), (.007, .0035, "step_gilt", BRONZE),
                     (.022, .0030, "step_paint", GREEN_DEEP), (.060, .0125, "step_paint", "#2a6b57"), (.0615, .0150, "step_paint", "#3b7d69")]
 for i, spans in ((WINDOW, ((-.80, .44), (0, .92), (.80, .44))), (NOOK, ((-.33, .50), (.33, .50))), (HOOKS, ((-.40, .60), (.40, .60))), (BENCH, ((-.56, .42), (0, .52), (.56, .42)))):
     m, _ = wall_at(i)
@@ -484,8 +484,8 @@ for s in (-1, 1):
 fd.box((.020, TALL - .02, .010), (0, TALL / 2 - 1.08, .0345), "step_gilt", bevel=.0035, segments=2, colour=GILT)
 # A lock, for the look of it: nobody here has ever had the key.
 fd.lathe([(.0150, 0), (.0150, .0018), (.0125, .0034), (.0075, .0036), (.0068, .0026), (0, .0026)], (.0445, .795 - 1.08, .0320), "step_gilt", 20, (90, 0, 0), caps=False, colour=GILT, scale=(1, 1, 1.5))
-fd.lathe([(.0030, 0), (.0030, .0006), (0, .0007)], (.0445, .7985 - 1.08, .0346), "step_paint", 10, (90, 0, 0), caps=False, colour="#0c0a08")
-fd.box((.0030, .0105, .0012), (.0445, .7925 - 1.08, .0348), "step_paint", bevel=0, colour="#0c0a08")
+fd.lathe([(.0030, 0), (.0030, .0016), (0, .0017)], (.0445, .7985 - 1.08, .0346), "step_paint", 10, (90, 0, 0), caps=False, colour="#0c0a08")
+fd.box((.0030, .0105, .0022), (.0445, .7925 - 1.08, .0350), "step_paint", bevel=0, colour="#0c0a08")
 
 frame_ = part("door_frame", tuple(dm @ Vector((DX, 0, 0))), (0, yaw, 0), solid=True, smooth_angle=40)
 for s in (-1, 1):
@@ -563,19 +563,40 @@ lv = Vector((lm_.x, 1.27, lm_.z))
 plate = part("doorstep_plate", tuple(lv), (0, yaw, 0), smooth_angle=40)
 plate.box((.200, .300, .014), (0, 0, .007), "step_gilt", bevel=.005, segments=2, colour=GILT)
 nest(plate, Matrix.Identity(4), 0, 0, .188, .288, [(-.0015, .0135, None, None), (-.0010, .0195, "step_gilt", GILT), (.0015, .0195, "step_gilt", GILT), (.0025, .0165, "step_gilt", BRONZE), (.0045, .0195, "step_paint", "#e6d9bd"), (.0060, .0215, "step_paint", CREAM)], ("step_paint", CREAM), k=3, fine=6)
-draw = lambda pts, x, y=.080, rad=.0042: plate.tube([(x + a, y + b, .0230) for a, b in pts], rad, "step_paint", seg=6, ends="round", colour=INK)
-# On the left, somebody who walks straight in; on the right, somebody on a step, before a door that is shut.
+
+
+def cutout(points, z0, z1, tone, mat="step_paint"):
+    """A piece sawn to an outline of (x, y), and laid on the plate."""
+    plate.plate(points, z1 - z0, (0, 0, z0), mat, bevel=.0009, colour=tone)
+
+
+def visitor(x, y, z):
+    """Whoever arrives, from behind: a coat, a head and two ears. y: where they stand."""
+    coat = [(-.0085, 0), (.0085, 0), (.0078, .018), (.0058, .0235), (.0030, .0255), (-.0030, .0255), (-.0058, .0235), (-.0078, .018)]
+    cutout([(x + a, y + b) for a, b in coat], z - .001, z + .0022, INK)
+    plate.lathe([(.0068, 0), (.0062, .0026), (.0040, .0042), (0, .0050)], (x, y + .0315, z - .001), "step_paint", 16, (90, 0, 0), caps=False, colour=INK)
+    for s in (-1, 1):
+        plate.lathe([(1, 0), (.85, .0024), (0, .0036)], (x + s * .0036, y + .0420, z - .001), "step_paint", 10, (90, 0, 0), caps=False, colour=INK, scale=(.0021, 1, .0080))
+
+
+# On the left, somebody who walks straight in, where it is light; on the right, somebody on the step, before a door that is shut.
 for x, shut in ((.045, False), (-.045, True)):
+    cx, lo_, hi_ = x + (.012 if shut else .006), .041, .117
+    for s in (-1, 1):
+        plate.box((.0052, hi_ - lo_, .0046), (cx + s * .0236, (lo_ + hi_) / 2, .0240), "step_paint", bevel=.0011, colour=INK)
+    plate.box((.0580, .0060, .0052), (cx, hi_ + .0016, .0244), "step_paint", bevel=.0011, colour=INK)
+    plate.box((.0420, hi_ - lo_ - .001, .0040), (cx, (lo_ + hi_) / 2, .0220), "step_paint", bevel=0, colour=GREEN if shut else "#f2bd5c")
     if shut:
-        draw([(-.002, -.030), (-.002, .030), (-.032, .030), (-.032, -.030)], x)
-        draw([(-.009, -.004), (-.009, .003)], x, rad=.003)
-        draw([(.040, -.042), (.019, -.042), (.019, -.032), (-.038, -.032)], x)
-        mx, my = .024, .021
+        for y, tall in ((.0605, .026), (.0965, .030)):         # two panels, and a knob
+            plate.box((.0290, tall, .0016), (cx, y, .0248), "step_paint", bevel=.0007, colour="#3a8069")
+        plate.lathe([(.0024, 0), (.0022, .0016), (0, .0026)], (cx - .0168, .0785, .0238), "step_gilt", 12, (90, 0, 0), caps=False, colour=GILT)
+        plate.box((.0800, .0050, .0060), (x, lo_ - .0030, .0232), "step_paint", bevel=.0012, colour=INK)
+        visitor(cx - .0405, lo_ - .0008, .0226)
     else:
-        draw([(.028, -.034), (.028, .032), (-.028, .032), (-.028, -.034)], x)
-        mx, my = 0, .012
-    plate.lathe([(.0085, 0), (.0080, .003), (.0055, .0052), (0, .006)], (x + mx, .080 + my, .0212), "step_paint", 18, (90, 0, 0), caps=False, colour=INK)
-    draw([(mx, my - .012), (mx, -.028)], x, rad=.0058)
+        a, b = cx - .0262, cx - .0400                          # the leaf, that stands open
+        cutout([(a, lo_), (a, hi_), (b, hi_ + .0045), (b, lo_ - .0075)], .0210, .0252, GREEN)
+        plate.lathe([(.0022, 0), (.0020, .0014), (0, .0022)], (b + .0032, .0780, .0250), "step_gilt", 12, (90, 0, 0), caps=False, colour=GILT)
+        visitor(cx, lo_ + .0010, .0248)
 KY = -.062
 for i in range(2):
     a = math.radians(40 - 80 * i)
@@ -598,7 +619,7 @@ glass.box((GW + .06, GH + .06, .009), (0, GUP + GH / 2, .0085), "step_paint", be
 
 
 def asleep(q):
-    """What it shows until somebody asks it: the light of the room, a good way off."""
+    """What it shows until somebody asks it: the light of the room, a good way off. Under what remembered() puts there."""
     u, v = q.x / GW, (q.y - GUP) / GH
     c = mix("#40504f", "#8d9a92", ease(v * 1.1))
     c = mix(c, "#e6c48c", .70 * math.exp(-((u + .12) / .20) ** 2 - ((v - .90) / .10) ** 2))
@@ -606,7 +627,7 @@ def asleep(q):
     return mix(c, "#1f3a34", .5 * ease((.42 - v) / .10))
 
 
-glass.sheet(lambda u, v: ((u - .5) * (GW - .036), GUP + .018 + (GH - .036) * v, .0225), 10, 16, "step_silver", colour=asleep)
+glass.sheet(lambda u, v: ((u - .5) * (GW - .036), GUP + .018 + (GH - .036) * v, .0225), 22, 40, "step_silver", colour=asleep)
 # The edge of it was ground to a slope, and catches what is to one side.
 for s, a, b in ((1, (-.5, 0), (.5, 0)), (1, (.5, 0), (.5, 1)), (1, (.5, 1), (-.5, 1)), (1, (-.5, 1), (-.5, 0))):
     pts = []
@@ -737,11 +758,11 @@ for s in (-1, 1):                                              # velvet, tied ba
         x -= s * .006 * (1 if k == 0 else -1 if k == FOLDS else 0)
         cur.tube([(x, 2.6195 + cos(t) * .0225, .115 + sin(t) * .0225) for t in (TAU * j / 9 for j in range(10))], .0027, "step_gilt", 4, _smooth=True, colour=GILT)
     y = 2.592 - 2.482 * .60
-    for dy, dz in ((.010, 0), (-.010, .003)):                  # a cord, twice round, and the tassel of it
-        cur.curve([(s * .952, y + .050, .030), (s * .962, y + .034 + dy, .085), (s * .945, y + .012 + dy, .152 + dz), (s * .880, y - .004 + dy, .186 + dz), (s * .805, y - .004 + dy, .186 + dz), (s * .742, y + .012 + dy, .152 + dz), (s * .728, y + .034 + dy, .095), (s * .790, y + .050 + dy, .058), (s * .940, y + .052, .024)], .0085, "step_cord", 7, 3, colour="#d9a45a")
+    for dy, dz in ((.0120, 0), (-.0115, .005)):                  # a cord, twice round, and the tassel of it
+        cur.curve([(s * .952, y + .050 + dy, .030), (s * .962, y + .034 + dy, .085), (s * .945, y + .012 + dy, .152 + dz), (s * .880, y - .004 + dy, .186 + dz), (s * .805, y - .004 + dy, .186 + dz), (s * .742, y + .012 + dy, .152 + dz), (s * .728, y + .034 + dy, .095), (s * .790, y + .050 + dy, .058), (s * .922, y + .044 + dy, .022)], .0085, "step_cord", 7, 3, colour="#d9a45a")
     cur.lathe([(.014, 0), (.014, .004), (.006, .008), (.006, .030)], (s * .952, y + .050, .001), "step_gilt", 14, (90, 0, 0), caps=False, colour=GILT)
     tx, tz = s * .842, .203
-    cur.curve([(s * .845, y - .004, .198), (tx, y - .030, tz + .004), (tx, y - .062, tz)], .0055, "step_cord", 8, 3, colour="#d9a45a")
+    cur.curve([(s * .845, y - .0155, .191), (tx, y - .034, tz + .003), (tx, y - .062, tz)], .0055, "step_cord", 8, 3, colour="#d9a45a")
     cur.lathe([(.0070, .012), (.0155, .003), (.0175, -.009), (.0110, -.021), (.0142, -.027), (.0110, -.034)][::-1], (tx, y - .070, tz), "step_cord", 14, caps=False, colour="#cf9a50")
     skirt = lambda j, i: (tx + sin(TAU * i / 22) * (.0105, .0150, .0185, .0200)[j] * (1 + (.08 if i % 2 else -.08)), y - .070 - (.032, .050, .085, .128)[j] - (.004 * (i % 3) if j == 3 else 0), tz + cos(TAU * i / 22) * (.0105, .0150, .0185, .0200)[j] * (1 + (.08 if i % 2 else -.08)))
     cur.loft([[skirt(j, i) for i in range(22)] for j in range(4)][::-1], "step_felt", colour=lambda q, m=y - .070: mix("#8a5f2c", "#e3b66c", ease(1.1 - (m - q.y) / .14) * .7 + .3 * (noise.noise(q * 260) + .5)))
@@ -784,8 +805,8 @@ hooks.box((1.04, .012, .032), (0, 1.823, .016), "step_gilt", bevel=.0035, segmen
 for x in (-.39, -.13, .13, .39):
     outline_ = [(sin(TAU * i / 20) * .0155 * (1 + .10 * cos(TAU * i / 20 * 2)), cos(TAU * i / 20) * .0400) for i in range(20)]
     hooks.loft([[(x + a * k_, 1.765 + b * k_, z) for a, b in outline_] for k_, z in ((1, .0245), (1, .0278), (.80, .0305))], "step_gilt", colour=GILT)
-    hooks.curve([(x, 1.781, .029), (x, 1.776, .052), (x, 1.779, .078), (x, 1.797, .099), (x, 1.828, .104)], [.0090, .0070, .0064, .0062, .0056], "step_gilt", 7, 3, colour=GILT)
-    hooks.lathe([(.0056, -.004), (.0085, 0), (.0070, .003), (.0118, .009), (.0118, .019), (.0060, .026), (0, .0275)], (x, 1.828, .104), "step_gilt", 12, caps=False, colour=GILT)
+    hooks.curve([(x, 1.781, .029), (x, 1.776, .052), (x, 1.779, .078), (x, 1.797, .099), (x, 1.828, .104)], [.0090, .0070, .0064, .0062, .0056], "step_gilt", 9, 3, colour=GILT)
+    hooks.lathe([(.0056, -.004), (.0085, 0), (.0070, .003), (.0118, .009), (.0118, .019), (.0060, .026), (0, .0275)], (x, 1.828, .104), "step_gilt", 16, caps=False, colour=GILT)
     hooks.curve([(x, 1.750, .029), (x, 1.733, .046), (x, 1.731, .064), (x, 1.744, .078)], [.0080, .0064, .0060, .0056], "step_gilt", 8, 2, colour=GILT)
     hooks.ball(.0078, (x, 1.7475, .0795), "step_gilt", seg=10, colour=GILT)
     for y in (1.7925, 1.7365):
@@ -810,13 +831,14 @@ for s, n, z_ in ((-1, 12, .046), (1, 10, .004)):
         q = Vector(tail((i + .5) / 11, 1)) + Vector((0, 0, -.003))
         scarf.ball(.0062, tuple(q + Vector((0, -.003, 0))), "step_felt", (1, 1.1, 1), 5, colour=last)
         for j in range(2):
-            d = Vector((rng.uniform(-.011, .011), -.060 - rng.uniform(0, .010), rng.uniform(-.007, .007)))
+            d = Vector((rng.uniform(.002, .011) * (2 * j - 1), -.060 - rng.uniform(0, .010), rng.uniform(.002, .007) * (1 - 2 * j)))
+            q = Vector(tail((i + .5) / 11, 1)) + Vector(((2 * j - 1) * .0030, -.002, -.003 + (1 - 2 * j) * .0030))   # side by side, not one in the other
             scarf.tube([q, q + d * .5 + Vector((rng.uniform(-.003, .003), 0, rng.uniform(-.003, .003))), q + d], [.0026, .0024, .0015], "step_felt", 3, caps=False, _smooth=True, colour=mix(last, "#ffffff", .12 * j))
 scarf.curve([(-.046, -.016, .010), (-.032, .010, .020), (-.010, .022, .027), (.012, .021, .027), (.034, .008, .020), (.044, -.018, .010)], [.014, .021, .024, .024, .021, .014], "step_knit", 12, 3, colour="#a63d2f", ends="round")
 
 hat = part("hat", tuple(hm @ Vector((-.39, 1.822, .094))), (0, hy, 0), turned=True, swing=dict(sounds=["cloth_1"], volume=.25, stiffness=26, damping=1.6, push=24, limit=14, radius=.14, at_local=[0, -.05, .06]), smooth_angle=70)
 hm_ = place((0, -.0640, -.0080), (74, 0, 6))
-HN = 32
+HN = 44
 CUT = [(.1535, .0065), (.1560, .0095), (.1545, .0125), (.140, .0085), (.124, .0040), (.108, .0025), (.0945, .0040), (.0895, .0110), (.0880, .030), (.0865, .050), (.0835, .070), (.0790, .086), (.0720, .0965), (.0620, .1010), (.0500, .0985), (.036, .0925), (.018, .0875)]
 
 
@@ -870,7 +892,7 @@ stand.lathe([(.126, .505), (.137, .505), (.1425, .511), (.1405, .518), (.134, .5
 for k in range(9):                                       # leaves, standing up round it between the two bands
     a = TAU * k / 9
     d = Vector((sin(a), 0, cos(a)))
-    pts = [Vector((sin(a + da) * q, y, cos(a + da) * q)) for y, q, da in ((.200, .1020, 0), (.27, .1062, -.13), (.27, .1100, 0), (.27, .1062, .13), (.345, .1120, -.15), (.345, .1163, 0), (.345, .1120, .15), (.425, .1235, 0))]
+    pts = [Vector((sin(a + da) * (q + .0018), y, cos(a + da) * (q + .0018))) for y, q, da in ((.200, .1020, 0), (.27, .1062, -.13), (.27, .1100, 0), (.27, .1062, .13), (.345, .1120, -.15), (.345, .1163, 0), (.345, .1120, .15), (.425, .1235, 0))]
     stand.mesh([tuple(q) for q in pts], facing([(0, 1, 2), (0, 2, 3), (1, 4, 5, 2), (2, 5, 6, 3), (4, 7, 5), (5, 7, 6)], pts, lambda c, d=d: d), "step_paint", closed=False, colour="#3f8d75")
 for k, (tone, tilt, turn, long, crook) in enumerate((("#1f4060", 7, 20, .92, True), ("#8c2f2c", 9, 150, .86, False), ("#22252a", 8, 262, .95, True))):
     u_ = part("umbrella" + ("" if k == 0 else f"_{k + 1}"), tuple(stand_at + UP * .052), (0, turn, 0), swing=dict(stands=True, sounds=["wood_1", "tink_0"], volume=.3, stiffness=50, damping=2, push=14, limit=3, radius=.12, at_local=[0, .75, 0]), smooth_angle=50)
@@ -1017,7 +1039,7 @@ def relief(p, bones, base, colour, step=.0072, cut=lambda x, y: 1):
         key = (round(x, 5), round(y, 5))
         if key not in known:
             s, h = flesh(x, y)
-            known[key] = 0 if s <= 0 else min(.005, .0045 * math.sqrt(s / .004)) + h * cut(x, y) * ease(s / .006 + .25)
+            known[key] = 0 if s <= 0 else min(.0085, .0085 * math.sqrt(s / .003)) + h * cut(x, y) * ease(s / .006 + .25)      # out of what it lies on at once, and steeply
         return known[key]
     xs, ys = [q[0] for b in bones for q in b[:2]], [q[1] for b in bones for q in b[:2]]
     wide = max(max(b[2:4]) for b in bones) + 2 * step
@@ -1068,13 +1090,13 @@ def fur(dark, light):
 # A hare, going over: what is further off first, and lower.
 relief(hare, [((-.074, -.002), (-.118, -.004), .020, .0110, .008), ((-.118, -.004), (-.170, -.004), .0105, .0078, .007), ((-.170, -.004), (-.203, -.014), .0080, .0052, .006),
               ((.098, -.044), (.150, -.060), .028, .0165, .009), ((.150, -.060), (.200, -.068), .0145, .0095, .008), ((.200, -.068), (.252, -.084), .0095, .0052, .007),
-              ((-.120, .074), (-.098, .108), .0070, .0112, .006), ((-.098, .108), (-.066, .146), .0112, .0030, .006)], .0240, fur("#a06f30", "#dba95c"))
+              ((-.120, .074), (-.098, .108), .0070, .0112, .006), ((-.098, .108), (-.066, .146), .0112, .0045, .006)], .0205, fur("#a06f30", "#dba95c"), step=.0060)
 haunch = lambda x, y: 1 - .24 * math.exp(-((math.hypot(x - .082, y + .044) - .0535) / .0055) ** 2) * ease((math.degrees(math.atan2(y + .044, x - .082)) % 360 - 78) / 30) * ease((262 - math.degrees(math.atan2(y + .044, x - .082)) % 360) / 40)
 relief(hare, [((.082, -.040), (.106, -.052), .051, .040, .030), ((.106, -.052), (.140, -.080), .036, .0190, .022), ((.140, -.080), (.180, -.096), .0165, .0105, .013), ((.180, -.096), (.232, -.114), .0105, .0088, .010), ((.232, -.114), (.254, -.126), .0085, .0050, .007),
               ((.070, -.018), (.0, .006), .043, .036, .024), ((.0, .006), (-.052, .010), .036, .041, .025), ((-.060, .010), (-.074, .000), .039, .032, .028),
               ((-.078, .022), (-.116, .050), .028, .0200, .020), ((-.124, .058), (-.140, .056), .0235, .0205, .024), ((-.140, .056), (-.166, .048), .0185, .0115, .019), ((-.166, .048), (-.174, .046), .0105, .0085, .014),
               ((-.076, -.006), (-.104, -.026), .025, .0140, .020), ((-.104, -.026), (-.156, -.032), .0125, .0088, .013), ((-.156, -.032), (-.190, -.044), .0090, .0056, .010),
-              ((-.116, .074), (-.084, .100), .0080, .0122, .013), ((-.084, .100), (-.040, .122), .0122, .0032, .012)], .0246, fur("#b27c36", "#ffdc98"), cut=haunch)
+              ((-.116, .074), (-.084, .100), .0080, .0122, .013), ((-.084, .100), (-.040, .122), .0122, .0045, .012)], .0211, fur("#b27c36", "#ffdc98"), step=.0060, cut=haunch)
 relief(hare, [((.118, -.014), (.136, .001), .0170, .0145, .016), ((.136, .001), (.147, .013), .0130, .0050, .012)], .0290, lambda q: mix("#e3c288", "#fff2d2", ease((q.y + .02) / .03)), step=.0055)
 hare.lathe([(.0066, 0), (.0062, .0015), (.0042, .0030), (0, .0036)], (-.1440, .0635, .0505), "step_paint", 14, (90, 0, 0), caps=False, colour="#17130f")
 hare.ball(.0013, (-.1458, .0660, .0538), "step_paint", seg=8, colour="#fff6e0")
@@ -1252,8 +1274,8 @@ pile(.472, .247, ((0, .0015), (-.002, .0100), (.005, .0158), (.020, .0165), (.04
 pile(.436, .211, ((0, .0130), (.003, .0195), (.03, .0208), (.10, .0206), (.17, .0200)), "#2b6b57")
 for q_, wide in ((.112, .009),):
     rug.lathe([(q_ + wide / 2, .0190), (q_ + wide * .42, .0235), (q_ - wide * .42, .0235), (q_ - wide / 2, .0190)], (0, 0, 0), "step_mat", 44, caps=False, colour=trodden("#dcb06a"))
-dot = lambda x, z, a, b, turn, tone="#dcb06a", up=.0240: rug.lathe([(1, .78), (.95, 1), (0, 1.03)], (x, 0, z), "step_mat", 20, (0, turn, 0), caps=False, scale=(a, up, b), colour=trodden(tone))
-dot(0, -.022, .040, .032, 0)                                 # who it is that says to
+dot = lambda x, z, a, b, turn, tone="#dcb06a", up=.0240: rug.lathe([(1, .78), (.95, 1), (0, 1.03)], (-x, 0, -z), "step_mat", 20, (0, turn, 0), caps=False, scale=(a, up, b), colour=trodden(tone))
+dot(0, -.022, .040, .032, 0)                                 # who it is that says to, the right way up for somebody who walks up to the door
 dot(-.024, .040, .0125, .042, -18)
 dot(.030, .040, .0125, .042, 24)
 dot(-.024, .042, .0050, .028, -18, "#a87a40", .0252)
@@ -1395,6 +1417,67 @@ def light_up(parts):
 for p in r.parts:
     p.bm.verts.index_update()
 light_up(r.parts)
+
+
+def remembered(p, clear=.74):
+    """The room, in the glass: dim and soft, as old silver has it, and as somebody at LOOK would see it. Asked, the glass shows
+    the room as it is, and them."""
+    import bpy
+    import numpy
+
+    def average(mat):
+        spec = r.rig["materials"][mat]
+        tint = Vector(rgb(spec["colour"]))
+        for name in (f"{spec.get('tex')}_c.jpg", f"{spec.get('tex')}.jpg"):
+            path = kit.REPO / "Assets/Udurgh/Rooms/Doorstep/Textures" / name
+            if path.exists():
+                image = bpy.data.images.load(str(path))
+                v = numpy.array(image.pixels[:]).reshape(-1, 4)[:, :3]
+                bpy.data.images.remove(image)
+                v = numpy.where(v <= .04045, v / 12.92, ((v + .055) / 1.055) ** 2.4).mean(axis=0)
+                return Vector(a * float(b) for a, b in zip(tint, v))
+        return tint
+    known, points, faces, shown = {}, [], [], []
+    for o in r.parts:
+        if o is p:
+            continue
+        to = Matrix.Translation(o.at) @ rotation(o.rot)
+        for f in o.bm.faces:
+            mat = o.slots[f.material_index]
+            if mat not in known:
+                known[mat] = average(mat) if mat not in LITS or mat == "step_view" else Vector((1, 1, 1))
+            faces.append(tuple(range(len(points), len(points) + len(f.verts))))
+            points += [to @ v.co for v in f.verts]
+            own = sum((Vector(l[o.col][:3]) for l in f.loops), Vector()) / len(f.loops) if o.col is not None else Vector((1, 1, 1))
+            shown.append(Vector(a * b for a, b in zip(own, known[mat])))
+    tree = BVHTree.FromPolygons(points, faces)
+    to = Matrix.Translation(p.at) @ rotation(p.rot)
+    out_ = (to.to_3x3() @ Vector((0, 0, 1))).normalized()
+    done = {}
+    for f in p.bm.faces:
+        if p.slots[f.material_index] != "step_silver":
+            continue
+        ground = abs(f.normal.z) < .999                        # the slope along the edge shows what is further round
+        n = (to.to_3x3() @ f.normal).normalized()
+        for l in f.loops:
+            key = (l.vert.index, ground)
+            if key not in done:
+                q = to @ l.vert.co
+                d = (q - LOOK).normalized()
+                d = d - 2 * d.dot(n) * n
+                side = d.cross(UP).normalized()
+                up = side.cross(d)
+                got = Vector((0, 0, 0))
+                for k in range(16):                            # a little out of focus
+                    way = (d + (side * cos(k * 2.39996) + up * sin(k * 2.39996)) * .052 * math.sqrt((k + .5) / 16)).normalized()
+                    hit = tree.ray_cast(q + out_ * .045 + way * .02, way)
+                    got += shown[hit[2]] if hit[0] is not None else Vector((.2, .17, .13))
+                own = Vector(l[p.col][:3])
+                done[key] = own.lerp(Vector(a * b for a, b in zip(got / 16, (.86, .95, .90))), clear) * (1.25 if ground else 1)
+            l[p.col] = (*(min(.95, v) for v in done[key]), l[p.col][3])
+
+
+remembered(glass)
 
 r.spawn((.02, .03, 1.15), 0)
 # Bright enough by itself for somebody to see what they are wearing: avatars have only this to be lit by.

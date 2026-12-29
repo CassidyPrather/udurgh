@@ -280,7 +280,7 @@
    "at": [1.0019, 1.27, 3.0748],
    "rot": [0.0, -175.2364, 0.0],
    "mats": ["step_gilt", "step_paint"],
-   "tris": 1672,
+   "tris": 1868,
    "loose": true
   },
   {
@@ -303,7 +303,7 @@
    "at": [1.59, 0.0, 2.15],
    "rot": [0.0, -107.8601, 0.0],
    "mats": ["step_paint", "step_silver", "step_gilt"],
-   "tris": 1595,
+   "tris": 3035,
    "loose": true,
    "solid": true
   },
@@ -414,7 +414,7 @@
    "at": [-1.47, 0.0, 2.485],
    "rot": [0.0, 115.8112, 0.0],
    "mats": ["step_wood", "step_gilt", "step_paint"],
-   "tris": 2876,
+   "tris": 3260,
    "loose": true,
    "solid": true
   },
@@ -442,7 +442,7 @@
    "at": [-1.2156, 1.822, 2.7952],
    "rot": [0.0, 115.8112, 0.0],
    "mats": ["step_felt", "step_cloth"],
-   "tris": 1706,
+   "tris": 2318,
    "loose": true,
    "turned": true,
    "swing": {
@@ -548,7 +548,7 @@
    "at": [-1.4913, 1.7, 0.8865],
    "rot": [0.0, 67.5509, 0.0],
    "mats": ["step_gilt", "step_paint"],
-   "tris": 4426,
+   "tris": 5252,
    "loose": true,
    "solid": true,
    "touch": {
@@ -684,5 +684,5 @@
   ]
  },
  "doorless": true,
- "triangles": 74844
+ "triangles": 78302
 }

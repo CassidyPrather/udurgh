@@ -288,7 +288,7 @@ Material:
     - _MaterialResetCheck: 0
     - _MaxHeightSteps: 16
     - _MetallicChannel: 2
-    - _MetallicStrength: 0.28
+    - _MetallicStrength: 0.72
     - _MinHeightSteps: 8
     - _MipMapRescaling: 1
     - _MipMapScale: 0.25
@@ -336,7 +336,7 @@ Material:
     - _RippleSpeed: 18
     - _RippleStrength: 1
     - _RoughnessChannel: 1
-    - _RoughnessStrength: 0.62
+    - _RoughnessStrength: 0.42000002
     - _SSREdgeFade: 0.1
     - _SSRHeight: 0.2
     - _SSRStrength: 1
@@ -422,7 +422,7 @@ Material:
     - _ZTest: 4
     - _ZWrite: 1
     m_Colors:
-    - _Color: {r: 0.7254902, g: 0.54901963, b: 0.32156864, a: 1}
+    - _Color: {r: 0.76862746, g: 0.6039216, b: 0.34509805, a: 1}
     - _DetailColor: {r: 1, g: 1, b: 1, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _LTCGI_DiffuseColor: {r: 1, g: 1, b: 1, a: 1}

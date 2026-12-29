@@ -171,7 +171,7 @@ namespace Udurgh.Editor
             var finishes = new Dictionary<string, Material>
             {
                 ["ny_stone"] = stone,
-                ["ny_brass"] = Finish("Satin brass", "Mochie/Standard Lite", "#B98C52", .38f, .28f),
+                ["ny_brass"] = Finish("Satin brass", "Mochie/Standard Lite", "#C49A58", .58f, .72f),
                 ["ny_enamel"] = Finish("Petrol enamel", "Udurgh/Surface", "#1B303D", .35f, .05f, "#0A1820"),
                 ["ny_inlay"] = Finish("Champagne inlay", "Udurgh/Surface", "#E5BF80", .25f, 0, "#B8884E"),
                 ["ny_jade"] = Finish("Jade glass bulbs", "Udurgh/Surface", "#66C9AE", .67f, 0, "#48A496"),
