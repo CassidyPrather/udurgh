@@ -1,5 +1,6 @@
 """What stands in the middle of the commons for New Year: a pedestal with three clocks, the year turning on top of it,
-and a pole for a ball to come down, hung from the ring round the eye of the dome.
+and round a pole that hangs from the ring round the eye of the dome three rails, each for a ball to come down: one for every
+midnight that the people here keep. A ball hangs over the clock that counts for it.
 
 Here is what keeps still. The clocks' figures, the drop and the fireworks are put on top of it in Unity, by
 CommonsNewYear.cs, which also gives these materials their reflections. Heights are from the piece's own foot."""
@@ -28,6 +29,7 @@ WIRE = r.mat("ny_wire", "#2a2119", gloss=.45, metal=.6)
 WARM = r.mat("ny_fairy_warm", "#ffe2ae", gloss=.2, glow="#ffdca0")
 COOL = r.mat("ny_fairy_jade", "#9be8d0", gloss=.2, glow="#8fe6cb")
 BALL = r.mat("ny_ball", "#e9d3a6", gloss=.8, metal=.85, glow="#5e4c30")
+ROSE = r.mat("ny_rose", "#e0705f", gloss=.67, glow="#b04a3c", power=.82)
 
 
 def out(angle, away, up=0.0):
@@ -286,6 +288,18 @@ stand.lathe(pairs(.075, 20.25, .19, 20.32, .285, 20.44, .335, 20.595), mat=GLASS
 pole.lathe(pairs(.335, 20.585, .362, 20.60, .362, 20.625, .335, 20.64), mat=GOLD, seg=28)
 pole.lathe(pairs(.33, 20.638, .13, 20.70, .10, 20.80, .06, 20.88, .075, 20.93, .045, 20.98, .03, 21.12, .042, 21.16, .002, 21.44), mat=GOLD, seg=14, caps=False)
 
+# Three rails for the balls, each over the middle of a clock. They stand in cups on arms from the pole, and lean on it above.
+RAIL, RAIL_LO, RAIL_HI = .66, 3.86, 13.12
+for i in range(3):
+    at = lambda away, up, a=120 * i: out(a, away, up)
+    pole.cyl(.017, RAIL_HI - RAIL_LO, at(RAIL, RAIL_LO), GOLD, seg=8)
+    for up, way in ((RAIL_LO, 1), (RAIL_HI, -1)):
+        bend = [(.03, up - .10 * way), (.16, up - .115 * way), (.34, up - .095 * way), (.52, up - .055 * way), (RAIL - .01, up + .004 * way)]
+        pole.tube([at(*p) for p in bend], [.026, .021, .018, .017, .016], GOLD, seg=8, _smooth=True)
+        cup = pairs(.002, -.052, .020, -.040, .030, -.018, .058, -.004, .066, .010, .058, .020, .030, .026, .017, .046)
+        pole.lathe([(q, y * way) for q, y in cup][::way], at(RAIL, up), GOLD, seg=16, caps=False)
+pole.lathe(pairs(POLE, RAIL_HI + .02, .046, RAIL_HI + .045, .062, RAIL_HI + .09, .046, RAIL_HI + .14, POLE, RAIL_HI + .16), mat=GOLD, seg=16, caps=False)
+
 
 def smooth(points, each=4):
     line = []
@@ -338,39 +352,48 @@ for corner_ in range(4):
                     following += .45
                 gone += step
 
-# -- the ball ----------------------------------------------------------------------------------------------
-# CommonsNewYear.cs moves this part, and hides it where there is something better to put on the drop. It is made as the one in
-# New York is: a geodesic frame, and in every triangle of it a crystal that is cut to a star.
-ball = r.part("ball", (0, 12.3, 0), loose=True, smooth_angle=4)
-R = .55
-geo = bmesh.new()
-bmesh.ops.create_icosphere(geo, subdivisions=3, radius=1)
-geo.transform(Matrix.Rotation(math.radians(90), 4, "X"))
-stars = [v.co.copy() for v in geo.verts if len(v.link_edges) == 5]  # the twelve corners it was divided from
-gems = {BALL: ([], []), INLAY: ([], []), GLASS: ([], [])}
-net = [], []
-for f in geo.faces:
-    c = [v.co.normalized() for v in f.verts]
-    middle = sum(c, Vector()).normalized()
-    near = min((middle - s).length for s in stars)
-    kind = INLAY if near < .22 else GLASS if near < .40 else BALL
-    if (middle.cross(Vector((0, 1, 0)))).length * R < .125:
-        kind = None                                   # behind the collars
-    k = len(net[0])
-    net[0].extend(q * (R - .024) for q in c)
-    net[1].append((k, k + 1, k + 2))
-    if kind is None:
-        continue
-    points, faces = gems[kind]
-    k = len(points)
-    points += [middle * (R - .024) + (q - middle) * R * .90 for q in c] + [middle * (R - .010) + (q - middle) * R * .66 for q in c] + [middle * (R + .004)]
-    faces += [(k + a, k + b, k + 3 + b, k + 3 + a) for a, b in ((0, 1), (1, 2), (2, 0))] + [(k + 3 + a, k + 3 + b, k + 6) for a, b in ((0, 1), (1, 2), (2, 0))]
-geo.free()
-for mat, (points, faces) in ((GOLD, net), *gems.items()):
-    if faces:
-        ball.mesh(points, facing(faces, points, lambda c: c), mat, closed=False)
-for turn in (0, 180):                                 # what it slides on the pole with
-    ball.lathe(pairs(.150, .498, .150, .522, .130, .536, .085, .542, .070, .560, .050, .578, .026, .580), (0, 0, 0), GOLD, 12, (turn, 0, 0), caps=False)
+# -- the balls ---------------------------------------------------------------------------------------------
+# CommonsNewYear.cs moves these. Each is made as the one in New York is: a geodesic frame, and in every triangle of it a crystal
+# that is cut to a star. What colour it has the clock under it has too.
+R = .47
+
+
+def drop(name, turn, stars_in, round_them, rest):
+    """A ball at the top of its rail. The crystals round the twelve corners of the frame are of other stuff than the rest."""
+    ball = r.part(name, out(turn, RAIL, 12.3), loose=True, smooth_angle=4)
+    geo = bmesh.new()
+    bmesh.ops.create_icosphere(geo, subdivisions=3, radius=1)
+    geo.transform(Matrix.Rotation(math.radians(90), 4, "X"))
+    stars = [v.co.copy() for v in geo.verts if len(v.link_edges) == 5]
+    gems = {m: ([], []) for m in (stars_in, round_them, rest)}
+    net = [], []
+    for f in geo.faces:
+        c = [v.co.normalized() for v in f.verts]
+        middle = sum(c, Vector()).normalized()
+        near = min((middle - s).length for s in stars)
+        kind = stars_in if near < .22 else round_them if near < .40 else rest
+        if (middle.cross(Vector((0, 1, 0)))).length * R < .107:
+            kind = None                                   # behind the collars
+        k = len(net[0])
+        net[0].extend(q * (R - .021) for q in c)
+        net[1].append((k, k + 1, k + 2))
+        if kind is None:
+            continue
+        points, faces = gems[kind]
+        k = len(points)
+        points += [middle * (R - .021) + (q - middle) * R * .90 for q in c] + [middle * (R - .009) + (q - middle) * R * .66 for q in c] + [middle * (R + .004)]
+        faces += [(k + a, k + b, k + 3 + b, k + 3 + a) for a, b in ((0, 1), (1, 2), (2, 0))] + [(k + 3 + a, k + 3 + b, k + 6) for a, b in ((0, 1), (1, 2), (2, 0))]
+    geo.free()
+    for mat, (points, faces) in ((GOLD, net), *gems.items()):
+        if faces:
+            ball.mesh(points, facing(faces, points, lambda c: c), mat, closed=False)
+    for end in (0, 180):                                  # what it slides on the rail with
+        ball.lathe([(q * .855, y * .855) for q, y in pairs(.150, .498, .150, .522, .130, .536, .085, .542, .070, .560, .050, .578, .0199, .580)], (0, 0, 0), GOLD, 12, (end, 0, 0), caps=False)
+
+
+drop("ball_eastern", 0, INLAY, GLASS, BALL)
+drop("ball_central", 120, INLAY, BALL, JADE)
+drop("ball_pacific", 240, INLAY, BALL, ROSE)
 
 # -- four curved benches, as they stand round Winter's tree --------------------------------------------------
 IN, OUT = 3.07, 3.56

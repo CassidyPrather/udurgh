@@ -53,6 +53,12 @@
    "power": 0.82,
    "colour": "#66c9ae"
   },
+  "ny_rose": {
+   "gloss": 0.67,
+   "glow": "#b04a3c",
+   "power": 0.82,
+   "colour": "#e0705f"
+  },
   "ny_stone": {
    "tex": "terrazzo",
    "tile": 1.1,
@@ -88,7 +94,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ny_gold"],
-   "tris": 2833,
+   "tris": 4773,
    "loose": true
   },
   {
@@ -100,10 +106,26 @@
    "loose": true
   },
   {
-   "name": "ball",
-   "at": [0.0, 12.3, 0.0],
+   "name": "ball_eastern",
+   "at": [0.0, 12.3, 0.66],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["ny_gold", "ny_ball", "ny_inlay", "ny_glass"],
+   "mats": ["ny_gold", "ny_inlay", "ny_glass", "ny_ball"],
+   "tris": 3398,
+   "loose": true
+  },
+  {
+   "name": "ball_central",
+   "at": [0.5716, 12.3, -0.33],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ny_gold", "ny_inlay", "ny_ball", "ny_jade"],
+   "tris": 3398,
+   "loose": true
+  },
+  {
+   "name": "ball_pacific",
+   "at": [-0.5716, 12.3, -0.33],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["ny_gold", "ny_inlay", "ny_ball", "ny_rose"],
    "tris": 3398,
    "loose": true
   },
@@ -223,5 +245,5 @@
   ]
  },
  "dressing": true,
- "triangles": 34272
+ "triangles": 43008
 }
