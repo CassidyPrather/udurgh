@@ -73,10 +73,10 @@ public class Hole : UdonSharpBehaviour
         else _Go();
     }
 
-    /// <summary>Whether either end is in a room that is bolted.</summary>
+    /// <summary>Whether a bolt at either end is in the way.</summary>
     private bool Shut()
     {
-        return locks != null && (locks.Shut(room) || locks.Shut(from));
+        return locks != null && locks.Stopped(from, room);
     }
 
     public override void OnPlayerTriggerStay(VRCPlayerApi player)

@@ -24,6 +24,8 @@ public class Bolt : UdonSharpBehaviour
     [UdonSynced] private bool _shut;
     // By the server's clock.
     [UdonSynced] private double _since;
+    // Nobody was in the cellar then, so whoever is there now went down from here.
+    [UdonSynced] private bool _below;
     private bool _shown;
     private Vector3 _rest;
     private Quaternion _turn;
@@ -67,6 +69,7 @@ public class Bolt : UdonSharpBehaviour
     {
         Networking.SetOwner(Networking.LocalPlayer, gameObject);
         _shut = shut;
+        _below = shut && locks.Vacant(room);
         _since = Networking.GetServerTimeInSeconds();
         RequestSerialization();
         Change();
@@ -96,7 +99,7 @@ public class Bolt : UdonSharpBehaviour
         SendCustomEventDelayedSeconds(nameof(_Look), 1f);
         Change();
         if (!_shut || !Networking.IsOwner(gameObject)) return;
-        _empty = locks.Empty(room) ? _empty + 1 : 0;
+        _empty = locks.Empty(room) && !(_below && !locks.Vacant(room)) ? _empty + 1 : 0;
         if (_empty >= 3) Turn(false);
     }
 }

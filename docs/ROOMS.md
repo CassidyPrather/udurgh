@@ -19,7 +19,8 @@ A room can do without a door if there are holes that lead to it, as there are to
 to jump into.
 
 Every room can be bolted from inside, and then nobody else gets in, sees in or hears what goes on: see
-[`Locks.cs`](../Assets/Udurgh/Core/Scripts/Locks.cs). The bolt is put by the door for you. Keep the wall to the right of the way
+[`Locks.cs`](../Assets/Udurgh/Core/Scripts/Locks.cs). A room without a door is bolted along with any room
+that has a hole into it: it is that room's cellar. The bolt is put by the door for you. Keep the wall to the right of the way
 out clear between 1 and 1.4 m up, and in a room without a door say where it goes with the spot [`lock`](RIG.md).
 
 One room is nobody's: the doorstep, where people who have asked for it arrive alone, see to their avatar and then come in.

@@ -240,17 +240,10 @@
    "colour": "#0c1830"
   },
   "pile": {
-   "tex": "axminster",
-   "tile": 2.4,
-   "gloss": 0.03,
-   "wrap": 0.3,
-   "colour": "#a9a9a9"
-  },
-  "pile_edge": {
-   "tex": "axborder",
-   "gloss": 0.03,
-   "wrap": 0.3,
-   "colour": "#a9a9a9"
+   "tex": "carpet",
+   "tile": 1.4,
+   "gloss": 0.04,
+   "colour": "#5b2436"
   },
   "plaid": {
    "tex": "plaid",
@@ -361,8 +354,8 @@
    "name": "floor",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["black", "pile", "pile_edge"],
-   "tris": 50,
+   "mats": ["pile"],
+   "tris": 28,
    "solid": true
   },
   {
@@ -1667,5 +1660,5 @@
    [14.8, 6.2, 14.4]
   ]
  },
- "triangles": 214521
+ "triangles": 214499
 }

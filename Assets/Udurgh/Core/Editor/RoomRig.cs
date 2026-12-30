@@ -66,6 +66,7 @@ namespace Udurgh.Editor
                     case "burn": Burn(go, s); break;
                     case "freeze": Freeze(go, s); break;
                     case "hinge": Hinge(go, s); break;
+                    case "claws": Claws(go, s); break;
                     case "edible": Edible(go, s); break;
                     case "grab": Grab(go, s); break;
                     case "cook": Cook(go, s); break;
@@ -645,6 +646,13 @@ namespace Udurgh.Editor
         {
             var stages = new List<GameObject> { go };
             if (s["stages"] != null) stages.AddRange(s["stages"].Select(n => Made[(string)n]));
+            else
+            {
+                // Gone in one bite. The last stage is what is left, and there has to be one, or there is nothing to bite off.
+                var none = new GameObject(go.name + " eaten");
+                none.transform.SetPositionAndRotation(go.transform.position, go.transform.rotation);
+                stages.Add(none);
+            }
             // The pickup is an empty that carries the stages, because a synced script and a
             // VRCObjectSync may not share an object.
             var carrier = new GameObject(go.name + " carrier");
@@ -686,6 +694,40 @@ namespace Udurgh.Editor
             if (s["cold"] != null) sender.collisionTags.Add("Cold");
             sender.contentTypes = DynamicsUsageFlags.Everything;
             _ = pickup;
+        }
+
+        /// <summary>s: marks (loose parts that lie on it and have it as parent, hidden until somebody makes them), mends (seconds), sounds,
+        /// text, size and at_local (where hands count).</summary>
+        private void Claws(GameObject go, JObject s)
+        {
+            var marks = s["marks"].Select(n => Made[(string)n]).ToArray();
+            if (marks.Length > 31) throw new Exception($"{Root.name}: {go.name} has {marks.Length} marks, and there is room for 31");
+            var keeper = new GameObject(go.name + " claws");
+            keeper.transform.SetParent(Logic, false);
+            keeper.transform.SetPositionAndRotation(go.transform.position, go.transform.rotation);
+            var voice = Voice(keeper, F(s, "volume", 0.5f), 9);
+            var threads = Burst(keeper.transform, "dust", s["dust"]);
+            var clawed = Udon.Add<Clawed>(keeper, c =>
+            {
+                c.marks = marks;
+                c.places = marks.Select(m => keeper.transform.InverseTransformPoint(m.transform.position)).ToArray();
+                c.threads = threads;
+                c.voice = voice;
+                c.clips = s["sounds"].Select(n => Clip((string)n)).ToArray();
+                c.mends = F(s, "mends", 900);
+            }, (string)s["text"] ?? "Scratch it", 2.2f);
+            CopyBounds(go, go, out Vector3 centre, out Vector3 size);
+            centre = V(s["at_local"], centre);
+            size = V(s["size"], size);
+            var ear = new GameObject("ear");
+            ear.transform.SetParent(keeper.transform, false);
+            var r = Listen(ear, new JObject { ["size"] = Arr(size), ["at_local"] = Arr(centre), ["cooldown"] = 0.2f }, clawed, null, "_Mine");
+            Udon.Add<Clawed>(keeper, c => c.reactor = r, (string)s["text"] ?? "Scratch it", 2.2f);
+            var box = keeper.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.center = centre;
+            box.size = size;
+            foreach (GameObject mark in marks) mark.SetActive(false);
         }
 
         /// <summary>s: at (where the chain starts) and eye (where it ends), both in the space of the thing; length; link (a part, one

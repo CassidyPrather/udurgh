@@ -138,7 +138,7 @@
   "garden": {
    "gloss": 0,
    "glow": "#ffffff",
-   "power": 1.1,
+   "power": 1.35,
    "twosided": true,
    "colour": "#000000"
   },
@@ -221,8 +221,8 @@
   "shaft": {
    "shader": "Beam",
    "props": {
-    "_Color": "#ffe0a6*0.085",
-    "_Length": 7.6
+    "_Color": "#ffac62*0.10",
+    "_Length": 9.5
    },
    "colour": "#ffffff"
   },
@@ -234,13 +234,21 @@
    "relief": 1,
    "colour": "#dcb87c"
   },
-  "sky_morning": {
+  "sky_evening": {
    "shader": "Sky",
    "props": {
-    "_Top": "#5e97c6*1.05",
-    "_Middle": "#a5cbdd*1.1",
-    "_Low": "#f1e6cb*1.15",
-    "_BakeBoost": 1.6
+    "_Top": "#34427e*0.80",
+    "_Middle": "#b9759a*0.95",
+    "_Low": "#ffa25c*1.15",
+    "_Curve": 1.25,
+    "_BakeBoost": 1.5,
+    "_Stars": "#fff2dd*0.5",
+    "_StarSize": 90,
+    "_Clouds": "#ff9a7a*0.85@0.45",
+    "_CloudScale": 1.5,
+    "_CloudSpeed": 0.006,
+    "_Moon": "#ffcf8a*2.4",
+    "_MoonAt": [0.9045, 0.225, 0.3623, 0.052]
    },
    "colour": "#ffffff"
   },
@@ -449,18 +457,18 @@
   },
   {
    "name": "ash_5",
-   "at": [3.0999, 0.001, 12.744],
+   "at": [3.132, 0.001, 12.6934],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ash_heap", "ash_scorch", "ash_char"],
-   "tris": 2436,
+   "tris": 2449,
    "loose": true
   },
   {
    "name": "curtain",
-   "at": [3.0999, 8.32, 12.744],
+   "at": [3.132, 8.32, 12.6934],
    "rot": [0.0, -122.3474, 0.0],
    "mats": ["drape", "brass_dull"],
-   "tris": 3514,
+   "tris": 3962,
    "turned": true,
    "loose": true,
    "lm": 0,
@@ -479,7 +487,213 @@
     "burnt": "ash_5",
     "flame": 1.6,
     "damp": 60
+   },
+   "claws": {
+    "marks": ["clawed", "clawed_2", "clawed_3", "clawed_4", "clawed_5", "clawed_6", "clawed_7", "clawed_8", "clawed_9", "clawed_10", "clawed_11", "clawed_12", "clawed_13", "clawed_14", "clawed_15", "clawed_16", "clawed_17", "clawed_18"],
+    "mends": 900,
+    "sounds": ["CatTower/scratch_0", "CatTower/scratch_1"],
+    "text": "Scratch it",
+    "size": [1.3, 3.0, 0.55],
+    "at_local": [0, -6.67, 0.05]
    }
+  },
+  {
+   "name": "clawed",
+   "at": [3.2767, 0.5375, 12.465],
+   "rot": [0.0, -122.3474, 0.0],
+   "mats": ["thread"],
+   "tris": 764,
+   "turned": true,
+   "loose": true,
+   "lm": 0,
+   "parent": "curtain"
+  },
+  {
+   "name": "clawed_2",
+   "at": [3.1466, 0.4904, 12.6703],
+   "rot": [0.0, -122.3474, 0.0],
+   "mats": ["thread"],
+   "tris": 764,
+   "turned": true,
+   "loose": true,
+   "lm": 0,
+   "parent": "curtain"
+  },
+  {
+   "name": "clawed_3",
+   "at": [2.9767, 0.5137, 12.9386],
+   "rot": [0.0, -122.3474, 0.0],
+   "mats": ["thread"],
+   "tris": 764,
+   "turned": true,
+   "loose": true,
+   "lm": 0,
+   "parent": "curtain"
+  },
+  {
+   "name": "clawed_4",
+   "at": [3.2738, 1.0031, 12.4695],
+   "rot": [0.0, -122.3474, 0.0],
+   "mats": ["thread"],
+   "tris": 764,
+   "turned": true,
+   "loose": true,
+   "lm": 0,
+   "parent": "curtain"
+  },
+  {
+   "name": "clawed_5",
+   "at": [3.1287, 0.9162, 12.6986],
+   "rot": [0.0, -122.3474, 0.0],
+   "mats": ["thread"],
+   "tris": 764,
+   "turned": true,
+   "loose": true,
+   "lm": 0,
+   "parent": "curtain"
+  },
+  {
+   "name": "clawed_6",
+   "at": [2.9887, 0.9219, 12.9196],
+   "rot": [0.0, -122.3474, 0.0],
+   "mats": ["thread"],
+   "tris": 764,
+   "turned": true,
+   "loose": true,
+   "lm": 0,
+   "parent": "curtain"
+  },
+  {
+   "name": "clawed_7",
+   "at": [3.2802, 1.4078, 12.4594],
+   "rot": [0.0, -122.3474, 0.0],
+   "mats": ["thread"],
+   "tris": 764,
+   "turned": true,
+   "loose": true,
+   "lm": 0,
+   "parent": "curtain"
+  },
+  {
+   "name": "clawed_8",
+   "at": [3.1223, 1.3843, 12.7088],
+   "rot": [0.0, -122.3474, 0.0],
+   "mats": ["thread"],
+   "tris": 764,
+   "turned": true,
+   "loose": true,
+   "lm": 0,
+   "parent": "curtain"
+  },
+  {
+   "name": "clawed_9",
+   "at": [2.9837, 1.415, 12.9276],
+   "rot": [0.0, -122.3474, 0.0],
+   "mats": ["thread"],
+   "tris": 764,
+   "turned": true,
+   "loose": true,
+   "lm": 0,
+   "parent": "curtain"
+  },
+  {
+   "name": "clawed_10",
+   "at": [3.2605, 1.8963, 12.4905],
+   "rot": [0.0, -122.3474, 0.0],
+   "mats": ["thread"],
+   "tris": 764,
+   "turned": true,
+   "loose": true,
+   "lm": 0,
+   "parent": "curtain"
+  },
+  {
+   "name": "clawed_11",
+   "at": [3.1203, 1.9159, 12.7118],
+   "rot": [0.0, -122.3474, 0.0],
+   "mats": ["thread"],
+   "tris": 764,
+   "turned": true,
+   "loose": true,
+   "lm": 0,
+   "parent": "curtain"
+  },
+  {
+   "name": "clawed_12",
+   "at": [2.9997, 1.9262, 12.9023],
+   "rot": [0.0, -122.3474, 0.0],
+   "mats": ["thread"],
+   "tris": 764,
+   "turned": true,
+   "loose": true,
+   "lm": 0,
+   "parent": "curtain"
+  },
+  {
+   "name": "clawed_13",
+   "at": [3.2723, 2.2937, 12.4719],
+   "rot": [0.0, -122.3474, 0.0],
+   "mats": ["thread"],
+   "tris": 764,
+   "turned": true,
+   "loose": true,
+   "lm": 0,
+   "parent": "curtain"
+  },
+  {
+   "name": "clawed_14",
+   "at": [3.1293, 2.3818, 12.6977],
+   "rot": [0.0, -122.3474, 0.0],
+   "mats": ["thread"],
+   "tris": 764,
+   "turned": true,
+   "loose": true,
+   "lm": 0,
+   "parent": "curtain"
+  },
+  {
+   "name": "clawed_15",
+   "at": [2.9901, 2.3471, 12.9174],
+   "rot": [0.0, -122.3474, 0.0],
+   "mats": ["thread"],
+   "tris": 764,
+   "turned": true,
+   "loose": true,
+   "lm": 0,
+   "parent": "curtain"
+  },
+  {
+   "name": "clawed_16",
+   "at": [3.2749, 2.8257, 12.4677],
+   "rot": [0.0, -122.3474, 0.0],
+   "mats": ["thread"],
+   "tris": 764,
+   "turned": true,
+   "loose": true,
+   "lm": 0,
+   "parent": "curtain"
+  },
+  {
+   "name": "clawed_17",
+   "at": [3.12, 2.7765, 12.7123],
+   "rot": [0.0, -122.3474, 0.0],
+   "mats": ["thread"],
+   "tris": 764,
+   "turned": true,
+   "loose": true,
+   "lm": 0,
+   "parent": "curtain"
+  },
+  {
+   "name": "clawed_18",
+   "at": [2.9922, 2.7901, 12.9141],
+   "rot": [0.0, -122.3474, 0.0],
+   "mats": ["thread"],
+   "tris": 764,
+   "turned": true,
+   "loose": true,
+   "lm": 0,
+   "parent": "curtain"
   },
   {
    "name": "tower",
@@ -520,7 +734,7 @@
    "at": [0.62, 0.0, 9.62],
    "rot": [0.0, -5.0, 0.0],
    "mats": ["backing", "thread"],
-   "tris": 2508,
+   "tris": 2512,
    "lm": 0,
    "loose": true
   },
@@ -596,7 +810,7 @@
    "at": [0.62, 0.0, 9.62],
    "rot": [0.0, -5.0, 0.0],
    "mats": ["plastic"],
-   "tris": 2101,
+   "tris": 2055,
    "lm": 0,
    "loose": true
   },
@@ -605,7 +819,7 @@
    "at": [0.62, 0.0, 9.62],
    "rot": [0.0, -5.0, 0.0],
    "mats": ["pile"],
-   "tris": 2112,
+   "tris": 2111,
    "lm": 0,
    "loose": true
   },
@@ -614,7 +828,7 @@
    "at": [0.62, 0.0, 9.62],
    "rot": [0.0, -5.0, 0.0],
    "mats": ["thread"],
-   "tris": 5598,
+   "tris": 5562,
    "lm": 0,
    "loose": true
   },
@@ -727,7 +941,7 @@
    "at": [-3.8152, 0.0, 5.0401],
    "rot": [0.0, 92.3091, 0.0],
    "mats": ["backing", "thread", "fleece"],
-   "tris": 5958,
+   "tris": 5956,
    "lm": 0,
    "loose": true
   },
@@ -836,7 +1050,7 @@
    "at": [6.0305, 0.0, 4.9741],
    "rot": [0.0, -82.3039, 0.0],
    "mats": ["walnut", "buckram"],
-   "tris": 1238,
+   "tris": 1233,
    "lm": 0.8,
    "touch": {
     "sounds": ["book_0", "book_1", "wood_2"],
@@ -1068,7 +1282,7 @@
    "at": [-2.84, 0.0, 0.8],
    "rot": [0.0, 4.0, 0.0],
    "mats": ["buckram", "yarn", "biscuit"],
-   "tris": 1320,
+   "tris": 1041,
    "lm": 0.7
   },
   {
@@ -1084,6 +1298,48 @@
    }
   },
   {
+   "name": "stray_biscuit",
+   "at": [-3.4314, 0.031, 1.2222],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["biscuit"],
+   "tris": 672,
+   "edible": {
+    "name": "A biscuit",
+    "returns": 40,
+    "bite": "Burrow/crunch",
+    "crumbcolour": "#c08a52"
+   },
+   "loose": true
+  },
+  {
+   "name": "stray_biscuit_2",
+   "at": [-3.704, 0.031, 0.9495],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["biscuit"],
+   "tris": 598,
+   "edible": {
+    "name": "A biscuit",
+    "returns": 40,
+    "bite": "Burrow/crunch",
+    "crumbcolour": "#c08a52"
+   },
+   "loose": true
+  },
+  {
+   "name": "stray_biscuit_3",
+   "at": [-3.3875, 0.031, 0.3945],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["biscuit"],
+   "tris": 600,
+   "edible": {
+    "name": "A biscuit",
+    "returns": 40,
+    "bite": "Burrow/crunch",
+    "crumbcolour": "#c08a52"
+   },
+   "loose": true
+  },
+  {
    "name": "biscuit",
    "at": [-3.1724, 0.256, 0.9215],
    "rot": [0.0, 0.0, 0.0],
@@ -1092,6 +1348,7 @@
    "edible": {
     "name": "A biscuit",
     "returns": 40,
+    "bite": "Burrow/crunch",
     "crumbcolour": "#c08a52"
    },
    "loose": true
@@ -1101,10 +1358,11 @@
    "at": [-3.2958, 0.256, 0.7996],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["biscuit"],
-   "tris": 599,
+   "tris": 598,
    "edible": {
     "name": "A biscuit",
     "returns": 40,
+    "bite": "Burrow/crunch",
     "crumbcolour": "#c08a52"
    },
    "loose": true
@@ -1118,6 +1376,7 @@
    "edible": {
     "name": "A biscuit",
     "returns": 40,
+    "bite": "Burrow/crunch",
     "crumbcolour": "#c08a52"
    },
    "loose": true
@@ -1423,7 +1682,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["garden"],
-   "tris": 8157,
+   "tris": 8123,
    "loose": true
   },
   {
@@ -1564,7 +1823,7 @@
    "name": "sky",
    "at": [0.0, -6.0, 6.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["sky_morning"],
+   "mats": ["sky_evening"],
    "tris": 960,
    "sky": true,
    "lm": 0.015
@@ -1584,9 +1843,9 @@
   },
   {
    "at": [-5.02, 6.1, 0.98],
-   "colour": [1.0, 0.6239603916750761, 0.2961382707983211],
-   "power": 1.1,
-   "reach": 9,
+   "colour": [1.0, 0.5209955732043543, 0.20155625379439707],
+   "power": 2.0,
+   "reach": 11,
    "kind": "point",
    "rot": [90, 0, 0],
    "size": [1, 1],
@@ -1595,9 +1854,9 @@
   },
   {
    "at": [4.1511101722717285, 1.399999976158142, 0.5],
-   "colour": [1.0, 0.5457244613701866, 0.24228112246555486],
-   "power": 0.3,
-   "reach": 3.0,
+   "colour": [1.0, 0.4793201831008268, 0.18782077230067787],
+   "power": 0.5,
+   "reach": 3.6,
    "kind": "point",
    "rot": [90, 0, 0],
    "size": [1, 1],
@@ -1606,8 +1865,8 @@
   },
   {
    "at": [6.816985607147217, 6.400000095367432, 9.52894401550293],
-   "colour": [1.0, 0.8148465722161012, 0.5520114015120001],
-   "power": 0.8,
+   "colour": [1.0, 0.44520119451622786, 0.1946178304415758],
+   "power": 0.7,
    "reach": 6,
    "kind": "point",
    "rot": [90, 0, 0],
@@ -1616,12 +1875,12 @@
    "bulb": 0.3
   },
   {
-   "at": [27.189693450927734, 36.32192611694336, 36.97294616699219],
-   "colour": [1.0, 0.7156935005064807, 0.39157247774972326],
-   "power": 9.5,
+   "at": [47.62442398071289, 15.297748565673828, 27.49603271484375],
+   "colour": [1.0, 0.32314320911295075, 0.07227185068231748],
+   "power": 10.5,
    "reach": 190,
    "kind": "spot",
-   "rot": [43.00000094131499, -140.99999868583492, 0],
+   "rot": [13.000000251812217, -111.83160331965514, 0],
    "size": [1, 1],
    "angle": 16,
    "bulb": 0.45,
@@ -1629,8 +1888,8 @@
   },
   {
    "at": [5.916549205780029, 4.449999809265137, 10.763788223266602],
-   "colour": [0.6514056374198242, 0.7758222183174236, 0.8549926081242338],
-   "power": 1.6,
+   "colour": [0.5711248294648731, 0.32314320911295075, 0.4793201831008268],
+   "power": 1.15,
    "reach": 17,
    "kind": "area",
    "rot": [4, -122.34744349944204, 0],
@@ -1640,8 +1899,8 @@
   },
   {
    "at": [-0.4, 7.4, 4.4],
-   "colour": [1.0, 0.8227857543962835, 0.6038273388553378],
-   "power": 2.5,
+   "colour": [0.8227857543962835, 0.43415363617474895, 0.38132601143253014],
+   "power": 1.15,
    "reach": 15,
    "kind": "point",
    "rot": [90, 0, 0],
@@ -1651,8 +1910,8 @@
   },
   {
    "at": [3.3, 5.4, 2.4],
-   "colour": [1.0, 0.8549926081242338, 0.6724431569576875],
-   "power": 1.5,
+   "colour": [0.7912979403326302, 0.41254261348390375, 0.4232676699860717],
+   "power": 0.75,
    "reach": 11,
    "kind": "point",
    "rot": [90, 0, 0],
@@ -1662,8 +1921,8 @@
   },
   {
    "at": [-3.0, 5.2, 10.4],
-   "colour": [1.0, 0.8069522576692516, 0.5775804404296506],
-   "power": 1.3,
+   "colour": [1.0, 0.5028864580325687, 0.2704977910130658],
+   "power": 0.85,
    "reach": 9,
    "kind": "point",
    "rot": [90, 0, 0],
@@ -1673,8 +1932,8 @@
   },
   {
    "at": [-2.4, 2.9, 1.5],
-   "colour": [1.0, 0.8069522576692516, 0.5775804404296506],
-   "power": 0.55,
+   "colour": [1.0, 0.5520114015120001, 0.2788942634768104],
+   "power": 0.45,
    "reach": 6,
    "kind": "point",
    "rot": [90, 0, 0],
@@ -2033,6 +2292,11 @@
    "size": [1.1, 0.16, 1.1],
    "at": [-5.02, 0.08, 0.98],
    "rot": [0, 20, 0]
+  },
+  {
+   "size": [1.96, 0.095, 0.858],
+   "at": [-3.306957960128784, 5.147500038146973, 12.206741333007812],
+   "rot": [0, 173.4430535018366, 0]
   }
  ],
  "spots": [
@@ -2110,12 +2374,27 @@
    }
   },
   {
+   "kind": "touch",
+   "name": "supper",
+   "at": [-3.199122905731201, 0.24099999971687794, 0.8251123428344727],
+   "rot": [0, 0, 0],
+   "tags": ["Head"],
+   "size": [0.52, 0.26, 0.52],
+   "sounds": ["Burrow/crunch"],
+   "volume": 0.6,
+   "pitch": 0.12,
+   "cooldown": 0.45,
+   "burst": "crumbs",
+   "burstcolour": "#c08a52",
+   "count": 10
+  },
+  {
    "kind": "seat",
    "name": "sill_seat",
    "at": [4.728029727935791, 1.9800000190734863, 11.070457458496094],
    "rot": [0, -122.34744349944204, 0],
    "lie": true,
-   "text": "Lie in the sun"
+   "text": "Lie in the last of the sun"
   },
   {
    "kind": "spawn",
@@ -2129,7 +2408,17 @@
    "at": [6.524819374084473, 4.599999904632568, 11.149025917053223],
    "rot": [0, 0, 0],
    "clip": "CatTower/loop_birds",
-   "volume": 0.3,
+   "volume": 0.17,
+   "reach": 17,
+   "near": 3
+  },
+  {
+   "kind": "sound",
+   "name": "evening",
+   "at": [6.524819374084473, 4.599999904632568, 11.149025917053223],
+   "rot": [0, 0, 0],
+   "clip": "loop_evening",
+   "volume": 0.24,
    "reach": 17,
    "near": 3
   },
@@ -2163,11 +2452,11 @@
   }
  ],
  "air": {
-  "ambient": [0.5457244613701866, 0.5028864580325687, 0.4072402119017367],
+  "ambient": [0.26635560480286247, 0.1946178304415758, 0.21586050011389926],
   "bounds": [
    [0.6, 4.9, 6.6],
    [13.8, 10.4, 14.2]
   ]
  },
- "triangles": 221567
+ "triangles": 237250
 }

@@ -1,4 +1,4 @@
-"""What the picture house is carpeted, plastered, gilded and upholstered with. Writes Assets/Udurgh/Rooms/PictureHouse/Textures.
+"""What the picture house is plastered, gilded and upholstered with. Writes Assets/Udurgh/Rooms/PictureHouse/Textures.
 
     uv run --with numpy --with pillow Art/rooms/PictureHouse/make_textures.py [name ...]
 
@@ -59,86 +59,6 @@ def step(x, soft):
 
 def rgb(h):
     return np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])
-
-
-# -- carpet ---------------------------------------------------------------------------------------------------
-
-def tufted(paint, w, h, name, each=2):
-    """An Axminster: one colour to a tuft, w by h of them. paint(x, y) gives the number of a wool for places in 0..1."""
-    y, x = (np.mgrid[0:h, 0:w] + .5)
-    wool = np.array([rgb(c) for c in WOOLS])
-    which = paint(x / w, y / h)
-    a = wool[which]
-    a = a * (1 + .055 * dice.standard_normal((h, w, 1))) + .008 * dice.standard_normal((h, w, 3))
-    a = np.repeat(np.repeat(a, each, 0), each, 1)
-    H, W = h * each, w * each
-    yy, xx = np.mgrid[0:H, 0:W]
-    lit = np.where((xx % each == 0) | (yy % each == each - 1), .86, 1.06)   # each tuft stands up a little out of its row
-    lean = 1 + .045 * cloud(H, W, 1.7, 2, 40)                               # where feet have brushed it one way or the other
-    keep(name + "_c.jpg", a * (lit * lean)[..., None], 92)
-    high = np.where((xx % each == 0) | (yy % each == each - 1), 0, 1.0) + .55 * cloud(H, W, .2, 60, 512) + .8 * cloud(H, W, 1.4, 4, 60)
-    keep(name + "_n.jpg", bumps(high, .22), 88)
-
-
-#           ground     deep       rust       ochre      sage       cream      line
-WOOLS = ("#17363d", "#0e2329", "#8c4327", "#b5853a", "#56796a", "#c8b88f", "#0a1418")
-
-
-def fans(x, y):
-    """Fans in rows, each row half a fan along from the one below, every other one in rust; seven ribs, a heart and a
-    border to each. It was a stock pattern in every second picture palace, and nobody ever looked at it."""
-    across = 4
-    u, v = x * across, (1 - y) * across * 2
-    out = np.zeros(x.shape, int)
-    done = np.zeros(x.shape, bool)
-    for row in range(-3, across * 2 + 3):
-        half = .5 * (row % 2)
-        cell = np.floor(u - half)
-        du, dv = u - half - cell - .5, (v - row) * .5
-        d, a = np.hypot(du, dv), np.arctan2(dv, du)
-        here = (d < .5) & ~done & (v >= row)
-        kind = (np.floor_divide(row, 2) + cell.astype(int)) % 2
-        body = np.where(kind == 0, 0, 1)
-        rib = a / math.pi * 7
-        off = np.abs(rib % 1 - .5)                     # nought down the middle of each petal
-        long = .400 - .16 * off ** 2 * 4 * .30
-        petal = (d > .165) & (d < long) & (off < .5 - .055 / np.maximum(d, .05) * .30)
-        inner = (d > .215) & (d < long - .055) & (off < .17 - .012 / np.maximum(d, .05) * .3)
-        t = body.copy()
-        t = np.where((d > .440) & (d < .476), np.where(kind == 0, 3, 4), t)
-        t = np.where(petal, np.where(kind == 0, 2, 4), t)
-        t = np.where(inner, np.where(kind == 0, 3, 5), t)
-        t = np.where((d > .118) & (d < .150), np.where(kind == 0, 5, 3), t)
-        t = np.where(d < .085, np.where(kind == 0, 4, 2), t)
-        t = np.where((np.abs(off - .5) < .11) & (np.abs(d - .415) < .011), 5, t)
-        t = np.where(d > .487, 6, t)
-        out = np.where(here, t, out)
-        done |= here
-    return out
-
-
-def edge(x, y):
-    """What runs round the walls: two lines, and a wave with a leaf in every hollow."""
-    t = np.ones(x.shape, int)
-    s = x * 4
-    wave = .5 + .17 * np.sin(TAU * s)
-    t = np.where(np.abs(y - wave) < .040, 3, t)
-    t = np.where(np.abs(y - wave) < .016, 2, t)
-    for c, up in ((.25, 1), (.75, -1)):
-        du, dv = (s - c + .5) % 1 - .5, (y - .5) * up + .10
-        for turn in (-.62, 0, .62):
-            p = du * math.cos(turn) * 1.55 - (dv + .10) * math.sin(turn) * .9
-            q = du * math.sin(turn) * 1.55 + (dv + .10) * math.cos(turn) * .9
-            leaf = (q > 0) & (q < .235) & (np.abs(p) < .052 * np.sin(np.clip(q / .235, 0, 1) * math.pi) ** .7)
-            t = np.where(leaf & (np.abs(y - wave) > .055), 4 if turn else 5, t)
-    for a, b, c in ((0, .035, 6), (.035, .085, 2), (.085, .110, 3), (.89, .915, 3), (.915, .965, 2), (.965, 1, 6)):
-        t = np.where((y >= a) & (y < b), c, t)
-    return t
-
-
-def carpet():
-    tufted(fans, 512, 512, "axminster")
-    tufted(edge, 512, 128, "axborder")
 
 
 # -- cloth ----------------------------------------------------------------------------------------------------
@@ -644,7 +564,7 @@ def wicker():
     keep("wicker_n.jpg", bumps(smaller(high + .010 * grain * on_rod, k), 9))
 
 
-ALL = dict(carpet=carpet, buttoned=buttoned, velvet=velvet, bullion=bullion, plaid=plaid, stucco=stucco, paint=paint, gilt=gilt, veneer=veneer, ornament=ornament, grille=grille, labels=labels, wicker=wicker)
+ALL = dict(buttoned=buttoned, velvet=velvet, bullion=bullion, plaid=plaid, stucco=stucco, paint=paint, gilt=gilt, veneer=veneer, ornament=ornament, grille=grille, labels=labels, wicker=wicker)
 if __name__ == "__main__":
     for name in sys.argv[1:] or ALL:
         ALL[name]()

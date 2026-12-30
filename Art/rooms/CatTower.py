@@ -76,8 +76,10 @@ r.mat("still_water", shader="Glass", colour="#7fb2be", alpha=.44, gloss=.9)
 r.mat("ice", "#d9edf4", gloss=.86, wrap=.5)
 r.mat("ash", "#5b5650", tex="sand", tile=.5, gloss=.03, relief=.9)
 r.mat("char", "#1b1715", gloss=.12)
-r.mat("shaft", shader="Beam", props={"_Color": "#ffe0a6*0.085", "_Length": 7.6})
-r.mat("sky_morning", shader="Sky", props={"_Top": "#5e97c6*1.05", "_Middle": "#a5cbdd*1.1", "_Low": "#f1e6cb*1.15", "_BakeBoost": 1.6})
+r.mat("shaft", shader="Beam", props={"_Color": "#ffac62*0.10", "_Length": 9.5})
+# The sun has just got down to the roofs across the road. Where it is, the room is told: see sun_way().
+r.mat("sky_evening", shader="Sky", props={"_Top": "#34427e*0.80", "_Middle": "#b9759a*0.95", "_Low": "#ffa25c*1.15", "_Curve": 1.25, "_BakeBoost": 1.5,
+                                          "_Stars": "#fff2dd*0.5", "_StarSize": 90, "_Clouds": "#ff9a7a*0.85@0.45", "_CloudScale": 1.5, "_CloudSpeed": .006})
 
 CREAM, TEAL, OCHRE, BRICK, NAVY = "#eadfc8", "#33616a", "#c4943f", "#a8583a", "#1f3f5c"
 DEEP_TEAL = "#427a80"                 # the tower's own: long pile swallows half of the light that falls on it
@@ -487,9 +489,10 @@ def holed(p, w, h, at, rad, thick, out, inside, n=40, colour=None, colour2=None,
 
 
 def sun_way():
-    """Which way the sunlight goes."""
-    e, a = math.radians(43), math.radians(-141)
-    return V((sin(a) * cos(e), -sin(e), cos(a) * cos(e)))
+    """Which way the sunlight goes: in at the window from the end of the side street, where the church is, and low."""
+    a = wm.to_3x3() @ V((WIDE / 2 + 4.9, 0, 40)).normalized()
+    e = math.radians(13)
+    return V((a.x * cos(e), -sin(e), a.z * cos(e)))
 
 
 # -- the corner of a living room ----------------------------------------------------------------------------
@@ -731,7 +734,7 @@ for s in (.80, long_(WINDOW) - .32):
     q, yy = on(WINDOW, s, RY, 0)
     rod.tube([V(q), V(on(WINDOW, s, RY, .52)[0])], .035, "brass_dull", 10)
     rod.lathe([(.12, 0), (.125, .012), (.09, .03), (.035, .036)], q, "brass_dull", 20, (90, yy, 0))
-CS0, CS1 = 6.32, 6.99
+CS0, CS1 = 6.20, 6.99
 cq, cyaw = on(WINDOW, (CS0 + CS1) / 2, RY, .52)
 curtain_ash = f.ash(r, (cq[0], .001, cq[2]), .62, 5, wood=False)
 cu = r.part("curtain", cq, (0, cyaw, 0), turned=True, loose=True, lm=0, smooth_angle=70, swing=dict(sounds=["cloth_0", "cloth_1"], volume=.35, stiffness=26, damping=2.2, push=2.2, limit=2.4, size=[1.0, 2.6, .8], at_local=[0, -6.6, 0]),
@@ -740,8 +743,8 @@ CW, CH = CS1 - CS0, RY - .06
 
 
 def fold(u, v):
-    """v from the rod down. Seven folds, gathered hard at the top, and pooled a little on the floor."""
-    a = u * 7 * tau
+    """v from the rod down. Eight folds, gathered hard at the top, and pooled a little on the floor."""
+    a = u * 8 * tau
     deep = .115 + .035 * v + .02 * sin(u * 9 + v * 3)
     x_ = (u - .5) * CW * (1 + .16 * v) + .022 * sin(a * 2 + v * 5)
     y_ = -.075 - (CH - .075) * v
@@ -751,7 +754,7 @@ def fold(u, v):
     return x_, y_, z_
 
 
-cu.sheet(lambda u, v: fold(1 - u, v), 56, 14, "drape", uv_scale=(2.6, CH / 1.3))
+cu.sheet(lambda u, v: fold(1 - u, v), 72, 14, "drape", uv_scale=(2.6, CH / 1.3))
 for k in range(8):
     x_ = (k / 7 - .5) * CW
     cu.lathe([(.083 + .013 * cos(t), .013 * sin(t)) for t in (tau * j / 6 for j in range(7))], (x_, -.018, 0), "brass_dull", 20, (0, 0, 90), caps=False)
@@ -761,6 +764,49 @@ for k in range(26):
     q = V(fold(u, v))
     pulls.append((q + V((0, 0, .004)), V((rng.uniform(-.5, .5), -1, rng.uniform(.4, 1))), rng.uniform(.05, .16), .0035))
 fluff(cu, pulls, "drape")
+
+
+def cloth(x, y):
+    """The place on the front of the curtain at x and y from the middle of the rod, and which way it faces there."""
+    v = max(0, min(1, (-.075 - y) / (CH - .075)))
+    u = max(.01, min(.99, x / (CW * (1 + .16 * v)) + .5))
+    a, b, c = V(fold(u, v)), V(fold(u + .004, v)), V(fold(u, v + .002))
+    n = (b - a).cross(c - a).normalized()
+    return a, n if n.z > 0 else -n
+
+
+def clawed(at, seed):
+    """Four claws, once, downwards: a slit for each, its edges fraying, and the threads that came along. Nobody sees it until
+    somebody has done it."""
+    own = random.Random(seed)
+    p = r.part("clawed", tuple(place(cq, (0, cyaw, 0)) @ V(at)), (0, cyaw, 0), turned=True, loose=True, lm=0, parent=cu)
+    long, lean = own.uniform(.40, .56), own.uniform(-.10, .10)
+    ends = []
+    for i in range(4):
+        x, y, far = at[0] + (i - 1.5) * .062, at[1] + long * .5 - abs(i - 1.6) * .035, long * own.uniform(.74, 1)
+        rows, wide = [], own.uniform(.012, .017)
+        for k in range(11):
+            t = k / 10
+            q, n = cloth(x + lean * t * far + .006 * sin(t * 7 + i * 2 + seed), y - far * t)
+            side = V((0, -1, 0)).cross(n).normalized()
+            half = wide * sin(math.pi * min(1, .04 + .94 * t)) ** .7 * (1.15 - .5 * t) + .0008
+            q = q + n * .006 - V(at)
+            rows.append((q - side * half, q, q + side * half, n))
+        p.mesh([c for a, m, b, n in rows for c in (a, b)], [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(10)], "thread", closed=False, colour="#16282d")
+        for s in (0, 2):                    # an edge that has rolled back
+            p.tube([row[s] + row[3] * .002 for row in rows], [.0012] + [.0042] * 9 + [.0012], "thread", 3, colour="#8fbcc4", _smooth=True)
+        for _ in range(3):                  # a few of the warp still hold
+            a, m, b, n = rows[own.randrange(2, 9)]
+            p.tube([a + n * .003, m + n * .006 + V((0, own.uniform(-.012, .012), 0)), b + n * .003], .0018, "thread", 3, colour="#a9cdd2")
+        for _ in range(5):
+            a, m, b, n = rows[own.randrange(3, 11)]
+            ends.append((own.choice((a, b)) + n * .003, n * own.uniform(.4, 1) + V((own.uniform(-.5, .5), -1, 0)), own.uniform(.05, .15), .0034))
+    fluff(p, ends, "thread", "#9cc4ca")
+    return p
+
+
+CLAWED = [clawed((x + mess.uniform(-.03, .03), y + mess.uniform(-.05, .05) - RY, 0), 60 + i) for i, (x, y) in enumerate((x, y) for y in (.50, .96, 1.42, 1.88, 2.34, 2.80) for x in (-.27, .0, .27))]
+cu.rig["claws"] = dict(marks=[p.name for p in CLAWED], mends=900, sounds=["CatTower/scratch_0", "CatTower/scratch_1"], text="Scratch it", size=[1.3, 3.0, .55], at_local=[0, 1.65 - RY, .05])
 
 # -- the tower ---------------------------------------------------------------------------------------------------------
 TX, TZ, TYAW = .62, 9.62, -5.0
@@ -2052,15 +2098,19 @@ def kibble(p, at, kind, rot, k=1.0, fine=False):
 for i in range(36):
     a, q = i * 2.4, .230 * math.sqrt((i + .5) / 36)
     kibble(b1, (cos(a) * q, .212 - .85 * q * q + own.uniform(-.004, .014), sin(a) * q), i % 3, (own.uniform(-38, 38), own.uniform(0, 360), own.uniform(-38, 38)), 1.13)
+EATS = dict(name="A biscuit", returns=40, bite="Burrow/crunch", crumbcolour="#c08a52")
 for i, (a, q) in enumerate(((2.1, .46), (2.9, .52), (4.3, .47))):   # a few that got away
-    kibble(ms, mm_.inverted() @ (fb + V((cos(a) * q, .010, sin(a) * q))), i, (0, own.uniform(0, 360), 0))
+    e = r.part("stray_biscuit", (fb.x + cos(a) * q, fb.y + .010, fb.z + sin(a) * q), edible=dict(EATS), loose=True)
+    kibble(e, (0, 0, 0), i, (0, own.uniform(0, 360), 0), 1.2, fine=True)
 for i in range(7):                                   # and what came off them
     a, q = (2.1, 2.9, 4.3)[i % 3] + mess.uniform(-.16, .16), .47 + mess.uniform(-.06, .10)
     ms.ball(mess.uniform(.004, .008), tuple(mm_.inverted() @ (fb + V((cos(a) * q, .001, sin(a) * q)))), "biscuit", (1.2, .8, 1), 3, rough=.5, colour="#f0c083")
 for i in range(3):
     a = 1.3 + i * 2.1
-    e = r.part("biscuit", (fb.x + cos(a) * .10, fb.y + .235, fb.z + sin(a) * .10), edible=dict(name="A biscuit", returns=40, crumbcolour="#c08a52"), loose=True)
+    e = r.part("biscuit", (fb.x + cos(a) * .10, fb.y + .235, fb.z + sin(a) * .10), edible=dict(EATS), loose=True)
     kibble(e, (0, .006, 0), i, (0, 40 * i, 0), 1.35, fine=True)
+# Or as a cat does it: face first.
+r.spot("touch", (fb.x, fb.y + .22, fb.z), name="supper", tags=["Head"], size=[.52, .26, .52], sounds=["Burrow/crunch"], volume=.6, pitch=.12, cooldown=.45, burst="crumbs", burstcolour="#c08a52", count=10)
 b2 = r.part("water_bowl", tuple(wb), lm=0, touch=dict(sounds=["plate_1"], volume=.35))
 b2.lathe(BOWL, (0, 0, 0), "china", 40, colour="#c98a48")
 for bb_ in (b1, b2):                       # a fishbone, for whoever cannot smell
@@ -2189,7 +2239,7 @@ pu.ball(.018, (0, -4.80, 0), "bulb_warm", seg=8)
 for k in range(76):
     pu.ball(.0135, (0, .10 - .0605 * k, 0), "brass_dull", seg=5)
 pu.lathe([(.012, 0), (.030, -.02), (.052, -.075), (.060, -.13), (.052, -.18), (.030, -.215), (0, -.225)][::-1], (0, -4.49, 0), "walnut", 16, caps=False)
-r.light((LX, 6.1, LZ), "#ffcf94", 1.1, 9, bulb=.4)
+r.light((LX, 6.1, LZ), "#ffbf7c", 2.0, 11, bulb=.4)
 
 
 def socket(p, i, s, y, yaw_extra=0):
@@ -2234,7 +2284,7 @@ for k in range(4):                                                       # so th
     nl.box((.060, .0055, .0020), (.052, .044 - .014 * k, .0722), "ink", bevel=0)
 nl.lathe([(.0150, 0), (.0150, .0030), (.0125, .0040), (.0115, .0025)], (.052, -.075, .0715), "plastic", 16, (90, 0, 0), caps=False, colour="#cfc6b2")
 nl.lathe([(.0115, .0025), (.0070, .0050), (0, .0058)], (.052, -.075, .0715), "plastic", 14, (90, 0, 0), caps=False, colour="#6b2c22")     # it sees when it is dark
-r.light(tuple(m2 @ V((w_ * .23, .1, .5))), "#ffc387", .30, 3.0, bulb=.10)
+r.light(tuple(m2 @ V((w_ * .23, .1, .5))), "#ffb878", .50, 3.6, bulb=.10)
 sw, yy = on(RIGHTOF, 1.02, 5.75, 0)              # too high for anybody here
 sk.box((8.6 * cm, 8.6 * cm, .040), tuple(place(sw, (0, yy, 0)) @ V((0, 0, .018))), "plastic", (0, yy, 0), bevel=.012, segments=2, colour="#f1ece0")
 sk.box((.10, .165, .022), tuple(place(sw, (0, yy, 0)) @ V((0, 0, .042))), "plastic", (5, yy, 0), bevel=.006, colour="#e4ddcc")
@@ -2291,6 +2341,7 @@ sq, sy = on(BACK, 6.70, 5.10, 0)
 hm = place(sq, (0, sy, 0))
 sh_ = r.part("shelf", lm=.4, touch=dict(sounds=["wood_0", "wood_1"], volume=.35))
 into(sh_, hm, lambda: sh_.prism([(-.98, .002), (.98, .002), (.98, .78), (.90, .86), (-.90, .86), (-.98, .78)], .095, (0, 0, 0), "walnut", bevel=.016))
+r.collider((1.96, .095, .858), tuple(hm @ V((0, .0475, .431))), (0, sy, 0))      # somebody will want to be up there
 for x in (-.62, .62):
     into(sh_, hm, lambda: sh_.sweep([(-.030, -.020), (.030, -.020), (.030, .020), (-.030, .020)], [(x, -.55, .025), (x, -.30, .07), (x, -.13, .26), (x, -.055, .60)], "walnut"))
 into(sh_, hm, lambda: sh_.lathe([(.17, 0), (.20, .012), (.265, .30), (.285, .31), (.290, .42), (.268, .42), (.262, .36), (0, .355)], (-.10, .096, .44), "china", 30, caps=False, colour="#d8b45a"))
@@ -2310,16 +2361,32 @@ for k, (dx, dz, low) in enumerate(((-.34, .20, 2.9), (-.18, .36, 1.9), (.02, .42
 
 # -- the street, and who is in it ------------------------------------------------------------------------------------------------------
 # Painted the way a backcloth is: flats, one behind another, each smaller than it should be and with more of the air in it. The
-# sun is behind the houses, high up, so their fronts are in shade and the shadow of their roofs lies on the road.
+# colours are those of the day. evening() turns them all at the end, but for what is lit().
 GR = -3.2
 g_ = lambda x, y, z: tuple(wm @ V((x, GR + y, z)))
 eye = tuple(wm @ V((2.5, 2.2, 4)))
 AIR = "#dfe0cd"
-fa = horizon.Far(r, "garden", horizon.linear(AIR), 1.1, 5)
+fa = horizon.Far(r, "garden", horizon.linear(AIR), 1.35, 5)
+lit = set()                                # points of it that shine by themselves, and how they do
 own = random.Random(14)
 bow = lambda x: .0045 * (x - 4) ** 2       # it comes round towards you at both ends
 s_ = lambda x, y, z: g_(x, y, z + bow(x))
 haze = lambda c, k: horizon.blend(c, AIR, k)
+
+
+def shine(points, colours, faces):
+    """As fa.add, for what is lit from within."""
+    lit.update(range(len(fa.points), len(fa.points) + len(points)))
+    fa.add(points, colours, faces)
+
+
+def evening(p, c):
+    """What is left of a colour once the sun is behind the roofs: the blue of what is overhead, some red on whatever looks up,
+    and with every metre more of the air that the sun shines through."""
+    q, c = wm.inverted() @ p, V(c)
+    up, deep = max(0, min(1, (q.y - GR) / 17)) ** 1.6, max(0, min(1, (-q.z - 9) / 34))
+    c = V((c.x * .20, c.y * .17, c.z * .32)).lerp(V((c.x * .80, c.y * .36, c.z * .36)), .7 * up)
+    return tuple(c.lerp(V(rgb("#e8855c")), .015 + .15 * deep ** 1.8))
 
 
 def flat4(at, x0, x1, y0, y1, low, high, z=0.0, z1=None):
@@ -2392,10 +2459,11 @@ for k in range(9):                       # dashes down the middle, and a patch w
     x = -26 + k * 6.6
     fa.add([s_(x, -.22, -18.9), s_(x + 3.1, -.22, -18.9), s_(x + 3.1, -.22, -19.4), s_(x, -.22, -19.4)], [haze("#dcd6c4", .1)] * 4, [(0, 1, 2, 3)])
 fa.add([s_(6.0, -.23, -15.2), s_(10.6, -.23, -15.0), s_(10.9, -.23, -17.4), s_(6.3, -.23, -17.6)], [haze("#77777a", .08)] * 4, [(0, 1, 2, 3)])
-SHADE = [(-46, -20.6), (-23, -20.6), (-22.4, -19.4), (-16.6, -18.6), (-16.4, -17.2), (-14.8, -17.2), (-14.6, -18.6), (-9.4, -19.4), (-8.4, -21.8), (-8.0, -27), (-2.2, -27), (-1.8, -21.8), (-1.0, -19.4), (4.2, -18.6), (4.4, -17.1), (6.0, -17.1), (6.2, -18.6),
-         (12, -19.2), (17, -18.6), (18.6, -18.6), (18.8, -17.1), (20.4, -17.1), (20.6, -18.6), (26, -19.4), (27, -20.6), (52, -20.6)]
-for (x0, z0), (x1, z1) in zip(SHADE, SHADE[1:]):
-    fa.add([s_(x0, -.16, z0), s_(x1, -.16, z1), s_(x1, -.16, min(z1, -24.55)), s_(x0, -.16, min(z0, -24.55))], [haze("#66697a", .14)] * 2 + [haze("#6d7080", .18)] * 2, [(0, 1, 2, 3)])
+# The road lies in the shade of the houses, but for what comes down the side street.
+for k in range(6):
+    z0, z1, t0, t1 = -24.5 + 1.75 * k, -24.5 + 1.75 * (k + 1), k / 6, (k + 1) / 6
+    tone = lambda t: mix("#ffb878", "#a08288", t)
+    shine([s_(-7.4 + 2.0 * t0, -.16, z0), s_(-2.6 + 2.6 * t0, -.16, z0), s_(-2.6 + 2.6 * t1, -.16, z1), s_(-7.4 + 2.0 * t1, -.16, z1)], [mix(tone(t0), "#6d5a72", .45)] * 2 + [mix(tone(t1), "#6d5a72", .45)] * 2, [(0, 1, 2, 3)])
 lying(-24.6, -24.7, haze("#7f7f8a", .16), haze("#8d8c94", .16), -.30, y1=.02)
 lying(-24.7, -27.2, haze("#8f8d92", .18), haze("#96949a", .20), .02, every=haze("#8a888e", .18))
 
@@ -2420,8 +2488,12 @@ def house(x0, turned, door, render, seed):
     piece(0, HW, 2.62, 5.25, mix(render, "#8f8f9c", .30), mix(render, "#8f8f9c", .12))
     piece(0, HW, 2.56, 2.72, "#cfc5ab", "#ddd3b9", .06)
 
-    def window(u0, u1, v0, v1, o0, o1, panes, top=.36):
-        """One light of glass or more, from depth o0 on its left to o1 on its right."""
+    home = random.Random(seed * 7 + 1)
+
+    def window(u0, u1, v0, v1, o0, o1, panes, top=.36, on=None):
+        """One light of glass or more, from depth o0 on its left to o1 on its right. on: somebody is in there."""
+        on = home.random() < .5 if on is None else on
+        lamp_ = mix("#ff9a46", "#ffc67c", home.random())
         deep = lambda u: o0 + (o1 - o0) * (u - u0) / (u1 - u0)
         put = lambda a, b, d, e, lo_, hi_, k: fa.add([at(a, d, deep(a) + k), at(b, d, deep(b) + k), at(b, e, deep(b) + k), at(a, e, deep(a) + k)], [c(lo_)] * 2 + [c(hi_)] * 2, [(0, 1, 2, 3)])
         put(u0, u1, v0, v1, "#d8cfb8", "#e9e1cb", .05)
@@ -2429,11 +2501,19 @@ def house(x0, turned, door, render, seed):
         for k in range(panes):
             a, b = u0 + w * k + t, u0 + w * (k + 1) - t
             sky_ = own.uniform(0, .35)
-            put(a, b, v0 + t, v1 - top - t * .5, "#4f6673", mix("#7f9aa6", "#b9ced2", sky_), .10)
-            put(a, b, v1 - top + t * .5, v1 - t, "#7f9aa6", mix("#93adb6", "#cfdcd9", sky_), .10)
+            if on:
+                for d, e, k0, k1 in ((v0 + t, v1 - top - t * .5, .62, 1.0), (v1 - top + t * .5, v1 - t, 1.0, .9)):
+                    shine([at(a, d, deep(a) + .10), at(b, d, deep(b) + .10), at(b, e, deep(b) + .10), at(a, e, deep(a) + .10)], [tuple(v * k0 for v in lamp_)] * 2 + [tuple(v * k1 for v in lamp_)] * 2, [(0, 1, 2, 3)])
+            else:
+                put(a, b, v0 + t, v1 - top - t * .5, "#4f6673", mix("#7f9aa6", "#b9ced2", sky_), .10)
+                put(a, b, v1 - top + t * .5, v1 - t, "#7f9aa6", mix("#93adb6", "#cfdcd9", sky_), .10)
             if own.random() < .75:             # a curtain, drawn back
                 s = .24 * (b - a)
-                put(a if k % 2 == 0 else b - s, a + s if k % 2 == 0 else b, v0 + t, v1 - top - t, *[own.choice(("#d9ceb4", "#c9b48e", "#b98a72", "#8fa6a0"))] * 2, .14)
+                stuff, a0, b0 = own.choice(("#d9ceb4", "#c9b48e", "#b98a72", "#8fa6a0")), a if k % 2 == 0 else b - s, a + s if k % 2 == 0 else b
+                if on:                          # with the lamp behind it
+                    shine([at(a0, v0 + t, deep(a0) + .14), at(b0, v0 + t, deep(b0) + .14), at(b0, v1 - top - t, deep(b0) + .14), at(a0, v1 - top - t, deep(a0) + .14)], [tuple(x * y * .75 for x, y in zip(rgb(stuff), lamp_))] * 4, [(0, 1, 2, 3)])
+                else:
+                    put(a0, b0, v0 + t, v1 - top - t, stuff, stuff, .14)
 
     # The bay: three sides, up both floors, with hung tiles between them and a small roof of its own.
     B0, B1, B2, B3, O = .62, 1.10, 2.62, 3.10, .62
@@ -2447,7 +2527,7 @@ def house(x0, turned, door, render, seed):
             side(2.52 + k * .20, 2.60 + k * .20, "#7c463d", "#7c463d", .05)
         g = .10 if u1 - u0 < .6 else .07
         for v0, v1 in ((.92, 2.38), (3.38, 4.85)):
-            window(u0 + g, u1 - g, v0, v1, o0 + (o1 - o0) * g / (u1 - u0) + .03, o1 - (o1 - o0) * g / (u1 - u0) + .03, 1 if u1 - u0 < .6 else 3)
+            window(u0 + g, u1 - g, v0, v1, o0 + (o1 - o0) * g / (u1 - u0) + .03, o1 - (o1 - o0) * g / (u1 - u0) + .03, 1 if u1 - u0 < .6 else 3, on=seed * 2 + (v0 > 2) in (2, 5, 7, 8, 10))
     lip = [at(B0 - .1, 4.95, 0), at(B1 - .04, 4.95, O + .12), at(B2 + .04, 4.95, O + .12), at(B3 + .1, 4.95, 0)]
     fa.add([*lip, at(B1 + .1, 5.32, 0), at(B2 - .1, 5.32, 0)], [c("#7a5150")] * 4 + [c("#a87d6e")] * 2, [(0, 1, 4), (1, 2, 5, 4), (2, 3, 5)])
     # The door, a step and a little roof over it.
@@ -2457,7 +2537,10 @@ def house(x0, turned, door, render, seed):
     piece(4.44, 5.04, 1.30, 1.84, "#8fa9b0", "#b9ced2", .18)
     for u in (4.42, 4.80):
         piece(u, u + .26, .34, 1.12, *[mix(door, "#1c2030", .42)] * 2, .18)
-    piece(4.30, 5.18, 2.05, 2.28, "#8fa9b0", "#c3d4d4", .14)
+    if seed % 2:
+        piece(4.30, 5.18, 2.05, 2.28, "#8fa9b0", "#c3d4d4", .14)
+    else:                                            # the light is on in the hall
+        shine([at(u, v, .14) for u, v in ((4.30, 2.05), (5.18, 2.05), (5.18, 2.28), (4.30, 2.28))], ["#ffb866"] * 4, [(0, 1, 2, 3)])
     piece(4.72, 4.77, 1.16, 1.21, "#e0b25c", "#e0b25c", .20)
     piece(3.95, 5.55, -.05, .14, "#b7ae9c", "#c8bfaa", .45)
     fa.add([at(3.95, .14, .45), at(5.55, .14, .45), at(5.5, .15, 0), at(4.0, .15, 0)], [c("#d3cab5")] * 4, [(0, 1, 2, 3)])
@@ -2520,7 +2603,10 @@ for side, tones in ((1, ("#8f5c50", "#cdbf9f", "#a98a72", "#b7ab93")), (-1, ("#b
         fa.add([s_(xa, lo_, za), s_(xa + side * 3.4, lo_, za), s_(xa + side * 3.4, lo_ + tall, za), s_(ridge_x, lo_ + ridge, za), s_(xa, lo_ + tall, za)], [haze(mix(tones[j], "#5b5564", .35), hz_)] * 5, [(0, 1, 2, 3, 4)])
         for t0, v0, v1 in ((.16, .16, .40), (.60, .16, .40), (.16, .60, .82), (.60, .60, .82)):
             put(t0 - .02, t0 + .26, v0 * tall - .1, v1 * tall + .1, "#d8cfb8", "#e9e1cb", .05)
-            put(t0 + .02, t0 + .22, v0 * tall, v1 * tall, "#5f7885", "#9fb6bc", .10)
+            if (j * 3 + int(t0 * 10) + int(v0 * 10) + side) % 3 == 0:
+                shine([s_(xa + (xb - xa) * t - side * .10, lo_ + v, za + (zb - za) * t) for t, v in ((t0 + .02, v0 * tall), (t0 + .22, v0 * tall), (t0 + .22, v1 * tall), (t0 + .02, v1 * tall))], [mix("#ffae5e", "#e8855c", hz_ * .6)] * 4, [(0, 1, 2, 3)])
+            else:
+                put(t0 + .02, t0 + .22, v0 * tall, v1 * tall, "#5f7885", "#9fb6bc", .10)
         put(.40, .54, .02 * tall, .34 * tall, *[("#33616a", "#a8583a", "#c4943f", "#1f3f5c")[j]] * 2, .08)
 CHX, CHZ = -5.2, ZH - 8.6
 for x0, x1, y0, y1, c0, c1 in ((-1.25, 1.25, 3.2, 14.6, "#a59c94", "#c6bba6"), (-1.45, 1.45, 14.5, 15.0, "#cabfaa", "#e9dcc0")):
@@ -2557,7 +2643,8 @@ for x, z in ((-13.2, -24.9), (15.0, -24.9)):
     flat4(lambda a, b, d: s_(x + a, b, z + d), -.17, .17, 0, 12.2, haze("#414a4b", .16), haze("#5c6766", .16))
     flat4(lambda a, b, d: s_(x + a, b, z + d), -.32, .32, 0, 1.6, haze("#3b4344", .16), haze("#4d5756", .16), .06)
     fa.add([s_(x + a, b, z + .06) for a, b in ((-.17, 11.9), (.17, 12.2), (1.8, 12.75), (1.8, 12.95), (-.05, 12.5))], [haze("#5c6766", .16)] * 5, [(0, 1, 2, 3, 4)])
-    fa.add([s_(x + a, b, z + .10) for a, b in ((1.2, 12.55), (2.7, 12.62), (2.5, 13.0), (1.35, 12.98))], [haze("#d9cfae", .12)] * 2 + [haze("#4d5756", .16)] * 2, [(0, 1, 2, 3)])
+    fa.add([s_(x + a, b, z + .10) for a, b in ((1.2, 12.55), (2.7, 12.62), (2.5, 13.0), (1.35, 12.98))], [haze("#4d5756", .16)] * 4, [(0, 1, 2, 3)])
+    shine([s_(x + a, b, z + .14) for a, b in ((1.28, 12.42), (2.62, 12.48), (2.55, 12.72), (1.36, 12.66))], [(1.3, .72, .34)] * 4, [(0, 1, 2, 3)])      # they have just come on
 # two trees on this side, whose leaves are out,
 for x, z, tall, rad in ((12.6, -11.6, 9.6, 4.3), (-9.4, -11.4, 9.0, 4.0)):
     fa.add([g_(x - .42, 0, z), g_(x + .42, 0, z), g_(x + .26, tall * .75, z), g_(x - .20, tall * .75, z)], ["#5f5044", "#4d4038", "#6d5c4c", "#7d6b58"], [(0, 1, 2, 3)])
@@ -2571,7 +2658,7 @@ for k, (shape, c) in enumerate((([(-.42, 0), (.40, 0), (.42, .35), (.30, .80), (
                  ([(-.25, 1.34), (-.05, 1.44), (-.21, 1.66)], "#2b2a33"), ([(.09, 1.44), (.29, 1.34), (.25, 1.66)], "#2b2a33"), ([(.36, .02), (.44, .02), (.66, -.62), (.60, -.95), (.50, -.93), (.54, -.62)], "#2b2a33"))):
     fa.add([s_(ox + a, oy + b, oz + .02 * k) for a, b in shape], [haze(c, .10)] * len(shape), [tuple(range(len(shape)))])
 for x in (-.09, .13):
-    fa.add([s_(ox + x + a, oy + 1.26 + b, oz + .1) for a, b in ((-.055, 0), (0, -.045), (.055, 0), (0, .045))], ["#e6cf6a"] * 4, [(0, 1, 2, 3)])
+    shine([s_(ox + x + a, oy + 1.26 + b, oz + .1) for a, b in ((-.055, 0), (0, -.045), (.055, 0), (0, .045))], ["#e6cf6a"] * 4, [(0, 1, 2, 3)])
 # Clouds, cut out with scissors.
 for x, y, z, wide, seed in ((-7.5, 25.0, -30, 7.5, 1), (9.5, 21.5, -31, 9.5, 2), (1.5, 30.5, -25, 6.5, 3)):
     own = random.Random(seed)
@@ -2579,8 +2666,11 @@ for x, y, z, wide, seed in ((-7.5, 25.0, -30, 7.5, 1), (9.5, 21.5, -31, 9.5, 2),
     left, right = puffs[0][0] - puffs[0][1], puffs[-1][0] + puffs[-1][1]
     hull = [(a, max([.05] + [math.sqrt(max(0, q * q - (a - c) ** 2)) for c, q in puffs])) for a in (left + (right - left) * k / 44 for k in range(45))]
     base_ = [(a, -.12 * sin(a * 1.3) - .1) for a, _ in hull]
-    fa.add([g_(x + a, y + b, z) for a, b in hull + base_], [haze("#fbf6e6", 0)] * len(hull) + [haze("#cfdcdc", .1)] * len(hull), [(i, i + 1, i + 1 + len(hull), i + len(hull)) for i in range(len(hull) - 1)])
+    # The sun is under them by now.
+    shine([g_(x + a, y + b, z) for a, b in hull + base_], [mix("#8f6a9a", "#c98098", min(1, .2 + b / wide * 1.2)) for _, b in hull] + [rgb("#ffa87c")] * len(hull), [(i, i + 1, i + 1 + len(hull), i + len(hull)) for i in range(len(hull) - 1)])
+fa.colours = [c if i in lit else evening(p, c) for i, (p, c) in enumerate(zip(fa.points, fa.colours))]
 fa.done()
+r.rig["materials"]["sky_evening"]["props"].update({"_Moon": "#ffcf8a*2.4", "_MoonAt": [*(round(-v, 4) for v in sun_way()), .052]})
 
 # Nearer: a branch with this year's leaves, and on it a cage of peanuts.
 FX, FY, FZ = 3.95, 3.85, -1.75
@@ -2655,14 +2745,14 @@ for i, (at_, rot, idle) in enumerate((
         ((FX + .10, FY + .02, FZ + .215), (-8, wyaw + 212, 0), dict(rock=[9, 14, 0], period=1.9, offset=.4)),
         ((2.62, 6.225, -1.64), (-14, wyaw + 14, 0), dict(rock=[4, 22, 0], period=3.1, offset=.2)))):
     bird(r.part("blue_tit", tuple(wm @ V(at_)), rot, turned=True, loose=True, lm=0, idle=idle), i)
-r.light(tuple(wm @ V((1.0, 6.4, .02))), "#ffe9c4", .8, 6, bulb=.3)
+r.light(tuple(wm @ V((1.0, 6.4, .02))), "#ffb27a", .7, 6, bulb=.3)
 
 # The sun, where it can be seen to come in.
 bm_ = r.part("sunbeam", loose=True, lm=0)
 for x in (WIDE * .27, WIDE * .73):
     a = wm @ V((x, 4.45, .10))
     into(bm_, basis(a, a + sun_way()) @ place((0, 0, 0), (90, 0, 0)), lambda: bm_.lathe([(1.02 + .10 * t, 6.4 * t) for t in (0, .1, .3, .6, 1)], (0, 0, 0), "shaft", 40, caps=False, scale=(1, 1, 1.45)))
-r.spot("seat", tuple(wm @ V((3.42, SILL + .03, DEEP + OUT - .52))), (0, wyaw, 0), name="sill_seat", lie=True, text="Lie in the sun")
+r.spot("seat", tuple(wm @ V((3.42, SILL + .03, DEEP + OUT - .52))), (0, wyaw, 0), name="sill_seat", lie=True, text="Lie in the last of the sun")
 
 # Somebody came in by the flap with wet feet, and went to see about supper.
 pw = r.part("paw_prints", lm=0, loose=True)
@@ -2691,19 +2781,20 @@ ball_of_hair(po_, (0, -.235, 0), .045, OCHRE, 280)
 way = sun_way()
 centre = wm @ V((WIDE / 2, (SILL + HEAD) / 2, 0))
 far = centre - way * 46
-r.light(tuple(far), "#ffdca8", 9.5, 190, "spot", rot=(-math.degrees(math.asin(way.y)), math.degrees(math.atan2(way.x, way.z)), 0), angle=16, bulb=.45, look=330)
-r.light(tuple(wm @ V((WIDE / 2, (SILL + HEAD) / 2 - .5, .12))), "#d3e4ee", 1.6, 17, "area", rot=(4, wyaw, 0), size=(WIDE - .6, HEAD - SILL - 1.8), look=12)
-r.light((-.4, 7.4, 4.4), "#ffeacc", 2.5, 15, bulb=.8)
-r.light((3.3, 5.4, 2.4), "#ffeed6", 1.5, 11, bulb=.7)
-r.light((-3.0, 5.2, 10.4), "#ffe8c8", 1.3, 9, bulb=.6)
-r.light((-2.4, 2.9, 1.5), "#ffe8c8", .55, 6, bulb=.5)
+r.light(tuple(far), "#ff9a4c", 10.5, 190, "spot", rot=(-math.degrees(math.asin(way.y)), math.degrees(math.atan2(way.x, way.z)), 0), angle=16, bulb=.45, look=330)
+r.light(tuple(wm @ V((WIDE / 2, (SILL + HEAD) / 2 - .5, .12))), "#c79ab8", 1.15, 17, "area", rot=(4, wyaw, 0), size=(WIDE - .6, HEAD - SILL - 1.8), look=12)
+r.light((-.4, 7.4, 4.4), "#eab0a6", 1.15, 15, bulb=.8)
+r.light((3.3, 5.4, 2.4), "#e6acae", .75, 11, bulb=.7)
+r.light((-3.0, 5.2, 10.4), "#ffbc8e", .85, 9, bulb=.6)
+r.light((-2.4, 2.9, 1.5), "#ffc490", .45, 6, bulb=.5)
 
 f.home_mat(r, (0, .004, 1.22), 0, "velvet_green", "brass_dull")
 r.spawn((0, 0, 1.95))
-r.spot("sound", tuple(wm @ V((WIDE / 2, 4.6, -.6))), name="garden", clip="CatTower/loop_birds", volume=.30, reach=17, near=3)
+r.spot("sound", tuple(wm @ V((WIDE / 2, 4.6, -.6))), name="garden", clip="CatTower/loop_birds", volume=.17, reach=17, near=3)
+r.spot("sound", tuple(wm @ V((WIDE / 2, 4.6, -.6))), name="evening", clip="loop_evening", volume=.24, reach=17, near=3)
 r.spot("sound", tuple(wm @ V((WIDE / 2, 4.6, -.6))), name="street", clip="CatTower/loop_flat", volume=.18, reach=17, near=3)
 r.spot("bits", (2.1, 2.6, 6.9), name="sunbeam", of="motes", size=[4.2, 4.2, 4.2], rate=16)
 r.spot("probe", (.6, 2.3, 5.2), size=[13.4, 10.2, 13.6], centre=[0, 2.7, 1.5], resolution=256)
-r.air(ambient="#c3bcab", bounds=((.6, 4.9, 6.6), (13.8, 10.4, 14.2)))
-r.sky(58, "sky_morning", .75, (0, -6, 6), segments=32).rig["lm"] = .015
+r.air(ambient="#8d7a80", bounds=((.6, 4.9, 6.6), (13.8, 10.4, 14.2)))
+r.sky(58, "sky_evening", .75, (0, -6, 6), segments=32).rig["lm"] = .015
 r.save()

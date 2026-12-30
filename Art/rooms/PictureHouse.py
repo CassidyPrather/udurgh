@@ -777,8 +777,7 @@ r.mat("gold_leaf", "#f0dcc0", tex="leaf", tile=.6, metal=.80, gloss=.52)
 r.mat("trellis", "#c9b79c", tex="trellis", tile=.46, gloss=.25)
 r.mat("tiles_red", "#a4603e", tex="stucco", tile=1.1, gloss=.15)
 r.mat("night", "#3c3c40", glow="#ffffff", power=.105, gloss=0)
-r.mat("pile", "#a9a9a9", tex="axminster", tile=2.4, gloss=.03, wrap=.3)
-r.mat("pile_edge", "#a9a9a9", tex="axborder", gloss=.03, wrap=.3)
+r.mat("pile", "#5b2436", tex="carpet", tile=1.4, gloss=.04)
 r.mat("buttoned", "#1f5a52", tex="buttoned", tile=1.12, gloss=.22, wrap=.8)
 r.mat("drape", "#b02633", tex="nap", tile=1.1, gloss=.16, wrap=.8, twosided=True)
 r.mat("drape_gold", "#c08a3c", tex="cloth", tile=.5, gloss=.4, wrap=.5, twosided=True)
@@ -915,22 +914,11 @@ for e in range(count):
 skin(w, stone, "stucco", colour=shade)
 box_in(w, plan, -.3, 6.7, "black", door=7)
 
-# The floor: a border along the walls, and fans all over the rest.
+# The floor. Plain, and dark: a pattern down there was one thing too many to look at.
 fl_ = r.part("floor", solid=True)
-fl_.prism(plan, .15, (0, -.2, 0), "black")
+fl_.prism(plan, .2, (0, -.2, 0), "pile")
 way = [(Vector(plan[(i + 1) % count]) - Vector(plan[i])).normalized() for i in range(count)]
 left = [Vector((-v.y, v.x)) for v in way]
-mitre = [(left[i - 1] + left[i]) / (1 + left[i - 1].dot(left[i])) for i in range(count)]
-inner = [Vector(plan[i]) + mitre[i] * .56 for i in range(count)]
-flat(fl_, [tuple(v) for v in inner], 0, "pile")
-strip = []
-for i in range(count):
-    a, b, c, d = Vector(plan[i]), Vector(plan[(i + 1) % count]), inner[(i + 1) % count], inner[i]
-    # Whole waves to a wall, and a crest in every corner, so that it meets itself there.
-    n = max(1, round((b - a).length / 2.2 * 4)) / 4
-    on = lambda v: (v - a).dot(way[i]) / (b - a).length * n + 1 / 16
-    strip.append(([(v.x, 0, v.y) for v in (a, d, c, b)], [(on(a), 0), (on(d), 1), (on(c), 1), (on(b), 0)]))
-skin(fl_, strip, "pile_edge", smooth=False)
 r.doorframe("walnut", "brass")
 
 # The sky comes down behind the walls, and is lighter there. It is one dish, all rounded, so that nobody finds an edge.
