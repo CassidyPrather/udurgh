@@ -1058,15 +1058,17 @@ for z, s in ((-.16, 1), (.82, -1)):
 def paperback(p, m, k, thick, spine):
     """Its back at z = 0 and the cover facing +z, standing on y = 0."""
     w, h = .113, .176
-    def slab_(x0, x1, y0, y1, z0, z1, colour):
+    def slab_(x0, x1, y0, y1, z0, z1, colour, but=()):
+        """but: the sides that something else lies against. Two faces a hair apart flicker."""
         q = [m @ Vector((x, y, z)) for z in (z0, z1) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
-        mesh(p, q, [(4, 5, 6, 7), (3, 2, 1, 0), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], "icing", cols=[rgb(colour)] * 8, smooth=False)
-    slab_(-w / 2 + .002, w / 2 - .001, .002, h - .002, .0008, thick - .0008, "#e8dcc4")
-    for z in (0, thick - .0008):
-        slab_(-w / 2, w / 2, 0, h, z, z + .0008, spine)
-    slab_(w / 2 - .0008, w / 2 + .0006, 0, h, 0, thick, spine)
+        sides = dict(front=(4, 5, 6, 7), back=(3, 2, 1, 0), foot=(0, 1, 5, 4), right=(1, 2, 6, 5), head=(2, 3, 7, 6), left=(3, 0, 4, 7))
+        mesh(p, q, [f for k, f in sides.items() if k not in but], "icing", cols=[rgb(colour)] * 8, smooth=False)
+    slab_(-w / 2 + .002, w / 2 - .001, .002, h - .002, .0008, thick - .0008, "#e8dcc4", ("front", "back", "right"))
+    slab_(-w / 2, w / 2, 0, h, 0, .0008, spine, ("right",))
+    slab_(-w / 2, w / 2, 0, h, thick - .0008, thick, spine, ("front", "right"))
+    slab_(w / 2, w / 2 + .0014, 0, h, 0, thick, spine)
     u0, v0, v1 = (1 + 341 * k) / 1024, 1 - 538 / 544, 1 - 6 / 544
-    mesh(p, [m @ Vector((x, y, thick + .0004)) for x, y in ((-w / 2, 0), (w / 2, 0), (w / 2, h), (-w / 2, h))], [(0, 1, 2, 3)], "books", uvs=[(u0 + 340 / 1024, v0), (u0, v0), (u0, v1), (u0 + 340 / 1024, v1)], smooth=False)
+    mesh(p, [m @ Vector((x, y, thick)) for x, y in ((-w / 2, 0), (w / 2, 0), (w / 2, h), (-w / 2, h))], [(0, 1, 2, 3)], "books", uvs=[(u0 + 340 / 1024, v0), (u0, v0), (u0, v1), (u0 + 340 / 1024, v1)], smooth=False)
 
 
 paperback(ub, place((DEEP - .062, .001, .24), (-19, -86, 0)), 1, .016, "#dfe6ec")
@@ -2088,6 +2090,31 @@ def out_of_sight(parts, still):
 
 
 named = {p.name: p for p in r.parts}
+def scraps(p, least=.075):
+    """Takes away the crumbs of cloud that were left hanging where the rest of a puff was cut off."""
+    p.bm.faces.ensure_lookup_table()
+    slot, seen, gone = p._slot("cloud"), set(), []
+    for f in p.bm.faces:
+        if f in seen or f.material_index != slot:
+            continue
+        seen.add(f)
+        piece, todo = [f], [f]
+        while todo:
+            for v in todo.pop().verts:
+                for g in v.link_faces:
+                    if g not in seen:
+                        seen.add(g)
+                        piece.append(g)
+                        todo.append(g)
+        spots = [v.co for g in piece for v in g.verts]
+        if max(max(c[k] for c in spots) - min(c[k] for c in spots) for k in range(3)) < least:
+            gone += piece
+    bmesh.ops.delete(p.bm, geom=gone, context="FACES")
+    print(f"[kit] {p.name}: {len(gone)} faces of scraps")
+
+
 out_of_sight([named[k] for k in ("cloud_bed", "cloud_skirting", "vanity", "cloud_shelf", "cloud_shelf_2", "cloud_shelf_3", "burrow_cloud", "cat_bed")],
              [named[k] for k in ("cloud_bed", "cloud_skirting", "walls", "floor", "vanity", "cloud_shelf", "cloud_shelf_2", "cloud_shelf_3", "burrow_cloud", "cat_bed")])
+for k in ("cloud_bed", "cloud_skirting", "cloud_shelf", "cloud_shelf_2", "cloud_shelf_3", "burrow_cloud"):
+    scraps(named[k])
 r.save()

@@ -308,7 +308,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cloud"],
-   "tris": 12918,
+   "tris": 12898,
    "solid": true,
    "lm": 0
   },
@@ -399,7 +399,7 @@
    "at": [-2.05, 0.0, 6.0],
    "rot": [0.0, 128.0, 0.0],
    "mats": ["cloud", "cotton"],
-   "tris": 20578,
+   "tris": 20572,
    "solid": true,
    "lm": 0
   },
@@ -408,7 +408,7 @@
    "at": [-2.05, 0.0, 6.0],
    "rot": [0.0, 128.0, 0.0],
    "mats": ["cotton", "icing", "books", "star_glow"],
-   "tris": 466,
+   "tris": 430,
    "lm": 1.4
   },
   {
@@ -1173,7 +1173,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cloud", "moonstone", "gold", "plush", "ink", "white", "ceri_pink"],
-   "tris": 5610,
+   "tris": 5608,
    "lm": 0,
    "touch": {
     "sounds": ["cloth_1", "cloth_3"],
@@ -1604,5 +1604,5 @@
    [10.4, 7.6, 10.4]
   ]
  },
- "triangles": 228840
+ "triangles": 228776
 }

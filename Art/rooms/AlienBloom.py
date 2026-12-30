@@ -1463,11 +1463,9 @@ for x, y, z, _ in CROOKS:
         a, f_ = k * 2.4, (k / 8) ** .5
         lean, L = .10 + .55 * f_, size * (1.05 - .45 * f_) * near.uniform(.8, 1.15)
         at = lambda u, w=0.0: (x + math.cos(a + w) * (.045 * f_ + L * lean * u ** 1.6), y - .03 + (L + .03) * u, z + math.sin(a + w) * (.045 * f_ + L * lean * u ** 1.6))
-        line_ = [at(0), at(.4, .2), at(.75, -.1), at(.95, .15), at(1.02, .15)], [size * .055, size * .062, size * .058, size * .048, size * .001]
-        if len(stood) <= 1:                 # those that one can stand beside: round, and bent in a curve
-            line_ = spline([Vector(q) for q in (at(0), at(.4, .2), at(.75, -.1), at(.94, .08), at(1.0, .10))], [size * q for q in (.055, .062, .058, .054, .034)], 2)
-            line_ = [*line_[0], Vector(at(1.025, .10))], [*line_[1], size * .001]
-        fg.tube(*line_, "flesh", seg=8 if len(stood) <= 1 else 5, caps=False, _smooth=True, colour=lambda c, y=y, L=L: mix(low, high, ease((c.y - y) / L * 1.25 - .15)))
+        line_ = spline([Vector(q) for q in (at(0), at(.4, .2), at(.75, -.1), at(.94, .08), at(1.0, .10))], [size * q for q in (.055, .062, .058, .054, .034)], 2)
+        line_ = [*line_[0], Vector(at(1.025, .10))], [*line_[1], size * .001]
+        fg.tube(*line_, "flesh", seg=9 if len(stood) <= 1 else 8, caps=False, _smooth=True, colour=lambda c, y=y, L=L: mix(low, high, ease((c.y - y) / L * 1.25 - .15)))
 
 
 def slug(p, at, turn, size, body, frill):
