@@ -62,7 +62,7 @@ namespace Udurgh.Editor
             string settings = File.ReadAllText(WorldTools.Settings);
             const string winter = "\"centre\": \"Winter\"";
             if (settings.Contains(winter)) File.WriteAllText(WorldTools.Settings, settings.Replace(winter, "\"centre\": \"" + Id + "\""));
-            Debug.Log($"[Udurgh] Commons installed {Id}: three countdown faces, rotating sculpture, {benches} seats, fairy lights, a ball to drop and fireworks.");
+            Debug.Log($"[Udurgh] Commons installed {Id}: three clocks with a ball to drop each, rotating sculpture, {benches} seats, fairy lights and fireworks.");
         }
 
         private static T[] Keep<T>(IEnumerable<T> values, Transform old) where T : Component =>
@@ -119,8 +119,8 @@ namespace Udurgh.Editor
             try
             {
                 Transform visual = root.transform.Find("Visual");
-                Transform rotor = visual.Find("year"), ball = visual.Find("ball");
-                if (rotor == null || ball == null) throw new InvalidOperationException(Id + " was built without its year or its ball.");
+                Transform rotor = visual.Find("year");
+                if (rotor == null || Zones.Any(zone => visual.Find(zone.ball) == null)) throw new InvalidOperationException(Id + " was built without its year or one of its balls.");
                 Wear(visual);
 
                 var middle = Child(root.transform, "box", new Vector3(0, .81f, 0)).gameObject.AddComponent<CapsuleCollider>();
@@ -130,29 +130,33 @@ namespace Udurgh.Editor
                 foreach (MeshCollider solid in root.GetComponentsInChildren<MeshCollider>(true)) solid.gameObject.layer = LayerMask.NameToLayer("Walkthrough");
                 foreach (Seat seat in root.GetComponentsInChildren<Seat>(true)) seat.GetComponent<BoxCollider>().enabled = false;
 
-                var faces = new TextMeshPro[3];
-                for (int i = 0; i < faces.Length; i++)
+                ParticleSystem[] fireworks = Fireworks(visual);
+                var score = Bangs(visual);
+                for (int i = 0; i < Zones.Length; i++)
                 {
+                    var zone = Zones[i];
                     Quaternion around = Quaternion.Euler(0, 120 * i, 0);
                     Transform dial = Child(visual, "Dial " + (i + 1), around * new Vector3(0, 1.61f, .982f));
                     dial.localRotation = around * Quaternion.Euler(0, 180, 0);
-                    Label(dial, "2027", .242f, .16f, "#F1CA92");
-                    faces[i] = Label(dial, PreviewTime(), -.02f, .235f, "#F7E1BC");
-                    Label(dial, "MIDNIGHT UTC", -.295f, .086f, "#C0B092");
+                    Label(dial, zone.name, .242f, .13f, zone.color);
+                    TextMeshPro face = Label(dial, PreviewTime(zone.after), -.02f, .235f, "#F7E1BC");
+                    Label(dial, zone.word, -.295f, .086f, "#C0B092");
+                    Udon.Add<CommonsNewYearCountdown>(dial.gameObject, timer =>
+                    {
+                        timer.hoursAfterUtc = zone.after;
+                        timer.displays = new[] { face };
+                        timer.rotor = i == 0 ? rotor : null; // one of them is enough to turn the year
+                        timer.degreesPerSecond = 7.5f;
+                        timer.fireworks = fireworks;
+                        timer.voice = score.voice;
+                        timer.bangs = score.clips;
+                        timer.bangAt = score.at;
+                        timer.bangLoud = score.loud;
+                        timer.ball = visual.Find(zone.ball);
+                        timer.ballTop = BallTop;
+                        timer.ballBottom = BallBottom;
+                    });
                 }
-
-                ParticleSystem[] fireworks = Fireworks(visual);
-                Udon.Add<CommonsNewYearCountdown>(visual.gameObject, timer =>
-                {
-                    timer.displays = faces;
-                    timer.rotor = rotor;
-                    timer.degreesPerSecond = 7.5f;
-                    timer.fireworks = fireworks;
-                    Bangs(visual, timer);
-                    timer.ball = ball;
-                    timer.ballTop = BallTop;
-                    timer.ballBottom = BallBottom;
-                });
                 PrefabUtility.SaveAsPrefabAsset(root, Prefab);
                 AssetDatabase.SaveAssets();
             }
@@ -181,6 +185,7 @@ namespace Udurgh.Editor
                 ["ny_fairy_warm"] = Mochie("Fairy champagne", "#FFE2AE", .2f, 0, "#FFDCA0"),
                 ["ny_fairy_jade"] = Mochie("Fairy jade", "#9BE8D0", .2f, 0, "#8FE6CB"),
                 ["ny_ball"] = Mochie("Placeholder ball", "#E9D3A6", .8f, .85f, "#5E4C30"),
+                ["ny_rose"] = Finish("Coral glass", "Udurgh/Surface", "#E0705F", .67f, 0, "#B04A3C"),
             };
             foreach (MeshRenderer renderer in visual.GetComponentsInChildren<MeshRenderer>(true))
             {
@@ -203,9 +208,9 @@ namespace Udurgh.Editor
             return child;
         }
 
-        private static string PreviewTime()
+        private static string PreviewTime(int hoursAfterUtc)
         {
-            var left = new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc) - DateTime.UtcNow;
+            var left = new DateTime(2027, 1, 1, hoursAfterUtc, 0, 0, DateTimeKind.Utc) - DateTime.UtcNow;
             if (left.TotalSeconds <= 0) return "HAPPY 2027";
             string time = left.ToString(@"hh\:mm\:ss");
             return left.Days > 0 ? $"{left.Days}d {time}" : time;

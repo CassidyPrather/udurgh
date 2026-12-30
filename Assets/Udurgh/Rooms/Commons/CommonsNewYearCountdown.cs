@@ -4,10 +4,12 @@ using UdonSharp;
 using UnityEngine;
 using VRC.SDKBase;
 
-/// <summary>Keeps the commons countdown on a shared UTC deadline without sending sync events.</summary>
+/// <summary>One clock of the commons countdown and the ball over it, for one midnight. It goes by the network's clock and sends
+/// nothing. All of them set off the same fireworks: their midnights are an hour or more apart.</summary>
 [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
 public class CommonsNewYearCountdown : UdonSharpBehaviour
 {
+    [Tooltip("When it is midnight there, in hours after midnight UTC")] public int hoursAfterUtc;
     public TextMeshPro[] displays;
     public Transform rotor;
     public ParticleSystem[] fireworks;
@@ -35,7 +37,7 @@ public class CommonsNewYearCountdown : UdonSharpBehaviour
 
     private void Start()
     {
-        _midnightUtc = new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        _midnightUtc = new DateTime(2027, 1, 1, hoursAfterUtc, 0, 0, DateTimeKind.Utc);
     }
 
     private void OnEnable()
@@ -73,7 +75,9 @@ public class CommonsNewYearCountdown : UdonSharpBehaviour
         float dropped = Mathf.Clamp01(1f - left / dropSeconds);
         if (dropped == _dropped) return;
         _dropped = dropped;
-        ball.localPosition = new Vector3(0f, Mathf.Lerp(ballTop, ballBottom, dropped), 0f);
+        Vector3 at = ball.localPosition;
+        at.y = Mathf.Lerp(ballTop, ballBottom, dropped);
+        ball.localPosition = at;
     }
 
     private void ReadClock(float elapsed)
