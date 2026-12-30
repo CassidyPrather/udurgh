@@ -411,6 +411,43 @@ def pad(p, size, at=(0, 0, 0), mat="olive", rot=(0, 0, 0), r_=.05, puff=(.004, .
     return p
 
 
+def cushion(p, m, size, mat, corner=.05, crown=.010, dent=0, shape=None, pipe=0, bend=4, along=1, inner=(.90, .62, .30), plain=False, **kw):
+    """Cloth drawn over foam on a board, by its outline: round corners in plan, a tucked edge under, full sides, and a crown. It lies on
+    the floor of m, with its top to +y; size is (wide, tall, deep). bend: points to a corner. along: and to a side. shape moves a point. plain: only its edge will be seen."""
+    w, h_, d = size
+    line = []
+    for sx, sz, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
+        for i in range(bend):
+            a = math.radians(a0 + 90 * i / (bend - 1))
+            line.append((sx * (w / 2 - corner), sz * (d / 2 - corner), math.cos(a), math.sin(a)))
+        nx, nz = {0: (0, 1), 90: (-1, 0), 180: (0, -1), 270: (1, 0)}[a0]
+        for k in range(1, along + 1):
+            t = 1 - 2 * k / (along + 1)
+            line.append((nz * t * (w / 2 - corner), nz * (d / 2 - corner), 0, nz) if nz else (nx * (w / 2 - corner), -nx * t * (d / 2 - corner), nx, 0))
+
+    def ring(out, y, k=1, rise=0):
+        got = []
+        for cx, cz, a, b in line:
+            q = ((cx + a * (corner + out)) * k, y + rise, (cz + b * (corner + out)) * k)
+            got.append(m @ Vector(shape(q) if shape else q))
+        return got
+    s_ = min(h_ * .45, corner * .8)
+    rise = lambda k: crown * (1 - k * k) - dent * math.exp(-4 * k * k)
+    rings = [ring(-s_ * .55, 0), ring(-s_ * .12, h_ * .16), ring(s_ * .06, h_ * .45), ring(-s_ * .10, h_ * .80), ring(-s_ * .42, h_ * .955)]
+    rings += [ring(-s_ * .6, h_, k, rise(k)) for k in inner]
+    if plain:
+        rings = [rings[0], rings[2], rings[4]]
+    mid = m @ Vector(shape((0, h_ + crown - dent, 0)) if shape else (0, h_ + crown - dent, 0))
+    n = len(line)
+    faces = [([a[i], b[i], b[(i + 1) % n], a[(i + 1) % n]], None) for a, b in zip(rings, rings[1:]) for i in range(n)]
+    faces += [([rings[-1][i], mid, rings[-1][(i + 1) % n]], None) for i in range(n)] + [(rings[0], None)]
+    kw.setdefault("soft_to", 70)
+    skin(p, faces, mat, **kw)
+    if pipe:
+        hoop(p, ring(-s_ * .10 + pipe * .3, h_ * .80), pipe, mat, 5)
+    return p
+
+
 def hoop(p, ring, thick, mat, seg=6, **kw):
     """A tube round a closed line."""
     ring = [Vector(q) for q in ring]
@@ -505,9 +542,10 @@ def strap(p, path, wide, thick, mat, **kw):
     return hull(p, rings, mat, **kw)
 
 
-def pillow(p, size, at, rot, mat, thick=.32, n=9, pipe=.006, pipe_mat=None, chop=0, slump=0, **kw):
+def pillow(p, size, at, rot, mat, thick=.32, n=9, pipe=.006, pipe_mat=None, chop=0, slump=0, lie=None, slept=0, **kw):
     """Two squares of cloth sewn round the edge with too much in it. It stands facing z. chop: somebody has hit it on the top
-    edge. slump: how much more of what is in it has gone to the bottom."""
+    edge. slump: how much more of what is in it has gone to the bottom. lie: what it rests on does this to a point of it. slept: it has a
+    hollow in it, and creases that run in from the corners."""
     m = place(at, rot)
     w, h_ = size if isinstance(size, (tuple, list)) else (size, size)
     s_ = min(w, h_)
@@ -523,7 +561,12 @@ def pillow(p, size, at, rot, mat, thick=.32, n=9, pipe=.006, pipe_mat=None, chop
         rim_ = min(1, a * a + b * b) * fat
         crease = .010 * s_ * math.sin(9 * math.atan2(b, a) + k) * rim_ + .05 * s_ * noise.noise(Vector((a * 1.9 + at[0], b * 1.9, k * 4))) * fat * (.35 + rim_)
         y -= chop * h_ * math.exp(-(a / .52) ** 2) * max(0, b) ** 2
-        return m @ Vector((x, y, k * s_ * thick / 2 * fat * (1 - slump * b) + crease))
+        z = k * s_ * thick / 2 * fat * (1 - slump * b) + crease
+        if slept:
+            tip = min(math.hypot(a - i, b - j) for i in (-1, 1) for j in (-1, 1))
+            z += k * slept * (.016 * math.sin(11 * math.atan2(1 - abs(b), 1 - abs(a)) + 3 * a + k) * math.exp(-(tip - .55) ** 2 / .10) * fat ** .5
+                              + .010 * math.sin(7 * a + 5 * b * (1 + .4 * a) + at[2] * 9) * fat * (.4 + abs(a)) - .030 * (k > 0) * math.exp(-((a + .08) ** 2 + (b * .8) ** 2) / .22))
+        return m @ Vector(lie((x, y, z)) if lie else (x, y, z))
     # Closer together towards the seam, where it turns.
     t = [-math.cos(math.pi * i / n) for i in range(n + 1)]
     faces = []
@@ -1359,6 +1402,35 @@ round_rug = [(edge_l(RZ + (v / 24 - .5) * RD), RZ + (v / 24 - .5) * RD) for v in
 round_rug += [(edge_r(RZ + (v / 24 - .5) * RD), RZ + (v / 24 - .5) * RD) for v in range(25)]
 sweep(den, round_rug, [(.012, .0125), (.004, .0185), (-.014, .0185), (-.022, .012), (-.022, 0)], "mustard", closed=True, colour="#cdbb92")
 
+# The arm from the front, from its outer foot up and over: it is fuller outside than in, and leans out a little.
+ARM = [(.070, .178), (.082, .188), (.089, .24), (.094, .34), (.095, .43), (.0925, .495), (.086, .545), (.075, .578), (.057, .599), (.031, .6115), (0, .6140), (-.029, .6105),
+       (-.052, .598), (-.068, .577), (-.0765, .548), (-.080, .49), (-.079, .40), (-.077, .29), (-.074, .19), (-.064, .178)]
+
+
+def arm_rest(p, s):
+    """One piece of cloth over the length of it, and a facing sewn in at each end, with a cord in the seam."""
+    ways = []
+    for i, (x, y) in enumerate(ARM):
+        (a, b), (c, d) = ARM[i - 1], ARM[(i + 1) % len(ARM)]
+        ways.append((Vector((c - a, d - b)).orthogonal() * -1).normalized())
+    if ways[4].x < 0:
+        ways = [-v for v in ways]
+    slack = lambda i, z: .0035 * noise.noise(Vector((i * .5, z * 5, s * 3))) + .004 * math.cos(z * 3.6)
+    ring = lambda z, into, loose=0: [Vector((s * (.925 + x - n_.x * (into - loose * slack(i, z))), y - n_.y * (into - loose * slack(i, z)), z)) for i, ((x, y), n_) in enumerate(zip(ARM, ways))]
+    middle = lambda z: [Vector((s * (.925 + .008), .40, z))]
+    body = [ring(z, into, 1 if abs(z) < .4 else 0) for z, into in ((-.431, .009), (-.420, .001), (-.27, 0), (-.09, 0), (.09, 0), (.27, 0), (.412, .001), (.421, .005), (.424, .012))]
+    edge_ = ring(.424, .010)
+    face = [edge_, *([q.lerp(middle(.424)[0], k) + Vector((0, 0, up)) for q in edge_] for k, up in ((.06, .007), (.28, .013)))]
+    for rings in (body, face):
+        faces = [([a[k], a[(k + 1) % len(ARM)], b[(k + 1) % len(ARM)], b[k]], None) for a, b in zip(rings, rings[1:]) for k in range(len(ARM))]
+        if rings is face:
+            faces += [([rings[-1][k], rings[-1][(k + 1) % len(ARM)], middle(.440)[0]], None) for k in range(len(ARM))]
+        else:
+            faces += [([rings[0][(k + 1) % len(ARM)], rings[0][k], middle(-.433)[0]], None) for k in range(len(ARM))]
+        skin(p, [(q if s > 0 else q[::-1], w) for q, w in faces], "olive", soft_to=60)
+    hoop(p, ring(.4235, .004), .0055, "olive", 5)
+
+
 so = r.part("sofa", (-5.6, 0, 2.95), (0, 12, 0), solid=True, lm=0)
 for x in (-.86, .86):
     for z in (-.30, .30):
@@ -1367,7 +1439,7 @@ bar(so, (1.84, .035, .06), (0, .165, .30), "veneer")
 bar(so, (1.84, .035, .06), (0, .165, -.30), "veneer")
 pad(so, (1.80, .17, .80), (0, .262, .0), r_=.03, puff=(0, 0, .006), n=2, pipe=.005, hide=((1, 1),))
 for s in (-1, 1):
-    pad(so, (.17, .43, .85), (s * .925, .392, .0), r_=.07, puff=(.008, .012, .01), n=4, rot=(0, 0, -s * 3))
+    arm_rest(so, s)
     pad(so, (.835, .15, .66), (s * .421, .413, .085), r_=.045, puff=(.004, .022, .012), n=5, pipe=.006, dent=.012, rot=(0, s * .4, 0), hide=((1, -1),))
     pad(so, (.825, .42, .17), (s * .418, .675, -.215), r_=.06, puff=(.004, .012, .03), n=5, pipe=.006, rot=(-13, 0, s * 1.2), both=False)
 pad(so, (1.72, .60, .15), (0, .555, -.345), r_=.05, puff=(0, .008, .01), n=3, rot=(-7, 0, 0), pipe=.006, both=False)
@@ -1561,7 +1633,7 @@ bar(wires, (.028, .024, .028), (box_.x, .017, box_.z), "carbon", (0, 188, 0), .0
 flex(wires, [tuple(back + Vector((0, 0, -.006))), tuple(scr @ Vector((-.2, .30, -.40))), tuple(scr @ Vector((-.12, .006, -.46))), tuple(scr @ Vector((.05, .006, -.55))), tuple(scr @ Vector((.18, .010, -.60))), (box_.x, .028, box_.z)])
 
 lamp = r.part("floor_lamp", (-4.1, 0, 2.25), solid=True, lm=0, lamp=dict(bulb="bulb_warm", light=dict(colour="#ffc37a", power=5, reach=5, at=[0, 1.35, 0], bulb=.16)))
-lamp.lathe([(.145, 0), (.15, .006), (.148, .014), (.06, .026), (.02, .034), (.014, .05)], (0, 0, 0), "carbon", 32)
+lamp.lathe([(.146, 0), (.1505, .004), (.1505, .010), (.1465, .0145), (.075, .0225), (.024, .031), (.0165, .038), (.0155, .053), (.009, .055)], (0, 0, 0), "carbon", 44)
 lamp.tube([(0, .03, 0), (0, 1.30, 0)], .009, "carbon", seg=12)
 for y in (.55, 1.0):
     lamp.lathe([(.009, 0), (.013, .004), (.013, .016), (.009, .02)], (0, y, 0), "brass_dull", 16, caps=False)
@@ -1660,10 +1732,12 @@ for row in range(5):
     for i in range(3):
         bar(dt, (.0205, .010, .0215), tuple(kb @ Vector((-.150 - .0235 * i, .0165, -.052 + .026 * row))), "key", (5, 0, 0), bevel=0, taper=.80)
 flex(dt, [(CX + .05, TOP + .012, .172), (CX + .06, TOP + .006, .15), (CX + .235, TOP + .006, .12), (CX + .24, TOP + .006, -.2), (CX + .15, TOP + .04, -.33)], .003, "key")
-bar(dt, (.21, .003, .18), (-.545, TOP + .0015, .22), "carbon", (0, 4, 0), .001)
+dt.prism([(sx * (.105 - .012) + .012 * math.cos(math.radians(a)), sz * (.09 - .012) + .012 * math.sin(math.radians(a))) for sx, sz, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)) for a in (a0, a0 + 45, a0 + 90)],
+         .0032, (-.545, TOP + .0002, .22), "carbon", (0, 4, 0), .0008)
+dice.random(), dice.random()  # What draws from this next goes on as it was.
 pad(dt, (.058, .030, .096), (-.54, TOP + .018, .22), "putty", (0, 8, 0), r_=.013, puff=(0, .006, 0), n=3)
 bar(dt, (.0015, .002, .036), (-.545, TOP + .037, .195), "void", (8, 8, 0), 0)
-flex(dt, [(-.533, TOP + .016, .174), (-.52, TOP + .006, .13), (-.46, TOP + .005, -.02), (-.46, TOP + .005, -.25), (CX - .13, TOP + .04, -.33)], .0025, "key")
+flex(dt, [(-.533, TOP + .016, .174), (-.527, TOP + .0065, .145), (-.508, TOP + .0045, .09), (-.472, TOP + .0045, .02), (-.452, TOP + .0045, -.06), (-.458, TOP + .0045, -.15), (-.452, TOP + .0045, -.235), (-.425, TOP + .010, -.295), (CX - .13, TOP + .04, -.33)], .0025, "key")
 x, z, yaw = wall_at(west, (-7.8, 8.1))
 end = desk_at.inverted() @ outlet(wires, x, z, yaw, plug=True)
 flex(dt, [(CX - .05, TOP + .06, -.322), (CX - .04, TOP + .02, -.385), (CX - .02, .60, -.40), (-.24, .42, -.40), tuple(end)], .0035)
@@ -1675,12 +1749,20 @@ def book(p, at, size, colour, rot=(0, 0, 0)):
     m = place(at, rot)
     q = lambda x, y, z: tuple(m @ Vector((x, y, z)))
     c = .0025
+    for _ in range(12):  # What draws from this next goes on as it was.
+        dice.random()
     for s in (-1, 1):
-        bar(p, (c, h_, d), q(s * (w - c) / 2, h_ / 2, 0), "book", rot, 0, colour=colour)
-    bar(p, (w, h_, c * 1.4), q(0, h_ / 2, d / 2 + c * .4), "book", rot, .001, colour=colour)
-    bar(p, (w - 2 * c, h_ - .008, d - .006), q(0, h_ / 2, -.002), "stock", rot, 0, colour="#efe6cf")
-    for y in (.16, .80):
-        bar(p, (w + .0006, .004, c), q(0, h_ * y, d / 2 + c * 1.25), "book", rot, 0, colour="#d8c07a")
+        p.box((c, h_, d), q(s * (w - c) / 2, h_ / 2, 0), "book", rot, .0008, colour=colour)
+    p.box((w - 2 * c, h_ - .008, d - .006), q(0, h_ / 2, -.002), "stock", rot, 0, colour="#efe6cf")
+    # The back is round, with a gutter down each side where the boards hinge; the bands go over it.
+    deep = min(.008, w * .26)
+    back = [(-w / 2 + .0006, d / 2 - .001), (-w / 2 + .0022, d / 2 - .0022)] + [(math.sin(a) * (w / 2 - .0022), d / 2 - .001 + math.cos(a) * deep) for a in (math.radians(-76 + 38 * i) for i in range(5))] + [(w / 2 - .0022, d / 2 - .0022), (w / 2 - .0006, d / 2 - .001)]
+    col = lambda y, out=0: [q(x * (1 + out * 26), y, z + (out if 1 < i < 7 else 0)) for i, (x, z) in enumerate(back)]
+    strip_ = lambda a, b: [([a[i], a[i + 1], b[i + 1], b[i]][::-1], None) for i in range(len(a) - 1)]
+    skin(p, strip_(col(.0006), col(h_ - .0006)) + [(col(h_ - .0006)[::-1], None), (col(.0006), None)], "book", colour=colour)
+    for y, tall, out, dye in ((.11, .0022, .0014, "#d8c07a"), (.72, .0022, .0014, "#d8c07a"), (.80, h_ * .11, .0014, mix(colour, "#14100c", .55)), (.935, .0022, .0014, "#d8c07a")):
+        lo, hi = col(h_ * y - tall / 2, out)[2:7], col(h_ * y + tall / 2, out)[2:7]
+        skin(p, strip_(lo, hi), "book", colour=dye)
 
 
 dice = random.Random(288616)
@@ -1741,14 +1823,14 @@ dc = r.part("desk_chair", (-6.42, 0, 7.45), (0, 268, 0), solid=True)
 for k in range(5):
     turn_ = 72 * k + 20
     arm = place((0, 0, 0), (0, turn_, 0))
-    hull(dc, [[arm @ Vector((w * a, y + h_ * b, z)) for a, b in ((-.5, -.5), (.5, -.5), (.5, .1), (.30, .5), (-.30, .5), (-.5, .1))]
-              for z, y, w, h_ in ((.030, .098, .062, .042), (.120, .097, .050, .036), (.220, .086, .040, .028), (.292, .073, .036, .024), (.308, .068, .028, .012))], "carbon", caps=(False, True))
+    hull(dc, [[arm @ Vector((w * a, y + h_ * b, z)) for a, b in ((-.44, -.5), (.44, -.5), (.5, -.30), (.5, .06), (.40, .34), (.20, .48), (-.20, .48), (-.40, .34), (-.5, .06), (-.5, -.30))]
+              for z, y, w, h_ in ((.030, .098, .062, .042), (.120, .097, .050, .036), (.220, .086, .040, .028), (.284, .074, .037, .025), (.301, .0705, .033, .021), (.309, .068, .022, .012))], "carbon", caps=(False, True), soft_to=60)
     stem = arm @ Vector((0, 0, .290))
     way_ = turn_ + 50 + 40 * (k % 3)
     c = place((stem.x, .025, stem.z), (0, way_, 0))     # it trails a little behind its stem
     dc.cyl(.0055, .024, (stem.x, .042, stem.z), "steel", seg=8)
     for s in (0, 1):
-        dc.lathe([(.0225, 0), (.025, .003), (.025, .013), (.0225, .016)], tuple(c @ Vector((.0045 if s else -.0205, 0, -.017))), "carbon", 14, (0, way_, -90))
+        dc.lathe([(.0225, 0), (.025, .003), (.025, .013), (.0225, .016)], tuple(c @ Vector((.0045 if s else -.0205, 0, -.017))), "carbon", 18, (0, way_, -90))
     arch = [(math.cos(a), math.sin(a)) for a in (math.radians(-8 + 18 * i) for i in range(10))]
     hull(dc, [[c @ Vector((x, y * R, -.017 + z * R)) for x, R in ((-.022, .0272), (.022, .0272), (.022, .0305), (-.022, .0305))] for z, y in arch], "carbon")
     bar(dc, (.007, .030, .034), tuple(c @ Vector((0, .010, -.012))), "carbon", (0, way_, 0), 0)
@@ -1757,13 +1839,14 @@ dc.lathe([(.030, .072), (.040, .084), (.043, .116), (.036, .124), (.0335, .126),
 bar(dc, (.17, .030, .23), (0, .394, -.02), "carbon", bevel=.007)
 dc.curve([(.08, .392, .03), (.17, .388, .035), (.215, .394, .04)], .0045, "steel", seg=8, steps=3)
 bar(dc, (.050, .007, .026), (.232, .396, .041), "carbon", (0, -6, 8), .003)
-sat = lambda q: (q[0], q[1] - 2.2 * max(0, q[2] - .11) ** 2 - .10 * q[0] ** 2 * (q[1] < 0), q[2])     # it falls away under the knees
+sat = lambda q: (q[0], q[1] - 1.5 * max(0, q[2] - .07) ** 2 - .16 * abs(q[0]) ** 2, q[2])     # it falls away under the knees
 bar(dc, (.420, .030, .400), (0, .421, -.012), "carbon", bevel=.012, taper=1.06)
-pad(dc, (.47, .062, .45), (0, .4585, 0), r_=.029, puff=(.006, .012, .010), n=6, pipe=.0045, dent=.014, shape=sat, both=False)
+cushion(dc, place((0, .4300, 0)), (.485, .056, .465), "olive", .075, .014, .016, sat, .0045, bend=7, along=3, inner=(.93, .80, .60, .34))
 # The back is bent round whoever sits there, in a shell, on a flat steel spring.
-bent = lambda q: (q[0], q[1], q[2] + .95 * q[0] ** 2 - .25 * max(0, q[1] - .05) ** 2)
-pad(dc, (.40, .30, .050), (0, .80, -.238), r_=.024, puff=(.004, .008, .012), n=5, pipe=.0045, rot=(-6, 0, 0), shape=bent, seam=2, both=False)
-pad(dc, (.386, .286, .024), (0, .7985, -.2650), "carbon", r_=.011, puff=(0, 0, .004), n=3, rot=(-6, 0, 0), shape=bent, hide=((2, 1),))
+bent = lambda q: (q[0], q[1] + .95 * q[0] ** 2 - .25 * max(0, -q[2] - .05) ** 2, q[2])
+backs = place((0, .80, -.262), (84, 0, 0))
+cushion(dc, backs, (.408, .044, .316), "olive", .070, .015, 0, bent, .0045, bend=7, along=3, inner=(.90, .66, .34))
+cushion(dc, backs @ place((0, .004, 0), (0, 0, 180)), (.392, .018, .300), "carbon", .062, .004, 0, lambda q: (q[0], q[1] - .95 * q[0] ** 2 + .25 * max(0, -q[2] - .05) ** 2, q[2]), bend=5, along=3, inner=(.72, .36))
 strap(dc, [tuple(q)[1:] for q in threaded([(0, .4035, -.05), (0, .4035, -.20), (0, .414, -.268), (0, .462, -.306), (0, .56, -.310), (0, .70, -.296), (0, .748, -.2865), (0, .775, -.278)], 0, 4)[0]], .048, .007, "carbon")
 bar(dc, (.086, .150, .022), (0, .755, -.284), "carbon", (-6, 0, 0), .006, 2)
 dc.lathe([(.008, 0), (.008, .012), (.021, .014), (.023, .018), (.023, .027), (.019, .031), (0, .032)], (0, .655, -.300), "carbon", 14, (-90, 0, 0), caps=False)
@@ -1773,7 +1856,7 @@ r.light((-7.02, 1.10, 7.74), "#69c795", .22, 1.8, bulb=.12)
 
 def beanbag(p, mat, size=1.0, yaw=0, seam=.0055):
     """Six gores and a cap, slumped, with a hollow where somebody sits facing the way yaw points."""
-    line = [(0, 0), (.30, 0), (.44, .035), (.53, .13), (.535, .24), (.47, .36), (.37, .47), (.26, .56), (.15, .62), (.06, .645), (0, .648)]
+    line = [(0, 0), (.33, 0), (.455, .030), (.535, .12), (.540, .23), (.485, .35), (.385, .465), (.27, .56), (.155, .625), (.06, .655), (0, .660)]
     pts = []
     for i in range(len(line) - 1):
         a, b, c, d = (Vector(line[max(0, min(len(line) - 1, k))]) for k in (i - 1, i, i + 1, i + 2))
@@ -1787,7 +1870,7 @@ def beanbag(p, mat, size=1.0, yaw=0, seam=.0055):
         a = 2 * math.pi * i / n
         q, y = pts[k]
         gore = abs(math.sin(3 * a)) ** .8
-        q *= 1 + .085 * (gore - .7) * min(1, y * 8) + .05 * math.sin(2 * a + 1) + .02 * math.sin(5 * a)
+        q *= 1 + .050 * (gore - .7) * min(1, y * 8) + .05 * math.sin(2 * a + 1) + .02 * math.sin(5 * a)
         v = Vector((math.sin(a) * q, y, math.cos(a) * q))
         ahead = v.dot(front)
         # Higher behind than before, and pressed in the middle.
@@ -1795,7 +1878,9 @@ def beanbag(p, mat, size=1.0, yaw=0, seam=.0055):
         v.y -= .17 * math.exp(-((ahead - .10) ** 2 + (v - front * ahead).xz.length_squared) / .055) * max(0, min(1, (y - .3) * 4))
         # Slack where the weight has gone out of it: under the hollow and along the ground.
         slack = min(1, y * 6) * max(0, 1 - y / .5)
-        v += v.normalized() * (.020 * noise.noise(Vector((3.2 * a, 14 * y, 1.3))) + .012 * noise.noise(Vector((9 * math.sin(a), 9 * math.cos(a), 26 * y)))) * slack * (.3 + .7 * gore)
+        v += v.normalized() * (.034 * noise.noise(Vector((3 * math.sin(a), 3 * math.cos(a), 11 * y))) + .010 * noise.noise(Vector((7 * math.sin(a), 7 * math.cos(a), 18 * y)))) * slack * (.3 + .7 * gore)
+        # It gives where somebody sat: a fold each side of the hollow, and one behind it.
+        v.y -= .020 * math.exp(-((ahead + .20) / .045) ** 2) * max(0, min(1, (y - .3) * 4)) * (1 - min(1, abs(v.dot(Vector((front.z, 0, -front.x)))) / .4))
         v.y += .008 * math.sin(7 * a + 9 * y) * min(1, y * 5)
         return v * size
 
@@ -1806,7 +1891,14 @@ def beanbag(p, mat, size=1.0, yaw=0, seam=.0055):
     skin(p, faces, mat, smooth=True)
     for g in range(6):
         p.tube([at_(g * 8, k) * 1.0 for k in range(2, len(pts) - 1)], seam, mat, seg=5, colour=tone(.86, .15))
-    p.lathe([(.040, -.004), (.040, .003), (.034, .009), (.018, .013), (0, .014)], tuple(at_(0, len(pts) - 1) - Vector((0, .006, 0))), mat, 18, caps=False, colour=tone(.92, .1))
+    top = at_(0, len(pts) - 1)
+    p.lathe([(.046, -.010), (.046, .000), (.042, .004), (.018, .007), (0, .0075)], tuple(top - Vector((0, .004, 0))), mat, 24, caps=False, colour=tone(.92, .1))
+    # A loop to carry it by, sewn down on the cap at both ends.
+    web = [top + Vector((x, y, z)) for x, y, z in ((-.036, .0045, .006), (-.020, .0055, .006), (-.004, .014, .008), (.004, .033, .014), (-.006, .046, .021), (-.022, .046, .026), (-.030, .033, .024), (-.022, .014, .017), (-.004, .0055, .012), (.030, .0045, .010))]
+    web = threaded(web, 0, 3)[0]
+    for d in (.0011, -.0011):
+        faces = [([web[i] + Vector((0, d, -.011)), web[i] + Vector((0, d, .011)), web[i + 1] + Vector((0, d, .011)), web[i + 1] + Vector((0, d, -.011))][::1 if d > 0 else -1], None) for i in range(len(web) - 1)]
+        skin(p, faces, mat, soft_to=80, colour=tone(.80, .15))
 
 
 for (x, z, c, y) in ((-3.4, 6.7, "mustard", 210),):
@@ -1830,13 +1922,19 @@ def stacker(p, at, yaw, cloth="mustard", n=1, under=False):
     p.tube([q(-.204, .418, -.12), q(.204, .418, -.12)], .009, "carbon", seg=8)
     p.tube([q(-.204, .418, .10), q(.204, .418, .10)], .009, "carbon", seg=8)
     m2 = m @ place((0, .745, -.216), (-13, 0, 0))
+    sit = lambda v: (v[0], v[1] - 1.6 * max(0, v[2] - .10) ** 2, v[2])      # it falls away under the knees,
+    hold = lambda v: (v[0], v[1] + .55 * (v[0] ** 2 - .02), v[2])            # and is bent round the back
     if under:
         # One with another on it: only the edges of it show.
-        p.box((.45, .050, .42), q(0, .4525, .015), cloth, (0, yaw, 0), bevel=.014)
-        p.box((.395, .24, .038), tuple(m2.translation), cloth, (-13, yaw, 0), bevel=.012)
+        cushion(p, m @ place((0, .429, .015)), (.452, .040, .422), cloth, .055, .006, 0, sit, bend=3, plain=True)
+        cushion(p, m2 @ place((0, 0, -.018), (90, 0, 0)), (.398, .034, .245), cloth, .045, .004, 0, hold, bend=3, plain=True)
         return
-    pad(p, (.45, .045, .42), q(0, .4525, .015), cloth, (0, yaw, 0), r_=.02, puff=(0, .010, .004), n=n)
-    pad(p, (.395, .24, .034), tuple(m2.translation), cloth, (-13, yaw, 0), r_=.016, puff=(0, .004, .006), n=n)
+    cushion(p, m @ place((0, .429, .015)), (.452, .040, .422), cloth, .055, .013, .009, sit, bend=4 + (n > 1), along=2, inner=(.88, .55))
+    cushion(p, m2 @ place((0, 0, -.018), (90, 0, 0)), (.398, .034, .245), cloth, .045, .007, 0, hold, bend=4 + (n > 1), along=2, inner=(.85, .45))
+    # What holds the back to the tubes. The others stand with theirs to a wall.
+    for s in (-1, 1) if n > 1 else ():
+        for y in (-.07, .07):
+            p.lathe([(.0062, 0), (.0050, .0022), (0, .0030)], tuple(m2 @ Vector((s * .1975, y, -.0275))), "steel", 7, (-103, yaw, 0), caps=False)
 
 
 ch = r.part("waiting", solid=True)
@@ -1982,7 +2080,7 @@ def toast(p, cut, y, seed):
     onleg = lambda q: q[1] < -.004 and abs(CLUB - abs(q[0]) + q[1]) < .007
     for a, b in zip(cut, cut[1:] + cut[:1]):
         rind = (onleg(a) or a[1] == 0) and (onleg(b) or b[1] == 0) and not (a[1] == 0 and b[1] == 0)
-        n = max(1, round(math.dist(a, b) / .030))
+        n = max(1, round(math.dist(a, b) / .022))
         for i in range(n):
             line.append((a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n))
             crust.append(rind)
@@ -2001,31 +2099,34 @@ def toast(p, cut, y, seed):
 
 def fried(p, x, y, back, out, seed, sliced):
     """A strip of chicken: flattened, knobbly, and crumbed. sliced: the knife went through it too, and it is white inside."""
-    ends = [(.0, 0), (.02, .55), (.12, .93), (.32, 1.02), (.55, .94), (.76, 1.04)] + ([(.985, 1), (1, .88)] if sliced else [(.90, .90), (.98, .52), (1, 0)])
+    ends = [(.0, 0), (.025, .55), (.12, .90), (.32, 1.02), (.55, .94), (.78, 1.03)] + ([(.97, 1), (1, .95)] if sliced else [(.91, .84), (.98, .46), (1, 0)])
+    many = 12
     rings = []
     for t, k_ in ends:
         z = back + (out - back) * t
         mid = Vector((x + .0022 * math.sin(t * 5 + seed), y + .0014 * math.sin(t * 7 + 2 * seed), z))
         ring = []
-        for j in range(9):
-            a = j * math.tau / 9
+        for j in range(many):
+            a = j * math.tau / many
             way = Vector((math.sin(a), math.cos(a), t * 2.2))
             lump = 1 + .30 * noise.noise(way * 1.5 + Vector((seed * 3.7, 0, 0))) + .16 * noise.noise(way * 3.9 + Vector((0, seed * 2.3, 0)))
             ring.append(mid + Vector((math.sin(a) * .0150, math.cos(a) * .0112, 0)) * k_ * lump)
         rings.append(ring if k_ else [mid])
-    heaped(p, rings, "lunch", lambda k, j: crumbed(rings[k][j % len(rings[k])]), soft_to=0 if sliced else 80)
+    heaped(p, rings, "lunch", lambda k, j: crumbed(rings[k][j % len(rings[k])]), soft_to=80)
     if sliced:
-        mid = sum(rings[-1], Vector()) / 9
-        heaped(p, [rings[-1], [mid + Vector((0, 0, .0010))]], "glaze", lambda k, j: mix("#ead2ac", "#f6ead4", k))
+        # White inside, in long grains, and a darker line where the crumb begins.
+        mid = sum(rings[-1], Vector()) / many
+        lap = [mid + (q - mid) * .90 + Vector((0, 0, .0004 + .0009 * noise.noise(q * 300 + Vector((seed, 0, 0))))) for q in rings[-1]]
+        heaped(p, [rings[-1], lap, [mid + Vector((0, 0, .0010))]], "glaze", lambda k, j: "#c08a4c" if k == 0 else mix("#e2c69c", "#f6ead4", .5 + noise.noise(Vector((j * 1.7, seed, k)))) if k == 1 else "#f4e6cc")
 
 
 def lettuce(p, y, seed, right):
     """One leaf, wider than the bread, thin, and frilled where it comes out."""
-    nu, nv = 18, 3
+    nu, nv = 22, 3
     top_, under_ = [], []
     for i in range(nu + 1):
         x = -CLUB - .003 + (right + CLUB + .003) * i / nu
-        back = -(CLUB - min(CLUB, abs(x))) - .0030  # It hangs over the crust behind.
+        back = -(CLUB - min(CLUB, abs(x))) - .0016 - .0016 * math.sin(x * 170 + 2 * seed) - .0009 * math.sin(x * 420)  # It hangs over the crust behind.
         out = .0075 + .0045 * math.sin(x * 92 + seed) + .0025 * math.sin(x * 211 + 2 * seed)
         col = []
         for j in range(nv + 1):
@@ -2046,7 +2147,7 @@ def lettuce(p, y, seed, right):
 def club(p, bitten=False):
     """Half of one, lying down. The cut faces +z, and what is in it comes out there."""
     leg = lambda t: (t, -(CLUB - abs(t)))
-    cut = [(-CLUB, 0), *([(.022, 0), (.0165, -.006), (.0170, -.014), (.0270, -.021), (.0205, -.028), (.0235, -.036), leg(.040)] if bitten else [(CLUB, 0)]), (.0085, -CLUB + .0085), (0, -CLUB + .0050), (-.0085, -CLUB + .0085)]
+    cut = [leg(-CLUB + .0060), (-CLUB + .0024, -.0028), (-CLUB + .0040, -.0008), (-CLUB + .0085, 0), *([(.022, 0), (.0165, -.006), (.0170, -.014), (.0270, -.021), (.0205, -.028), (.0235, -.036), leg(.040)] if bitten else [(CLUB - .0085, 0), (CLUB - .0040, -.0008), (CLUB - .0024, -.0028), leg(CLUB - .0060)]), (.0085, -CLUB + .0085), (0, -CLUB + .0050), (-.0085, -CLUB + .0085)]
     for k in range(3):
         toast(p, cut, .042 * k, k + 1)
     for k in range(2):
@@ -2223,7 +2324,7 @@ def pail(p, mat, **kw):
     for y in (.150, .405):
         prof += [(wall_(y), y), (wall_(y) + .0048, y + .008), (wall_(y) + .0048, y + .016), (wall_(y), y + .024)]
     prof += [(.1722, .550), (.1795, .555), (.1822, .565), (.1795, .575), (.1735, .578), (.1690, .572), (.1680, .555), (.1385, .030), (0, .030)]
-    p.lathe(prof, (0, 0, 0), mat, 24, caps=False, **kw)
+    p.lathe(prof, (0, 0, 0), mat, 32, caps=False, **kw)
     m = place((0, 0, 0), (0, 152, 0))
     for lo, hi in ((.030, .148), (.176, .403), (.431, .548)):
         bar(p, (.020, hi - lo, .0030), tuple(m @ Vector((0, (lo + hi) / 2, wall_((lo + hi) / 2) + .0004))), mat, (3.32, 152, 0), 0, **kw)
@@ -2233,11 +2334,19 @@ pail(bn, "putty")
 for i, (a, q_) in enumerate(((20, .055), (150, .062), (260, .070), (330, .03))):
     bn.rock(.042 + .006 * (i % 3), (math.sin(a) * q_, .068 + (.05 if i == 3 else 0), math.cos(a) * q_), "white", (1, .85, 1), .35, 2, smooth=False)
 # A bag in it, turned down over the rim and never quite straight.
-crease = lambda j, k, much: much * (noise.noise(Vector((3.1 * math.cos(j * math.tau / 32), 3.1 * math.sin(j * math.tau / 32), k * .7))) + .7 * math.sin(j * 2.36 + k * .5) * (j % 2 - .5))
-BAG = ((.1360, .060, .012), (.1500, .300, .010), (.1650, .545, .004), (.1690, .582, .002), (.1770, .5865, .001), (.1862, .580, .002), (.1885, .560, .004), (.1880, .520, .006))
-heaped(bn, [[((q_ - abs(crease(j, k, much)) * (1 if k < 4 else -1)) * math.cos(j * math.tau / 32), y + (.030 * noise.noise(Vector((2 * math.cos(j * math.tau / 32), 2 * math.sin(j * math.tau / 32), 7))) if k == 7 else 0),
-             (q_ - abs(crease(j, k, much)) * (1 if k < 4 else -1)) * math.sin(j * math.tau / 32)) for j in range(32)][::-1] for k, (q_, y, much) in enumerate(BAG)][::1], "stock",
-       lambda k, j: tone((.62, .74, .84, .93, .98, .97, .93, .88)[k] - .06 * (j % 2), .10), soft_to=50)
+def bag(j, k, q_, y, much):
+    """Where the bag is at a point round it, in one of the rings below: gathers that run down it, and a hem that is nowhere level."""
+    a = j * math.tau / 48
+    round_ = Vector((2 * math.cos(a), 2 * math.sin(a), 0))
+    fold = .55 * noise.noise(round_ * 1.6 + Vector((0, 0, k * .22))) + .30 * math.sin(11 * a + 1.3 * math.sin(3 * a) + k * .15) + .22 * math.sin(17 * a + 2 * math.sin(2 * a))
+    out = q_ + much * (fold - (1.0 if k < 4 else -.8))
+    hem_ = max(0, k - 5) / 2
+    return out * math.cos(a), y + hem_ * (.030 * noise.noise(round_ + Vector((0, 0, 7))) + .0035 * math.sin(9 * a)), out * math.sin(a)
+
+
+BAG = ((.1360, .060, .011), (.1500, .300, .009), (.1655, .545, .0025), (.1690, .582, .0012), (.1770, .5875, .0006), (.1845, .582, .0012), (.1862, .560, .0030), (.1868, .520, .0050), (.1838, .5185, .0045))
+heaped(bn, [[bag(j, k, *ring_) for j in range(48)][::-1] for k, ring_ in enumerate(BAG)], "stock",
+       lambda k, j: tone((.62, .74, .84, .93, .98, .97, .93, .88, .70)[k], .10), soft_to=70)
 # It is now empty.
 bb = r.part("bin_burnt", tuple(vm @ Vector((.78, 0, -.08))), loose=True)
 bb.lathe([(.137, .070), (.10, .088), (.04, .102), (0, .104)], (0, 0, 0), "stock", 12, caps=False, wobble=.12, colour="#6f6a65")
@@ -2396,7 +2505,8 @@ deck.lathe([(.074, .010), (.04, .018), (0, .021)], (5.9, -.48, BZ1), "moon", 36,
 r.light((5.9, -.45, BZ1 - .35), "#a8f0e2", .9, 5, bulb=.15)
 LX = (4.55, 5.03)
 for x in LX:
-    deck.curve([(x, .0, BZ1 + .33), (x, .50, BZ1 + .33), (x, .80, BZ1 + .26), (x, .89, BZ1 + .10), (x, .80, BZ1 - .05), (x, .50, BZ1 - .105), (x, .0, BZ1 - .105), (x, -.74, BZ1 - .105)], .0195, "steel", seg=14, steps=4)
+    # Bent in one go over a former: straight, round, and straight again down into the water.
+    deck.tube([(x, 0, BZ1 + .33), (x, .55, BZ1 + .33), *[(x, .66 + .235 * math.sin(a), BZ1 + .1125 + .2175 * math.cos(a)) for a in (math.radians(9 * i) for i in range(21))], (x, .55, BZ1 - .105), (x, -.74, BZ1 - .105)], .0195, "steel", seg=16, _smooth=True)
     deck.lathe([(.050, 0), (.048, .008), (.026, .020), (.0205, .022)], (x, 0, BZ1 + .33), "steel", 24, caps=False)
     deck.tube([(x, -.68, BZ1 - .105), (x, -.68, BZ1 - .012)], .012, "steel", seg=12)
     deck.lathe([(.024, 0), (.024, .010), (.014, .014)], (x, -.68, BZ1), "void", 16, (-90, 0, 0))
@@ -2592,11 +2702,11 @@ r.spot("bunny", (-6.2, .02, 13.2), (0, 60, 0))
 # Long enough to see all of yourself, across from an opening. There is nobody else here. See Lurker.cs.
 x, z, yaw = wall_at(west, (-7.5, 13.65))
 mw, mh, my = .95, 1.95, 1.17
+FRAME = [(-.055, 0), (-.055, .024), (-.0515, .031), (-.044, .035), (-.036, .036), (-.029, .034), (-.024, .029), (-.018, .0255), (-.008, .025), (-.001, .0275), (.003, .0265), (.004, .022), (.004, .016)]
 fr = r.part("tall_mirror_frame", (x, my, z), (0, yaw, 0), lm=0)
 bar(fr, (mw + .02, mh + .02, .016), (0, 0, .008), "screen_dark", bevel=0)
-for s in (-1, 1):
-    bar(fr, (.055, mh + .11, .036), (s * (mw / 2 + .0275), 0, .018), "veneer", bevel=.004)
-    bar(fr, (mw, .055, .034), (0, s * (mh / 2 + .0275), .017), "veneer", bevel=.004)
+# Four lengths of one moulding, mitred: a lip over the glass, a hollow, a round, and a flat back against the wall.
+sweep(fr, [(mw / 2, -mh / 2), (mw / 2, mh / 2), (-mw / 2, mh / 2), (-mw / 2, -mh / 2)], FRAME, "veneer", closed=True, wall=True, soft_to=50)
 r.spot("mirror", tuple(place((x, my, z), (0, yaw, 0)) @ Vector((0, 0, .022))), (0, yaw, 0), name="tall_mirror", size=[mw, mh], lurks=True)
 
 # -- and round the back of the desk, a bed ------------------------------------------------------------------------
@@ -2697,8 +2807,9 @@ def turned(u, v):
 
 leaf(bd, turned, 26, 8, "linen", .004)
 # Two pillows, one up on the other.
-pillow(bd, (.70, .44), (-.015, LIE + .052, -.690), (-88, 2, 0), "linen", thick=.34, n=12, pipe=.0025)
-pillow(bd, (.66, .42), (.030, LIE + .172, -.800), (-52, -4, 2), "linen", thick=.32, n=12, pipe=.0025, slump=.3, colour="#f3ecd8")
+pillow(bd, (.70, .44), (-.015, LIE + .052, -.690), (-88, 2, 0), "linen", thick=.36, n=14, pipe=.0025, slept=.8, lie=lambda q: (q[0], q[1], q[2] - .16 * q[0] ** 2 * (1 + q[1])))
+# This one is bent over the other, and its corners hang.
+pillow(bd, (.66, .42), (.030, LIE + .160, -.800), (-52, -4, 2), "linen", thick=.36, n=14, pipe=.0025, slump=.3, slept=1, colour="#f3ecd8", lie=lambda q: (q[0], q[1] - .30 * q[0] ** 2 * (q[1] > 0) * q[1] * 4, q[2] - .9 * max(0, q[1] - .02) ** 2 - .9 * max(0, -q[1] - .05) ** 2 - .10 * q[0] ** 2))
 r.spot("seat", tuple(bed_at @ Vector((0, LIE + .01, .05))), (0, yaw, 0), name="bed", lie=True, text="Lie down")
 
 

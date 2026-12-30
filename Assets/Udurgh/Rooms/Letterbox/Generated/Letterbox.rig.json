@@ -134,10 +134,10 @@
    "colour": "#ffffff"
   },
   "crumbly": {
-   "tex": "wax",
-   "tile": 0.25,
+   "tex": "biscuit",
+   "tile": 0.15,
    "gloss": 0.08,
-   "relief": 1.3,
+   "relief": 1.2,
    "wrap": 0.3,
    "colour": "#ffffff"
   },
@@ -204,6 +204,13 @@
    "relief": 0.8,
    "colour": "#ffffff"
   },
+  "postmark": {
+   "tex": "postmark_cut",
+   "cutout": 0.5,
+   "gloss": 0.2,
+   "relief": false,
+   "colour": "#ffffff"
+  },
   "rubber": {
    "tex": "wax",
    "tile": 0.4,
@@ -221,6 +228,13 @@
   "tea": {
    "gloss": 0.92,
    "colour": "#7a3a12"
+  },
+  "thread_": {
+   "tex": "twine",
+   "gloss": 0.12,
+   "wrap": 0.4,
+   "relief": 1,
+   "colour": "#ffffff"
   },
   "wax": {
    "tex": "wax",
@@ -354,7 +368,7 @@
    "at": [-1.18, 0.0, 0.81],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brown_paper", "string", "art_letters", "paper", "art_stamps"],
-   "tris": 4716,
+   "tris": 4156,
    "solid": true
   },
   {
@@ -439,7 +453,7 @@
    "at": [0.755, 0.0, 3.62],
    "rot": [0.0, 1.5, 0.0],
    "mats": ["kerchief", "cotton"],
-   "tris": 9142,
+   "tris": 7760,
    "loose": false,
    "lm": 1.2,
    "touch": {
@@ -477,8 +491,8 @@
    "name": "drawer",
    "at": [0.5, 0.385, 1.72],
    "rot": [0.0, 9.0, 0.0],
-   "mats": ["paper", "airmail", "wood_", "wax", "lacquer_", "black"],
-   "tris": 1220,
+   "mats": ["paper", "airmail", "wood_", "wax", "paint_gloss"],
+   "tris": 2041,
    "turned": true,
    "loose": true,
    "hinge": {
@@ -494,7 +508,7 @@
    "at": [0.1574, 0.718, 1.8691],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["wire", "bright_brass", "tea", "wax"],
-   "tris": 10437,
+   "tris": 9929,
    "loose": false,
    "touch": {
     "sounds": ["metal_2", "tink_2"],
@@ -505,8 +519,8 @@
    "name": "cup",
    "at": [0.5118, 0.7195, 1.5164],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["bright_brass", "tea"],
-   "tris": 544,
+   "mats": ["brass", "tea"],
+   "tris": 1720,
    "loose": true,
    "edible": {
     "stages": ["cup_empty"],
@@ -520,16 +534,16 @@
    "name": "cup_empty",
    "at": [0.5118, 0.7195, 1.5164],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["bright_brass"],
-   "tris": 484,
+   "mats": ["brass"],
+   "tris": 1600,
    "loose": true
   },
   {
    "name": "cup_2",
    "at": [0.5775, 0.7195, 1.8404],
    "rot": [0.0, 40.0, 0.0],
-   "mats": ["bright_brass", "tea"],
-   "tris": 544,
+   "mats": ["brass", "tea"],
+   "tris": 1720,
    "loose": true,
    "edible": {
     "stages": ["cup_empty_2"],
@@ -543,16 +557,16 @@
    "name": "cup_empty_2",
    "at": [0.5775, 0.7195, 1.8404],
    "rot": [0.0, 40.0, 0.0],
-   "mats": ["bright_brass"],
-   "tris": 484,
+   "mats": ["brass"],
+   "tris": 1600,
    "loose": true
   },
   {
    "name": "sequin",
    "at": [0.8342, 0.72, 1.5115],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["lacquer_"],
-   "tris": 448,
+   "mats": ["paint_gloss", "crumbly"],
+   "tris": 1336,
    "touch": {
     "sounds": ["tink_0", "tink_1"],
     "volume": 0.3
@@ -563,8 +577,8 @@
    "name": "biscuit",
    "at": [0.8342, 0.7295, 1.5115],
    "rot": [0.0, 24.0, 0.0],
-   "mats": ["crumbly"],
-   "tris": 1031,
+   "mats": ["crumbly", "wax"],
+   "tris": 1533,
    "loose": true,
    "edible": {
     "stages": ["biscuit_bit", "biscuit_bit_2"],
@@ -577,8 +591,8 @@
    "name": "biscuit_bit",
    "at": [0.8342, 0.7295, 1.5115],
    "rot": [0.0, 24.0, 0.0],
-   "mats": ["crumbly"],
-   "tris": 921,
+   "mats": ["crumbly", "wax"],
+   "tris": 1170,
    "loose": true
   },
   {
@@ -586,7 +600,7 @@
    "at": [0.8342, 0.7295, 1.5115],
    "rot": [0.0, 24.0, 0.0],
    "mats": ["crumbly"],
-   "tris": 867,
+   "tris": 814,
    "loose": true
   },
   {
@@ -642,7 +656,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["art_linings", "paper"],
-   "tris": 14372,
+   "tris": 9846,
    "touch": {
     "sounds": ["rustle_1"],
     "volume": 0.1,
@@ -654,8 +668,8 @@
    "name": "stamp_pictures",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["art_stamps", "paper", "bright_brass"],
-   "tris": 12505,
+   "mats": ["art_stamps", "paper", "postmark", "bright_brass"],
+   "tris": 8974,
    "touch": {
     "sounds": ["page_0", "tink_0"],
     "volume": 0.15,
@@ -668,7 +682,7 @@
    "at": [-1.1647, 2.9846, 4.8545],
    "rot": [-2.1102, 179.767, 0.0],
    "mats": ["art_stamps", "paper", "wood_", "wax", "string", "bright_brass"],
-   "tris": 2363,
+   "tris": 2069,
    "turned": true,
    "loose": true,
    "swing": {
@@ -685,7 +699,7 @@
    "at": [-2.0393, 3.1843, 3.5431],
    "rot": [-2.8317, 91.7832, 0.0],
    "mats": ["art_stamps", "paper", "wood_", "wax", "string", "bright_brass"],
-   "tris": 2362,
+   "tris": 2068,
    "turned": true,
    "loose": true,
    "swing": {
@@ -702,7 +716,7 @@
    "at": [-2.0566, 3.9649, 2.414],
    "rot": [-0.9304, 89.6837, 0.0],
    "mats": ["art_stamps", "paper", "wood_", "wax", "string", "bright_brass"],
-   "tris": 2363,
+   "tris": 2069,
    "turned": true,
    "loose": true,
    "swing": {
@@ -719,7 +733,7 @@
    "at": [1.9271, 3.3198, 0.602],
    "rot": [1.3548, -92.1195, 0.0],
    "mats": ["art_stamps", "paper", "wood_", "wax", "string", "bright_brass"],
-   "tris": 2361,
+   "tris": 2067,
    "turned": true,
    "loose": true,
    "swing": {
@@ -736,7 +750,7 @@
    "at": [0.6871, 2.34, 4.8857],
    "rot": [-2.3577, 178.3502, 1.2],
    "mats": ["paper", "wire", "art_stamps"],
-   "tris": 1709,
+   "tris": 1279,
    "touch": {
     "sounds": ["page_0", "page_1"],
     "volume": 0.35
@@ -781,8 +795,8 @@
    "name": "letter_ceri",
    "at": [1.7504, 0.012, 3.8519],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["art_letter_ceri", "paper", "art_stamps"],
-   "tris": 2175,
+   "mats": ["art_letter_ceri", "paper", "art_stamps", "postmark"],
+   "tris": 1691,
    "touch": {
     "sounds": ["book_1", "rustle_0"],
     "volume": 0.3
@@ -792,8 +806,8 @@
    "name": "letter_wist",
    "at": [1.7099, 0.012, 2.39],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["art_letter_wist", "paper", "art_stamps"],
-   "tris": 2103,
+   "mats": ["art_letter_wist", "paper", "art_stamps", "postmark"],
+   "tris": 1637,
    "touch": {
     "sounds": ["book_1", "rustle_0"],
     "volume": 0.3
@@ -843,8 +857,8 @@
    "name": "fallen_letters",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["art_letters", "paper"],
-   "tris": 1879,
+   "mats": ["art_letters", "paper", "art_stamps", "postmark"],
+   "tris": 2547,
    "touch": {
     "sounds": ["page_0", "rustle_1"],
     "volume": 0.2,
@@ -905,8 +919,8 @@
    "name": "hand_stamp",
    "at": [0.0997, 0.5495, 0.3831],
    "rot": [0.0, 60.0, 0.0],
-   "mats": ["wood_", "rubber", "lacquer_", "bright_brass"],
-   "tris": 941,
+   "mats": ["wood_", "rubber", "paint_gloss", "brass"],
+   "tris": 1810,
    "loose": true,
    "grab": {
     "name": "Rubber stamp",
@@ -927,8 +941,8 @@
    "name": "stub",
    "at": [0.091, 0.55, 0.7935],
    "rot": [0.0, 70.0, 0.0],
-   "mats": ["lacquer_"],
-   "tris": 98,
+   "mats": ["paint_gloss", "wood_", "lacquer_", "brass", "rubber"],
+   "tris": 1286,
    "loose": true,
    "grab": {
     "name": "Lead",
@@ -1044,7 +1058,7 @@
    "at": [0.5316, 3.18, 4.8346],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["led"],
-   "tris": 3520,
+   "tris": 5280,
    "loose": true,
    "lm": 0,
    "lamp": {
@@ -1148,7 +1162,7 @@
    "name": "key",
    "at": [1.8503, 1.7173, 0.855],
    "rot": [-1.0862, -92.1336, 0.0],
-   "mats": ["string", "bright_brass"],
+   "mats": ["string", "brass"],
    "tris": 698,
    "turned": true,
    "loose": true,
@@ -1168,7 +1182,7 @@
    "at": [-1.62, 3.068, 1.12],
    "rot": [0.0, 150.0, 0.0],
    "mats": ["airmail", "paper"],
-   "tris": 32,
+   "tris": 46,
    "loose": true,
    "grab": {
     "name": "Paper plane",
@@ -1185,8 +1199,8 @@
    "name": "paper_clip",
    "at": [0.4886, 0.729, 2.07],
    "rot": [0.0, 82.0, 0.0],
-   "mats": ["wire"],
-   "tris": 437,
+   "mats": ["steel"],
+   "tris": 1615,
    "loose": true,
    "grab": {
     "name": "Paper clip",
@@ -1203,8 +1217,8 @@
    "name": "drawing_pin",
    "at": [1.0248, 0.748, 1.6816],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["bright_brass"],
-   "tris": 640,
+   "mats": ["brass", "steel"],
+   "tris": 1404,
    "loose": true,
    "grab": {
     "name": "Drawing pin",
@@ -1220,8 +1234,8 @@
    "name": "rolled_letter",
    "at": [-1.3, 0.972, 4.2],
    "rot": [0.0, 62.0, 0.0],
-   "mats": ["paper", "velvet_red"],
-   "tris": 216,
+   "mats": ["paper", "thread_", "string"],
+   "tris": 1671,
    "loose": true,
    "grab": {
     "name": "Letter",
@@ -1238,8 +1252,8 @@
    "name": "button",
    "at": [-0.6, 3.012, 1.2],
    "rot": [0.0, 20.0, 0.0],
-   "mats": ["lacquer_", "black"],
-   "tris": 420,
+   "mats": ["paint_gloss", "thread_"],
+   "tris": 2203,
    "loose": true,
    "grab": {
     "name": "Button",
@@ -1641,5 +1655,5 @@
   ]
  },
  "doorless": true,
- "triangles": 181236
+ "triangles": 184843
 }

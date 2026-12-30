@@ -83,14 +83,39 @@ def lie(u, v):
 
 
 bunk.sheet(lie, 19, 10, "wool", thick=.012, uv_scale=(1.4 / .8, 1.0 / .8), colour=grey(1.05), spin_uv=0)
-f.cushion(bunk, (-.78, MT + .070, -.52), .52, "soft", (0, 90, 0), .40)
-f.cushion(bunk, (-.93, MT + .20, -.50), .46, "soft", (58, 90, 0), .36)
+
+
+def pillow(p, m, w, h, thick, seed, tone, nu=10, nv=8):
+    """A bag of feathers in a case, w along x and h along z of m, fat along y: round corners, a dent where a head was, creases that run to the seams."""
+    out = lambda a, b: (a * w / 2 * (1 - .10 * b * b * abs(a) ** 3 - .035 * (1 - b * b)), b * h / 2 * (1 - .10 * a * a * abs(b) ** 3 - .035 * (1 - a * a)))
+    ease = lambda u: sin((u - .5) * math.pi) * .55 + (u - .5) * .9
+
+    def skin(k):
+        def at(u, v):
+            a, b = ease(u if k > 0 else 1 - u), ease(v)
+            e = (1 - a ** 4) * (1 - b ** 4)
+            fat = max(0, e) ** .42 * (.92 + .16 * n3((a * 1.6, b * 1.6, seed), 1, 3)) - (.30 * math.exp(-((a - .05) ** 2 + (b + .1) ** 2) * 5) if k > 0 else 0)
+            rim = max(abs(a), abs(b))
+            fold = sin(7 * math.atan2(b, a) + seed * 2 + 2 * n3((a * 2, b * 2, 0), 1, seed)) * smooth((rim - .35) / .4) * (1 - rim ** 7)
+            x, z = out(a, b)
+            return m @ V(x, k * (thick / 2 * fat + .0085 * fold), z)
+        return at
+    for k in (1, -1):
+        p.sheet(skin(k), nu, nv, "soft", uv_scale=(w / .6, h / .6), colour=tone, soft_to=85)
+    ring = [out(ease(t), -1) for t in [i / nu for i in range(nu)]] + [out(1, ease(t)) for t in [i / nv for i in range(nv)]] + [out(ease(1 - t), 1) for t in [i / nu for i in range(nu)]] + [out(-1, ease(1 - t)) for t in [i / nv for i in range(nv)]]
+    ring = [tuple(m @ V(x, 0, z)) for x, z in ring]
+    p.tube([*ring, ring[0]], .0052, "soft", seg=3, _smooth=True, colour=tone)
+
+
+pillow(bunk, place((-.775, MT + .062, -.50), (0, 3, 2)), .44, .68, .150, 1, worn("#cfc8b6", 3, .92, 1.05, 2))
+pillow(bunk, place((-.915, MT + .245, -.505), (0, -2, -61)), .40, .64, .150, 4, worn("#cfc8b6", 3, .92, 1.05, 6))
 r.spot("seat", on(BM, (.10, MT + .05, -.48))[0], (0, turn_of(BM)[1] - 90, 0), name="bunk_seat", lie=True, text="Lie down", size=[.8, .3, 1.9])
 bunk.box((.86, .022, .17), (.58, 1.27, -D + .10), "enamel", bevel=.005, colour=wood)                                      # a shelf, with what is read here
 for x in (.24, .92):
     bunk.box((.02, .10, .14), (x, 1.21, -D + .085), "enamel", bevel=.004, colour=drab)
 f.books(bunk, (.38, 1.281, -D + .095), .32, "paint", rng, 0, h=.19, d=.13)
-bunk.lathe([(.040, 0), (.045, .005), (.050, .085), (.046, .088), (.043, .07), (0, .07)], (.80, 1.281, -D + .10), "enamel", 20, caps=False, colour=RUST)
+with finely(bunk, .013):
+    bunk.lathe([(.040, 0), (.045, .005), (.049, .070), (.053, .072), (.053, .086), (.0505, .088), (.047, .086), (.046, .076), (0, .078)], (.80, 1.281, -D + .10), "paint_gloss", 26, caps=False, colour=lambda q: glaze(RUST) if q[1] < 1.3565 or q[1] > 1.361 else rgb("#3a2a20"))
 for i in range(7):                               # a small thing with fat leaves
     a, o = i * 2.4, .010 + .0022 * i
     bunk.ball(.013, (.80 + o * cos(a) * 1.6, 1.36 + .028 - i * .003, -D + .10 + o * sin(a) * 1.6), "leaf", (1, 1.9, 1), 8, (sin(a) * 38, 0, -cos(a) * 38), colour=grey(1.2))
@@ -113,16 +138,37 @@ for x in (-1.14, 0.1, 1.22):
     bunk.lathe([(.022, 0), (.022, .006), (0, .008)], (x, Y1 + .175, 0), "bare_metal", 14, stand((0, 0, 1)), caps=False)
 # Somebody knitted this: two ears, one of them tired.
 bun = r.part("knitted_rabbit", *on(BM, (-.62, MT + .035, -.20), (0, 40, 0)), smooth_angle=80, turned=True, loose=True, grab=dict(name="Knitted rabbit", mass=.12, sounds=["cloth_1"], volume=.3, lands="soft"))
-kn = grey(1.5)
-bun.ball(.060, (0, .055, 0), "wool", (1, 1.1, .92), 16, colour=kn)
-bun.ball(.046, (0, .150, .008), "wool", (1, .95, .95), 16, colour=kn)
-bun.loft([[tuple(place((-.020, .185, 0), (0, 0, 8)) @ V(.016 * w * cos(a), y, .008 * w * sin(a))) for a in [TAU * j / 10 for j in range(10)]] for y, w in ((-.01, .7), (.02, 1), (.06, 1.1), (.09, .8), (.102, .2))], "wool", colour=kn)
-bun.loft([[tuple(place((.022, .182, 0), (0, 0, -20)) @ V(.016 * w * cos(a) + x, y, .008 * w * sin(a))) for a in [TAU * j / 10 for j in range(10)]] for y, x, w in ((-.01, 0, .7), (.03, 0, 1), (.055, .010, 1.1), (.058, .040, 1.05), (.035, .062, .8), (.025, .066, .2))], "wool", colour=kn)
-for s in (-1, 1):
-    bun.ball(.0055, (s * .018, .158, .049), "moulded", seg=8, colour=BLACKISH)
-    bun.ball(.022, (s * .036, .016, .040), "wool", (.8, .8, 1.5), 12, colour=kn)
-    bun.ball(.017, (s * .056, .082, .020), "wool", (.8, 1.6, .8), 10, (0, 0, s * 22), colour=kn)
-bun.ball(.006, (0, .146, .053), "wool", (1.3, .8, .7), 8, colour=times(ORANGE, 1.2))
+kn, stripe = rgb("#b5ab9d"), rgb("#e08a42")
+
+
+def stuffed(at, rot, prof, tone=kn, seg=18, scale=1, steps=1):
+    """A piece knitted in the round and filled: the rows go round it, and are drawn together at its ends."""
+    turned(bun, prof, at, "knit", seg, rot, steps, colour=tone, scale=scale)
+
+
+ovoid = lambda a, lo, hi, n=8: [(a * max(0, 1 - (2 * i / n - 1) ** 2) ** .5, lerp(lo, hi, i / n)) for i in range(n + 1)]
+with finely(bun, .0095):
+    stuffed((0, 0, 0), (0, 0, 0), [(0, -.010), (.026, -.0075), (.047, .003), (.0585, .022), (.0610, .043), (.0570, .066), (.0465, .088), (.0330, .105), (.0255, .115), (.0240, .122)], seg=30, scale=(1, 1, .94))
+    stuffed((0, .150, .008), (6, 0, 0), [(.0235, -.034), (.0345, -.029), (.0430, -.014), (.0465, .003), (.0440, .020), (.0350, .034), (.0200, .0425), (0, .0455)], seg=28, scale=(1, 1, .97))
+    stuffed((0, .136, .041), (90, 0, 0), ovoid(.0210, -.012, .013, 5), seg=16, scale=(1.15, 1, .82))             # the muzzle
+    for s in (-1, 1):
+        # Legs that stick out in front, with soles in what was left of another colour.
+        stuffed((s * .030, .010, .018), (86, s * 17, 0), [(0, -.010), (.0150, -.006), (.0195, .008), (.0185, .028), (.0190, .040), (.0205, .050)], seg=12)
+        stuffed((s * .0465, .0150, .0665), (84, s * 17, 0), [(.0200, -.014), (.0215, -.006), (.0195, .003), (.0120, .0072), (0, .0080)], lambda q: stripe if q[2] > .0705 else kn, 14, (1, 1, 1.18))
+        stuffed((s * .0430, .1005, .008), (24, 0, s * 152), [(0, -.010), (.0095, -.0075), (.0130, .004), (.0125, .022), (.0140, .040), (.0150, .050), (.0115, .060), (0, .064)], seg=11)
+        bun.lathe([(.0066, .0), (.0066, .0016), (.0052, .0030), (.0040, .0024), (0, .0024)], (s * .0190, .1590, .0490), "paint_gloss", 14, stand((s * .30, .12, 1)), caps=False, colour="#141617")
+        for d in (-1, 1):                        # two holes to a button
+            bun.tube([(s * .0190 + d * .0013 + s * .0008, .1590 - .0010, .0514), (s * .0190 + d * .0013 + s * .0008, .1590 + .0016, .0512)], .0007, "moulded", seg=4, colour=CREAM)
+        strap(bun, [(0, .1330, .0535), (s * .0045, .1285, .0528), (s * .0105, .1290, .0500)], .0016, .0016, (0, .4, 1), "moulded", "#3a2a22", 1, 4)
+    strap(bun, [(0, .1410, .0545), (0, .1330, .0540)], .0016, .0016, (1, 0, 0), "moulded", "#3a2a22", 1, 4)
+    bun.loft([[(x * k, .1440 + y * k, z) for x, y in ((-.0062, .0030), (0, .0042), (.0062, .0030), (.0040, -.0010), (0, -.0042), (-.0040, -.0010))] for k, z in ((1, .0510), (1, .0545), (.62, .0562))], "moulded", colour=times(ORANGE, .9))
+    # Two ears: one stands, one has given up. Each is two pieces sewn together, so it has a hollow in front.
+    up_ear = [(-.0185, .184, .004), (-.0215, .206, .003), (-.0265, .234, .0), (-.0305, .262, -.004), (-.0325, .281, -.006)]
+    tired = [(.0200, .182, .004), (.0290, .206, .004), (.0420, .2300, .005), (.0600, .2385, .008), (.0745, .2230, .011), (.0790, .1990, .013)]
+    for path, tip in ((up_ear, lambda q: stripe if q[1] > .262 else kn), (tired, kn)):
+        wide = [.0200, .0290, .0345, .0320, .0290, .0170] if len(path) > 5 else [.0200, .0300, .0345, .0280, .0110]
+        strap(bun, path, wide, [.0125] + [.0100] * (len(path) - 2) + [.0060], (.12, 0, 1) if len(path) > 5 else (1, 0, .1), "knit", tip, 2, 6, .85)
+    bun.ball(.0165, (0, .030, -.0600), "wool", (1, 1, .9), 9, rough=.30, colour=grey(1.9))
 rub_edges(bunk, "enamel")
 
 # -- the sofa ----------------------------------------------------------------------------------------------------------------------
@@ -213,14 +259,14 @@ def bowl(p, at, rad=.075, tone=CREAM, full=0, plain=False):
     x, y, z = at
     k = rad / .075
     if plain:
-        p.lathe([(.036 * k, .0), (.036 * k, .010 * k), (.058 * k, .028 * k), (.075 * k, .070 * k), (.069 * k, .066 * k), (.050 * k, .028 * k), (0, .014 * k)], at, "moulded", 20, caps=False, colour=tone)
+        p.lathe([(.036 * k, .0), (.036 * k, .010 * k), (.058 * k, .028 * k), (.075 * k, .070 * k), (.069 * k, .066 * k), (.050 * k, .028 * k), (0, .014 * k)], at, "paint_gloss", 24, caps=False, colour=tone)
         return
-    p.lathe([(.030 * k, .004), (.034 * k, .0), (.036 * k, .0), (.036 * k, .010 * k), (.058 * k, .028 * k), (.073 * k, .058 * k), (.075 * k, .070 * k), (.0725 * k, .0705 * k), (.069 * k, .058 * k), (.054 * k, .030 * k), (.030 * k, .014 * k), (0, .012 * k)], at, "moulded", 26, caps=False, colour=tone)
-    p.lathe([(.0762 * k, .061 * k), (.0768 * k, .066 * k), (.0760 * k, .0700 * k)], at, "moulded", 26, caps=False, colour=ORANGE)
+    p.lathe([(0, .005), (.031 * k, .0), (.0355 * k, .0006), (.0350 * k, .0105 * k), (.052 * k, .0205 * k), (.067 * k, .041 * k), (.0735 * k, .0597 * k), (.075 * k, .0690 * k), (.0735 * k, .0710 * k), (.071 * k, .0660 * k), (.062 * k, .039 * k), (.046 * k, .022 * k), (0, .012 * k)], at, "paint_gloss", 30, caps=False,
+            colour=lambda q: rgb(ORANGE) if q[1] > y + .0600 * k and math.hypot(q[0] - x, q[2] - z) > .0715 * k else rgb(tone))
     if full:
         h = (.036, .052)[full - 1] * k
         rr = (.060, .067)[full - 1] * k
-        p.lathe([(rr, h), (0, h + .001)], at, "moulded", 24, caps=False, colour="#8a4a1e")
+        p.lathe([(rr, h), (0, h + .001)], at, "paint_gloss", 34, caps=False, colour="#8a4a1e")
         own = __import__("random").Random(int(x * 1000) + full)
         for i in range(12 if full == 2 else 7):  # noodles, each in its own loop
             a, q = own.uniform(0, TAU), own.uniform(.1, .62) * rr
@@ -241,11 +287,11 @@ def sticks(p, a, b):
 
 for k, q in enumerate(((-.14, LT_, .06),)):
     A, B = on(LM, q)
-    p = r.part("noodles", A, B, smooth_angle=50, edible=dict(stages=["noodles_half", "noodles_gone"], returns=40, hot=True, name="Noodles", crumbs="drops"))
+    p = r.part("noodles", A, B, smooth_angle=50, finest=.0085, edible=dict(stages=["noodles_half", "noodles_gone"], returns=40, hot=True, name="Noodles", crumbs="drops"))
     bowl(p, (0, 0, 0), .082, "#33413e", 2)
-    p2 = spare("noodles_half", A, B, smooth_angle=50)
+    p2 = spare("noodles_half", A, B, smooth_angle=50, finest=.0085)
     bowl(p2, (0, 0, 0), .082, "#33413e", 1)
-    p3 = spare("noodles_gone", A, B, smooth_angle=50)
+    p3 = spare("noodles_gone", A, B, smooth_angle=50, finest=.0085)
     bowl(p3, (0, 0, 0), .082, "#33413e", 0)
 low.box((.10, .006, .030), (-.02, LT_ + .003, .08), "enamel", (0, 70, 0), bevel=.002, colour=woodd)
 sticks(low, (-.045, LT_ + .010, .0), (-.030, LT_ + .0035, .20))
@@ -253,38 +299,57 @@ sticks(low, (-.030, LT_ + .010, .0), (-.008, LT_ + .0035, .20))
 CAN = [("#d8742a", "#e4ddca"), ("#2f5a50", "#62d6bd"), ("#c9c3ae", "#23282a")]
 
 
-def can(p, at, k=0, rot=(0, 0, 0), open_=True, crushed=False, seg=12):
-    a, b = CAN[k % 3]
+def can(p, at, k=0, rot=(0, 0, 0), open_=True, crushed=False, seg=24):
+    """A can of something sweet: drawn out of one piece, necked in, with a lid that is rolled on."""
+    a, b = (glaze(c) for c in CAN[k % 3])
     m = place(at, rot)
     q = tuple(m.translation)
-    if crushed:
-        p.loft([[tuple(m @ V(.033 * s * cos(t) * (1 - .25 * sin(j * 2.2)), y, .033 * s * sin(t) * (1 + .15 * sin(j * 3)))) for t in [TAU * i / 14 for i in range(14)]] for j, (y, s) in enumerate(((0, .75), (.006, 1), (.022, .95), (.034, .72), (.048, 1.02), (.056, .78)))], "enamel", soft=False, colour=a)
-        return
-    p.lathe([(.022, .004), (.024, 0), (.026, .001), (.033, .010), (.033, .040)], q, "enamel", seg, rot, caps=False, colour=a)
-    p.lathe([(.0331, .040), (.0333, .0405), (.0333, .078), (.0331, .0785)], q, "enamel", seg, rot, caps=False, colour=b)
-    p.lathe([(.033, .078), (.033, .100), (.027, .112), (.027, .116), (.0255, .1165), (.0245, .112), (0, .112)], q, "enamel", seg, rot, caps=False, colour=a)
+    tinny = "bare_metal"
+    if crushed:                                  # under a heel: it folds in a few big dents, and keeps its ends
+        ring = []
+        for j, (y, s, dent) in enumerate(((.0, .72, 0), (.001, .80, 0), (.007, 1.0, .03), (.014, .96, .22), (.021, .84, .34), (.029, .98, .20), (.036, .80, .34), (.043, .95, .16), (.050, .84, .03), (.053, .80, 0))):
+            ring.append([tuple(m @ V(.033 * s * (1 - dent * max(0, sin(t * 3 + j * 1.9)) ** 2) * cos(t), y + .13 * dent * .033 * sin(t * 2 + j), .033 * s * (1 - dent * max(0, sin(t * 3 + j * 1.9)) ** 2) * sin(t))) for t in [TAU * i / 20 for i in range(20)]])
+        p.loft(ring, "paint_gloss", soft=False, colour=lambda v: b if .017 < (m.inverted() @ v).y < .034 else a)
+        lid_ = m @ V(0, .0535, 0)
+    else:
+        back = m.inverted()
+        p.lathe([(0, .0050), (.0225, .0004), (.0262, .0010), (.0326, .0105), (.0331, .0125), (.0331, .0380), (.0331, .0383), (.0331, .0800), (.0331, .0803), (.0331, .0985), (.0268, .1100)], q, "paint_gloss", seg, rot, caps=False,
+                colour=lambda v: (lambda h: rgb("#9a9d9b") if h < .0115 else b if .0381 < h < .0802 else a)((back @ V(v)).y))
+        lid_ = m @ V(0, .1165, 0)
+        if not open_:                            # one of many on a shelf, and shut
+            p.lathe([(.0268, .1100), (.0275, .1160), (.0250, .1165), (0, .1130)], q, tinny, seg, rot, caps=False)
+            return
+    q = tuple(lid_)
+    p.lathe([(.0270, -.0066), (.0275, -.0006), (.0258, .0), (.0245, -.0044), (0, -.0044)], q, tinny, seg, rot, caps=False)
     if open_:
-        o = m @ V(0, .1127, .010)
-        p.lathe([(.009, 0), (0, .0001)], tuple(o), "moulded", 12, rot, caps=False, colour="#0b0b0b", scale=(1, 1, .8))
-    o = m @ V(0, .1135, -.006)
-    p.box((.012, .0015, .020), tuple(o), "bare_metal", rot, bevel=.0005)
+        w = lambda x, y, z: tuple(lid_ + place((0, 0, 0), rot) @ V(x, y, z))
+        p.lathe([(.0085, -.0038), (0, -.0037)], w(0, 0, .0125), "moulded", 14, rot, caps=False, colour="#0b0b0b", scale=(1.15, 1, .85))
+        p.lathe([(.0076, -.0036), (.0082, -.0028), (.0074, -.0022), (.0048, -.0024), (.0042, -.0032)], w(0, 0, -.0085), tinny, 14, rot, caps=False, scale=(1, 1, 1.35))       # the ring that one pulls
+        p.lathe([(.0026, -.0040), (.0024, -.0018), (0, -.0016)], w(0, 0, .0012), tinny, 8, rot, caps=False)
 
 
-can(low, (.33, LT_, .09), 2, (0, 70, 0))
+with finely(low, .009):
+    can(low, (.33, LT_, .09), 2, (0, 70, 0))
 for k, (x, z) in enumerate(((.20, -.12),)):
     A, B = on(LM, (x, LT_, z), (0, 40 * k, 0))
-    p = r.part("can", A, B, smooth_angle=40, edible=dict(drink=True, cold=True, stages=["can_empty" + ("_2" if k else "")], returns=45, name=("Orange soda", "Melon soda")[k]))
+    p = r.part("can", A, B, smooth_angle=40, finest=.007, edible=dict(drink=True, cold=True, stages=["can_empty" + ("_2" if k else "")], returns=45, name=("Orange soda", "Melon soda")[k]))
     can(p, (0, 0, 0), k)
-    can(spare("can_empty", A, B, smooth_angle=40), (0, 0, 0), k, crushed=True)
+    can(spare("can_empty", A, B, smooth_angle=50, finest=.007), (0, 0, 0), k, crushed=True)
 # A game that one holds: two sticks, a screen.
 hh = r.part("handheld", *on(LM, (.02, LT_ + .001, -.17), (0, 24, 0)), smooth_angle=40, turned=True, loose=True, grab=dict(name="Handheld", mass=.3, sounds=["key_0", "key_3"], volume=.3, home_after=60), flash=dict(slot="screen_light", colour="#7dffd8", power=1.4, fade=1.2, sounds=["dial_tone"], volume=.15, size=[.2, .05, .1]))
-hh.loft([[(x * k, y, z * k) for x, z in corners(.215, .092, .030, 4)] for y, k in ((0, .95), (.004, 1), (.014, 1), (.018, .97))], "moulded", soft=False, colour="#2b3230")
+hh.loft([[(x * k, y, z * k) for x, z in corners(.215, .092, .032, 5)] for y, k in ((0, .92), (.0050, .992), (.0088, 1), (.0140, .988), (.0180, .925))], "moulded", soft=False, colour="#2b3230")
+hh.box((.130, .0016, .080), (0, .0187, 0), "paint_gloss", bevel=.0006, colour="#0c0f0f")                # glass, with a picture under it
 hh.card(.118, .070, (0, .0212, 0), "screen_light", (-90, 0, 0), uv_box=(SCREEN[6][0], .60, SCREEN[6][2], .75))
 for s in (-1, 1):
-    hh.lathe([(.011, 0), (.011, .003), (.006, .004), (.006, .008), (.010, .009), (.009, .012), (0, .0115)], (s * .083, .018, s * -.012 + .010), "moulded", 14, caps=False, colour=BLACKISH)
+    hh.lathe([(.0135, 0), (.0125, .0013), (.0050, .0012), (.0046, .0056), (.0094, .0082), (.0088, .0104), (0, .0092)], (s * .083, .0178, .0215 if s < 0 else -.0170), "moulded", 14, caps=False, colour=BLACKISH)
+    hh.box((.044, .0070, .0070), (s * .062, .0125, -.0440), "moulded", (0, s * -7, 0), bevel=.0025, colour=INK)              # what the first finger rests on
+    for i in range(3):                           # and where the sound comes out
+        hh.box((.0110, .0008, .0013), (s * .083, .0180, .0305 + i * .0034), "moulded", bevel=0, colour="#090b0b")
 for i in range(4):
     a = TAU * i / 4
-    hh.lathe([(.0042, 0), (.0042, .003), (0, .0034)], (.083 + .0095 * cos(a), .018, -.020 + .0095 * sin(a) + .038), "moulded", 9, caps=False, colour=(ORANGE, CREAM)[i % 2])
+    hh.lathe([(.0043, 0), (.0040, .0029), (0, .0031)], (.083 + .0098 * cos(a), .0178, -.020 + .0098 * sin(a) + .038 - .0), "moulded", 14, caps=False, colour=(ORANGE, CREAM)[i % 2])
+for w_, d_ in ((.0210, .0068), (.0068, .0210)):  # a cross for the other thumb
+    hh.box((w_, .0040, d_), (-.083, .0190, -.0135), "moulded", bevel=.0008, colour=BLACKISH)
 
 # A rug that has been under a car. It burns.
 rugm = place((-.45, 0, 8.25), (0, 6, 0))
@@ -434,8 +499,11 @@ for a, b, sag, c, rad in (((-.95, 1.55, .12), (-.60, 1.62, .14), .16, "#16181a",
 cable(desk, [(.05, DT + .02, .53), (.10, DT + .008, .42), (.02, DT + .008, .30), (.06, DT + .01, .14), (.06, .60, .035)], .0045)
 cable(desk, [(-.95, 1.0, .12), (-1.0, .90, .10), (-1.10, .5, .06), (-1.12, .02, .10), (-1.30, .02, .16)], .007)
 mug_ = r.part("desk_mug", *on(DM, (.31, DT, .36), (0, 0, 0)), smooth_angle=50, edible=dict(drink=True, hot=True, stages=["desk_mug_dry"], returns=30, name="Coffee"))
-f.mug(mug_, (0, 0, 0), "paint_gloss", .095, .042, 60, "soil")
-f.mug(spare("desk_mug_dry", *on(DM, (.31, DT, .36), (0, 0, 0)), smooth_angle=50), (0, 0, 0), "paint_gloss", .095, .042, 60)
+dry_ = spare("desk_mug_dry", *on(DM, (.31, DT, .36), (0, 0, 0)), smooth_angle=50)
+for m_, drink in ((mug_, "#26140b"), (dry_, None)):
+    with finely(m_):
+        cup(m_, (0, 0, 0), .095, .042, 60, drink, rim=glaze("#8a5a34"))
+dry_.lathe([(.0275, .0068), (.0265, .0074), (0, .0072)], (0, 0, 0), "paint_gloss", 20, caps=False, colour="#5a3a22")          # what is always left
 dl = r.part("desk_lamp", *on(DM, (1.0, DT, .30), (0, -140, 0)), smooth_angle=45, lamp=dict(bulb="sodium", light=dict(at=[0, .34, .30], colour="#ffb066", power=1.4, reach=2.4)))
 dl.lathe([(.075, 0), (.075, .012), (.06, .024), (.016, .030), (0, .030)], (0, 0, 0), "enamel", 24, caps=False, colour=INK)
 dl.tube([(0, .028, 0), (0, .24, -.10)], .008, "bare_metal", seg=8)
@@ -446,10 +514,36 @@ hd = stand((0, .75, -.45))
 dl.lathe([(.078, -.10), (.074, -.09), (.040, -.01), (.030, .02), (.016, .03), (0, .032)], (0, .43, .175), "enamel", 24, hd, caps=False, colour=ORANGE)
 dl.lathe([(0, -.075), (.022, -.066), (.025, -.05), (.014, -.02)], (0, .43, .175), "sodium", 14, hd, caps=False)
 hp = r.part("headphones", *on(DM, (.94, 1.94, .235), (0, 0, 0)), smooth_angle=60, turned=True, loose=True, grab=dict(name="Headphones", mass=.3, sounds=["rubber_1"], volume=.3))
-hp.tube([(.075 * sin(math.radians(a)), .010 + .085 * cos(math.radians(a)) - .085, 0) for a in range(-100, 101, 20)], .008, "hide", seg=8, colour=BLACKISH, _smooth=True)
-for s in (-1, 1):
-    hp.lathe([(.034, -.012), (.040, -.008), (.040, .010), (.034, .022), (0, .024)], (s * .074, -.105, 0), "moulded", 20, stand((s, 0, 0)), colour="#2c3331")
-    hp.lathe([(.022, .022), (.022, .026), (0, .027)], (s * .074, -.105, 0), "moulded", 16, stand((s, 0, 0)), caps=False, colour=ORANGE)
+YC, RA = -.075, .0865                            # where the middle of the arc is, and how wide
+arc = lambda a, k: V(k * sin(math.radians(a)), YC + k * cos(math.radians(a)), 0)
+with finely(hp, .0108):
+    strap(hp, [arc(a, RA) for a in range(-84, 85, 28)], .0135, .0020, (0, 0, 1), "bare_metal", grey(1.0), 2, 4, .4)                         # a spring of steel
+    strap(hp, [arc(a, RA - .0045) for a in range(-54, 55, 18)], [.018, .028, .030, .030, .030, .028, .018], [.004, .0090, .0100, .0100, .0100, .0090, .004], (0, 0, 1), "hide", "#5a3a26", 1, 6, .5)     # a pad on it
+    for a in range(-40, 41, 16):                 # sewn through
+        hp.tube([arc(a, RA + .0012) + V(0, 0, z) for z in (-.0125, .0125)], .0008, "hide", seg=3, colour="#2a1a12")
+    for s in (-1, 1):
+        e_ = arc(s * 84, RA)
+        hp.box((.0060, .0220, .0175), tuple(e_ + V(s * .0006, .002, 0)), "moulded", (0, 0, -s * 6), bevel=.002, colour=INK)                 # the slider, and a rod out of it
+        hp.tube([e_ - V(0, .004, 0), V(s * .0872, -.0605, 0)], .0021, "bare_metal", seg=8)
+        x_ = s * .0872
+        hp.tube([(x_, -.105 + .0455 * sin(t), .0455 * cos(t)) for t in [math.radians(q) for q in range(-6, 187, 24)]], .0027, "bare_metal", seg=5, _smooth=True, ends="round", colour=grey(.9))      # a fork that lets the cup turn
+        for z in (-1, 1):
+            hp.lathe([(.0052, -.0040), (.0052, .0025), (.0036, .0036), (0, .0036)], (x_, -.107, z * .0430), "moulded", 12, stand((0, 0, z)), caps=False, colour=INK)
+        way = stand((s, 0, 0))
+        c_ = (s * .070, -.105, 0)
+        hp.lathe([(.0365, -.0045), (.0400, .0), (.0395, .0100), (.0265, .0180)], c_, "moulded", 34, way, caps=False, colour="#2c3331")
+        hp.lathe([(.0270, .0170), (.0262, .0204), (.0226, .0190), (0, .0190)], c_, "paint_gloss", 24, way, caps=False, colour=glaze(ORANGE))
+        for k in range(3):                       # slots that let the bass out
+            hp.box((.0012, .0024, .024 - .006 * abs(k - 1)), (s * .0893, -.105 + (k - 1) * .0075, 0), "moulded", bevel=0, colour="#0b0d0d")
+        hp.lathe([(0, -.0072), (.0205, -.0072), (.0225, -.0130), (.0290, -.0172), (.0360, -.0138), (.0380, -.0075), (.0365, -.0045)], c_, "hide", 34, way, caps=False, colour=lambda q, c_=c_: rgb("#1f1712") if math.hypot(q[1] - c_[1], q[2]) < .0215 else rgb("#5a3a26"))          # the cushion, and cloth inside it
+    # Its cable, wound like the one of an old telephone.
+    curl = [(.0725 + .0068 * cos(t), -.178 - .0050 * t / TAU * 1.0, .0068 * sin(t)) for t in [TAU * i / 5 for i in range(24)]]
+    hp.tube([(.0745, -.1420, 0), (.0745, -.1540, 0)], .0036, "moulded", seg=8, colour=INK, ends="round")
+    hp.tube([*through([(.0745, -.1500, 0), (.0750, -.1640, .001), curl[0]], 0, 4)[0], *curl[1:], *through([curl[-1], (.0745, -.2240, .003), (.0700, -.2400, .002)], 0, 4)[0][1:]], .0019, "moulded", seg=3, _smooth=True, colour="#16181a")
+    hp.tube([(.0702, -.2385, .002), (.0660, -.2560, .001)], [.0036, .0030], "moulded", seg=8, colour=INK, ends="round")
+    hp.tube([(.0660, -.2560, .001), (.0630, -.2690, .0)], .0017, "brass", seg=8, ends="round")
+# What they hang from: a peg on the clamp's pipe, turned up at its end.
+desk.tube([(.94, 1.9205, RIG + .036), (.94, 1.9385, RIG + .062), (.94, 1.9385, RIG + .100), (.94, 1.955, RIG + .110)], .0055, "bare_metal", seg=8, _smooth=True, ends="round", colour=grey(.6))
 # The chair: a steel stool's foot, and a back that was a pilot's.
 CH = DM @ place((-.02, 0, 1.22), (0, 180 + 14, 0))
 ch = r.part("desk_chair", *on(CH, (0, 0, 0)), smooth_angle=45, seat=dict(at_local=[0, .50, .02], text="Sit"), touch=dict(sounds=["creak_1"], volume=.25))
@@ -606,12 +700,30 @@ def chilli(p, at, k):
             p.tube([q, q - UP * .018, q - UP * .040 + d * .004, q - UP * .062 + d * .012], [.002, .0075, .0065, .0010], "moulded", seg=8, _smooth=True, colour=(ORANGE, "#c23a1c", "#e2a23a")[(i + j) % 3])
 
 
+ROOTS = [[(-.50, .06), (-.32, -.07), (-.14, .05), (.14, -.06), (.32, .07), (.50, -.05)], [(-.48, 0), (-.30, .05), (-.13, -.04), (.18, 0), (.44, 0)], [(-.46, .04), (-.24, -.04), (.02, .05), (.26, -.03), (.48, .04)]]
+
+
+def earth(x, y, lv):
+    """Compost in a tray: heaped round each stem, sunk along the sides where the water runs, with lumps and bits of bark on it."""
+    zc = GD / 2 + .01
+
+    def high(px, pz):
+        e = min(.275 - abs(px - x), .145 - abs(pz))
+        near = max(math.exp(-((px - a) ** 2 + (pz - b) ** 2) / .0022) for a, b in ROOTS[lv])
+        return y + .061 - .010 * smooth(1 - e / .035) + .0075 * near + .0095 * n3((px * 26, pz * 26, lv), 1, 3) + .0060 * n3((px * 60, pz * 60, lv), 1, 8)
+    tone = lambda q: grey(clamp(.60 + 1.2 * n3(q, 34, lv) + .8 * n3(q, 90, 2) + 22 * (q[1] - y - .063), .45, 2.3))
+    gr.sheet(lambda u, v: V(x + (u - .5) * .55, high(x + (u - .5) * .55, (v - .5) * .29), zc + (v - .5) * .29), 10, 6, "soil", colour=tone, soft_to=25)
+    for i in range(9):
+        px, pz = x + leafy.uniform(-.25, .25), leafy.uniform(-.125, .125)
+        k = leafy.uniform(.0035, .0085)
+        crumbs(gr, (px, high(px, pz) + k * .25, zc + pz), k, "soil", leafy.choice((grey(.8), grey(1.5), (2.6, 2.1, 1.7), (3.0, 2.7, 2.2) if i % 4 == 0 else grey(1.1))), leafy)
+
+
 for lv, y in enumerate(SHELF):
-    tray = lambda w, x: None
     gr.box((GW_ - .04, .012, GD - .02), (0, y - .010, GD / 2 + .01), "bare_metal", bevel=.002, colour=grey(.5))
     for x in (-.31, .31):                        # a tray of earth
         gr.loft([[(x + a * k, y + yy, GD / 2 + .01 + b * k) for a, b in corners(.58, .32, .03, 3)] for yy, k in ((-.002, .93), (.075, 1), (.080, 1.02), (.080, .985), (.052, .96))][:5], "moulded", soft=False, colour="#2a302f")
-        gr.sheet(lambda u, v, x=x, y=y: V(x + (u - .5) * .55, y + .066 + .006 * n3((u * 9, v * 6, x), 1, lv), GD / 2 + .01 + (v - .5) * .29), 6, 4, "soil")
+        earth(x, y, lv)
     # The light over it.
     ly = (SHELF + (2.20,))[lv + 1] - .055
     gr.box((GW_ - .10, .026, .075), (0, ly, GD / 2 + .01), "enamel", bevel=.004, colour=drab)
@@ -635,8 +747,21 @@ for lv, y in enumerate(SHELF):
         for k, (x, z) in enumerate(((-.46, .04), (-.24, -.04), (.02, .05), (.26, -.03), (.48, .04))):
             herb(p, (x, 0, z), k * 1.3, ("#4f8f5a", "#79a94e")[k % 2], .26 if k % 2 else .18, 5) if k != 2 else lettuce(p, (x, 0, z), 9, "#7cb45a")
 wc = r.part("watering_can", *on(PM, (.40, .0, .62), (0, 200, 0)), smooth_angle=45, turned=True, loose=True, grab=dict(name="Watering can", mass=.9, pour=dict(lip=[0, .232, .285], tags=["Water", "Wet"]), sounds=["metal_1", "pail_1"], volume=.4))
-wc.lathe([(.085, .004), (.090, 0), (.095, .005), (.095, .165), (.090, .172), (.060, .180), (.058, .176), (.088, .165), (.088, .010), (0, .010)], (0, 0, 0), "enamel", 26, caps=False, colour=worn("#c9742c", 6, .75, 1.1, 2))
-wc.tube([(0, .045, .088), (0, .12, .18), (0, .225, .265)], [.019, .014, .011], "enamel", seg=10, colour=worn("#c9742c", 6, .75, 1.1, 2))
-wc.lathe([(.011, -.012), (.030, .012), (.030, .018), (0, .022)], (0, .232, .273), "enamel", 16, stand((0, .7, .7)), caps=False, colour=worn("#c9742c", 6, .75, 1.1, 2))
-wc.curve([(0, .165, -.080), (0, .26, -.090), (0, .275, .0), (0, .205, .062)], .0085, "enamel", seg=8, steps=5, colour=INK)
+paint_ = glaze("#c9742c", .80)
+with finely(wc, .0235):
+    wc.lathe([(0, .0040), (.0900, .0), (.0955, .0024), (.0935, .0085), (.0935, .0600), (.0950, .0638), (.0935, .0675), (.0935, .1560), (.0958, .1610),
+              (.0860, .1710), (.0630, .1775), (.0600, .1800), (.0580, .1765), (.0900, .1600), (.0905, .0090), (0, .0080)], (0, 0, 0), "paint_gloss", 40, colour=paint_)
+    wc.finest = .0085                            # the rest of it is slimmer
+    wc.curve([(0, .0300, .0800), (0, .0400, .1080), (0, .0800, .1530), (0, .1420, .2030), (0, .2000, .2440), (0, .2230, .2620)], [.0230, .0205, .0165, .0135, .0118, .0112], "paint_gloss", seg=12, steps=2, colour=paint_)
+    wc.lathe([(.0250, .0), (.0275, .0020), (.0255, .0050)], (0, .0355, .0915), "paint_gloss", 14, stand((0, .42, 1)), caps=False, colour=paint_)                  # soldered on
+    strap(wc, [(0, .1560, .0920), (0, .1610, .1300), (0, .1530, .2070)], .0130, .0030, (1, 0, 0), "paint_gloss", paint_, 1, 4, .5)                                    # and held off by a stay
+    ros = stand((0, .7, .7))
+    wc.lathe([(0, -.0140), (.0125, -.0120), (.0300, .0115), (.0330, .0150), (.0310, .0190), (.0200, .0230), (0, .0250)], (0, .2300, .2700), "brass_dull", 22, ros, caps=False)
+    wc.finest = .003
+    rm = place((0, .2300, .2700), ros)
+    for k_, n_ in ((0, 1), (.0085, 5), (.0175, 9)):
+        for i in range(n_):
+            a = TAU * i / n_
+            wc.lathe([(.0013, .0252 - k_ * k_ * 6.6), (0, .0255 - k_ * k_ * 6.6)], tuple(rm @ V(k_ * cos(a), 0, k_ * sin(a))), "moulded", 4, ros, caps=False, colour="#0c0a06")
+    strap(wc, [(0, .0560, -.0920), (0, .0700, -.1150), (0, .1250, -.1390), (0, .1950, -.1320), (0, .2500, -.0920), (0, .2700, -.0300), (0, .2420, .0330), (0, .1760, .0680)], [.0240, .0180, .0170, .0190, .0210, .0200, .0170, .0210], [.0050, .0042, .0042, .0060, .0070, .0060, .0042, .0040], (1, 0, 0), "paint_gloss", "#22282a", 2, 6, .7)
 rub_edges(gr, "enamel")

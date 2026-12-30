@@ -175,8 +175,63 @@ for x, y, z, a in ((3.55, .27, -7.6, 8), (4.15, .27, -7.5, -14), (3.75, .61, -7.
     city.box((.52, .34, .42), (x, y, z), "carton", (0, a, 0), bevel=0)
 own = Random(12)
 for x, z, s in ((.6, -7.3, .32), (1.0, -7.5, .28), (.85, -7.1, .24)):
-    city.ball(s, (x, .10 + s * .7, z), "moulded", (1, .85, .9), 14, rough=.14, colour="#15191a")
+    city.ball(s, (x, .10 + s * .7, z), "moulded", (1, .85, .9), 10, rough=.14, colour="#15191a")
     city.tube([(x, .10 + s * 1.38, z), (x + .02, .10 + s * 1.75, z)], [.05, .08], "moulded", seg=8, colour="#15191a")
+# The houses over the road are a lit picture. What stands out of a front stands out here too, in front of the same thing in the picture: blinds, frames, sills, shutters, and the boxes that cool. It is dark over there, so they wear the picture too.
+PX = lambda v: 10.5 - v * 1.3125
+PY = lambda v: .10 + v * 1.3125
+FZ = -8.45
+
+
+def relief(q, tone=1.0, of=None):
+    """Four corners, each (along, up, out) in the picture's metres, seen from the garage; it wears the picture, as lit as that is. of: where in the picture, if not where it stands."""
+    b = bmesh.new()
+    uv = b.loops.layers.uv.new("UVMap")
+    face = b.faces.new([b.verts.new((PX(x), PY(y), FZ + z)) for x, y, z in q])
+    for l, (x, y, _) in zip(face.loops, of or q):
+        l[uv].uv = (x / 16, y / 8)
+    city._take(b, "street_light", Matrix(), uv="keep", colour=(.95 * tone, .72 * tone, .52 * tone))
+
+
+def block_(x0, x1, y0, y1, z, tone=1.0, of=None, z0=.004, lies=0):
+    """A block standing out of the front: its face, its two sides, and what one sees above or below. lies: how far its top leans back."""
+    u0, u1, v0, v1 = of or (x0, x1, y0, y1)
+    relief([(x0, y0, z), (x0, y1, z - lies), (x1, y1, z - lies), (x1, y0, z)][::-1], tone, [(u0, v0, 0), (u0, v1, 0), (u1, v1, 0), (u1, v0, 0)][::-1])
+    for x, u in ((x0, u0), (x1, u1)):
+        q = [(x, y0, z0), (x, y1, z0), (x, y1, z - lies), (x, y0, z)]
+        o = [(u, v0, 0), (u, v1, 0), (u, v1, 0), (u, v0, 0)]
+        relief(q if x == x0 else q[::-1], tone * .6, o if x == x0 else o[::-1])
+    low_ = y1 < 1.3
+    y, v = (y1, v1) if low_ else (y0, v0)
+    q, o = [(x0, y, z0), (x1, y, z0), (x1, y, z), (x0, y, z)], [(u0, v, 0), (u1, v, 0), (u1, v, 0), (u0, v, 0)]
+    relief(q[::-1] if low_ else q, tone * (1.25 if low_ else .4), o[::-1] if low_ else o)
+
+
+for k, (x0, wide_, kind) in enumerate(((0.0, 2.763, "warm"), (2.763, 2.826, "cold"), (5.588, 3.317, "shut"), (8.905, 2.676, "cold"), (11.581, 2.908, "warm"), (14.49, 1.5, "shut"))):
+    a, b = x0 + .18, x0 + wide_ - .18
+    if k:
+        block_(x0 - .11, x0 + .09, -.03, 2.79, .13, 1.2)                                              # between two shops
+    block_(x0 + .02, x0 + wide_ - .02, 2.80, 2.95, .24, 1.25)                                      # a ledge over them
+    if kind == "shut":
+        block_(a - .02, b + .02, 2.36, 2.62, .22, 1.45, (a, b, 2.08, 2.33))                         # the case it rolls into, and its rails
+        for q in (a - .05, b):
+            block_(q, q + .05, .05, 2.355, .09, 1.2)
+        for j in range(18):                                                                        # its slats, each leaning out over the one below
+            y0, y1 = .10 + j * .125, .10 + (j + 1) * .125
+            relief([(a + .001, y0, .050), (a + .001, y1, .012), (b - .001, y1, .012), (b - .001, y0, .050)][::-1], (1.0, 1.12)[j % 2])
+            relief([(a + .001, y0, .050), (b - .001, y0, .050), (b - .001, y0, .012), (a + .001, y0, .012)][::-1], .5)
+        continue
+    for q in (a - .03, lerp(a, b, .36), lerp(a, b, .68), b - .02):                                 # frames round the glass, and what it stands on
+        block_(q, q + .05, .552, 2.10, .075, 1.0, (x0 - .06, x0 - .04, .6, 2.1) if k else (x0 + 2.69, x0 + 2.71, .6, 2.1))
+    block_(a - .05, b + .05, .47, .55, .17, 1.3, (a, b, .30, .38))
+    n_ = max(3, int((b - a) / .3))
+    for j in range(n_):                                                                            # a blind of cloth, in the stripes that the picture has, with an edge that hangs down
+        u0, u1 = lerp(a, b, j / n_), lerp(a, b, (j + 1) / n_)
+        relief([(u0, 2.56, .02), (u1, 2.56, .02), (u1, 2.20, .56), (u0, 2.20, .56)], 1.12, [(u0, 2.52, 0), (u1, 2.52, 0), (u1, 2.2, 0), (u0, 2.2, 0)])
+        relief([(u0, 2.20, .56), (u1, 2.20, .56), (u1, 2.07, .56), (u0, 2.07, .56)], .9, [(u0, 2.3, 0), (u1, 2.3, 0), (u1, 2.2, 0), (u0, 2.2, 0)])
+    relief([(a, 2.55, .02), (b, 2.55, .02), (b, 2.19, .55), (a, 2.19, .55)][::-1], .45, [(a, 2.5, 0), (b, 2.5, 0), (b, 2.2, 0), (a, 2.2, 0)][::-1])      # and from below
+for x, y in ((1.141, 3.16), (4.025, 3.16), (7.537, 3.16), (10.159, 3.16), (12.83, 3.16), (14.93, 3.16)):
+    block_(x - .20, x + .20, y - .12, y + .12, .26, 1.25)                                           # the boxes that cool somebody's room
 r.spot("bits", on(RM, (0, SILL + 2.6, -RL - 3.6))[0], of="rain", size=[13, 5.4, 5], rate=130)
 r.spot("bits", on(RM, (0, SILL + 1.9, -RL - .75))[0], name="eaves", of="rain", size=[6.2, 3.6, .12], rate=36)
 
@@ -319,9 +374,24 @@ for x in (-KW / 2, 0, KW / 2):
     for z in (.03, KD):
         rk.box((.045, 2.15, .045), (x, 1.075, z), "enamel", bevel=.005, colour=worn("#4c5751", 2, .75, 1.12, x))
         rk.box((.10, .008, .10), (x, .004, z), "enamel", bevel=0, colour=INK)
+        for i in range(13):                      # the row of slots that its shelves hook into
+            if min(abs(.16 + i * .15 - y) for y in (.28, 1.02, 1.72)) > .10:
+                rk.card(.012, .038, (x, .16 + i * .15, z + (.0255 if z > .1 else -.0255)), "moulded", (0, 0 if z > .1 else 180, 0), colour="#0b0d0c") if z > .1 else None
+for s in (-1, 1):                                # each half braced behind, and both ends
+    for a, b_ in (((.05, .34), (.95, .96)), ((.95, .34), (.05, .96)), ((.05, 1.10), (.95, 1.66)), ((.95, 1.10), (.05, 1.66))):
+        rk.tube([(s * a[0] * KW / 2, a[1], .012 + .008 * (a[0] > .5)), (s * b_[0] * KW / 2, b_[1], .012 + .008 * (a[0] > .5))], .007, "enamel", seg=4, colour="#39423e")
+    for y0, y1, z0, z1 in ((.40, .92, .05, KD - .02), (1.12, 1.62, KD - .02, .05)):
+        rk.tube([(s * KW / 2, y0, z0), (s * KW / 2, y1, z1)], .009, "enamel", seg=4, colour="#39423e")
 for y in (.28, 1.02, 1.72):
     for z in (.03, KD):
         rk.box((KW, .07, .030), (0, y - .035, z), "enamel", bevel=.004, colour=worn(ORANGE, 2, .6, 1.02, y))
+        if z > .1:                               # the plates that hook in, a bolt in each, and what a shelf may carry
+            for x in (-KW / 2 + .034, -.045, .045, KW / 2 - .034):
+                rk.box((.040, .110, .006), (x, y - .040, z + .0225), "enamel", bevel=.0015, colour=worn(ORANGE, 5, .55, .95, x))
+                rk.lathe([(.0085, 0), (.0085, .0055), (0, .0065)], (x, y - .018, z + .0255), "bare_metal", 6, stand((0, 0, 1)), caps=False, facets=True, colour=grey(.75))
+            rk.card(.17, .042, (-KW / 4, y - .036, z + .0165), "moulded", colour="#cfc9b4")
+            for j, w_ in enumerate((.12, .09)):
+                rk.card(w_, .007, (-KW / 4 - .015 + .015 * j * -1, y - .028 - j * .015, z + .0185), "moulded", colour="#1d2221")
     for i in range(4):
         rk.box((KW - .02, .022, .130), (0, y + .011, .10 + i * .143), "enamel", bevel=.003, colour=worn("#86704f", 2, .65, 1.1, y * 9 + i))
 
@@ -339,13 +409,22 @@ def tyre_(p, m, rad, wide, tone=1.0, seg=26, blocks=0):
 
 
 for i in range(5):                               # upright in the rack, side by side
-    tyre_(rk, place((-1.10 + i * .225, .302 + .325, .32), (0, 0, 90)), .325, .20, 1, 16)
+    tyre_(rk, place((-1.10 + i * .225, .302 + .325, .32), (0, 0, 90)), .325, .20, 1, 15)
 for i, c in enumerate(("#5b6352", ORANGE, "#5b6352", "#39423e")):
     jerry(rk, place((.22 + i * .235, .302, .30), (0, 86 + 3 * i, 0)), worn(c, 4, .7, 1.1, i))
 own = Random(3)
 for k, (x, y, w, h, d, yw, c, mt) in enumerate(((-.98, 1.042, .42, .30, .40, 4, None, "carton"), (-.50, 1.042, .36, .22, .34, -5, None, "carton"), (-.52, 1.262, .30, .18, .30, 9, None, "carton"), (.36, 1.042, .52, .26, .42, 2, "#4a5550", "enamel"), (.92, 1.042, .34, .34, .40, -4, "#8a6a42", "enamel"), (-.80, 1.742, .70, .20, .42, 3, "#5a655c", "enamel"), (.85, 1.742, .50, .30, .42, 5, None, "carton"))):
-    rk.box((w, h, d), (x, y + h / 2, .33), mt, (0, yw, 0), bevel=.006, colour=worn(c, 4, .75, 1.1, k) if c else grey(1))
     mm = place((x, y + h / 2, .33), (0, yw, 0))
+    if k == 6:                                   # that one is open, with rags and a hose in it
+        for sx, sz, w_, d_ in ((0, 1, w, .006), (0, -1, w, .006), (1, 0, .006, d - .013), (-1, 0, .006, d - .013)):
+            rk.box((w_, h, d_), tuple(mm @ V(sx * (w / 2 - .003), 0, sz * (d / 2 - .003))), "carton", turn_of(mm), bevel=0)
+            fl_ = mm @ place((sx * (w / 2 - .002), h / 2, sz * (d / 2 - .002)), (sz * 52, 0, -sx * 40))
+            rk.box((.13 if sx else w - .01, .005, d - .01 if sx else .13), tuple(fl_ @ V(sx * .064, .002, sz * .064)), "carton", turn_of(fl_), bevel=0)
+        rk.box((w - .02, .01, d - .02), tuple(mm @ V(0, -h / 2 + .012, 0)), "carton", turn_of(mm), bevel=0)
+        for j, (px_, pz_, c_) in enumerate(((-.10, .04, "#b9895a"), (.08, -.05, "#5f7f78"), (.12, .09, "#8a3f22"))):
+            rk.ball(.115, tuple(mm @ V(px_, .065 + .015 * j, pz_)), "wool", (1.1, .62, .9), 10, rough=.45, colour=c_)
+        continue
+    rk.box((w, h, d), (x, y + h / 2, .33), mt, (0, yw, 0), bevel=.006, colour=worn(c, 4, .75, 1.1, k) if c else grey(1))
     if mt == "carton":
         rk.box((.05, .002, d + .004), tuple(mm @ V(0, h / 2 + .0005, 0)), "moulded", turn_of(mm), bevel=0, colour="#c9a878")
         rk.box((.05, .10, .003), tuple(mm @ V(0, h / 2 - .05, d / 2 + .001)), "moulded", turn_of(mm), bevel=0, colour="#c9a878")
@@ -355,7 +434,7 @@ for k, (x, y, w, h, d, yw, c, mt) in enumerate(((-.98, 1.042, .42, .30, .40, 4, 
 sticker(rk, 5, place((.36, 1.17, .33), (0, 2, 0)) @ Matrix.Translation((0, 0, .211)), .16, 4)
 sticker(rk, 4, place((-.80, 1.842, .33), (0, 3, 0)) @ Matrix.Translation((.2, 0, .211)), .13, -4)
 for j in range(4):                               # a coil of tow rope
-    rk.tube([(.02 + (.19 - .004 * j) * cos(TAU * i / 18), 1.768 + j * .046, .33 + (.19 - .004 * j) * sin(TAU * i / 18)) for i in range(19)], .024, "wool", seg=6, _smooth=True, colour=times("#a88a5a", 1.5))
+    rk.tube([(.02 + (.19 - .004 * j) * cos(TAU * i / 16), 1.768 + j * .046, .33 + (.19 - .004 * j) * sin(TAU * i / 16)) for i in range(17)], .024, "wool", seg=5, _smooth=True, colour=times("#a88a5a", 1.5))
 rub_edges(rk, "enamel")
 # Tyres on the floor in a heap, a drum, cones, a box that burns.
 hp = r.part("tyre_heap", *on(H(5, 1.25, G, .80), (0, 0, 0)), solid=True, smooth_angle=40, seat=dict(at_local=[0, .70, 0], text="Sit"), touch=dict(sounds=["rubber_0"], volume=.4))
@@ -409,8 +488,7 @@ for c, w in ((WF, .062), (WB, .088)):
     bk.tube([c - V(.115, 0, 0), c + V(.115, 0, 0)], .013, "bare_metal", seg=10, colour=grey(.8))
     for x in ((-.070, .070) if w < .07 else (.085,)):
         bk.lathe([(.088, -.003), (.135, -.003), (.135, .003), (.088, .003), (.088, -.003)], tuple(c + V(x, 0, 0)), "bare_metal", 22, sidew, caps=False, colour=grey(.95))
-        bk.lathe([(.088, 0), (.05, 0)], tuple(c + V(x, 0, 0)), "enamel", 20, sidew, caps=False, colour=INK)
-        bk.lathe([(.05, 0), (.088, 0)], tuple(c + V(x, 0, 0)), "enamel", 20, sidew, caps=False, colour=INK)
+        bk.lathe([(.05, -.0014), (.088, -.0014), (.088, .0014), (.05, .0014), (.05, -.0014)], tuple(c + V(x, 0, 0)), "enamel", 20, sidew, caps=False, colour=INK)      # its carrier, which has a thickness: two bare rings back to back flickered
         bk.box((.045, .055, .085), tuple(c + V(x, .098, -.075 if w < .07 else .085)), "enamel", (-38 if w < .07 else 38, 0, 0), bevel=.010, colour=hot)
 HEAD = V(0, .90, .43)
 up_ = (HEAD - V(0, .315, .72)).normalized()
@@ -523,10 +601,11 @@ td.tube([(-.24, -.022, -.20), (.10, -.022, -.22)], [.009, .011], "bare_metal", s
 td.lathe([(.018, -.010), (.018, .010)], (-.24, -.022, -.20), "bare_metal", 14)
 td.tube([(.06, -.022, -.28), (.26, -.022, -.26)], .009, "moulded", seg=8, colour=ORANGE)
 for i, (x, z, c) in enumerate(((-.22, .05, CREAM), (.24, -.10, "#4f8f80"))):       # cans and rags on it
-    tr.lathe([(.035, .818), (.036, .82), (.036, .945), (.026, .965), (.012, .968), (.012, .985), (0, .986)], (x, 0, z), "enamel", 18, caps=False, colour=c)
+    with finely(tr, .0165):
+        tr.lathe([(.0350, .818), (.0365, .8195), (.0365, .9400), (.0345, .9440), (.0260, .9620), (.0225, .9640), (.0225, .9850), (.0205, .9880), (0, .9880)], (x, 0, z), "paint_gloss", 18, caps=False, colour=lambda q, c=c: rgb("#8f9490") if .9395 < q[1] < .9625 else rgb(glaze(c)) if q[1] < .94 else rgb(INK))
 tr.sheet(lambda u, v: V(.06 + (u - .5) * .26 + .02 * n3((v * 3, 0, 0), 1), .823 + .018 * abs(n3((u * 4, v * 4, 7), 1.2, 3)), .02 + (v - .5) * .24), 8, 7, "wool", thick=.004, colour="#b9895a")
-f_mug = __import__("furniture").mug
-f_mug(tr, (.28, .8175, .13), "paint_gloss", .09, .04, 40, "soil")
+with finely(tr, .0135):
+    cup(tr, (.28, .8175, .13), .09, .04, 40, "#26140b", glaze("#c9742c"), rim="#e4ddca")
 sl = r.part("sledge", *on(TR, (.42, .44, .12), (0, 0, 12)), smooth_angle=40, turned=True, loose=True, grab=dict(name="Sledgehammer", mass=4, tags_out=["Weapon", "Damage", "DamageBlunt"], tip=[0, .40, 0], radius=.14, sounds=["wood_1", "metal_3"], volume=.55))
 sl.tube([(0, -.42, 0), (0, -.10, 0), (0, .44, 0)], [.018, .015, .016], "enamel", seg=10, ends="round", colour=wood)
 sl.loft([[(x * k, .395 + y * k, z) for x, y in corners(.075, .075, .022, 2)] for z, k in ((-.095, .88), (-.085, 1), (-.045, .92), (.045, .92), (.085, 1), (.095, .88))], "bare_metal", soft=False, colour=grey(.55))

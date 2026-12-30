@@ -1880,8 +1880,8 @@
    "name": "fruit_beds",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["leaf_alien"],
-   "tris": 1360
+   "mats": ["stalk", "leaf_alien"],
+   "tris": 4930
   },
   {
    "name": "frost_fruit",
@@ -1947,7 +1947,7 @@
    "at": [2.5749, 0.0083, 8.0034],
    "rot": [0.0, 200.0, 0.0],
    "mats": ["leaf_alien", "stalk", "water_clear"],
-   "tris": 1446,
+   "tris": 1870,
    "grab": {
     "name": "Leaf cup",
     "mass": 0.3,
@@ -2050,7 +2050,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["flesh"],
-   "tris": 3520,
+   "tris": 4352,
    "lm": 0
   },
   {
@@ -2371,5 +2371,5 @@
   ],
   "edge": 3
  },
- "triangles": 214950
+ "triangles": 219776
 }

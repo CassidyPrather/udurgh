@@ -396,7 +396,7 @@ for z, turn, thick in ((-.034, 1, .03), (.585, -1, .03)):
     for i in range(8):
         x = -HWIN + (i + .5) * 2 * HWIN / 8
         for y in (LOWY - .105, TOPY + .105):
-            bolt(frames, fm @ V(x, y - (LOWY + TOPY) / 2, 0), nn, .015)
+            bolt(frames, fm @ V(x, y - (LOWY + TOPY) / 2, 0), nn, .015, washer=False)
 lean = (V(0, TOPY, HEAD) - V(0, LOWY, BASE)).normalized()
 gn = win_m.to_3x3() @ V(0, -lean.z, lean.y)                    # out of the glass, over the garage and a little down
 tall = (V(0, TOPY, HEAD) - V(0, LOWY, BASE)).length
@@ -410,7 +410,7 @@ for i in range(PANES + 1):
     frames.loft([[tuple(Gl(x + a, y, c)) for a, c in bar] for y in (-.03, tall + .03)], "enamel", soft=False, colour=tone_win)
     for y in (.09, .60, 1.12, 1.66):
         if y < tall - .05:
-            bolt(frames, Gl(x, y, -.050), -gn, .014)
+            bolt(frames, Gl(x, y, -.050), -gn, .014, washer=False)
 for y in (.045, tall - .045):
     frames.loft([[tuple(Gl(x, y + a, c * .9)) for a, c in bar] for x in (-HWIN - .02, HWIN + .02)], "enamel", soft=False, colour=tone_win)
 for i in range(PANES):                                       # rubber round each pane

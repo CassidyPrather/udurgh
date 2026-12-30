@@ -324,7 +324,7 @@ def bit(m, w, d, low, up, mat, tone, taper=1.0, x=0.0, bottom=True):
     fixed = []
     for f in faces + ([(0, 1, 2, 3)] if bottom else []):
         nn = normal_of([pts[j] for j in f])
-        fixed.append(f if nn.dot(sum((pts[j] for j in f), Vector()) / 4 - c) > 0 else f[::-1])
+        fixed.append(f if nn.dot(sum((pts[j] for j in f), Vector()) / 4 - c) < 0 else f[::-1])      # m mirrors: they were inside out, and had been given a second skin to show for it
     track.mesh([tuple(m @ q) for q in pts], fixed, mat, closed=False, colour=tone)
 
 
@@ -537,7 +537,7 @@ for i in range(121):
     d = .72 + 3.42 * k + .03 * n3((k * 14, 0, 0), 1)
     a = TAU * TURNS * k + .4
     wind.append((GM @ V((sleeve(d) + .005) * cos(a), (sleeve(d) + .005) * sin(a) - .010 * max(0, -sin(a)), d), GM.to_3x3() @ V(cos(a), sin(a), 0)))
-fairy.tube([q for i, (q, _) in enumerate(wind) if i % 3 != 1], .0042, "moulded", seg=4, colour="#1b2a22", _smooth=True)
+fairy.tube([q for i, (q, _) in enumerate(wind) if i % 3 != 1], .0042, "moulded", seg=3, colour="#1b2a22", _smooth=True)
 for i in range(2, 119, 3):
     q, o = wind[i]
     fairy.lathe([(.0075, -.002), (.0075, .012)], tuple(q), "moulded", 5, stand(o), caps=False, colour="#1b2a22")
@@ -759,10 +759,12 @@ chair.sheet(lambda u, v: V(lerp(.243, -.243, u), lerp(.55, .83, v), lerp(-.200, 
 # Her mug, of tin, where she left it by the chair.
 CM_ = V(1.60, ED + .2235, -1.80)                 # on the lowest of the boxes, in the turret's space
 mug = r.part("deck_mug", *on(UM, CM_, (0, 25, 0)), smooth_angle=50, turned=True, loose=True, grab=dict(name="Mug", mass=.2, sounds=["mug_0"], volume=.35, lands="metal"))
-mug.lathe([(.036, .0), (.039, .003), (.040, .080), (.0425, .083), (.0405, .085), (.0375, .080), (.0365, .006), (0, .006)], (0, 0, 0), "enamel", 24, caps=False, colour=worn(CREAM, 14, .85, 1.08, 2))
-mug.lathe([(.0372, .058), (0, .0585)], (0, 0, 0), "moulded", 20, caps=False, colour="#2a170d")
-mug.lathe([(.0428, .0815), (.0436, .0835), (.0420, .0862), (.0400, .0850)], (0, 0, 0), "enamel", 24, caps=False, colour="#1c3a36")
-mug.tube([(.039, .068, 0), (.060, .070, 0), (.068, .050, 0), (.060, .026, 0), (.039, .020, 0)], .0045, "enamel", seg=7, _smooth=True, colour=worn(CREAM, 14, .85, 1.08, 2))
+tin = lambda q: tuple(v * (1 if q[1] > .0030 else .45) for v in glaze(CREAM, .80))        # worn through to the iron where it stands
+with finely(mug):
+    mug.lathe([(0, .0), (.0372, .0), (.0393, .0029), (.0394, .0034), (.0401, .0110), (.0404, .0800), (.0388, .0800), (.0386, .0110), (.0350, .0036), (0, .0032)], (0, 0, 0), "paint_gloss", 28, caps=False, colour=tin)
+    mug.lathe([(.0418 + .0019 * cos(a), .0815 + .0019 * sin(a)) for a in [TAU * i / 5 for i in range(6)]], (0, 0, 0), "paint_gloss", 28, caps=False, colour="#14292a")        # the rim, rolled over a wire
+    mug.lathe([(.0389, .0588), (0, .0582)], (0, 0, 0), "paint_gloss", 28, caps=False, colour="#2a170d")
+    strap(mug, [(.0392, .0655, 0), (.0480, .0705, 0), (.0610, .0680, 0), (.0672, .0520, 0), (.0630, .0330, 0), (.0500, .0205, 0), (.0392, .0185, 0)], [.0165, .0125, .0110, .0105, .0105, .0115, .0150], [.0050, .0036, .0032, .0032, .0032, .0036, .0050], (0, 0, 1), "paint_gloss", glaze(CREAM, .80), 2, 6)
 
 # Three steps from the engine up to the roof: boxes that something heavy came in.
 TS = UM @ Matrix.Translation((1.76, 0, 0))

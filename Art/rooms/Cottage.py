@@ -361,12 +361,36 @@ def sheet_of_ice(u, v):
 
 
 pond.sheet(sheet_of_ice, 56, 14, "c_ice", colour=rime)
+
+
+def chunk(p, at, size, seed):
+    """Ice that an axe let go: flat where it broke, its edges already going round, clear below and white with frost on top."""
+    own = random.Random(seed + 60)
+    b = bmesh.new()
+    for i in range(9):                  # no two of its corners close together, or it would come out as a pebble
+        a, up = 137.5 * i + own.uniform(-22, 22), (i + .5) / 9 * 2 - 1
+        wide = math.sqrt(1 - up * up * .72)
+        b.verts.new((cos(a) * wide * size * own.uniform(.92, 1.25), up * size * own.uniform(.50, .72), sin(a) * wide * size * own.uniform(.66, .92)))
+    hull = bmesh.ops.convex_hull(b, input=b.verts[:])
+    bmesh.ops.delete(b, geom=[v for v in {*hull["geom_interior"], *hull["geom_unused"]} if isinstance(v, bmesh.types.BMVert)], context="VERTS")
+    bmesh.ops.recalc_face_normals(b, faces=b.faces[:])
+    p._round_edges(b, size * .085)
+    bmesh.ops.triangulate(b, faces=[q for q in b.faces if len(q.verts) > 4])
+    low = min(v.co.y for v in b.verts)
+    flat = b.faces.layers.int.verify()
+    kind = {}
+    for v in b.verts:
+        kind[v] = max((q.normal.y for q in v.link_faces if q[flat] == 1), default=0)
+    p._take(b, "c_ice", place(tuple(at + UP * (-low - .006)), (own.uniform(-7, 7), own.uniform(0, 360), own.uniform(-7, 7))), colour=lambda c: mix(mix("#4f93ad", "#a9d6e6", smooth((c.y - at.y) / (size * .9))), "#ffffff", max(0, min(1, .30 + 1.3 * noise.noise(c * 13) + .5 * smooth((c.y - at.y - size * .55) / (size * .4))))))
+
 pond.lathe([(HR, 0), (HR * .985, -.05), (HR * .97, -.24)], tuple(HOLE), "c_ice", 56, caps=False, colour="#8fbccc")
 # What was cut out to make it, and the slush.
 pond.lathe([(.27, 0), (.285, .02), (.28, .13), (.26, .15), (0, .152)], tuple(HOLE + V((-.62, .045, .28))), "c_ice", 22, (8, 0, 5), wobble=.06, colour="#b9dbe6")
 for k in range(9):
     a, d = k * 40 + rng.uniform(-12, 12), HR * rng.uniform(1.12, 1.45)
-    pond.rock(rng.uniform(.035, .075), tuple(HOLE + V((sin(a) * d, .012, cos(a) * d))), "c_snow", (1, .6, 1), .4, 1)
+    size = rng.uniform(.035, .075)
+    [rng.random() for _ in range(3)]    # what it took to turn a round one
+    chunk(pond, HOLE + V((sin(a) * d, 0, cos(a) * d)), size, k)
 water = r.part("fishing_hole", tuple(HOLE - UP * .09), water=dict(deep=.4, volume=.5), freeze=dict(ice="skin_of_ice", thaws=90), loose=True)
 water.lathe([(HR * .99, 0), (0, .0005)], (0, 0, 0), "c_water", 28, caps=False)
 skin = r.part("skin_of_ice", tuple(HOLE - UP * .035), solid=True, loose=True)
@@ -427,10 +451,29 @@ for k in range(3):
     timber(st, (sin(120 * k) * .19, 0, cos(120 * k) * .19), (sin(120 * k) * .10, .405, cos(120 * k) * .10), .017, "c_log", "#b9966c", seg=9, nu=1, seed=k)
 r.spot("seat", tuple(q + UP * .45), (0, -64, 0), name="ice_stool", text="Wait for a bite", size=[.4, .2, .4])
 rod = r.part("ice_rod", tuple(HOLE + V((.36, .003, .10))), (0, -72, 0), turned=True, loose=True, grab=dict(name="Stick and line", mass=.2, sounds=["wood_0"], volume=.3))
-rod.tube([(0, .012, -.10), (0, .11, .10), (0, .235, .34)], [.011, .009, .004], "c_grey", seg=8, _smooth=True)
-rod.tube([(0, .235, .34), (0, .045, .37)], .0016, "ink", seg=4)
-rod.tube([(-.05, .0, .02), (0, .066, .015), (.05, .0, .02)], .007, "c_grey", seg=6)
-rod.ball(.016, (0, .045, .37), "c_enamel", seg=10, colour="#c23a34")
+# A hazel switch that somebody peeled where it is held, notched, and wound with more line than this pond will ever want; a forked twig
+# to lie in; and at the end of the line a float, turned and dipped in red, a shot to sink it, and a bent pin.
+switch, girth = through([(0, .012, -.100), (.003, .038, -.048), (0, .066, .008), (-.004, .118, .110), (.003, .172, .215), (0, .235, .340)], [.0112, .0106, .0100, .0084, .0062, .0034], 4)
+for k, more in ((4, .0008), (9, .0022), (10, .0010), (13, .0020), (17, .0014)):     # where its twigs were cut off
+    girth[k] += more
+rod.tube(switch, girth, "c_grey", seg=8, _smooth=True, colour=lambda c: mix("#ffe2b4", "#b39474", smooth((c.z + .034) / .006)))
+rod.tube([switch[13] + V((-.001, .004, 0)), switch[13] + V((-.004, .016, .010))], [.0040, .0026], "c_grey", seg=6, _smooth=True, colour="#d8b98c")
+turn_ = lambda a, b, n, rad: [switch[0].lerp(switch[4], 1) + V((cos(360 * k_) * rad, 0, 0)) + V((0, .906, -.424)) * (sin(360 * k_) * rad) + V((0, .424, .906)) * lerp(a, b, k_ / n) for k_ in (i / 7 for i in range(7 * n + 1))]
+rod.tube(turn_(.004, .024, 5, .0128), .0023, "c_enamel", seg=4, _smooth=True, colour="#d9c9a0")
+rod.tube(turn_(.026, .008, 3, .0158), .0022, "c_enamel", seg=4, _smooth=True, colour="#cdbb90")
+rod.tube([switch[4] + V((.010, .018, .020)), switch[9] + V((0, .012, 0)), switch[14] + V((0, .0095, 0)), switch[-1] + V((0, .0045, -.004))], .0007, "ink", seg=3, caps=False)
+for k in (-9, -3, -.6):                 # whipped with red thread, so as not to split
+    q = switch[-1].lerp(switch[-2], -k / 14)
+    rod.lathe([(.0040, -.0028), (.0052, -.0018), (.0052, .0018), (.0040, .0028)], tuple(q), "c_enamel", 9, (63, 0, 0), caps=False, colour="#a63a32")
+rod.tube([(0, .2385, .3385), (0, .2300, .3445), (0, .150, .3580), (0, .078, .3690)], .0008, "ink", seg=3)
+rod.lathe([(0, -.0300), (.0016, -.0290), (.0020, -.0170), (.0062, -.0130), (.0128, -.0040), (.0140, .0020), (.0142, .0030), (.0118, .0105), (.0062, .0165), (.0030, .0200), (.0024, .0330), (0, .0340)], (0, .045, .370), "c_enamel", 16,
+          (6, 0, 3), caps=False, colour=lambda c: "#f3ead6" if c.y < .0475 else "#c23a34" if c.y < .064 else "#33261c")
+rod.tube([(0, .016, .3700), (.001, -.004, .3705)], .0007, "ink", seg=3)
+rod.lathe([(0, -.0034), (.0030, -.0016), (.0032, .0010), (0, .0032)], (.0004, .008, .3702), "c_iron", 8, caps=False)
+rod.tube([(.001, -.002, .3705), (.001, -.014, .3705), (.001, -.0185, .3728), (.001, -.0185, .3765), (.001, -.0130, .3790)], .0008, "brass_dull", seg=4, _smooth=True)
+fork = switch[8] - UP * .010
+for s in (-1, 1):
+    rod.curve([tuple(fork + V((s * .015, .022, -.003))), tuple(fork + V((s * .010, .003, 0))), tuple(fork + V((s * .010, -.022, .002))), (s * .036, .0, fork.z + .012 * s)], [.0040, .0052, .0062, .0066], "c_grey", seg=7, steps=2, colour="#c4a582")
 
 # -- firs, close to ---------------------------------------------------------------------------------------------------
 # All of each is inside the light volume (r.air, at the end). A bough beyond it is lit like the hearth.
@@ -837,10 +880,29 @@ def rim_of(p, c, rx, rz, y, rad, n=26, colour="#d9a868"):
     braid(p, [c + V((sin(360 * k / n) * rx, y, cos(360 * k / n) * rz)) for k in range(n + 1)], rad, max(1, round(4 * (rx + rz) / (rad * 34))), lambda q: V((q.x - c.x, .03, q.z - c.z)), colour, 5)
 
 
-def stripe(p, h, colour):
-    """A band of glaze round one of f.mug's, no prouder of it than glaze is."""
-    wall = lambda y: .043 * (.97 + .03 * (y / h - .12) / .85)
-    p.lathe([(wall(y) + d, y) for y, d in ((.0296, -.0004), (.0304, .0019), (.0576, .0019), (.0584, -.0004))], (0, 0, 0), "c_enamel", 22, caps=False, colour=colour)
+def mug(p, h, colour, cocoa=None):
+    """Good china, as big as f.mug's and with its handle, and a band of colour under the glaze. cocoa: True for a full one, False
+    for the ring that the last mouthful left."""
+    white = "#f6f1e6"
+
+    def glaze(c):
+        far = math.hypot(c.x, c.z)
+        if .0298 < c.y < .0582 and .0402 < far < .0445 and abs(c.x) + abs(c.z) > 0:
+            return colour
+        if cocoa is False and far < .0392 and c.y > .004:
+            return mix("#4a2a18", "#8a5a38", .5 + noise.noise(c * 60)) if c.y < .0095 else mix(white, "#a87850", .75) if c.y < .017 else white
+        return white
+    p.lathe([(.0290, .0030), (.0312, 0), (.0332, .0030), (.0385, .0075), (.0412, .0145), (.0417, .0296), (.0418, .0300), (.0425, .0580), (.0425, .0584), (.0430, h - .0030), (.0419, h), (.0400, h - .0016),
+             (.0383, .0165), (.0345, .0090), (0, .0072)], (0, 0, 0), "c_enamel", 28, caps=False, colour=glaze)
+    p.curve([(0, h * a, b) for a, b in ((.80, .0410), (.835, .0585), (.70, .0740), (.42, .0731), (.225, .0568), (.20, .0405))], [.0072, .0053, .0050, .0050, .0053, .0076], "c_enamel", seg=6, steps=3, caps=False, colour=white)
+    if cocoa:
+        # Skinned over and paler where it froths against the china, and in it what the children asked for, going soft at the edges.
+        froth = lambda c: mix("#5a3320", "#c49a72", max(0, min(1, (math.hypot(c.x, c.z) - .024) / .013 + 1.1 * noise.noise(c * 95) - .10)))
+        p.sheet(lambda u, v: V((sin(-360 * u) * .0394 * (1 - v ** 1.5), h * .79 + (.0016 if v == 0 else 0) + .0005 * noise.noise(V((sin(360 * u) * 3, v * 5, cos(360 * u) * 3))) * (v > 0), cos(-360 * u) * .0394 * (1 - v ** 1.5))), 28, 3, "c_enamel", soft_to=180, colour=froth)
+        soft_ = random.Random(round(h * 1e4))
+        for j, (a, d) in enumerate(((10, .019), (95, .021), (160, .006), (205, .024), (300, .020))):
+            p.lathe([(0, -.0052), (.0062, -.0048), (.0080, -.0026), (.0079, .0030), (.0058, .0056), (0, .0057)], (sin(a) * d, h * .79 + .0024, cos(a) * d), "white", 12,
+                    (soft_.uniform(-24, 24) if j % 3 else 78, soft_.uniform(0, 360), soft_.uniform(-20, 20)), caps=False, wobble=.04)
 
 
 # On the mantel. The mugs are good china and the hearth is stone.
@@ -849,8 +911,7 @@ MUG = ("#b43a34", "#e9dcc0", "#2f6a5c")
 for k, x in enumerate((-.60, -.43, -.27)):
     n_ = "mantel_mug" + (f"_{k + 1}" if k else "")
     p = r.part(n_, hp(x, top, .56 + .02 * (k % 2)), (0, HY + 40 + 35 * k, 0), grab=dict(name="Mug", mass=.3, sounds=["mug_0"], volume=.4), shatter=dict(of="china", broken=n_ + "_bits", mends=600, count=24, blow=3.2), loose=True, turned=True)
-    f.mug(p, (0, 0, 0), "c_enamel", .095, .043)
-    stripe(p, .095, MUG[k])
+    mug(p, .095, MUG[k])
     b = r.part(n_ + "_bits", hp(x, top, .56 + .02 * (k % 2)), (0, HY, 0), loose=True, turned=True, smooth_angle=30)
     # What is left standing is its foot, and the side that has the handle. The rest lies about, and is as round as it was.
     glaze = lambda c, k=k: MUG[k] if .030 < c.y < .058 else "#f6f1e6"
@@ -865,7 +926,7 @@ for k, x in enumerate((-.60, -.43, -.27)):
             y = min(y, max(.0112, left(a)))
             rad += .012 * (y - .01)
         return V((sin(a) * rad, y, cos(a) * rad))
-    b.sheet(stump, 16, len(wall) - 1, "c_enamel", colour=glaze)
+    b.sheet(stump, 22, len(wall) - 1, "c_enamel", colour=glaze)
     b.curve([(0, .076, .041), (0, .079, .0585), (0, .0665, .074), (0, .040, .073), (0, .0214, .0568), (0, .019, .0405)], [.0062, .0052, .005, .005, .0052, .0065], "c_enamel", seg=6, steps=2, colour="#f6f1e6")
     chip = random.Random(k + 40)
     for j, (a, d, ys, half, up) in enumerate(((40, .080, (.050, .0576, .0584, .078, .094), 30, 1), (118, .070, (.022, .0296, .0304, .050), 24, -1), (196, .088, (.036, .0576, .0584, .072), 33, 1), (252, .066, (.066, .080, .0945), 27, -1), (312, .092, (.018, .0296, .0304, .045), 20, 1))):
@@ -875,6 +936,7 @@ for k, x in enumerate((-.60, -.43, -.27)):
             row = round(v * (len(ys) - 1))
             q = (2 * u - 1) * half + 5 * noise.noise(V((u * 3, row * .9, j + k * 7)))
             y = ys[row] + (.010 * noise.noise(V((u * 2.7, row, j + k * 5))) + .006 * (2 * u - 1) * (1 if j % 2 else -1)) * (row in (0, len(ys) - 1) and ys[row] < .09)
+            y = max(.0308, min(.0572, y)) if .0304 < ys[row] < .0576 else min(.0288, y) if ys[row] < .0296 else y    # the glaze changes at its own line
             return V((sin(q) * .0425, y, cos(q) * .0425))
         low = .0425 * cos(half) - .0050 if up > 0 else -.0440
         into(b, place((sin(a) * d, -low * up if up > 0 else .0440, cos(a) * d), (-90 * up + tip, chip.uniform(0, 360), 0)) @ place((0, -(ys[0] + ys[-1]) / 2, 0)), lambda q: q.sheet(bit, 3, len(ys) - 1, "c_enamel", colour=glaze, thick=.003))
@@ -1155,13 +1217,9 @@ storm("table_lantern", (TX - .06, TT, TZ_ + .10), 30, lamp=dict(bulb="c_lamp", l
 for k, (x, z) in enumerate(((.09, -.05), (-.10, -.09))):
     n_ = "cocoa" + (f"_{k + 1}" if k else "")
     p = r.part(n_, (TX + x, TT, TZ_ + z), (0, 40 + 130 * k, 0), edible=dict(drink=True, hot=True, stages=[n_ + "_gone"], returns=25, name="Cocoa"), smooth_angle=50)
-    f.mug(p, (0, 0, 0), "c_enamel", .088, .043, drink="soil")
-    for j in range(5):
-        p.box((.012, .010, .012), (sin(j * 80) * .017, .0745 + .002 * (j % 2), cos(j * 80) * .017), "white", (0, j * 37, 8), bevel=.003)
-    stripe(p, .088, ("#2f6a5c", "#b43a34")[k])
+    mug(p, .088, ("#2f6a5c", "#b43a34")[k], True)
     p = r.part(n_ + "_gone", (TX + x, TT, TZ_ + z), (0, 40 + 130 * k, 0), smooth_angle=50)
-    f.mug(p, (0, 0, 0), "c_enamel", .088, .043)
-    stripe(p, .088, ("#2f6a5c", "#b43a34")[k])
+    mug(p, .088, ("#2f6a5c", "#b43a34")[k], False)
     r.spot("bits", (TX + x, TT + .11, TZ_ + z), of="steam", size=[.03, .04, .03], rate=1.2)
 
 # A rag rug, plaited and then wound: every turn its own old shirt.
@@ -1612,15 +1670,16 @@ def clementine(p, o):
     def skin(u, v):
         t = 180 * v
         d = V((sin(-360 * u) * sin(t), -cos(t), cos(-360 * u) * sin(t)))
-        rad = .036 * (1 + .025 * noise.noise(d * 1.4 + o * 40))
+        # Loose in its skin, so that it is a little quilted over the segments, and gathered where the stalk went in.
+        rad = .036 * (1 + .025 * noise.noise(d * 1.4 + o * 40) + .008 * math.cos(math.radians(360 * u * 8)) * sin(t) ** 2 * (t > 60))
         return o + V((d.x * rad, d.y * .0315 - .0052 * math.exp(-((180 - t) / 21) ** 2) + .0022 * math.exp(-(t / 18) ** 2), d.z * rad))
-    p.sheet(skin, 18, 10, "paint", soft_to=180, colour=lambda c: mix(mix("#e2761c", "#f39a38", .5 + 1.2 * noise.noise(c * 45)), "#b7a03c", .55 * smooth((c.y - o.y - .0235) / .006)))
-    p.lathe([(.0072, .0268), (.0066, .0286), (.0036, .0280), (.0019, .0282), (.0016, .0312), (0, .0318)], tuple(o), "paint", 6, caps=False, colour=lambda c: "#8d7a48" if c.y - o.y > .030 else "#6f8a3e")
+    p.sheet(skin, 22, 10, "paint", soft_to=180, colour=lambda c: mix(mix("#e2761c", "#f39a38", .5 + 1.2 * noise.noise(c * 45)), "#b7a03c", .55 * smooth((c.y - o.y - .0235) / .006)))
+    p.lathe([(.0072, .0268), (.0066, .0286), (.0036, .0280), (.0019, .0282), (.0016, .0312), (0, .0318)], tuple(o), "paint", 10, caps=False, colour=lambda c: "#8d7a48" if c.y - o.y > .030 else "#6f8a3e")
 
 
 def quarters(p, keep):
     """The skin of one, opened in four from the top. keep: how much of its roundness it still has."""
-    rows, long = 5, 2.85
+    rows, long = 7, 2.85
     line, rad, y = [(0, -.0312, 0)], 0, -.0312
     for k in range(rows * 6):
         lean = keep * long * (k + .5) / (rows * 6)
@@ -1655,7 +1714,9 @@ def segment(p, a):
 
 BO = L2M @ V((2.18, yy, .36))
 bowl = r.part("bowl", tuple(BO), loose=True, solid=True, lm=0, smooth_angle=50, touch=dict(sounds=["wood_0", "wood_2"], volume=.35))
-bowl.lathe([(.06, 0), (.065, .012), (.10, .03), (.142, .078), (.148, .080), (.146, .086), (.136, .084), (.092, .038), (0, .024)], (0, 0, 0), "c_log", 30, colour="#c08c56")
+# Turned from one block, so that the grain runs straight across it, with a foot, a bead under the rim and a thick round lip.
+bowl.lathe([(.052, .003), (.058, 0), (.066, .001), (.068, .010), (.094, .023), (.124, .049), (.1430, .0750), (.1480, .0820), (.1440, .0880), (.1385, .0860), (.1190, .0580), (.0850, .0340), (0, .0240)], (0, 0, 0), "c_log", 40, caps=False,
+           uv_all=lambda c: (c.x * 1.3 + .31, (c.z + .35 * c.y) * 1.3 + .22), colour=lambda c: mix("#a06c3c", "#d2a06a", .5 + .5 * smooth((c.y - .010) / .07) - .25 * (c.y > .083)))
 for j, (x, y, z) in enumerate(((-.05, .062, .025), (.052, .064, .022), (0, .062, -.055), (.0, .112, .0))):
     n_ = "clementine" + (f"_{j + 1}" if j else "")
     words = dict(edible=dict(stages=[n_ + "_half", n_ + "_peel"], returns=40, name="Clementine", crumbs="drops")) if j else {}

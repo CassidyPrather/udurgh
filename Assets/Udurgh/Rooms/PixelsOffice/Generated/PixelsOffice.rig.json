@@ -337,7 +337,7 @@
    "at": [-5.6, 0.0, 2.95],
    "rot": [0.0, 12.0, 0.0],
    "mats": ["veneer", "olive", "mustard", "soft"],
-   "tris": 13292,
+   "tris": 13036,
    "solid": true,
    "lm": 0
   },
@@ -416,7 +416,7 @@
    "at": [-4.1, 0.0, 2.25],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["carbon", "brass_dull", "bulb_warm", "shade", "mustard"],
-   "tris": 2666,
+   "tris": 3074,
    "solid": true,
    "lm": 0,
    "lamp": {
@@ -447,7 +447,7 @@
    "at": [-7.3069, 0.0, 7.6003],
    "rot": [0.0, 92.2457, 0.0],
    "mats": ["putty", "carbon", "key", "void", "book", "stock", "glaze", "ink", "white"],
-   "tris": 4424,
+   "tris": 5451,
    "solid": true,
    "lm": 0
   },
@@ -489,7 +489,7 @@
    "at": [-6.42, 0.0, 7.45],
    "rot": [0.0, 268.0, 0.0],
    "mats": ["carbon", "steel", "olive"],
-   "tris": 5780,
+   "tris": 6380,
    "solid": true
   },
   {
@@ -497,7 +497,7 @@
    "at": [-3.4, 0.0, 6.7],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["mustard"],
-   "tris": 2914,
+   "tris": 3130,
    "solid": true,
    "lm": 0,
    "touch": {
@@ -510,7 +510,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["carbon", "void", "mustard", "olive"],
-   "tris": 12744,
+   "tris": 13356,
    "solid": true
   },
   {
@@ -518,7 +518,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["carbon", "void", "mustard"],
-   "tris": 5936,
+   "tris": 6504,
    "solid": true,
    "touch": {
     "sounds": ["rustle_0", "rustle_1"],
@@ -542,7 +542,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["stock", "book", "rubber_pink", "veneer", "key", "white", "steel", "carbon"],
-   "tris": 888,
+   "tris": 973,
    "solid": true,
    "lm": 0
   },
@@ -584,7 +584,7 @@
    "at": [1.1934, 1.022, 10.3629],
    "rot": [0.0, 128.211, 0.0],
    "mats": ["lunch", "glaze", "stock"],
-   "tris": 2922,
+   "tris": 3750,
    "edible": {
     "stages": ["club_bit", "club_pick"],
     "returns": 30,
@@ -598,7 +598,7 @@
    "at": [1.1934, 1.022, 10.3629],
    "rot": [0.0, 128.211, 0.0],
    "mats": ["lunch", "glaze", "stock"],
-   "tris": 2046,
+   "tris": 2538,
    "loose": true
   },
   {
@@ -614,7 +614,7 @@
    "at": [1.0656, 1.022, 10.3476],
    "rot": [0.0, 218.211, 0.0],
    "mats": ["lunch", "glaze", "stock"],
-   "tris": 2922,
+   "tris": 3750,
    "edible": {
     "stages": ["club_bit_2", "club_pick_2"],
     "returns": 30,
@@ -628,7 +628,7 @@
    "at": [1.0656, 1.022, 10.3476],
    "rot": [0.0, 218.211, 0.0],
    "mats": ["lunch", "glaze", "stock"],
-   "tris": 2046,
+   "tris": 2538,
    "loose": true
   },
   {
@@ -782,7 +782,7 @@
    "at": [0.5591, 0.0, 19.1158],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["putty", "white", "stock"],
-   "tris": 1928,
+   "tris": 2628,
    "solid": true,
    "touch": {
     "sounds": ["metal_1", "metal_2"],
@@ -799,7 +799,7 @@
    "at": [0.5591, 0.0, 19.1158],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["stock"],
-   "tris": 1162,
+   "tris": 1514,
    "loose": true
   },
   {
@@ -815,7 +815,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["pool_tile", "steel", "pool_band", "mortar", "coping", "void", "moon", "white", "ink", "glaze"],
-   "tris": 12665,
+   "tris": 12641,
    "solid": true
   },
   {
@@ -971,8 +971,8 @@
    "name": "porch_chair",
    "at": [1.4, 0.0, -0.46],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["carbon", "void", "mustard"],
-   "tris": 1808,
+   "mats": ["carbon", "void", "mustard", "steel"],
+   "tris": 1924,
    "porch": true
   },
   {
@@ -980,7 +980,7 @@
    "at": [-7.5, 1.17, 13.65],
    "rot": [0.0, 92.2457, 0.0],
    "mats": ["screen_dark", "veneer"],
-   "tris": 188,
+   "tris": 204,
    "lm": 0
   },
   {
@@ -988,7 +988,7 @@
    "at": [-6.1109, 0.0, 10.4884],
    "rot": [0.0, 9.7066, 0.0],
    "mats": ["putty", "void", "steel", "linen", "soft", "mustard"],
-   "tris": 11732,
+   "tris": 12350,
    "solid": true,
    "lm": 0,
    "touch": {
@@ -1637,5 +1637,5 @@
    [16.4, 4.7, 20.8]
   ]
  },
- "triangles": 208269
+ "triangles": 215947
 }

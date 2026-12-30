@@ -30,7 +30,7 @@ for s in (-1, 1):
     bench.box((.05, .02, .30), (-.62 + s * .15, .463, .34), "moulded", (0, 6, 0), bevel=.005, colour=INK)
 for j in range(4):
     a0 = j * .9
-    bench.tube([(-.12 + (.17 + .008 * sin(j * 2)) * cos(TAU * i / 18 + a0), .234 + j * .026, .34 + (.17 + .008 * cos(j * 3)) * sin(TAU * i / 18 + a0)) for i in range(19)], .0135, "moulded", seg=7, colour="#c4632a", _smooth=True)
+    bench.tube([(-.12 + (.17 + .008 * sin(j * 2)) * cos(TAU * i / 15 + a0), .234 + j * .026, .34 + (.17 + .008 * cos(j * 3)) * sin(TAU * i / 15 + a0)) for i in range(16)], .0135, "moulded", seg=5, colour="#c4632a", _smooth=True)
 bench.box((.42, .20, .32), (.36, .317, .34), "enamel", (0, -4, 0), bevel=.008, colour=worn("#4a5550", 4, .8, 1.1, 1))
 for i in range(3):
     bench.box((.12, .075, .012), (.36 - .13 + .13 * i, .35, .507), "moulded", (0, -4, 0), bevel=.003, colour=(CREAM, ORANGE, "#5f8f82")[i])
@@ -156,18 +156,36 @@ bench.box((.17, .016, .030), (.52, BT + .012, .50), "enamel", (0, 50, 0), bevel=
 bench.box((.09, .020, .024), tuple(place((.52, BT + .008, .50), (0, 50, 0)) @ V(.045, -.0, 0)), "wool", (0, 50, 0), bevel=0, colour=INK)
 # A rag, a tin of grease.
 bench.sheet(lambda u, v: V(-.30 + (u - .5) * .26 + .02 * n3((v * 3, 0, 0), 1), BT + .006 + .020 * abs(n3((u * 4, v * 4, 0), 1.2, 3)), .34 + (v - .5) * .24 + .02 * n3((u * 3, 1, 0), 1)), 10, 9, "wool", thick=.004, colour=worn("#c08a5a", 6, .5, 1.1, 1))
-bench.lathe([(.048, 0), (.050, .004), (.050, .058), (.052, .060), (.052, .064), (.046, .064), (.045, .048), (0, .050)], (-.36, BT, .17), "enamel", 24, caps=False, colour=worn("#c9742c", 9, .7, 1.1, 5))
+with finely(bench, .014):
+    bench.lathe([(0, 0), (.0485, 0), (.050, .003), (.050, .056), (.0522, .0575), (.0520, .0640), (.0470, .0645), (.0462, .050), (.030, .046), (0, .051)], (-.36, BT, .17), "paint_gloss", 30, caps=False, colour=lambda q: rgb("#7c5a24") if q[1] < BT + .0555 and math.hypot(q[0] + .36, q[2] - .17) < .0463 else glaze("#c9742c"))
 # Glasses with bolts in them, in a row at the back. They break.
-for k, (x, c) in enumerate(((.34, .5), (.45, .9), (.56, .65))):
+
+
+def bolts_in(p, O, rad, many, n=5):
+    """A heap of bolts and nuts, each lying on those below it."""
+    for i in range(many):
+        k, row = own.uniform(.0052, .0080), i // n
+        a, d = i * 2.51 + row, rad * (.62 if i % n else .08)
+        c = V(d * cos(a), .0145 + row * .0115 + own.uniform(-.001, .002), d * sin(a))
+        b, tone = own.uniform(0, TAU), grey(own.uniform(.55, 1.05))
+        way = V(cos(b), own.uniform(-.30, .30), sin(b))
+        if i % 4 == 3:
+            p.lathe([(k * .55, 0), (k * 1.1, 0), (k * 1.1, k * .9), (k * .55, k * .9), (k * .55, 0)], tuple(O + c), "bare_metal", 6, stand(way + V(0, 1.2, 0)), caps=False, facets=True, colour=tone)
+            continue
+        long = min(k * 3.4, rad * .95)
+        at = tuple(O + c - way.normalized() * (long + k) * .45)
+        p.lathe([(0, 0), (k, 0), (k, k * .72), (0, k * .72)], at, "bare_metal", 6, stand(way), caps=False, facets=True, colour=tone)
+        p.lathe([(k * .52, k * .6), (k * .50, long + k * .6), (0, long + k * .72)], at, "bare_metal", 5, stand(way), caps=False, colour=tone)
+
+
+for k, x in enumerate((.34, .45, .56)):
     A, B = on(BM, (x, BT, .15), (0, 0, 0))
     j = bench if k else r.part("bolt_jar", A, B, smooth_angle=50, loose=True, turned=True, grab=dict(name="Jar of bolts", mass=.4, sounds=["jar_1", "jar_3"], volume=.35), shatter=dict(of="glass", count=22, mends=300, open=True))
     O = V(x, BT, .15) if k else V(0, 0, 0)
-    j.lathe([(.034, .003), (.038, 0), (.041, .006), (.041, .085), (.034, .098), (.034, .108)], tuple(O), "glass_clear", 20, caps=False)
-    j.lathe([(.037, .100), (.037, .118), (.034, .121), (0, .121)], tuple(O), "enamel", 20, caps=False, colour=(ORANGE, INK, "#4f8f80")[k])
-    for i in range(9 if k == 0 else 5):
-        rr = own.uniform(.006, .010)
-        a, d = own.uniform(0, TAU), own.uniform(0, .026)
-        j.lathe([(rr, 0), (rr, rr * .9), (rr * .5, rr * .9), (rr * .5, rr * 3), (0, rr * 3)], tuple(O + V(d * cos(a), .008 + own.uniform(0, .045), d * sin(a))), "bare_metal", 6, (own.uniform(0, 180), 0, own.uniform(0, 180)), caps=False, facets=True, colour=grey(own.uniform(.5, 1)))
+    with finely(j, .013 if k else .0098):
+        glass_jar(j, tuple(O), .108, .041, 18 if k else 24, walls=not k)
+        screw_lid(j, tuple(O + V(0, .0985, 0)), .0365, .0225, glaze((ORANGE, "#3a4144", "#4f8f80")[k]), 16 if k else 26)
+        bolts_in(j, O, .034, 5 if k else 11)
 # A lamp on an arm that reaches over.
 al = r.part("bench_lamp", *on(BM, (.86, BT + .30, .06)), smooth_angle=45, lamp=dict(bulb="phosphor", light=dict(at=[-.45, .30, .34], colour="#a8ffe0", power=1.7, reach=2.8)))
 al.box((.06, .10, .03), (0, 0, .0), "enamel", bevel=.005, colour=INK)
@@ -190,20 +208,57 @@ wr.lathe([(.013, -.016), (.013, .016)], (-.034, .245, 0), "bare_metal", 14, (0, 
 wr.lathe([(.010, -.0145), (.010, .0145)], (0, -.245, 0), "moulded", 12, stand((0, 0, 1)), colour="#0b0b0b")
 wr.box((.026, .16, .028), (0, -.15, 0), "moulded", bevel=.008, colour=ORANGE)
 bt = r.part("blow_torch", *on(BM, (-.08, BT, .17), (0, 40, 0)), smooth_angle=45, turned=True, loose=True, grab=dict(name="Blowtorch, lit", mass=.7, tags_out=["Fire", "Hot"], tip=[0, .275, .150], radius=.045, sounds=["ignite"], volume=.4, home_after=90))
-bt.lathe([(.030, 0), (.043, .004), (.045, .012), (.045, .150), (.036, .175), (.020, .186), (.016, .196)], (0, 0, 0), "enamel", 24, colour=worn("#3f7f74", 7, .8, 1.1, 2))
-bt.lathe([(.0448, .048), (.0482, .050), (.0482, .110), (.0448, .112)], (0, 0, 0), "enamel", 24, caps=False, colour=CREAM)
-bt.lathe([(.018, .19), (.018, .222), (.012, .228), (0, .228)], (0, 0, 0), "bare_metal", 16, caps=False)
-bt.lathe([(.016, 0), (.016, .010), (0, .012)], (0, .208, -.018), "moulded", 14, stand((0, 0, -1)), caps=False, colour=ORANGE)
-bt.tube([(0, .222, 0), (0, .252, .018), (0, .264, .055)], .0065, "brass", seg=8, _smooth=True)
-bt.lathe([(.012, .0), (.0135, .004), (.0135, .050), (.0115, .052), (.0105, .02)], (0, .262, .050), "bare_metal", 16, stand((0, .22, 1)), caps=False, colour=grey(.6))
-bt.lathe([(.0085, 0), (.010, .010), (.006, .035), (0, .062)], (0, .273, .102), "flame_blue", 10, stand((0, .22, 1)), caps=False)
+with finely(bt, .0118):
+    green = glaze("#3f7f74", .85)
+    bt.lathe([(0, .0040), (.0370, .0), (.0425, .0012), (.0440, .0060), (.0440, .0094), (.0450, .0110), (.0450, .1440), (.0438, .1460), (.0446, .1485), (.0415, .1620), (.0320, .1765), (.0215, .1835), (.0205, .1900), (0, .1900)],
+             (0, 0, 0), "paint_gloss", 36, colour=lambda q: rgb("#8f9490") if q[1] < .0095 else green)                                      # drawn steel, with a foot crimped on
+    for y0, y1, c in ((.0460, .0530, glaze(ORANGE)), (.0530, .1060, glaze(CREAM, .85)), (.1060, .1100, "#1d2324")):                          # a paper round it
+        bt.lathe([(.0466, y0), (.0466, y1)], (0, 0, 0), "paint_gloss", 36, caps=False, colour=c)
+    bt.lathe([(.0185, .1890), (.0185, .1960), (.0165, .1975), (.0165, .2140), (.0110, .2210), (.0105, .2260), (0, .2265)], (0, 0, 0), "brass_dull", 18, caps=False)
+    bt.lathe([(.0070, .0), (.0070, .0100)], (0, .2060, -.0150), "brass_dull", 12, stand((0, 0, -1)), caps=False)
+    for i in range(8):                           # the valve, with ribs for a thumb
+        a = TAU * i / 8
+        bt.box((.0058, .0030, .0125), (.0165 * cos(a), .2060 + .0165 * sin(a), -.0312), "moulded", (0, 0, math.degrees(a) + 90), bevel=0, colour=ORANGE)
+    bt.lathe([(0, .0), (.0160, .0), (.0168, .0110), (.0145, .0135), (0, .0135)], (0, .2060, -.0245), "moulded", 16, stand((0, 0, -1)), caps=False, colour=ORANGE)
+    bt.curve([(0, .2230, 0), (0, .2370, .0020), (0, .2520, .0150), (0, .2600, .0360), (0, .2640, .0560)], .0056, "brass", seg=8, steps=2)
+    bt.lathe([(.0056, -.0020), (.0085, .0), (.0085, .0080), (.0056, .0095)], (0, .2600, .0360), "brass", 6, stand((0, .20, 1)), caps=False, facets=True)
+    nose = stand((0, .22, 1))
+    bt.lathe([(0, -.0060), (.0100, -.0040), (.0112, .0120), (.0136, .0165), (.0136, .0460), (.0142, .0500), (.0128, .0503), (.0118, .0200), (0, .0180)], (0, .2620, .0500), "bare_metal", 18, nose, caps=False,
+             colour=lambda q: mix(grey(.62), "#5a4a78", smooth((q[2] - .080) / .022)))                                                      # steel goes blue where it has been hot
+    nm = place((0, .2620, .0500), nose)
+    for i in range(5):                           # where it draws air
+        a = TAU * i / 5
+        d = nm.to_3x3() @ V(cos(a), 0, sin(a))
+        bt.lathe([(.0021, 0), (0, .0001)], tuple(nm @ V(.01125 * cos(a), .0060, .01125 * sin(a))), "moulded", 5, stand(d), caps=False, colour="#060707")
+    # The flame is a shape of its own. The one called flame_blue turns to face whoever looks and stands about the part's origin, a metre wide: held in a hand it lay across the bench.
+    fl = tuple(nm @ V(0, .0470, 0))
+    bt.lathe([(0, 0), (.0100, .0060), (.0092, .0200), (.0060, .0380), (0, .0600)], fl, "torch_flame", 14, nose, caps=False)
+    bt.lathe([(0, 0), (.0056, .0050), (.0040, .0150), (0, .0260)], fl, "torch_flame", 10, nose, caps=False, colour=(1.4, 2.2, 3))
 sp = r.part("spray_bottle", *on(BM, (-.86, BT, .20), (0, -30, 0)), smooth_angle=45, turned=True, loose=True, grab=dict(name="Spray bottle", mass=.5, tags_out=["Water", "Wet"], pour=dict(lip=[0, .245, .075], tags=["Water", "Wet"]), tip=[0, .245, .10], radius=.07, sounds=["drip_1", "rubber_0"], volume=.35))
-sp.lathe([(.030, .002), (.036, 0), (.039, .008), (.039, .110), (.030, .150), (.014, .178), (.014, .190)], (0, 0, 0), "glass_green", 22, caps=False)
-sp.lathe([(.0365, .004), (.0365, .080), (0, .081)], (0, 0, 0), "water_clear", 20, caps=False)
-sp.lathe([(.017, .186), (.017, .208), (0, .210)], (0, 0, 0), "moulded", 16, caps=False, colour=INK)
-sp.box((.024, .036, .085), (0, .232, .018), "moulded", bevel=.008, colour=ORANGE)
-sp.lathe([(.009, 0), (.009, .016), (.004, .018), (0, .018)], (0, .240, .060), "moulded", 12, stand((0, 0, 1)), caps=False, colour=CREAM)
-sp.tube([(0, .222, .044), (0, .195, .050), (0, .170, .040)], [.007, .006, .005], "moulded", seg=8, colour=INK)
+
+
+def section(w, y0, y1, z, k=.45, n=2):
+    """Across something that is wide and tall and runs along z, with soft shoulders."""
+    return [(x, (y0 + y1) / 2 + y, z) for x, y in corners(w, y1 - y0, min(w, y1 - y0) * k, n)]
+
+
+with finely(sp, .0098):
+    sp.lathe([(0, .0030), (.0365, .0), (.0395, .0050), (.0385, .0110), (.0385, .1040), (.0345, .1340), (.0285, .1520), (.0158, .1760), (.0145, .1880), (0, .1880)], (0, 0, 0), "glass_green", 24, caps=False)
+    sp.lathe([(0, .0050), (.0362, .0070), (.0362, .0830), (0, .0815)], (0, 0, 0), "water_clear", 24, caps=False)
+    sp.tube([(0, .1900, 0), (.002, .1000, .003), (.010, .0120, .012)], .0022, "moulded", seg=5, colour="#d9dccb")                        # it drinks through this
+    ring = lambda y, k: [((.0185 - (.0009 if i % 2 else 0)) * k * cos(TAU * i / 20), y, (.0185 - (.0009 if i % 2 else 0)) * k * sin(TAU * i / 20)) for i in range(20)]
+    sp.loft([ring(.1815, .97), ring(.2010, 1), ring(.2030, .90)], "moulded", soft=False, colour=INK)                        # a collar with ribs
+    sp.lathe([(.0125, .2010), (.0125, .2190)], (0, 0, 0), "moulded", 12, caps=False, colour=ORANGE)
+    sp.loft([section(*q) for q in ((.0130, .2290, .2420, -.0350), (.0235, .2150, .2530, -.0260), (.0250, .2110, .2570, -.0100), (.0250, .2130, .2590, .0080), (.0240, .2240, .2585, .0240), (.0210, .2330, .2540, .0500), (.0170, .2350, .2520, .0520))], "moulded", soft=False, colour=ORANGE)
+    for s in (-1, 1):                            # the two halves it is moulded in, and the pin of the trigger
+        sp.lathe([(.0030, 0), (.0030, .0008), (0, .0011)], (s * .0118, .2300, .0310), "moulded", 8, stand((s, 0, 0)), caps=False, colour=INK)
+        sp.box((.0008, .0050, .0230), (s * .01255, .2440, -.0050), "moulded", bevel=0, colour=times(ORANGE, .55))
+    strap(sp, [(0, .2330, .0310), (0, .2200, .0370), (0, .2040, .0400), (0, .1870, .0370), (0, .1710, .0370), (0, .1610, .0430)], [.0130, .0150, .0160, .0165, .0160, .0140], [.0060, .0058, .0050, .0046, .0042, .0034], (1, 0, 0), "moulded", INK, 2, 6, .6)
+    sp.tube([(0, .2180, .0100), (0, .2150, .0370)], .0036, "moulded", seg=6, colour="#d9dccb")
+    for i in range(6):                          # the nozzle turns
+        a = TAU * i / 6
+        sp.box((.0026, .0022, .0120), (.0100 * cos(a), .2430 + .0100 * sin(a), .0590), "moulded", (0, 0, math.degrees(a) + 90), bevel=0, colour=CREAM)
+    sp.lathe([(.0100, -.0010), (.0100, .0120), (.0086, .0140), (.0040, .0140), (0, .0125)], (0, .2430, .0525), "moulded", 14, stand((0, 0, 1)), caps=False, colour=CREAM)
 # A box that something came in. It burns.
 cb = r.part("cardboard_box", *on(BM, (-1.26, .0, .34), (0, 16, 0)), smooth_angle=30, burn=dict(takes=11, burnt=ash(on(BM, (-1.26, .0, .34))[0], .26, 7, "cardboard_box_ash"), flame=1.0), touch=dict(sounds=["wood_2", "rustle_2"], volume=.3))
 CW, CDp, CHg = .42, .34, .30
@@ -267,7 +322,8 @@ sw = r.part("sink_water", *on(NM, (SKX, CT - .10, .335)), water=dict(deep=.1, so
 sw.sheet(lambda u, v: ((u - .5) * .405, 0, (v - .5) * .325), 5, 4, "water_clear")
 si = spare("sink_ice", *on(NM, (SKX, CT - .10, .335)))
 si.sheet(lambda u, v: ((u - .5) * .405, .004 + .006 * abs(n3((u * 5, v * 5, 0), 1.4)), (v - .5) * .325), 7, 6, "puddle_frozen")
-bowl(cnt, (SKX - .05, CT - .186, .30), .075, "#e4ddca")
+with finely(cnt, .015):
+    bowl(cnt, (SKX - .05, CT - .186, .30), .075, "#e4ddca")
 # Two rings of gas on a plate, one lit, and the pot.
 cnt.box((.62, .030, .40), (HBX + .17, CT + .016, .33), "enamel", bevel=.008, colour=INK)
 for x in (HBX, HBX + .34):
@@ -278,8 +334,9 @@ for x in (HBX, HBX + .34):
     cnt.lathe([(.016, 0), (.015, .016), (.006, .020), (0, .020)], (x, CT + .016, .530), "moulded", 16, stand((0, 0, 1)), caps=False, colour=ORANGE)
 r.spot("flame", on(NM, (HBX, CT + .058, .33))[0], (0, 0, 0), name="gas_ring", size=[.10, .035, .10], relights=20, light=dict(colour="#ffb066", power=.5, reach=1.2, bulb=.05))
 pot = r.part("soup_pot", *on(NM, (HBX, CT + .076, .33), (0, 20, 0)), smooth_angle=45, touch=dict(sounds=["metal_2", "plate_1"], volume=.35))
-pot.lathe([(.108, .004), (.114, 0), (.120, .008), (.122, .170), (.127, .174), (.127, .180), (.118, .180), (.116, .012), (0, .012)], (0, 0, 0), "bare_metal", 32, caps=False, colour=grey(1.05))
-pot.lathe([(.117, .135), (0, .136)], (0, 0, 0), "moulded", 28, caps=False, colour="#9a5a26")
+with finely(pot, .021):
+    pot.lathe([(0, .004), (.114, 0), (.121, .010), (.122, .170), (.128, .1745), (.127, .180), (.1200, .180), (.116, .012), (0, .012)], (0, 0, 0), "bare_metal", 44, caps=False, colour=grey(1.05))
+    pot.lathe([(.1175, .1360), (0, .1355)], (0, 0, 0), "paint_gloss", 40, caps=False, colour="#8a4a1e")
 for s in (-1, 1):
     pot.tube([(s * .120, .135, -.045), (s * .160, .145, -.040), (s * .160, .145, .040), (s * .120, .135, .045)], .008, "bare_metal", seg=8)
 pot.lathe([(.022, 0), (.021, .012), (.014, .024), (0, .026)], (.03, .134, .04), "moulded", 12, (10, 0, 8), caps=False, colour="#e9d9b4")
@@ -287,18 +344,35 @@ pot.lathe([(.020, 0), (.020, .010), (0, .011)], (-.05, .134, .0), "moulded", 12,
 pot.tube([(.05, .10, -.03), (.10, .30, -.09), (.115, .36, -.11), (.120, .345, -.125)], .006, "bare_metal", seg=8)
 r.spot("bits", on(NM, (HBX, CT + .42, .33))[0], of="steam", size=[.14, .20, .14], rate=5)
 pan = r.part("wok", *on(NM, (HBX + .34, CT + .072, .33), (0, -52, 0)), smooth_angle=60, turned=True, loose=True, grab=dict(name="Wok", mass=1.6, tags_out=["Weapon", "Damage", "DamageBlunt"], tip=[0, .06, .05], radius=.14, sounds=["plate_0", "metal_1"], volume=.5))
-pan.lathe([(0, .0), (.06, .006), (.11, .030), (.150, .068), (.156, .078), (.150, .078), (.105, .034), (.06, .011), (0, .006)], (0, 0, 0), "bare_metal", 32, caps=False, colour=worn(grey(.34), 6, .7, 1.4, 1))
-pan.tube([(0, .066, -.145), (0, .100, -.22), (0, .120, -.30)], [.009, .010, .010], "bare_metal", seg=8, colour=grey(.4))
-pan.tube([(0, .108, -.255), (0, .150, -.42)], [.014, .016], "enamel", seg=10, colour=wood, ends="round")
+with finely(pan, .028):
+    turned(pan, [(0, .0), (.034, .0014), (.066, .0085), (.100, .0245), (.130, .0480), (.1520, .0745), (.1555, .0785)], (0, 0, 0), "bare_metal", 34, steps=1, colour=worn(grey(.34), 6, .7, 1.4, 1))
+    pan.lathe([(.1555, .0785), (.1572, .0805), (.1538, .0815)], (0, 0, 0), "bare_metal", 34, caps=False, colour=grey(.62))
+    turned(pan, [(.1538, .0815), (.1490, .0752), (.127, .0500), (.098, .0275), (.066, .0118), (.034, .0045), (0, .0032)], (0, 0, 0), "bare_metal", 34, steps=1, colour=worn(grey(.42), 9, .6, 1.5, 4))
+    pan.loft([[(x, y + (.0225 if abs(x) > .02 else .0) * 0, z) for x, y, z in ((-w, y0, z0), (w, y0, z0), (w * .9, y0 + .0032, z0), (-w * .9, y0 + .0032, z0))] for z0, y0, w in ((-.131, .0545, .026), (-.150, .0780, .023), (-.172, .0885, .012), (-.196, .0955, .0085))], "bare_metal", colour=grey(.5))          # a strap that is riveted on, and rolled into a socket
+    pan.finest = .0072
+    for s in (-1, 1):
+        pan.lathe([(.0048, 0), (.0040, .0022), (0, .0030)], (s * .0145, .0680, -.1405), "bare_metal", 10, stand((0, .60, .80)), caps=False, colour=grey(.8))
+    hw = (V(0, .1500, -.4200) - V(0, .0940, -.1900)).normalized()
+    pan.lathe([(.0095, 0), (.0110, .004), (.0120, .055), (.0142, .060), (.0142, .068), (.0125, .070)], (0, .0940, -.1900), "bare_metal", 10, stand(hw), caps=False, colour=grey(.6))
+    pan.lathe([(.0125, .064), (.0140, .072), (.0154, .120), (.0168, .205), (.0150, .225), (0, .2310)], (0, .0940, -.1900), "oak", 10, stand(hw), caps=False)
 # Food to hold over the flame.
 PLT = (-.02 - .16, CT, .47)
-cnt.lathe([(.05, .003), (.055, 0), (.095, .014), (.097, .017), (.092, .017), (.055, .006), (0, .005)], PLT, "moulded", 26, caps=False, colour="#33413e")
-for name, words, tone in (("skewer", dict(grab=dict(name="Skewer", mass=.08, sounds=["wood_3"], volume=.2, home_after=60), cook=dict(done="skewer_done", burnt="skewer_burnt", takes=10, burns=22, edible=True)), "#e8b9a0"), ("skewer_done", {}, "#b56a32"), ("skewer_burnt", {}, "#241a14")):
-    A, B = on(NM, (PLT[0], CT + .034, PLT[2]), (0, 64, 0))
+with finely(cnt, .019):
+    cnt.lathe([(.050, .0), (.055, .0), (.056, .0042), (.090, .0135), (.0976, .0185), (.0962, .0200), (.088, .0165), (.060, .0082), (0, .0072)], PLT, "paint_gloss", 30,
+              colour=lambda q: rgb("#8d7a63") if q[1] < CT + .0030 else glaze("#8a5a34") if q[1] > CT + .0172 else rgb("#c3cbb6"))
+for name, words, tone in (("skewer", dict(grab=dict(name="Skewer", mass=.08, sounds=["wood_3"], volume=.2, home_after=60), cook=dict(done="skewer_done", burnt="skewer_burnt", takes=10, burns=22, edible=True)), "#ecc7b4"), ("skewer_done", {}, "#b56a32"), ("skewer_burnt", {}, "#241a14")):
+    A, B = on(NM, (PLT[0], CT + .0247, PLT[2]), (0, 64, 0))
     s_ = r.part(name, A, B, loose=True, turned=True, smooth_angle=60, **words) if words else spare(name, A, B, smooth_angle=60)
-    s_.tube([(0, 0, -.16), (0, 0, .10)], .0022, "enamel", seg=6, colour="#c9a56a")
-    for i in range(4):
-        s_.ball(.0165, (0, 0, .074 - i * .034), "moulded", (1, .95, .95), 9, rough=.10, colour=tone if i % 2 == 0 or name != "skewer" else "#7fae52")
+    with finely(s_, .0078):
+        s_.tube([(0, 0, -.16), (0, 0, .090), (0, 0, .1005)], [.0021, .0021, .0006], "oak", seg=5, _smooth=True)
+        for i in range(4):                       # rice dumplings, pressed a little flat against each other; the fire gives them a crust
+            c = V(.0005 * (-1) ** i, .0004 * (i % 3 - 1), .074 - i * .0325)
+            raw = rgb(tone if i % 2 == 0 or name != "skewer" else "#8fae62")
+            if name == "skewer":
+                skin = raw
+            else:
+                skin = lambda q, raw=raw, c=c: times(raw, clamp(1.0 + 1.5 * n3(q, 95, 3 + i), .45, 1.7)) if (V(q) - c).normalized().y < .75 else times(raw, .55)
+            turned(s_, [(0, -.0152), (.0080, -.0144), (.0138, -.0086), (.0166, .0), (.0138, .0086), (.0080, .0144), (0, .0152)], tuple(c), "paint_gloss" if name == "skewer" else "moulded", 12, stand((.05 * sin(i * 2), .04, 1)), 1, colour=skin)
 # A shelf with bowls, jars and tins; bottles that break; chopsticks; a cloth on a hook.
 sh = r.part("noodle_shelf", *on(NM, (-.42, 1.42, 0)), smooth_angle=40, lm=1.5, touch=dict(sounds=["china_0", "tink_1"], volume=.3))
 for y in (0, .36):
@@ -311,27 +385,32 @@ for i in range(4):
     bowl(sh, (-.36, .015 + i * .024, .115), .075, ("#33413e", CREAM, "#c4632a", "#33413e")[i], 0, True)
 for i in range(3):
     bowl(sh, (-.18, .015 + i * .022, .11), .062, ("#e4ddca", "#5f8f82", "#e4ddca")[i], 0, True)
-for x, h, c, m_ in ((-.02, .15, "#e2b862", "glass_clear"), (.09, .13, "#7a3a22", "glass_clear"), (.20, .16, "#e9e2cc", "glass_clear")):   # rice, chilli, salt
-    sh.lathe([(.040, 0), (.043, .004), (.043, h - .02), (.036, h)], (x, .014, .11), m_, 20, caps=False)
-    sh.lathe([(.040, .004), (.040, h * .62), (0, h * .66)], (x, .014, .11), "moulded", 18, caps=False, colour=c)
-    sh.lathe([(.040, h - .004), (.040, h + .016), (0, h + .018)], (x, .014, .11), "enamel", 18, caps=False, colour=wood)
-sh.lathe([(.034, 0), (.036, .10), (.033, .10), (.031, .01), (0, .01)], (.32, .014, .11), "moulded", 18, caps=False, colour="#5f8f82")
+with finely(sh, .017):
+    for x, h, c in ((-.02, .15, "#e2b862"), (.09, .13, "#7a3a22"), (.20, .16, "#e9e2cc")):   # rice, chilli, salt
+        glass_jar(sh, (x, .014, .11), h, .043, 16, walls=False)
+        sh.lathe([(0, .010), (.0378, .013), (.0378, h * .60), (0, h * .66)], (x, .014, .11), "moulded", 16, caps=False, colour=c)
+        sh.lathe([(0, h - .004), (.0425, h - .001), (.0430, h + .012), (.0410, h + .016), (0, h + .017)], (x, .014, .11), "oak", 16, caps=False)
+    sh.lathe([(0, .0), (.0350, .0), (.0365, .004), (.0365, .098), (.0335, .100), (.031, .01), (0, .01)], (.32, .014, .11), "paint_gloss", 24, caps=False, colour="#4d776c")
 for i in range(9):
     a = i * 2.4
     sh.tube([(.32 + .012 * cos(a), .03, .11 + .012 * sin(a)), (.32 + .032 * cos(a), .23 + .006 * (i % 3), .11 + .032 * sin(a))], [.0024, .0033], "enamel", seg=5, colour=("#2a1a12", "#8a2f1c", "#c9a56a")[i % 3])
 for i in range(8):                               # a pile of tins, as one keeps in a bunker
     can(sh, (-.42 + (i % 5) * .072 + (.036 if i > 4 else 0), .374 + (.118 if i > 4 else 0), .11), i, (0, i * 70, 0), open_=False, seg=11)
 for i in range(4):                               # noodles in bags
-    sh.box((.105, .045, .13), (.06 + .0 * i, .398 + i * .047, .115), "enamel", (0, (4, -6, 2, 8)[i], 0), bevel=.016, segments=2, colour=(ORANGE, CREAM, ORANGE, "#5f8f82")[i])
+    sh.box((.105, .045, .13), (.06 + .0 * i, .398 + i * .047, .115), "paint_gloss", (0, (4, -6, 2, 8)[i], 0), bevel=.016, segments=2, colour=glaze((ORANGE, CREAM, ORANGE, "#5f8f82")[i]))
 sh.box((.20, .17, .15), (.33, .460, .115), "carton", (0, 6, 0), bevel=.004)
 sticker(sh, 6, place((.33, .465, .115), (0, 6, 0)) @ Matrix.Translation((0, 0, .076)), .12, 3)
 for i in range(4):                               # what hangs under it
     x = -.30 + i * .16
     sh.tube([(x, -.014, .17), (x, -.036, .17), (x, -.036, .182), (x, -.024, .186)], .0028, "bare_metal", seg=5)
     if i == 0:
-        sh.tube([(x, -.04, .18), (x, -.25, .18)], .005, "bare_metal", seg=7); sh.lathe([(.0, -.022), (.030, -.012), (.040, .010), (.036, .010), (.028, -.008), (0, -.017)], (x, -.262, .18), "bare_metal", 18, caps=False)
+        sh.tube([(x, -.04, .18), (x, -.25, .18)], .005, "bare_metal", seg=7)
+        with finely(sh, .0150):
+            sh.lathe([(.0, -.022), (.030, -.012), (.040, .010), (.036, .010), (.028, -.008), (0, -.017)], (x, -.262, .18), "bare_metal", 18, caps=False)
     elif i == 1:
-        sh.tube([(x, -.04, .18), (x, -.20, .18)], .006, "enamel", seg=7, colour=wood); sh.lathe([(.05, -.035), (.052, .0), (.048, .0), (.046, -.033), (0, -.05)], (x, -.225, .18), "bare_metal", 18, stand((0, .5, .9)), caps=False)
+        sh.tube([(x, -.04, .18), (x, -.20, .18)], .006, "enamel", seg=7, colour=wood)
+        with finely(sh, .0150):
+            sh.lathe([(.05, -.035), (.052, .0), (.048, .0), (.046, -.033), (0, -.05)], (x, -.225, .18), "bare_metal", 18, stand((0, .5, .9)), caps=False)
     elif i == 2:
         sh.box((.022, .17, .006), (x, -.12, .18), "enamel", bevel=.002, colour=wood); sh.box((.055, .09, .005), (x, -.25, .18), "bare_metal", bevel=.002)
     else:
@@ -340,10 +419,12 @@ for k, (x, mat_, h) in enumerate(((.30, "glass_green", .29), (.39, "glass_amber"
     A, B = on(NM, (-.36 + k * .085, CT, .10))
     if k:                                        # these stay where they are
         if k == 1:
-            f.bottle(cnt, (-.36 + k * .085, CT, .10), h, mat_, "enamel", "enamel", .034)
+            with finely(cnt, .010):
+                flagon(cnt, (-.36 + k * .085, CT, .10), h, mat_, .034, glaze(CREAM), "#5a2418", glaze(RUST), "#1e0d08", 18)
         continue
     b_ = r.part("bottle", A, B, smooth_angle=55, turned=True, loose=True, grab=dict(name=("Rice wine", "Soy sauce", "Melon syrup")[k], mass=.5, tags_out=["Projectile"], sounds=["glass_0", "glass_2"], volume=.35), shatter=dict(of="glass", broken="bottle_broken" + ("_2" if k else ""), count=26, mends=300, open=True))
-    f.bottle(b_, (0, 0, 0), h, mat_, "enamel", "enamel", .034)
+    with finely(b_):
+        flagon(b_, (0, 0, 0), h, mat_, .034, glaze(CREAM), glaze(ORANGE), glaze("#5f8f82"), "#1f3a24")
     bb = spare("bottle_broken", A, B, smooth_angle=30)
     bb.lathe([(.019, .005), (.027, 0), (.032, .0015), (.034, .008), (.034, h * .16)], (0, 0, 0), mat_, 16, caps=False)
     for i in range(6):
@@ -364,7 +445,8 @@ fr.box((.18, .010, .010), (0, fh - .042, fd - .06), "phosphor", bevel=0)
 for k, (x, y) in enumerate(((-.18, .036), (-.09, .036), (.0, .036), (-.17, .304), (-.09, .304))):
     can(fr, (x, y, .30 + .06 * (k % 2)), k, open_=False, seg=14)
 fr.box((.17, .07, .15), (.13, .072, .28), "moulded", bevel=.010, colour="#5f8f82")
-fr.lathe([(.05, 0), (.055, .05), (.056, .054), (0, .056)], (.13, .557, .28), "moulded", 18, caps=False, colour=CREAM)
+with finely(fr, .017):
+    fr.lathe([(0, 0), (.050, .0), (.055, .046), (.0575, .047), (.0570, .0540), (0, .0545)], (.13, .557, .28), "moulded", 20, caps=False, colour=lambda q: rgb(CREAM) if q[1] < .6035 else rgb("#4f8f80"))
 fd_ = r.part("fridge_door", *on(FM, (-fw / 2 + .004, 0, fd + .004)), smooth_angle=36, turned=True, loose=True, hinge=dict(open=-105, axis="y", seconds=.7, text="Fridge", sound="cabinet_0", shuts="cabinet_1"))
 fd_.box((fw - .008, fh - .004, .040), (fw / 2 - .004, fh / 2, .022), "enamel", bevel=.012, segments=2, colour=worn("#c3bda6", 3, .85, 1.06, 5))
 fd_.box((fw - .09, fh - .09, .010), (fw / 2 - .004, fh / 2, -.002), "moulded", bevel=.003, colour=CREAM)
@@ -372,11 +454,12 @@ fd_.tube([(fw - .06, .52, .040), (fw - .06, .53, .072), (fw - .06, .70, .072), (
 for k, (x, y, s_, a) in enumerate(((.16, .62, .13, -8), (.32, .56, .10, 12), (.20, .42, .11, 5), (.36, .34, .14, -14))):
     sticker(fd_, (1, 4, 7, 5)[k], place((x, y, .0425)), s_, a, .002)
 cold = r.part("frozen_bottle", *on(FM, (.12, .305, .30)), smooth_angle=50, turned=True, loose=True, grab=dict(name="Far too cold", mass=.6, tags_out=["Cold", "Freezer"], tip=[0, .12, 0], radius=.08, sounds=["tink_0", "glass_1"], volume=.35, home_after=90))
-cold.lathe([(.030, .002), (.036, 0), (.040, .006), (.040, .130), (.030, .165), (.016, .185), (.016, .205)], (0, 0, 0), "puddle_frozen", 20, caps=False)
-cold.lathe([(.020, .200), (.020, .222), (0, .224)], (0, 0, 0), "enamel", 16, caps=False, colour="#5f8f82")
-for i in range(9):                               # rime on its shoulders
-    a = i * 2.4
-    cold.ball(.010, (.034 * cos(a), .10 + .009 * i, .034 * sin(a)), "puddle_frozen", (1, .6, 1), 6, rough=.3)
+with finely(cold, .0098):
+    cold.lathe([(0, .002), (.036, 0), (.040, .008), (.040, .128), (.0375, .144), (.030, .163), (.0165, .186), (.016, .205), (0, .205)], (0, 0, 0), "puddle_frozen", 26, caps=False)
+    screw_lid(cold, (0, .1995, 0), .0195, .0240, glaze("#5f8f82"), 18)
+    for i in range(9):                           # rime on its shoulders, and where it stands
+        a, low = i * 2.4, i > 6
+        cold.rock(.0085 - .0003 * i, (.0375 * cos(a), .012 if low else .108 + .0050 * i, .0375 * sin(a)), "puddle_frozen", (1, .55, 1), .6, 1)
 rub_edges(cnt, "enamel")
 rub_edges(fr, "enamel")
 # Two stools: one is a drum with a cushion.
@@ -586,18 +669,31 @@ pn.lathe([(0, -1.005), (.030, -.99), (.040, -.96), (.030, -.93), (.018, -.90)], 
 # On the sill of the window: field glasses, a pot plant, a tin rabbit.
 inside = win_m @ Matrix.Translation((0, LOWY + .001, 0))
 sl = r.part("sill_things", *on(inside, (0, 0, 0)), smooth_angle=50, lm=1.3)
-sl.lathe([(.055, .003), (.060, 0), (.075, .10), (.078, .102), (.070, .102), (.058, .02)], (-1.86, 0, .15), "enamel", 22, caps=False, colour=worn("#33413e", 5, .8, 1.2, 1))
+with finely(sl, .021):
+    sl.lathe([(0, 0), (.058, 0), (.060, .003), (.0735, .082), (.0790, .084), (.0800, .100), (.0730, .103), (.066, .078), (0, .078)], (-1.86, 0, .15), "paint_gloss", 24, caps=False, colour=lambda q: rgb("#6b5a44") if q[1] < .0035 else rgb("#2f3d3a"))
 sl.lathe([(.068, .085), (0, .092)], (-1.86, 0, .15), "soil", 16, caps=False)
 for i in range(10):
     leaf_(sl, (-1.86 + .01 * cos(i), .09, .15 + .01 * sin(i)), i * 137.5, .30 - .012 * i, .040, 82 - 3 * i, 30 + 6 * i, "#5f8f5a", 5, .5)
 bn = r.part("field_glasses", *on(inside, (.62, .045, .14), (0, 168, 0)), smooth_angle=50, turned=True, loose=True, grab=dict(name="Field glasses", mass=.7, sounds=["rubber_1", "glass_0"], volume=.3))
-for s in (-1, 1):
-    bn.lathe([(.017, -.085), (.020, -.082), (.020, -.060), (.016, -.055), (.022, -.02), (.034, .02), (.036, .07), (.033, .072), (.031, .062), (0, .060)], (s * .036, 0, 0), "tyre", 20, stand((s * .03, 0, 1)), caps=False, colour=worn("#7d8a78", 9, .8, 1.1, s))
-    bn.lathe([(.030, .063), (0, .064)], (s * .036 + s * .002, 0, 0), "glass_green", 18, stand((s * .03, 0, 1)), caps=False)
-bn.box((.030, .018, .05), (0, .004, -.01), "moulded", bevel=.005, colour=BLACKISH)
-bn.lathe([(.010, -.02), (.010, .02)], (0, .016, -.01), "moulded", 12, stand((0, 0, 1)), colour=ORANGE)
+with finely(bn, .0118):
+    for s in (-1, 1):
+        ax, o = stand((s * .03, 0, 1)), (s * .036, 0, 0)
+        bn.lathe([(0, -.0855), (.0146, -.0860), (.0152, -.0912), (.0200, -.0920), (.0212, -.0900), (.0212, -.0835), (.0201, -.0822), (.0212, -.0809), (.0212, -.0690), (.0185, -.0670)], o, "moulded", 22, ax, caps=False, colour="#1b1f20")                                    # an eyecup that turns
+        bn.lathe([(.0144, -.0862), (0, -.0845)], o, "glass_green", 16, ax, caps=False)
+        bn.lathe([(.0185, -.0690), (.0205, -.0560), (.0240, -.0230), (.0345, .0240), (.0360, .0400), (.0360, .0620)], o, "tyre", 24, ax, caps=False, colour=worn("#7d8a78", 9, .8, 1.1, s))
+        bn.lathe([(.0345, .0610), (.0384, .0630), (.0384, .0735), (.0365, .0752), (.0340, .0745), (.0322, .0640), (0, .0600)], o, "moulded", 26, ax, caps=False, colour="#1b1f20")
+        bn.lathe([(.0325, .0655), (.0200, .0675), (0, .0682)], o, "glass_green", 20, ax, caps=False)
+        for z_, y_ in ((-.034, .0), (.012, .0)):                                                                              # an arm to the hinge, before and behind
+            bn.loft([[(s * x_, y_ + yy, z_ + zz) for yy, zz in ((-t, -.0065), (t, -.0065), (t, .0065), (-t, .0065))] for x_, t in ((.0010, .0062), (.0110, .0062), (.0240, .0085))], "moulded", soft=False, colour="#262c2b")
+        bn.lathe([(0, -.0030), (.0042, -.0020), (.0042, .0020), (0, .0030)], (s * .0580, .0040, -.0330), "bare_metal", 8, (0, 90, 0), caps=False)                                    # where a strap would go
+    along_ = stand((0, 0, 1))
+    bn.lathe([(0, -.0460), (.0078, -.0450), (.0078, .0240), (0, .0250)], (0, 0, 0), "moulded", 12, along_, caps=False, colour="#1b1f20")
+    ring = lambda z, k: [((.0128 - (.0008 if i % 2 else 0)) * k * cos(TAU * i / 24), .0065 + (.0128 - (.0008 if i % 2 else 0)) * k * sin(TAU * i / 24), z) for i in range(24)]
+    bn.loft([ring(-.0240, .95), ring(-.0225, 1), ring(-.0045, 1), ring(-.0030, .95)], "moulded", soft=False, colour=ORANGE)       # the wheel that makes it sharp
 sm2 = r.part("sill_mug", *on(inside, (.98, 0, .17), (0, 30, 0)), smooth_angle=50, turned=True, loose=True, grab=dict(name="Mug", mass=.3, sounds=["mug_0", "china_1"], volume=.35))
-f.mug(sm2, (0, 0, 0), "paint_gloss", .09, .040, 0)
+with finely(sm2):
+    cup(sm2, (0, 0, 0), .09, .040, 118, None, "#dcd6c4", rim=glaze("#8a5a34"))
+    sm2.lathe([(.0268, .0066), (0, .0071)], (0, 0, 0), "paint_gloss", 20, caps=False, colour="#6a4a30")      # cold, and nearly all drunk
 
 # -- the tunnel ----------------------------------------------------------------------------------------------------------------------------------------------
 def TL(s, side=0):
@@ -631,26 +727,87 @@ coat = r.part("raincoat", *on(m, (-.20, 1.735, .082)), swing=dict(sounds=["cloth
 yl = worn("#d8882c", 4, .85, 1.08, 1)
 
 
-def coat_(u, v):
-    """Round it goes, from the hook to the hem: wider as it falls, in folds."""
+def coat_(u, v, lift=0.0):
+    """Round it goes, from the collar to the hem. It hangs by its neck, so the folds start at the shoulders and grow; one side is lower than the other. u .25 is the front."""
     a = TAU * u
-    w = lerp(.05, .24, smooth(v / .16)) * (1 + .22 * max(0, v - .16))
-    d = lerp(.025, .070, smooth(v / .2)) * (1 + .4 * v)
-    k = 1 + (.16 * sin(a * 7 + 1) + .08 * sin(a * 11)) * smooth((v - .15) / .5)
-    return V(w * k * cos(a), .0 - 1.02 * v, d * k * sin(a) - .010)
+    w = lerp(.052, .185, smooth(v / .115) ** .8) + .062 * smooth((v - .10) / .9) + .020 * smooth((v - .8) / .2)
+    d = lerp(.030, .062, smooth(v / .14)) + .030 * smooth((v - .15) / .85)
+    grow = smooth((v - .10) / .55)
+    f_ = a * 4 + 1.1 * sin(a * 2 + .6) + 1.3 * v                                   # they wander as they fall, and no two are as wide
+    sharp = 1 - 2 * abs(sin(f_)) ** .75
+    k = 1 + grow * (.105 * sharp + .050 * sin(a * 7 + 2.0 + v)) + .02 * n3((cos(a) * 2, v * 6, sin(a) * 2), 1, 3)
+    front = max(0, sin(a))
+    x = w * k * cos(a) + .010 * v * v
+    z = d * (k if front < .97 else lerp(k, 1.05, .6)) * sin(a) - .012 - .016 * v
+    y = -.050 - .045 * smooth(abs(cos(a)) * v / .115) - .955 * v - .018 * sin(a * 2 + 1) * v + .010 * sharp * grow * v
+    return V(x, y, z + (lift if sin(a) > 0 else -lift))
 
 
-coat.sheet(coat_, 30, 6, "hide", thick=.004, uv_scale=(2, 2), colour=yl)
-for s in (-1, 1):
-    coat.loft([[(s * (.215 + .035 * k + .04 * cos(a)), -.13 - .62 * k, .012 + .036 * sin(a) * (1 + .1 * sin(k * 9))) for a in [TAU * j / 12 for j in range(12)]] for k in (0, .2, .45, .7, 1)], "hide", colour=yl)
-coat.loft([[(x * k * 1.0, y, z * k + dz) for x, z in corners(.20, .13, .05, 3)] for y, k, dz in ((.02, .3, 0), (.0, .8, .01), (-.07, 1.05, .035), (-.14, .95, .055), (-.20, .55, .05))], "hide", colour=yl)
-for i in range(4):
-    coat.lathe([(.010, 0), (.010, .004), (0, .005)], (.03, -.30 - i * .17, .082 + .012 * i), "moulded", 10, stand((0, 0, 1)), caps=False, colour=INK)
-hel = r.part("bike_helmet", *on(m, (.26, 1.60, .150), (0, 0, 0)), smooth_angle=60, turned=True, loose=True, grab=dict(name="Helmet", mass=1.1, sounds=["rubber_0", "thud_1"], volume=.4))
-hel.lathe([(.088, -.115), (.105, -.105), (.122, -.05), (.128, .0), (.118, .06), (.085, .108), (.040, .130), (0, .135)], (0, 0, 0), "enamel", 28, caps=False, scale=(1, 1, 1.12), colour=worn(INK, 6, .8, 1.3, 1))
-hel.lathe([(.100, -.112), (.085, -.10), (0, -.06)][::-1], (0, -.004, 0), "hide", 24, caps=False, scale=(1, 1, 1.12), colour="#39423e")
-hel.sheet(lambda u, v: V(.134 * sin((u - .5) * 2.5), lerp(-.035, .055, v), .150 * cos((u - .5) * 2.5) * (1 - .10 * v)), 14, 3, "moulded", both=True, thick=.004, colour="#15302b")
-sticker(hel, 0, place((.128, .055, .02), (0, 0, 0)) @ Matrix.Rotation(math.radians(90), 4, "Y"), .075, 0)
+rubber_ = lambda q: times("#c87a22", clamp(.93 + .22 * n3(q, 5, 1) + .20 * n3((q[0] * 3, q[1], q[2] * 3), 9, 4), .7, 1.15))
+coat.sheet(lambda u, v: coat_(u, v ** 1.15), 38, 7, "oilskin", colour=rubber_, soft_to=88)
+for s in (-1, 1):                                # sleeves: flat, since nobody is in them; out of the shoulder, creased at the elbow, with a cuff turned back
+    rows = []
+    for k, (y, x, z, w, t) in enumerate(((-.070, .085, -.012, .030, .018), (-.092, .150, -.010, .046, .026), (-.150, .196, -.004, .058, .036), (-.350, .226, .016, .060, .036), (-.385, .226, .024, .053, .025), (-.560, .240, .018, .058, .030), (-.668, .248, .024, .059, .030), (-.670, .248, .024, .066, .037), (-.735, .252, .028, .067, .036), (-.736, .252, .028, .059, .028), (-.700, .250, .027, .055, .024))):
+        rows.append([(s * (x + w * cos(a) * (1 + .05 * sin(k * 1.7))), y + .012 * cos(a) * (1 if k < 3 else .3), z + t * sin(a) * (1 + .22 * sin(a * 2 + k * 1.9))) for a in [TAU * j / 10 for j in range(10)]])
+    coat.loft(rows, "oilskin", colour=rubber_)
+# The hood hangs down behind, so from in front one sees its edge: a collar that stands open, with a fold laid over it.
+def hood_(u, v):
+    a = lerp(-.62, math.pi + .62, u)              # open in front
+    fall = sin(math.pi * v)
+    front = max(0, -sin(a)) + max(0, abs(cos(a)) - .75)
+    k = 1 + .10 * sin(a * 3 + v * 2.2) * fall
+    w, d_ = lerp(.054, .088, smooth(v)) * k + .020 * fall, lerp(.030, .046, smooth(v)) * k + .016 * fall
+    return V(w * cos(a), lerp(-.075, -.135, v) + .078 * fall - .030 * front * v + .012 * sin(a * 2 + .5) * v, -.008 - d_ * sin(a) + .012 * v)
+
+
+coat.sheet(hood_, 16, 4, "oilskin", colour=rubber_, soft_to=88)
+strap(coat, [(-.018, -.040, -.030), (-.010, .004, -.016), (0, .018, -.004), (.010, .004, -.016), (.018, -.040, -.030)], .008, .0025, (0, .3, 1), "moulded", INK, 1, 4)      # the loop that it hangs by
+# A flap down the front, with studs; a pocket on each side under a flap of its own.
+edge_ = [coat_(.25, v ** 1.15) for v in [.10 + .90 * i / 10 for i in range(11)]]
+strap(coat, [q + V(0, 0, .0055) for q in edge_], .044, .0055, (1, 0, .06), "oilskin", rubber_, 1, 4, .35)
+for i in range(5):
+    q = through(edge_, 0, 4)[0][3 + i * 8]
+    coat.lathe([(.0085, 0), (.0080, .0030), (0, .0026)], (q.x, q.y, q.z + .0078), "bare_metal", 10, stand((0, .05, 1)), caps=False, colour=grey(.8))
+for u0 in (.140, .305):
+    coat.sheet(lambda u, v: coat_(u0 + .055 * u, (.595 + .062 * v) ** 1.0, 0) + V(0, 0, .0075 + .004 * v), 6, 2, "oilskin", thick=.004, colour=rubber_)
+hel = r.part("bike_helmet", *on(m, (.26, 1.60, .150), (0, 0, 0)), smooth_angle=50, turned=True, loose=True, grab=dict(name="Helmet", mass=1.1, sounds=["rubber_0", "thud_1"], volume=.4))
+HP = through([(.0960, -.1240, 0), (.1060, -.1120, 0), (.1150, -.0800, 0), (.1225, -.0400, 0), (.1270, .0050, 0), (.1230, .0480, 0), (.1060, .0880, 0), (.0740, .1180, 0), (.0360, .1320, 0), (0, .1355, 0)], 0, 2)[0]
+
+
+def dome(a, y, out=0.0):
+    """On the shell: a goes round from the face, y up it. The chin stands out, and the back tucks in."""
+    i = next((i for i in range(len(HP) - 1) if HP[i + 1].y >= y), len(HP) - 2)
+    w = lerp(HP[i].x, HP[i + 1].x, clamp((y - HP[i].y) / max(1e-6, HP[i + 1].y - HP[i].y))) + out
+    chin = .020 * smooth((-.030 - y) / .055) * max(0, cos(a)) ** 3
+    return V(w * sin(a), y + (out * 1.0 if y > .10 else 0), (w * 1.13 + chin) * cos(a))
+
+
+shell_tone = lambda q: times("#2d3937", clamp(1 + .25 * n3(q, 9, 2), .8, 1.2))
+rows = [[tuple(dome(TAU * j / 30, y)) for j in range(30)] for y in [q.y for q in HP[::2]][:-1]] + [[(0, .1355, 0)]]
+with finely(hel, .0100):
+    hel.loft(rows, "paint_gloss", colour=shell_tone)
+    ED = [(a, y) for a, y in ((-1.30, -.030), (-1.05, -.042), (-.55, -.048), (0, -.050), (.55, -.048), (1.05, -.042), (1.30, -.030), (1.36, .006), (1.28, .040), (.95, .054), (.50, .061), (0, .063), (-.50, .061), (-.95, .054), (-1.28, .040), (-1.36, .006))]
+    rim_ = through([dome(a, y, .0030) for a, y in [*ED, ED[0]]], 0, 2)[0]
+    hel.tube(rim_, .0042, "moulded", seg=4, _smooth=True, colour="#101414")                                          # rubber round the opening
+    lo_ = lambda a: -.045 + .013 * (abs(a) / 1.25) ** 3
+    hi_ = lambda a: .058 - .017 * (abs(a) / 1.25) ** 2.4
+    hel.sheet(lambda u, v: dome(lerp(1.27, -1.27, u), lerp(lo_(lerp(1.27, -1.27, u)), hi_(lerp(1.27, -1.27, u)), v), .0034), 14, 4, "paint_gloss", colour=lambda q: mix("#081512", "#1d5146", smooth((q[1] + .02) / .08)))      # a visor that has been silvered
+    for s in (-1, 1):                            # what it turns on
+        q = dome(s * 1.42, .010, .0)
+        hel.lathe([(.0200, -.004), (.0200, .0060), (.0180, .0082), (0, .0085)], tuple(q), "moulded", 18, stand((s, 0, .12)), caps=False, colour="#171c1c")
+        hel.box((.0016, .0025, .0120), tuple(q + V(s * .0088, 0, 0)), "moulded", bevel=0, colour=CREAM)
+    for x0, x1, c in ((-.020, -.008, ORANGE), (.008, .020, ORANGE)):      # two stripes from the brow to the neck
+        path = [V(0, y, z) for y, z in [(q.y, q.x * 1.13) for q in HP if q.y > .072] + [(q.y, -q.x * 1.13) for q in HP[::-1] if q.y < .1355]]
+        hel.sheet(lambda u, v, x0=x0, x1=x1: (lambda q, k: V(lerp(x1, x0, u), q.y * (1 + .010 * k) + .0016 * k - 6.5 * lerp(x1, x0, u) ** 2 * k, q.z + (.0022 if q.z > 0 else -.0022) * (1 - k) + 0 * k))(path[round(v * (len(path) - 1))], smooth((path[round(v * (len(path) - 1))].y - .02) / .10)), 1, len(path) - 1, "paint_gloss", colour=glaze(c))
+    for i in (-1, 0, 1):                         # breath gets out at the chin
+        a = i * .16
+        q = dome(a, -.079, .0004)
+        hel.box((.0150, .0052, .0030), tuple(q), "moulded", (12, math.degrees(a), 0), bevel=0, colour="#070909")
+    hel.tube([tuple(dome(TAU * j / 32, -.1235, -.0010)) for j in range(33)], .0050, "moulded", seg=4, _smooth=True, colour="#101414")
+    hel.lathe([(.0980, -.1235), (.0820, -.0950), (0, -.0600)], (0, 0, 0), "wool", 16, caps=False, scale=(1, 1, 1.13), colour=grey(.55))
+    strap(hel, [(-.0880, -.1120, .010), (-.0800, -.1500, .016), (-.0300, -.1730, .022), (.0280, -.1720, .022)], .0190, .0022, (0, .1, 1), "wool", grey(.35), 2, 4, .4)      # a strap that hangs open
+    hel.box((.0220, .0040, .0250), (.0300, -.1717, .022), "bare_metal", (0, 0, 4), bevel=.0012)
+sticker(hel, 0, place(tuple(dome(math.pi / 2 + .62, .046, .0008)), (0, 90 + 35.5, 0)) @ Matrix.Rotation(math.radians(-15), 4, "X"), .058, 0)
 # A lamp on the ceiling, long and cold, and an arrow of paint towards the inside.
 tl = r.part("tunnel_lamp", (.12, tunnel_h(.12, 2.05) - .005, 2.05), (0, 0, 0), smooth_angle=45, lamp=dict(bulb="phosphor", light=dict(at=[0, -.25, 0], colour="#a8ffe0", power=1.9, reach=3.8), tough=True))
 tl.box((.15, .045, 1.24), (0, -.022, 0), "enamel", bevel=.008, colour=drab)

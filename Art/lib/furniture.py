@@ -454,13 +454,13 @@ def mug(p, at, mat, h=0.09, r=0.04, yaw=0, drink=None):
     """With no drink it is empty, all the way down."""
     x, y, z = at
     p.lathe([(r * .72, .003), (r * .74, 0), (r * 0.8, 0), (r * 0.9, 0.004), (r * .97, h * .12), (r, h * .97), (r * .985, h), (r * .93, h), (r * 0.905, h * .975), (r * .87, h * .16),
-             (r * .76, h * .085), (0, h * .074)], at, mat, 22)
+             (r * .76, h * .085), (0, h * .074)], at, mat, 32)
     a = math.radians(yaw)
     d = lambda k, yy: (x + math.sin(a) * k, y + yy, z + math.cos(a) * k)
-    p.curve([d(r * 0.95, h * 0.80), d(r * 1.36, h * .835), d(r * 1.72, h * 0.70), d(r * 1.70, h * 0.42), d(r * 1.32, h * .225), d(r * 0.94, h * 0.20)], [.0062, .0052, .005, .005, .0052, .0065], mat, seg=7, steps=3)
+    p.curve([d(r * 0.95, h * 0.80), d(r * 1.36, h * .835), d(r * 1.72, h * 0.70), d(r * 1.70, h * 0.42), d(r * 1.32, h * .225), d(r * 0.94, h * 0.20)], [.0062, .0052, .005, .005, .0052, .0065], mat, seg=9, steps=4)
     if drink and drink != mat:
         # Level, but climbing a little where it meets the side.
-        p.lathe([(r * .9, h * .802), (r * .84, h * .79), (0, h * .79)], at, drink, 22, caps=False)
+        p.lathe([(r * .9, h * .802), (r * .84, h * .79), (0, h * .79)], at, drink, 32, caps=False)
 
 
 def plate(p, at, r, mat, rim=None):

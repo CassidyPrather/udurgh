@@ -192,7 +192,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cord"],
-   "tris": 11522,
+   "tris": 11500,
    "solid": true
   },
   {
@@ -221,7 +221,7 @@
    "at": [1.6, 0.42, 11.5],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark_plum", "bark_gold", "bark_rose", "cord"],
-   "tris": 15256,
+   "tris": 14335,
    "solid": true
   },
   {
@@ -236,8 +236,8 @@
    "name": "weaving",
    "at": [-0.344, 0.14, 7.331],
    "rot": [0.0, 205.0, 0.0],
-   "mats": ["woven", "bark_gold", "bark_plum", "thread", "cord_fine", "bark_rose", "yarn"],
-   "tris": 11884,
+   "mats": ["woven", "bark_gold", "bark_rose", "bark_plum", "thread", "cord_fine", "yarn"],
+   "tris": 13080,
    "solid": true,
    "touch": {
     "sounds": ["cloth_0", "cloth_1"],
@@ -250,8 +250,8 @@
    "name": "weaving_2",
    "at": [5.5837, 0.34, 9.2],
    "rot": [0.0, 120.0, 0.0],
-   "mats": ["woven", "bark_gold", "bark_plum", "thread", "cord_fine", "bark_rose", "yarn"],
-   "tris": 8790,
+   "mats": ["woven", "bark_gold", "bark_rose", "bark_plum", "thread", "cord_fine", "yarn"],
+   "tris": 9890,
    "solid": true,
    "touch": {
     "sounds": ["cloth_0", "cloth_1"],
@@ -271,7 +271,7 @@
    "at": [5.5837, 0.34, 9.2],
    "rot": [0.0, 120.0, 0.0],
    "mats": ["bark_gold", "yarn", "cord_fine", "charred", "woven", "wool_ash", "thread"],
-   "tris": 3498,
+   "tris": 3410,
    "loose": true
   },
   {
@@ -279,7 +279,7 @@
    "at": [1.6, 0.42, 11.5],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark_rose", "bark_plum", "thread", "cord_fine"],
-   "tris": 1515,
+   "tris": 2186,
    "lm": 0
   },
   {
@@ -359,7 +359,7 @@
    "at": [-3.4, 0.1571, 7.0],
    "rot": [0.0, 35.0, 0.0],
    "mats": ["bark_gold", "bark_plum", "bark_rose", "cord_fine", "thread", "yarn"],
-   "tris": 6566,
+   "tris": 7998,
    "solid": true
   },
   {
@@ -606,8 +606,8 @@
    "name": "pouf",
    "at": [-2.0, 0.2268, 9.5],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["knit", "yarn", "cord_fine"],
-   "tris": 1348,
+   "mats": ["knit", "yarn", "thread", "cord_fine"],
+   "tris": 1464,
    "solid": true,
    "lm": 0,
    "touch": {
@@ -619,8 +619,8 @@
    "name": "pouf_2",
    "at": [-3.4, 0.3025, 10.3],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["knit", "yarn", "cord_fine"],
-   "tris": 1348,
+   "mats": ["knit", "yarn", "thread", "cord_fine"],
+   "tris": 1462,
    "solid": true,
    "lm": 0,
    "touch": {
@@ -632,8 +632,8 @@
    "name": "pouf_3",
    "at": [-5.5, 0.4207, 8.7],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["knit", "yarn", "cord_fine"],
-   "tris": 1348,
+   "mats": ["knit", "yarn", "thread", "cord_fine"],
+   "tris": 1464,
    "solid": true,
    "lm": 0,
    "touch": {
@@ -645,8 +645,8 @@
    "name": "pouf_4",
    "at": [2.5, 0.2155, 5.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["knit", "yarn", "cord_fine"],
-   "tris": 1348,
+   "mats": ["knit", "yarn", "thread", "cord_fine"],
+   "tris": 1466,
    "solid": true,
    "lm": 0,
    "touch": {
@@ -671,7 +671,7 @@
    "at": [-1.42, 0.3403, 4.55],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["yarn", "thread"],
-   "tris": 1170,
+   "tris": 1452,
    "grab": {
     "name": "Yarn",
     "free": true,
@@ -689,7 +689,7 @@
    "at": [-0.75, 0.3328, 4.95],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["yarn", "thread"],
-   "tris": 1090,
+   "tris": 1356,
    "grab": {
     "name": "Yarn",
     "free": true,
@@ -707,7 +707,7 @@
    "at": [-0.15, 0.3487, 4.5],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["yarn", "thread"],
-   "tris": 1170,
+   "tris": 1450,
    "grab": {
     "name": "Yarn",
     "free": true,
@@ -725,7 +725,7 @@
    "at": [-1.05, 0.2821, 5.45],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["yarn", "thread"],
-   "tris": 1090,
+   "tris": 1356,
    "grab": {
     "name": "Yarn",
     "free": true,
@@ -743,7 +743,7 @@
    "at": [0.55, 0.3114, 5.3],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["yarn", "thread"],
-   "tris": 1170,
+   "tris": 1452,
    "grab": {
     "name": "Yarn",
     "free": true,
@@ -761,7 +761,7 @@
    "at": [-0.32, 0.267, 5.95],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["yarn", "thread"],
-   "tris": 1090,
+   "tris": 1356,
    "grab": {
     "name": "Yarn",
     "free": true,
@@ -779,7 +779,7 @@
    "at": [-2.05, 0.2118, 5.05],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cord_fine", "thread", "yarn"],
-   "tris": 10826,
+   "tris": 11370,
    "solid": true,
    "touch": {
     "sounds": ["creak_0", "creak_1"],
@@ -791,7 +791,7 @@
    "at": [-1.8441, 0.922, 4.9179],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark_rose"],
-   "tris": 524,
+   "tris": 802,
    "grab": {
     "name": "Needle",
     "mass": 0.12,
@@ -808,7 +808,7 @@
    "at": [-2.0545, 0.9591, 4.884],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark_gold", "thread"],
-   "tris": 860,
+   "tris": 1318,
    "grab": {
     "name": "Needle",
     "mass": 0.12,
@@ -825,7 +825,7 @@
    "at": [6.2, 0.12, 4.3],
    "rot": [0.0, -74.0, 0.0],
    "mats": ["woven", "bark_plum", "bark_rose", "cord_fine", "bark_gold", "planks_dark", "knit", "thread"],
-   "tris": 10062,
+   "tris": 10055,
    "solid": true
   },
   {
@@ -869,7 +869,7 @@
    "at": [4.9062, 0.0822, 1.5293],
    "rot": [0.0, -74.0, 0.0],
    "mats": ["cord_fine", "bark_gold"],
-   "tris": 172,
+   "tris": 312,
    "touch": {
     "sounds": ["thread_0", "thread_2", "thread_4"],
     "volume": 0.55,
@@ -885,7 +885,7 @@
    "at": [7.59, 0.0737, 7.0431],
    "rot": [0.0, -74.0, 0.0],
    "mats": ["cord_fine", "bark_gold"],
-   "tris": 172,
+   "tris": 312,
    "touch": {
     "sounds": ["thread_1", "thread_3", "thread_5"],
     "volume": 0.55,
@@ -901,7 +901,7 @@
    "at": [6.2, 0.12, 4.3],
    "rot": [0.0, -74.0, 0.0],
    "mats": ["bark_gold", "bark_plum", "bark_rose", "cord_fine", "yarn"],
-   "tris": 2986,
+   "tris": 4326,
    "touch": {
     "sounds": ["thread_0", "thread_1", "thread_2", "thread_3", "thread_4", "thread_5"],
     "volume": 0.4,
@@ -931,8 +931,8 @@
    "name": "bunk",
    "at": [6.2, 0.12, 4.3],
    "rot": [0.0, -74.0, 0.0],
-   "mats": ["bark_gold", "planks_dark", "bark_plum", "bark_rose", "woven", "knit", "cord_fine"],
-   "tris": 2760,
+   "mats": ["bark_gold", "planks_dark", "bark_plum", "bark_rose", "woven", "cord_fine", "knit"],
+   "tris": 3505,
    "solid": true,
    "touch": {
     "sounds": ["cloth_0", "cloth_1"],
@@ -945,8 +945,8 @@
    "name": "wool_shelf",
    "at": [6.2, 0.12, 4.3],
    "rot": [0.0, -74.0, 0.0],
-   "mats": ["bark_gold", "bark_plum", "yarn"],
-   "tris": 2788,
+   "mats": ["bark_gold", "bark_plum", "yarn", "thread"],
+   "tris": 3362,
    "touch": {
     "sounds": ["cloth_0", "wood_0"],
     "volume": 0.3,
@@ -959,7 +959,7 @@
    "at": [6.2, 0.12, 4.3],
    "rot": [0.0, -74.0, 0.0],
    "mats": ["cord_fine", "bark_gold", "bark_plum", "yarn", "thread", "bark_rose", "bone", "knit"],
-   "tris": 6703,
+   "tris": 7533,
    "touch": {
     "sounds": ["cloth_0", "wood_0"],
     "volume": 0.3,
@@ -971,8 +971,8 @@
    "name": "wool_lantern",
    "at": [6.7825, 2.54, 4.445],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["lit_paper", "thread", "cord_fine", "yarn"],
-   "tris": 796,
+   "mats": ["lit_paper", "bark_gold", "yarn", "thread", "cord_fine"],
+   "tris": 1330,
    "lamp": {
     "bulb": "lit_paper",
     "also": ["holdfast_panes"],
@@ -999,7 +999,7 @@
    "at": [-7.6, 0.0242, 4.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark_gold", "cord"],
-   "tris": 1356,
+   "tris": 1301,
    "solid": true,
    "touch": {
     "sounds": ["rustle_0", "rustle_1"],
@@ -1019,7 +1019,7 @@
    "at": [-8.2, -0.0751, 14.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark_plum", "cord"],
-   "tris": 1356,
+   "tris": 1307,
    "solid": true,
    "touch": {
     "sounds": ["rustle_0", "rustle_1"],
@@ -1039,7 +1039,7 @@
    "at": [9.6, -0.288, 13.6],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark_rose", "cord"],
-   "tris": 1356,
+   "tris": 1305,
    "solid": true,
    "touch": {
     "sounds": ["rustle_0", "rustle_1"],
@@ -1059,7 +1059,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["bark_rose", "skirt", "pile"],
-   "tris": 11412,
+   "tris": 11402,
    "lm": 0.12
   },
   {
@@ -1379,5 +1379,5 @@
    [30, 14, 30]
   ]
  },
- "triangles": 210740
+ "triangles": 221625
 }

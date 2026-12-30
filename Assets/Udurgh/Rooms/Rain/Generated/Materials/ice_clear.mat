@@ -13,7 +13,7 @@ Material:
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
   m_InvalidKeywords: []
-  m_LightmapFlags: 4
+  m_LightmapFlags: 2
   m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 1
   m_CustomRenderQueue: -1
@@ -30,8 +30,8 @@ Material:
     m_Ints: []
     m_Floats:
     - _Glossiness: 0.97
-    - _Shine: 1
+    - _Shine: 1.7
     m_Colors:
-    - _Color: {r: 0.8117647, g: 0.9019608, b: 0.93333334, a: 0.42}
-    - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _Color: {r: 0.8627451, g: 0.94509804, b: 0.98039216, a: 0.13}
+    - _EmissionColor: {r: 0.027467737, g: 0.05520115, b: 0.07156937, a: 0.1}
   m_BuildTextureStacks: []

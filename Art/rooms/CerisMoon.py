@@ -341,9 +341,10 @@ def pleated(p, at, wide, tall, colour, pleats=14, button="gold", dish=.35, pipin
     p.ball(wide * .085, (x, y + tall * (1 - dish) + wide * .02, z), button, (1, .6, 1), 12)
 
 
-def star(p, at, rot, rad, mat, fat=.30, colour=None, fine=False, plain=False):
+def star(p, at, rot, rad, mat, fat=.30, colour=None, fine=False, plain=False, seam=None):
     """A stuffed star, one point up, facing +z: fat is half its thickness for its size. One that shines is deeper in colour towards
-    its seam, or it would be a hole cut in the picture; plain: not that one."""
+    its seam, or it would be a hole cut in the picture; plain: not that one. seam: what colour the cord is that is sewn into that,
+    and then it is drawn in between its arms, as one is that has been stuffed tight."""
     m = place(at, rot)
     line, big = [], fine or rad > .066
     edge_, heart = (mix(colour, "#6a4a80", .22), colour) if colour else ("#ffd5a0", "#ffffff")
@@ -358,13 +359,15 @@ def star(p, at, rot, rad, mat, fat=.30, colour=None, fine=False, plain=False):
         else:
             line += [(a - .62, .535), (a - .085, .945), (a, .995), (a + .085, .945)]
     n = len(line)
-    ts = (1, .94, .80, .58, .30) if fine else (1, .88, .55)
+    ts = (1, .86, .60, .30) if seam else (1, .94, .80, .58, .30) if fine else (1, .88, .55)
     pts, cols, faces = [], [], []
     for side in (1, -1):
         base = len(pts)
         for t in (*ts, 0):
             for i, (a, q) in enumerate(line if t else line[:1]):
                 h = rad * fat * (1 - t ** 2.2) ** .55 * (1 - .10 * (q > .9))
+                if seam and t:
+                    h *= 1 - .20 * (.5 - .5 * math.cos((a - math.pi / 2) * 5)) * math.sin(math.pi * min(1, t * 1.05)) ** .7
                 k = ease(t * 1.05) ** 2         # rounder towards the middle, as what is stuffed is
                 a, q = mix_(line[0][0] + math.tau * i / n, a, k), mix_(.68, q, k)
                 pts.append(m @ Vector((math.cos(a) * q * rad * t, math.sin(a) * q * rad * t, side * h)))
@@ -374,6 +377,8 @@ def star(p, at, rot, rad, mat, fat=.30, colour=None, fine=False, plain=False):
                 o, i = base + j * n, base + (j + 1) * n
                 q = (o + k, o + (k + 1) % n, i) if j == len(ts) - 1 else (o + k, o + (k + 1) % n, i + (k + 1) % n, i + k)
                 faces.append(q if side > 0 else q[::-1])
+    if seam:
+        p.tube([m @ Vector((math.cos(a) * (q * rad + rad * .012), math.sin(a) * (q * rad + rad * .012), 0)) for a, q in line + line[:1]], rad * .030, mat, seg=3, _smooth=True, colour=seam)
     return mesh(p, pts, faces, mat, cols=cols if shaded else None, soft_to=180)
 
 
@@ -458,7 +463,7 @@ LYING = [(0, .22, -.12, 1, (.25, .22, .37)), (0, .17, .14, 1, (.18, .16, .19)), 
 stamped = {}
 
 
-def rabbit(p, at, yaw, s, colour, pose="up", tris=1000, bow=None, sewn=None):
+def rabbit(p, at, yaw, s, colour, pose="up", tris=1000, bow=None, sewn=None, coat="plush"):
     small = tris < 900      # stands on a shelf
     m = place(at, (0, yaw, 0), s)
     lying = pose == "lying"
@@ -468,6 +473,8 @@ def rabbit(p, at, yaw, s, colour, pose="up", tris=1000, bow=None, sewn=None):
         pts, faces, light, fold = skin(balls, .021, tris, 5, 0)
         stamped[pose, tris] = pts, faces, light, [noise.noise(v * 5) for v in pts], [fold(v, .22) for v in pts]
     pts, faces, light, spots, folds = stamped[pose, tris]
+    if coat == "cloud":  # fluff, and not combed
+        pts = [v + light(v) * (.020 * noise.noise(v * 11) + .012 * noise.noise(v * 23)) * (1 if (v - head - Vector((0, -.02, .16))).length > .17 else .1) for v in pts]
     belly = mix(colour, "#ffffff", .65)
     cols = []
     dark = mix(colour, "#7a4f96", .42)
@@ -480,7 +487,7 @@ def rabbit(p, at, yaw, s, colour, pose="up", tris=1000, bow=None, sewn=None):
         c = mix(c, "#ff8fb0", ease((.075 - cheek) * 20) * .75)
         cols.append(mix(c, dark, ease(shut * 1.6 - .12) * .8))
     p.smooth_angle, back = 80, m.inverted()
-    mesh(p, [m @ v for v in pts], faces, "plush", cols=cols, normal=lambda q: m.to_3x3() @ light(back @ q), soft_to=180)
+    mesh(p, [m @ v for v in pts], faces, coat, cols=cols, normal=lambda q: m.to_3x3() @ light(back @ q), soft_to=180)
     turn = lambda rot: (m.to_3x3().normalized().to_4x4() @ rotation(rot))
     def bit(c, size, mat, rot=(0, 0, 0), seg=10, **kw):
         seg = 8 if small else seg
@@ -509,7 +516,7 @@ def rabbit(p, at, yaw, s, colour, pose="up", tris=1000, bow=None, sewn=None):
     if lying:
         for q in (-1, 1):
             bit((q * .103, .605, .058), (.040, .014, .18), "ceri_pink", (24, q * 10, 0))
-    bit((0, .20, -.50) if lying else (0, .17, -.41), (.095, .095, .085), "plush", colour="#ffffff")
+    bit((0, .20, -.50) if lying else (0, .17, -.41), (.095, .095, .085), coat, colour="#ffffff")
     if sewn:
         # A toy, and somebody made it: a seam down the front and another over the back, toes drawn in with thread, and a label in the side.
         tree = BVHTree.FromPolygons(pts, faces)
@@ -521,13 +528,33 @@ def rabbit(p, at, yaw, s, colour, pose="up", tris=1000, bow=None, sewn=None):
             across = n.cross(Vector(wide)).cross(n).normalized() * Vector(wide).length
             p.tube([m @ (hit - across - n * .006), m @ (hit - across * .5 + n * .0025), m @ (hit + across * .5 + n * .0025), m @ (hit + across - n * .006)], .0042 * s, "cotton", seg=3, caps=False, colour=sewn)
             return hit, n
-        for k in range(8):
-            y_ = .16 + .046 * k
-            thread((0, y_, 1), (0, y_ + .02, 0), (.024, 0, 0))
-        for k in range(17):
-            mid = head if k < 7 else Vector((0, .42, -.02))
-            a = math.radians(50 + 17 * k) if k < 7 else math.radians(142 + 7.5 * (k - 7))
-            thread(mid + Vector((0, math.sin(a), math.cos(a))), mid, (.024, 0, 0))
+
+        def seam(casts):
+            """Two pieces of plush sewn together: a line drawn into it that goes wherever the skin goes, and over that, from one side to
+            the other, a stitch at a time. casts: from where, and towards what, the skin is looked for."""
+            found, run, last = [], 0, 0
+            for eye, to in casts:
+                hit, n, _, _ = tree.ray_cast(Vector(eye), (Vector(to) - Vector(eye)).normalized())
+                if hit is not None:
+                    found.append((hit, n))
+            p.tube([m @ (hit + n * .0005) for hit, n in found], .0060 * s, "cotton", seg=3, caps=False, _smooth=True, colour=mix(colour, "#6d4a86", .15))
+            for (a, n), (b, _) in zip(found, found[1:]):
+                run += (b - a).length
+                if run - last > .042:
+                    last = run
+                    way = (b - a).normalized()
+                    over = (n.cross(way) + way * .45).normalized() * .015
+                    c = (a + b) / 2
+                    p.tube([m @ (c - over - n * .004), m @ (c + n * .0085), m @ (c + over - n * .004)], .0046 * s, "cotton", seg=3, caps=False, _smooth=True, colour=sewn)
+        # Down the front, over the head and all the way down its back, and round either haunch.
+        seam([((0, .15 + .016 * k, 1), (0, .16 + .016 * k, 0)) for k in range(25)])
+        over_ = []
+        for k in range(46):
+            a, c = math.radians(50 + 147 * k / 45), head.lerp(Vector((0, .42, -.02)), ease((k / 45 - .42) / .26))
+            over_.append((c + Vector((0, math.sin(a), math.cos(a))), c))
+        seam(over_)
+        for q in (-1, 1):
+            seam([((q, .20 + math.sin(a) * .165, .015 + math.cos(a) * .165), (0, .20 + math.sin(a) * .165, .015 + math.cos(a) * .165)) for a in (math.radians(8 + 158 * k / 17) for k in range(18))])
         for q in (-1, 1):
             for w in (-.022, 0, .022):
                 thread((q * .10 + w, .10, 1), (q * .10 + w * .8, .055, .30), (0, .015, -.004))
@@ -1051,13 +1078,29 @@ ub.lathe([(.0175, .0615), (0, .058)], tuple(tq.translation), "star_glow", 14, (9
 r.light(tuple(bm_ @ Vector((-.20, .07, .56))), "#ffdca6", .035, .7, bulb=.03)
 r.light(tuple(bm_ @ Vector((-.16, .16, .38))), "#ffdca6", .030, .6, bulb=.03)
 db_ = bm_ @ Vector((-.36, 0, .06))
-rabbit(r.part("dust_bunny", tuple(db_), touch=dict(sounds=["cloth_0"], volume=.2, burst="dust", count=3)), (0, 0, 0), 128 - 70, .085, "#b7a9bd", "one", 420)
+rabbit(r.part("dust_bunny", tuple(db_), touch=dict(sounds=["cloth_0"], volume=.2, burst="dust", count=3)), (0, 0, 0), 128 - 70, .085, "#b7a9bd", "one", 1300, coat="cloud")
+# What it is made of: a hair or two still sticks out of it, and what it has shed lies about its feet.
+own, fl = random.Random(31), r.parts[-1]
+skin_ = BVHTree.FromBMesh(fl.bm)
+for k in range(30):
+    h, a = 1 - 1.7 * (k + .5) / 30, k * 2.39996
+    n = Vector((math.sqrt(1 - h * h) * math.cos(a), h, math.sqrt(1 - h * h) * math.sin(a)))
+    hit = skin_.ray_cast(Vector((0, .036, 0)) + n * .2, -n)[0]
+    if hit is None or hit.y > .085:
+        continue
+    side = n.cross(Vector((own.uniform(-1, 1), own.uniform(-1, 1), own.uniform(-1, 1)))).normalized()
+    long = own.uniform(.005, .010)
+    fl.tube([hit - n * .001, hit + n * long * .40 + side * long * .10, hit + n * long * .62 + side * long * .50, hit + n * long * .50 + side * long], [.00045, .0004, .0003, .0001], "cloud", seg=3, caps=False, _smooth=True, colour="#efe6f2")
+for k, (x, z, q) in enumerate(((.060, .020, .0085), (.052, .036, .0055), (-.056, .030, .0070), (.020, -.062, .0060))):
+    lump = [(x + own.uniform(-.6, .6) * q, q * own.uniform(.55, .9), z + own.uniform(-.6, .6) * q, q * own.uniform(.45, .75)) for _ in range(4)]
+    for bx, by, bz, bq in lump:
+        fl.ball(bq, (bx, min(by, bq * .9), bz), "cloud", (1, .85, 1), 8, colour=mix("#b9acc0", "#efe6f2", own.uniform(.1, .8)))
 for x in (-.38, .38):
     r.spot("seat", tuple(bm_ @ Vector((x, .62, -.1))), (0, 128, 0), name="cloud_bed", lie=True, text="Lie in the cloud")
 for x, up, z, yaw, s, c, pose, bow in ((.50, .074, -.20, -30, .33, "#fffaf4", "one", "#ff91af"), (-.64, .062, -.18, 26, .27, "#ffd3e2", "lop", None)):
     p = bm_ @ Vector((x, TOP + up, z))
     b = r.part("plush", tuple(p), (0, 128 + yaw, 0), grab=dict(name="Usagi", free=True, mass=.3, sounds=["cloth_0"]), touch=dict(sounds=["toy_0", "toy_1"], volume=.35, burst="notes", count=2))
-    rabbit(b, (0, 0, 0), 0, s, c, pose, 1500, bow, "#efafc1" if bow else "#a98ad8")
+    rabbit(b, (0, 0, 0), 0, s, c, pose, 1500, bow, "#ffc2d2" if bow else "#c3a9ea")
 
 # -- a moon to sit in -------------------------------------------------------------------------------------------------------
 
@@ -1355,7 +1398,7 @@ for i in range(9):
 r.part("dream_water", (px, .17, pz), water=dict(deep=.2, sounds=["comb_0", "splash_1", "comb_3"]), loose=True).lathe([(.80, 0), (0, .001)], (0, 0, 0), "water_dream", 40, caps=False)
 for i in range(3):
     fl = r.part("float_star", (px + .34 * math.cos(i * 2.1), .19, pz + .34 * math.sin(i * 2.1)), idle=dict(bob=[.02, .02, .02], spin=[0, 9, 0], period=4 + i), touch=dict(sounds=[f"comb_{i + 2}"], volume=.3, burst="stars", count=4), floats=True)
-    star(fl, (0, 0, 0), (90, 40 * i, 0), .085, "star_glow")
+    star(fl, (0, 0, 0), (90, 40 * i, 0), .085, "star_glow", fat=.36, fine=True, seam="#e8a45c")
 r.spot("bits", (px, .5, pz), of="bubbles", size=[1, .5, 1], rate=2)
 
 tx, tz, TABLE = .35, 7.0, .3925
@@ -1365,15 +1408,37 @@ hoop(tb, (0, .024, 0), .222, .007, "gold", 36, seg=4)
 hoop(tb, (0, .245, 0), .052, .008, "gold", 20, seg=5)
 def flower_(a):
     return .515 + .032 * abs(math.cos(a * 4)) ** .8
-steps, n = [(.90, .352), (.97, .358), (1.0, .370), (1.0, .384), (.985, .394), (.955, .397), (.93, .393), (.90, .3925)], 72
+# Turned and then carved: a lip round the top that stops a cup, a step with gold in it, a round nose, and a hollow under that.
+steps, n = [(.90, .3520), (.962, .3565), (.974, .3640), (.992, .3670), (1.004, .3750), (.998, .3825), (.980, .3860), (.978, .3930), (.968, .3970), (.953, .3978), (.936, .3950), (.915, .3925)], 72
 pts = [(math.cos(k / n * 6.2832) * flower_(k / n * 6.2832) * q, y, math.sin(k / n * 6.2832) * flower_(k / n * 6.2832) * q) for q, y in steps for k in range(n)] + [(0, .3925, 0), (0, .352, 0)]
 faces = [(j * n + k, (j + 1) * n + k, (j + 1) * n + (k + 1) % n, j * n + (k + 1) % n) for j in range(len(steps) - 1) for k in range(n)]
 faces += [((len(steps) - 1) * n + k, len(pts) - 2, (len(steps) - 1) * n + (k + 1) % n) for k in range(n)] + [((k + 1) % n, len(pts) - 1, k) for k in range(n)]
-mesh(tb, pts, faces, "icing", cols=[rgb("#f3e4f4")] * len(pts))
+mesh(tb, pts, faces, "icing", cols=[mix("#f3e4f4", "#c9aede", .45 * ease(1 - abs(y - .3625) / .005)) for _, y in steps for _ in range(n)] + [rgb("#f3e4f4")] * 2, soft_to=50)
 # A gold line let into the top.
 hoop(tb, (0, TABLE - .0008, 0), .30, .0022, "gold", 64, seg=4)
-tb.tube([(math.cos(k / n * 6.2832) * (flower_(k / n * 6.2832) + .001), .377, math.sin(k / n * 6.2832) * (flower_(k / n * 6.2832) + .001)) for k in range(n + 1)], .0055, "gold", seg=5, caps=False)
-f.paper_fan(r, (tx + .30, TABLE + .0085, tz - .16), (90, 62, 0), colour="#ffe3ee", mark="#8d74d8", home_after=60)
+tb.tube([(math.cos(k / n * 6.2832) * flower_(k / n * 6.2832) * .983, .3872, math.sin(k / n * 6.2832) * flower_(k / n * 6.2832) * .983) for k in range(n + 1)], .0036, "gold", seg=4, caps=False, _smooth=True)
+# A fan, of paper on split cane. What is on it: Art/rooms/CerisMoon/make_textures.py, fan.
+r.mat("fan_paper", "#ffffff", tex="fan_x", relief=False, gloss=.14, wrap=.6)
+fan = r.part("paper_fan", (tx + .30, TABLE + .0095, tz - .16), (90, 62, 0), grab=dict(name="Fan", mass=.08, tags_out=["Wind"], tip=[0, .24, .06], radius=.16, sounds=["cloth_1"], volume=.3, home_after=60), loose=True, turned=True)
+on_paper = lambda q: (.5 + q[0] / .27, (q[1] - .11) / .27)
+cane = lambda q: (.065 + q[0] * 3.6, .006 + (q[1] + .012) * .60)
+edge_ = [(math.cos(a) * .125 * (1 - .05 * math.cos(2 * a)), .245 + math.sin(a) * .115) for a in (math.radians(-46 + 272 * k / 44) for k in range(45))]
+foot_ = [(-edge_[0][0] + 2 * edge_[0][0] * k / 14, .1445 + (edge_[0][1] - .1445) * (2 * k / 14 - 1) ** 2) for k in range(1, 14)]
+rim_ = edge_ + foot_
+for s in (-1, 1):
+    fan.mesh([(x, y, s * .0010) for x, y in rim_] + [(0, .245, s * .0010)], [(k, (k + 1) % len(rim_), len(rim_))[::s] for k in range(len(rim_))], "fan_paper", closed=False, uv_all=on_paper)
+# Its edge is bound with a strip of the same paper.
+fan.tube([(x, y, 0) for x, y in rim_ + rim_[:1]], .0021, "fan_paper", seg=4, _smooth=True, uv_all=lambda q: (.955, .62), colour="#ffb9d2")
+# The cane is split as far down as the bow, which spreads what it was split into.
+for k in range(-9, 10):
+    a = k * .094
+    far_ = min(((x, y) for x, y in foot_), key=lambda q: abs(math.atan2(q[0], q[1] - .096) - a))
+    fan.tube([(math.sin(k / 10) * .0062, .110, 0), (far_[0] * .97, far_[1] + .002, 0)], [.0009, .0008], "fan_paper", seg=3, caps=False, uv_all=cane)
+fan.curve([(-.0790, .1580, 0), (-.045, .1390, 0), (0, .1270, 0), (.045, .1390, 0), (.0790, .1580, 0)], .0021, "fan_paper", seg=7, steps=5, ends="round", uv_all=lambda q: (.02 + abs(q[1] - .12) * 2.4, .02 + abs(q[0]) * 1.1), colour="#e2b98c")
+fan.lathe([(.0060, -.0120), (.0086, -.0112), (.0100, -.0085), (.0102, .0200), (.0098, .0520), (.0103, .0545), (.0103, .0565), (.0097, .0590), (.0092, .0900), (.0096, .1100), (.0088, .1190), (.0070, .1240)], (0, 0, 0), "fan_paper", 18, scale=(1, 1, .46), uv_all=cane, colour=lambda q: mix("#ffffff", "#a5764a", max(0, 1 - abs(q[1] - .0555) / .0014) * .8))
+# Wound with thread where the splitting stops.
+for k in range(5):
+    fan.lathe([(.0089, -.0011), (.0099, 0), (.0089, .0011)], (0, .1115 + .0021 * k, 0), "fan_paper", 16, caps=False, scale=(1, 1, .50), uv_all=lambda q: (.955, .62), colour="#ff8fb2")
 
 
 def saucer(p, wide, colour="#fff8f4"):
@@ -1398,10 +1463,35 @@ def cake(p, left=1.0):
         faces = [(j * m + k, (j + 1) * m + k, (j + 1) * m + (k + 1) % m, j * m + (k + 1) % m) for j in (0, 1) for k in range(count)]
         mesh(p, pts, faces, "icing" if cream else "sponge", cols=[mix(c, "#c98a4c", 0 if cream else .22 * (y == 0)) for y, _ in rows for k in range(m)], soft_to=180)
         if not whole:
-            for k, flip in ((0, 0), (count, 1)):
-                a = span(k)
-                q = [(0, base + y0, 0), (math.cos(a) * wide, base + y0, math.sin(a) * wide), (math.cos(a) * wide, base + y1, math.sin(a) * wide), (0, base + y1, 0)]
-                mesh(p, q, [(0, 1, 2, 3)[::1 if flip else -1]], "icing" if cream else "sponge", cols=[mix(c, "#fff0c8", 0 if cream else .45)] * 4)
+            # Where the knife went it is all crumb: open, with holes in it that are darker inside. The cream has come out a little.
+            along_, out_ = Vector((math.cos(span(0)), 0, math.sin(span(0)))), Vector((math.sin(span(0)), 0, -math.cos(span(0))))
+            nu, nv, pts, cols = (24, 2) if cream else (38, 4), None, [], []
+            nu, nv = nu
+            for j in range(nv + 1):
+                for i in range(nu + 1):
+                    u, v = 2 * i / nu - 1, j / nv
+                    inside = 0 < i < nu and 0 < j < nv
+                    x, y = u * wide, y0 + (y1 - y0) * v
+                    if cream:
+                        d, tone = (.0022 + .0010 * noise.noise(Vector((x * 70, y0 * 90, 2)))) * (j == 1), 0
+                    else:
+                        x, y = x + inside * .0014 * noise.noise(Vector((x * 400, y * 400, 1))), y + inside * .0010 * noise.noise(Vector((x * 400, y * 400, 7)))
+                        hole = ease((noise.noise(Vector((x * 210, y * 260, 4))) - .12) * 4)
+                        d, tone = inside * (.0009 * noise.noise(Vector((x * 330, y * 330, 9))) - .0030 * hole), .75 * hole
+                    pts.append(along_ * (x * (1 if inside or cream else .998)) + out_ * d + Vector((0, base + y, 0)))
+                    cols.append(rgb(c) if cream else mix(mix("#ffe7b4", "#f6cf8e", .5 + noise.noise(Vector((x * 90, y * 90, 3)))), "#c5823f", tone))
+            quads = [(j * (nu + 1) + i, j * (nu + 1) + i + 1, (j + 1) * (nu + 1) + i + 1, (j + 1) * (nu + 1) + i) for j in range(nv) for i in range(nu)]
+            mesh(p, pts, fronts(pts, quads, out_), "icing" if cream else "sponge", cols=cols, soft_to=60)
+            if c == "#ff9db8":  # and there are strawberries in it, cut through
+                for k in range(5):
+                    mid_, w_ = along_ * (wide * (-.74 + .37 * k + .05 * math.sin(k * 2.6))) + Vector((0, base + (y0 + y1) / 2, 0)), .0105 + .0020 * math.sin(k * 1.9)
+                    pts, cols = [mid_ + out_ * .0040], [rgb("#ffe2dc")]
+                    for q, d, tone in ((.45, .0040, "#ff9c98"), (.85, .0037, "#f0384c"), (1, .0012, "#d3122f")):
+                        for i in range(12):
+                            b = math.tau * i / 12
+                            pts.append(mid_ + along_ * (math.cos(b) * w_ * q) + Vector((0, math.sin(b) * .0046 * q, 0)) + out_ * d)
+                            cols.append(rgb(tone))
+                    mesh(p, pts, fronts(pts, [(0, 1 + i, 1 + (i + 1) % 12) for i in range(12)] + [(1 + j * 12 + i, 13 + j * 12 + i, 13 + j * 12 + (i + 1) % 12, 1 + j * 12 + (i + 1) % 12) for j in (0, 1) for i in range(12)], out_), "berry", cols=cols, soft_to=180)
     # Icing: over the top, and down the side in runs a finger apart, no two as long, each round at its end and fattest there.
     runs = []
     for k in range(12):
@@ -1425,23 +1515,36 @@ def cake(p, left=1.0):
         for a, flip in ((runs[0][0], 0), (runs[-1][0], 1)):
             q = [(0, base + .070, 0), (math.cos(a) * wide * 1.03, base + .070, math.sin(a) * wide * 1.03), (math.cos(a) * wide * .95, base + .0815, math.sin(a) * wide * .95), (0, base + .083, 0)]
             mesh(p, q, [(0, 1, 2, 3)[::1 if flip else -1]], "icing", cols=[rgb("#fff0f4")] * 4)
+    # Round the foot a row of shells, each piped on to the tail of the last.
+    for k in range(24):
+        a = (k + .5) / 24 * math.tau - (.5 if not whole else 0)
+        if k >= 24 * left:
+            continue
+        way, out_ = Vector((-math.sin(a), 0, math.cos(a))), Vector((math.cos(a), 0, math.sin(a)))
+        c, pts = out_ * (wide + .0050) + Vector((0, base + .0062, 0)), []
+        for t_, q, up in ((-.0098, .0040, -.001), (-.0050, .0086, .0010), (.0040, .0072, -.0004), (.0126, .0026, -.0034)):
+            for i in range(8):
+                b = math.tau * i / 8
+                q_ = q * (1 if i % 2 else .74)
+                pts.append(c + way * t_ + out_ * (math.cos(b) * q_) + Vector((0, max(-.0060, up + math.sin(b) * q_), 0)))
+        mesh(p, pts, [(j * 8 + i, (j + 1) * 8 + i, (j + 1) * 8 + (i + 1) % 8, j * 8 + (i + 1) % 8)[::-1] for j in range(3) for i in range(8)] + [tuple(range(8)), tuple(24 + i for i in range(8))[::-1]], "icing", cols=[rgb("#fffaf6")] * 32, soft_to=80)
     for k in range(8):
         a = (k + .5) / 8 * 6.2832 - (.5 if not whole else 0)
         if k >= 8 * left:
             continue
         x, z = math.cos(a) * wide * .74, math.sin(a) * wide * .74
         # Cream from a star nozzle, turned as it was let go, and a strawberry sat in it.
-        pts, rows = [], ((.0150, .0815, 0), (.0195, .0850, .2), (.0185, .0890, .5), (.0135, .0925, .8), (.0080, .0940, 1))
+        pts, rows = [], ((.0165, .0805, 0), (.0205, .0838, .25), (.0205, .0868, .55), (.0165, .0895, .9), (.0165, .0912, 1.2), (.0110, .0938, 1.6))
         for q, y, twist in rows:
             for j in range(14):
                 b = j / 14 * math.tau + twist
-                pts.append((x + math.cos(b) * q * (1 if j % 2 else .80), base + y, z + math.sin(b) * q * (1 if j % 2 else .80)))
-        mesh(p, pts, [(j * 14 + i, (j + 1) * 14 + i, (j + 1) * 14 + (i + 1) % 14, j * 14 + (i + 1) % 14) for j in range(4) for i in range(14)], "icing", soft_to=70)
+                pts.append((x + math.cos(b) * q * (1 if j % 2 else .74), base + y, z + math.sin(b) * q * (1 if j % 2 else .74)))
+        mesh(p, pts, [(j * 14 + i, (j + 1) * 14 + i, (j + 1) * 14 + (i + 1) % 14, j * 14 + (i + 1) % 14) for j in range(5) for i in range(14)], "icing", soft_to=70)
         berry = [(.0085, .0905), (.0128, .0945), (.0137, .0990), (.0122, .1050), (.0090, .1110), (.0050, .1155), (0, .1175)]
         lean = Matrix.Translation((x, base + .09, z)) @ rotation((6 * math.sin(k * 2.3), k * 77, 6 * math.cos(k * 1.7))) @ Matrix.Translation((0, -.09, 0))
-        pts = [lean @ Vector((math.cos(j / 12 * math.tau) * q, y, math.sin(j / 12 * math.tau) * q)) for q, y in berry[:-1] for j in range(12)] + [lean @ Vector((0, berry[-1][1], 0))]
-        faces = [(i * 12 + j, (i + 1) * 12 + j, (i + 1) * 12 + (j + 1) % 12, i * 12 + (j + 1) % 12) for i in range(5) for j in range(12)] + [(60 + j, 72, 60 + (j + 1) % 12) for j in range(12)]
-        mesh(p, pts, faces, "berry", cols=[mix("#ff8a80", "#e8173f", ease((y - .092) / .010)) for q, y in berry[:-1] for j in range(12)] + [rgb("#e0123a")], soft_to=180)
+        pts = [lean @ Vector((math.cos(j / 14 * math.tau) * q, y, math.sin(j / 14 * math.tau) * q)) for q, y in berry[:-1] for j in range(14)] + [lean @ Vector((0, berry[-1][1], 0))]
+        faces = [(i * 14 + j, (i + 1) * 14 + j, (i + 1) * 14 + (j + 1) % 14, i * 14 + (j + 1) % 14) for i in range(5) for j in range(14)] + [(70 + j, 84, 70 + (j + 1) % 14) for j in range(14)]
+        mesh(p, pts, faces, "berry", cols=[mix("#ff8a80", "#e8173f", ease((y - .092) / .010)) for q, y in berry[:-1] for j in range(14)] + [rgb("#e0123a")], soft_to=180)
         # Its seeds, each in a dimple that is only a darker red.
         for i, (q, y, slope) in enumerate(((.0133, .0968, .1), (.0131, .1020, -.35), (.0107, .1078, -.52), (.0072, .1128, -.75))):
             for j in range((7, 7, 6, 4)[i]):
@@ -1465,16 +1568,20 @@ for k in range(9):
 
 def teacup(p, colour, drink=None, yaw=0):
     """Rounder than a mug, with a handle that a rabbit could manage."""
-    p.lathe([(.020, 0), (.022, .004), (.019, .007), (.030, .014), (.040, .032), (.043, .052), (.0445, .064), (.0435, .0655), (.0415, .064), (.0395, .050), (.036, .032), (.026, .016), (0, .012)], (0, 0, 0), "icing", 32, colour=colour if drink else lambda c: mix(colour, mix(colour, "#8a5230", .55), ease(1.2 - abs(c.y - .0545) / .0035) * ease((.0425 - c.xz.length) / .002)), caps=False)
-    hoop(p, (0, .0648, 0), .0436, .0013, "gold", 32, seg=4)
+    stain = colour if drink else lambda c: mix(colour, mix(colour, "#8a5230", .55), ease(1.2 - abs(c.y - .0545) / .0035) * ease((.0425 - c.xz.length) / .002))
+    # A foot ring that it stands on, a wall as thick as a pencil lead is, and a rolled lip; the lip is what is gilded.
+    p.lathe([(.0150, .0022), (.0178, .0004), (.0208, 0), (.0226, .0022), (.0214, .0072), (.0262, .0102), (.0345, .0190), (.0405, .0340), (.0434, .0510), (.0450, .0626)], (0, 0, 0), "icing", 36, colour=colour, caps=False)
+    p.lathe([(.0450, .0626), (.0456, .0642), (.0450, .0664), (.0437, .0669), (.0423, .0659), (.0417, .0638)], (0, 0, 0), "gold", 36, caps=False)
+    p.lathe([(.0417, .0638), (.0403, .0520), (.0380, .0385), (.0325, .0235), (.0215, .0148), (0, .0126)], (0, 0, 0), "icing", 36, colour=stain, caps=False)
+    p.lathe([(.0150, .0022), (0, .0030)][::-1], (0, 0, 0), "icing", 20, colour=colour, caps=False)
     a = math.radians(yaw)
-    p.curve([(math.sin(a) * q, y, math.cos(a) * q) for q, y in ((.041, .053), (.056, .057), (.066, .044), (.058, .028), (.037, .023))], .0042, "icing", seg=6, steps=3, colour=colour, caps=False)
+    p.curve([(math.sin(a) * q, y, math.cos(a) * q) for q, y in ((.0420, .0510), (.0500, .0555), (.0600, .0545), (.0665, .0460), (.0640, .0345), (.0540, .0265), (.0350, .0225))], [.0050, .0042, .0039, .0038, .0038, .0040, .0050], "icing", seg=8, steps=2, colour=colour, caps=False)
     if drink:
         # Milk that was poured in and stirred once, and marshmallows that have begun to go.
-        rows, n = (.0405, .0330, .0245, .0140), 24
+        rows, n = (.0406, .0330, .0245, .0140), 36
         pts = [Vector((0, .0546, 0))] + [Vector((math.cos(math.tau * k / n) * q, .0546, math.sin(math.tau * k / n) * q)) for q in rows for k in range(n)]
         milk = lambda q, b: mix(drink, "#fbe9cf", .75 * ease(math.sin(2 * b + q * 260) * 1.2 - .1) * ease((.040 - q) / .008))
-        cols = [mix(drink, "#fbe9cf", .5)] + [mix(milk(q, math.tau * k / n), "#8a5230", .5 * (q > .040)) for q in rows for k in range(n)]
+        cols = [mix(drink, "#fbe9cf", .5)] + [mix(milk(q, math.tau * k / n), "#8a5230", .5 * (q > .0402)) for q in rows for k in range(n)]
         faces = [(1 + j * n + k, 1 + (j + 1) * n + k, 1 + (j + 1) * n + (k + 1) % n, 1 + j * n + (k + 1) % n) for j in range(len(rows) - 1) for k in range(n)]
         faces += [(1 + (len(rows) - 1) * n + k, 0, 1 + (len(rows) - 1) * n + (k + 1) % n) for k in range(n)]
         mesh(p, pts, fronts(pts, faces, Vector((0, 1, 0))), "icing", cols=cols)
@@ -1622,14 +1729,15 @@ def mouse_ring(z):
 rows, cols = [], []
 for z in (-.0388, -.0365, -.031, -.022, -.011, 0, .011, .021, .029, .035, .0390, .0408):
     w, up, low_ = mouse_ring(z)
-    for k in range(16):
-        b = math.tau * k / 16
+    for k in range(20):
+        b = math.tau * k / 20
         y = math.sin(b) * (up if math.sin(b) > 0 else low_)
         rows.append((math.cos(b) * w, y - .0012 * (abs(math.sin(b) - 1) < .01), z))
         c = mix("#aaa3bd", "#dcd6e6", ease(.5 - y / .036))
         cols.append(mix(c, "#ff9dbb", .55 * ease(1.3 - math.dist((abs(rows[-1][0]), y, z), (.0125, -.002, .022)) / .0085)))
-rings(ms, [rows[i:i + 16] for i in range(0, len(rows), 16)], "plush", cols=cols, soft_to=180)
-for z in (-.031, -.024, -.017, -.010, -.003, .004, .011, .018, .025):  # the seam
+rings(ms, [rows[i:i + 20] for i in range(0, len(rows), 20)], "plush", cols=cols, soft_to=180)
+ms.tube([(0, mouse_ring(z)[1] - .0009, z) for z in (-.0365, -.033, -.027, -.020, -.012, -.003, .006, .014, .021, .027, .033)], .0007, "cotton", seg=4, caps=False, _smooth=True, colour="#8f86a6")
+for z in (-.031, -.026, -.021, -.016, -.011, -.006, -.001, .004, .009, .014, .019, .024):  # the seam
     y = mouse_ring(z)[1]
     ms.tube([(-.0026, y - .0016, z), (-.0008, y - .0001, z + .0004), (.0008, y - .0001, z + .0008), (.0026, y - .0016, z + .0012)], .00055, "cotton", seg=3, caps=False, colour="#fff0f4")
 ms.ball(.0042, (0, .0006, .0412), "ceri_pink", (1.1, .85, .8), 10)
@@ -1652,7 +1760,7 @@ for s in (-1, 1):
     for k in range(3):
         ms.tube([(s * .0050, .0004 - .0012 * k, .0375), (s * .0125, .0022 - .0030 * k, .0395 - .001 * k), (s * .0205, .0018 - .0052 * k, .0378 - .002 * k)], [.00055, .00045, .0002], "cotton", seg=3, caps=False, colour="#fff6fa")
 # Its tail is a bit of cord, with a knot in the end of it so that it stays a tail.
-limb(ms, [(0, -.004, -.034), (.004, -.011, -.047), (.011, -.0165, -.062), (.004, -.0190, -.078), (-.007, -.0195, -.092), (-.002, -.0195, -.106), (.010, -.0195, -.114)], [.0031, .0028, .0026, .0025, .0024, .0023, .0022], "ceri_pink", 6, 4)
+limb(ms, [(0, -.004, -.034), (.004, -.011, -.047), (.011, -.0165, -.062), (.004, -.0190, -.078), (-.007, -.0195, -.092), (-.002, -.0195, -.106), (.010, -.0195, -.114)], [.0031, .0028, .0026, .0025, .0024, .0023, .0022], "ceri_pink", 9, 5)
 ms.ball(.0040, (.0105, -.0180, -.1145), "ceri_pink", (1.2, .9, 1), 10)
 
 # The paper trail, in order, with string.
@@ -1934,18 +2042,52 @@ r.air(ambient="#c39ac0", fog="#e6b4d6", density=.006, bounds=((0, 3, 4.7), (10.4
 # -- on the landing: a small moon, on a small cloud, on a short lead ------------------------------------------------------------------
 
 p = r.part("porch_moon", (-1.38, 0, -.50), porch=True, swing=dict(stands=True, stiffness=12, damping=1.2, push=9, limit=10, sounds=["comb_4"], volume=.4))
-cloud(p, billows([(0, .13, 0, .155), (.15, .09, .05, .11), (-.16, .09, .02, .12), (.07, .10, -.12, .11), (-.07, .09, .12, .11), (.05, .24, .02, .09), (-.08, .20, -.03, .08), (.21, .05, -.03, .07), (-.22, .05, .06, .07)], 3, .050), 1000, .016, "#d3bffc", floor=0, reach=.12)
+cloud(p, billows([(0, .13, 0, .155), (.15, .09, .05, .11), (-.16, .09, .02, .12), (.07, .10, -.12, .11), (-.07, .09, .12, .11), (.05, .24, .02, .09), (-.08, .20, -.03, .08), (.21, .05, -.03, .07), (-.22, .05, .06, .07)], 3, .042), 1300, .0135, "#d3bffc", floor=0, reach=.12)
 hx = -.028
-p.curve([(0, .24, 0), (.018, .46, 0), (-.012, .66, 0), (hx, .822, 0)], .0075, "gold", seg=10, steps=5)
+p.curve([(0, .24, 0), (.018, .46, 0), (-.012, .66, 0), (hx, .822, 0)], [.0095, .0075, .0065, .0075], "gold", seg=12, steps=6)
 face = place((0, .985, 0), (0, 0, 0))
-line = crescent(p, face, .155, .046, 62, 334, along_=36, round_=14)
-p.lathe([(.011, -.012), (.020, -.004), (.026, .010), (.020, .014)], (hx, .795, 0), "gold", 14, caps=False)
+line = crescent(p, face, .155, .046, 62, 334, along_=42, round_=17)
+p.lathe([(.0072, -.026), (.0095, -.024), (.0095, -.018), (.0125, -.012), (.0205, -.004), (.0270, .008), (.0278, .012), (.0262, .014), (.0200, .013)], (hx, .795, 0), "gold", 24, caps=False)
 a, q = line[3]
 horn = face @ Vector((math.cos(a) * .155, math.sin(a) * .155 - q * .7, 0))
 p.tube([horn, horn - Vector((0, .055, 0))], .0018, "gold", seg=5, caps=False)
-star(p, tuple(horn - Vector((0, .055 + .040, 0))), (0, 0, 8), .046, "star_glow")
+hoop(p, tuple(horn - Vector((0, .0555, 0))), .0042, .0011, "gold", 12, (90, 0, 0), seg=5)
+star(p, tuple(horn - Vector((0, .055 + .046, 0))), (0, 0, 8), .046, "star_glow", fat=.36, fine=True, seam="#e09a50")
 r.light((-1.38, 1.0, -.95), "#ffd9a8", .7, 2.4, bulb=.15, porch=True)
 g = r.part("porch_rabbit", (1.38, 0, -.46), porch=True, touch=dict(sounds=["toy_0", "toy_1"], volume=.3, burst="notes", count=2))
 rabbit(g, (0, 0, 0), 200, .36, "#ffd0e0", "up", 1500, "#cdb8f2")
 r.spot("bunny", (2.4, .02, 2.0), (0, -130, 0))
+
+
+def out_of_sight(parts, still):
+    """Takes the faces away that nobody can see from anywhere in the room: cloud that has other cloud in front of it, or a wall behind."""
+    pts, faces = [], []
+    for p in still:
+        at = Matrix.Translation(p.at) @ rotation(p.rot)
+        k = len(pts)
+        p.bm.verts.index_update()
+        pts += [at @ v.co for v in p.bm.verts]
+        faces += [[k + v.index for v in f_.verts] for f_ in p.bm.faces]
+    tree = BVHTree.FromPolygons(pts, faces)
+    xs, zs = [q[0] for q in plan], [q[1] for q in plan]
+    eyes = [Vector((mix_(min(xs), max(xs), (i + .5) / 9), y, mix_(min(zs), max(zs), (k + .5) / 11))) for i in range(9) for k in range(11) for y in (.22, 1.0, 1.7, 2.6)]
+    eyes += [Vector((x, y, z)) for x in (-1.5, 0, 1.5) for y in (.6, 1.6) for z in (-2.5, -1)]
+    for p in parts:
+        at, gone = Matrix.Translation(p.at) @ rotation(p.rot), []
+        turn = at.to_3x3()
+        p.bm.normal_update()
+        for f_ in p.bm.faces:
+            c, n = at @ f_.calc_center_median(), turn @ f_.normal
+            looks = sorted((e for e in eyes if (e - c).dot(n) > -.05), key=lambda e: (e - c).length)
+            own_ = [at @ v.co for v in f_.verts]
+            some = [c, *(c.lerp(q, .94) for q in own_), *(c.lerp((q + g) / 2, .94) for q, g in zip(own_, own_[1:] + own_[:1])), *(c.lerp(q, .5) for q in own_)]
+            if not any(tree.ray_cast(q, (e - q).normalized(), (e - q).length)[0] is None for q in (q + n * .001 for q in some) for e in looks):
+                gone.append(f_)
+        print("[ceri] out of sight:", p.name, len(gone), "of", len(p.bm.faces))
+        bmesh.ops.delete(p.bm, geom=gone, context="FACES")
+
+
+named = {p.name: p for p in r.parts}
+out_of_sight([named[k] for k in ("cloud_bed", "cloud_skirting", "vanity", "cloud_shelf", "cloud_shelf_2", "cloud_shelf_3", "burrow_cloud", "cat_bed")],
+             [named[k] for k in ("cloud_bed", "cloud_skirting", "walls", "floor", "vanity", "cloud_shelf", "cloud_shelf_2", "cloud_shelf_3", "burrow_cloud", "cat_bed")])
 r.save()

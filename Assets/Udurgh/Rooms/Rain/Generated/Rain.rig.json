@@ -128,9 +128,14 @@
   },
   "ice_clear": {
    "shader": "Glass",
-   "alpha": 0.42,
+   "alpha": 0.13,
    "gloss": 0.97,
-   "colour": "#cfe6ee"
+   "glow": "#8fc4dc",
+   "power": 0.1,
+   "props": {
+    "_Shine": 1.7
+   },
+   "colour": "#dcf1fa"
   },
   "ice_sheet": {
    "tex": "ice",
@@ -712,7 +717,7 @@
    "at": [-2.75, 0.0, 2.35],
    "rot": [0.0, 82.0, 0.0],
    "mats": ["ink", "slate", "stove", "iron", "ember_glass", "brass_dull", "zinc"],
-   "tris": 6666,
+   "tris": 7202,
    "solid": true,
    "touch": {
     "sounds": ["metal_0", "metal_1"],
@@ -840,7 +845,7 @@
    "at": [-1.5, 0.494, 5.3],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["clay", "glaze", "tea"],
-   "tris": 882,
+   "tris": 1096,
    "edible": {
     "drink": true,
     "hot": true,
@@ -854,7 +859,7 @@
    "at": [-1.5, 0.494, 5.3],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["clay", "glaze", "tea"],
-   "tris": 866,
+   "tris": 1106,
    "loose": true
   },
   {
@@ -862,7 +867,7 @@
    "at": [2.2213, 0.373, 6.6847],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["clay", "deco_blue_gloss", "tea"],
-   "tris": 882,
+   "tris": 1096,
    "edible": {
     "drink": true,
     "hot": true,
@@ -876,7 +881,7 @@
    "at": [2.2213, 0.373, 6.6847],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["clay", "deco_blue_gloss", "tea"],
-   "tris": 866,
+   "tris": 1106,
    "loose": true
   },
   {
@@ -945,7 +950,7 @@
    "at": [0.0353, 0.414, 3.5339],
    "rot": [0.0, 150.0, 0.0],
    "mats": ["glaze", "ink", "knit", "turned"],
-   "tris": 2348,
+   "tris": 2826,
    "turned": true,
    "loose": true,
    "grab": {
@@ -979,8 +984,8 @@
    "name": "footstool",
    "at": [-1.1, 0.0, 4.36],
    "rot": [0.0, 112.0, 0.0],
-   "mats": ["velvet_green", "turned"],
-   "tris": 1272,
+   "mats": ["velvet_green", "turned", "brass_dull"],
+   "tris": 1788,
    "solid": true,
    "lm": 0,
    "touch": {
@@ -1233,7 +1238,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["timber", "brass_dull", "oilskin", "gum", "linen_drape", "turned", "quilt", "rubber"],
-   "tris": 7433,
+   "tris": 7549,
    "solid": true,
    "touch": {
     "sounds": ["cloth_1", "cloth_2", "zip_0"],
@@ -1444,8 +1449,8 @@
    "name": "crate",
    "at": [6.5, -0.0596, 4.42],
    "rot": [0.0, 14.0, 0.0],
-   "mats": ["wall_boards", "book", "paper", "brass_dull"],
-   "tris": 612,
+   "mats": ["wall_boards", "iron", "book", "paper", "brass_dull"],
+   "tris": 1092,
    "solid": true,
    "touch": {
     "sounds": ["wood_2", "wood_3"],
@@ -1601,7 +1606,7 @@
    "at": [1.38, 0.0, -0.46],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["rubber", "gum"],
-   "tris": 1388,
+   "tris": 1504,
    "porch": true,
    "touch": {
     "sounds": ["boot_0", "boot_1"],
@@ -1647,7 +1652,7 @@
    "at": [7.5, 2.2117, 0.6],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ice_clear", "frost"],
-   "tris": 118,
+   "tris": 714,
    "grab": {
     "name": "Icicle",
     "mass": 0.12,
@@ -1668,7 +1673,7 @@
    "at": [7.5, 2.2441, 3.3],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ice_clear", "frost"],
-   "tris": 118,
+   "tris": 794,
    "grab": {
     "name": "Icicle",
     "mass": 0.12,
@@ -1688,8 +1693,8 @@
    "name": "icicles",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["ice_clear"],
-   "tris": 180,
+   "mats": ["ice_clear", "frost"],
+   "tris": 732,
    "loose": true,
    "lm": 0
   },
@@ -2320,5 +2325,5 @@
    [17.9, 8, 11]
   ]
  },
- "triangles": 210995
+ "triangles": 215969
 }

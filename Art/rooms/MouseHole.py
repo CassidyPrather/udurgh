@@ -628,7 +628,7 @@ def strip(p, rings, mat, **kw):
                     l[p.uv].uv = (q.x / tu, q.y / tv)
 
 
-def match(p, a, b, burnt=False):
+def match(p, a, b, burnt=False, seg=12):
     """Two millimetres square, and as long as from a to b, with its head at b. Split, not sawn, so not quite straight; its
     end has been in paraffin, and the head ran down it a little before it set."""
     a, b = Vector(a), Vector(b)
@@ -646,7 +646,7 @@ def match(p, a, b, burnt=False):
     # From the wood out over the top; what is burnt has shrunk and cracked.
     k = .84 if burnt else 1
     prof = [(.0130, -.062), (.0160, -.054), (.0195 * k, -.040), (.0222 * k, -.022), (.0212 * k, -.002), (.0150 * k, .013), (.0060, .0195), (0, .0205)]
-    p.lathe(prof, tuple(b), "grit", 12, (pitch + 90, yaw, 0), caps=False, colour=black if burnt else "#c23a2c", wobble=.22 if burnt else .07)
+    p.lathe(prof, tuple(b), "grit", seg, (pitch + 90, yaw, 0), caps=False, colour=black if burnt else "#c23a2c", wobble=.22 if burnt else .07)
 
 
 def reel(p, at, thread, h=.42, rad=.165, top=True):
@@ -680,6 +680,9 @@ def hull(p, rings, mat, way, **kw):
     a, b, c, d = Vector(rings[0][0]), Vector(rings[1][0]), Vector(rings[1][1]), Vector(rings[0][1])
     out = (b - a).cross(c - a) + (c - a).cross(d - a)
     strip(p, rings if out.dot(way((a + b + c + d) / 4)) > 0 else rings[::-1], mat, **kw)
+
+
+skin_of = hull                       # further down that name is a piece of the launcher
 
 
 def button(p, at, rad, colour, rot=(0, 0, 0), thick=.036, sewn=None, lies=False):
@@ -837,7 +840,8 @@ for k, q in enumerate(bulbs):
     lean = (rng.uniform(-9, 9), rng.uniform(0, 360), rng.uniform(-9, 9))
     b = r.part("fairy", tuple(q), swing=dict(sounds=["tink_0", "tink_1", "tink_2"], volume=.3, stiffness=22, damping=1.3, push=26, limit=28, radius=.24, at_local=[0, -.40, 0]),
                flash=dict(slot=mat, colour=GLOWS[mat], power=1.5, fade=1.8, radius=.24, at_local=[0, -.40, 0]))
-    b.lathe([(.030, .034), (.044, .018), (.046, -.012), (.098, -.028), (.104, -.050), *((.104 + .005 * (k % 2), -.072 - k * .031) for k in range(4)), (.104, -.205), (.094, -.222), (.084, -.222)][::-1], (0, 0, 0), "wick_wax", 16, lean, colour="#2f5a3c")
+    # Its holder: moulded, with two rings to pull it out by, a lip round the glass, and a saddle that the flex goes through.
+    b.lathe([(.012, .040), (.040, .030), (.049, -.014), (.094, -.028), (.104, -.046), (.103, -.092), (.112, -.099), (.112, -.115), (.103, -.122), (.104, -.196), (.110, -.204), (.106, -.225), (.084, -.226)][::-1], (0, 0, 0), "wick_wax", 16, lean, colour="#2f5a3c")
     prof = [(0, -.625), (.012, -.622), (.030, -.600), (.055, -.560), (.083, -.500), (.104, -.435), (.112, -.375), (.110, -.325), (.099, -.275), (.088, -.240), (.084, -.215)]
     m = place((0, 0, 0), lean).inverted()
     b.lathe(prof, (0, 0, 0), mat, 20, lean, uv_all=lambda c, m=m: (abs(math.atan2((m @ c).z, (m @ c).x)) / math.pi, ((m @ c).y + .625) / .41))
@@ -848,9 +852,17 @@ SW = Vector((.88, 1.52, 4.115))
 face = place(tuple(SW), (0, 180, 0))
 sw = r.part("dimmer", tuple(SW), (0, 180, 0), loose=True, dimmer=dict(levels=[1, .3, .08], knob="dimmer_knob", turn=[0, 0, 50], text="Dim the lights", handle=.3))
 half = [(math.cos(a) * .165, .20 + math.sin(a) * .165) for a in (math.pi * k / 12 for k in range(13))]
-sw.plate([*half, *((-x, -y) for x, y in half)], .13, (0, 0, .02), "bakelite", bevel=.022, colour="#3a2016")
+around_ = [*half, *((-x, -y) for x, y in half)]
+shell_ = lambda z, by: [(x * (1 - by / .165), math.copysign(abs(y) - by, y), z) for x, y in around_]
+bakes = lambda q: mix("#3a2016", "#5b3420", max(0, .5 + 1.1 * noise.noise(q * 9)))        # it was pressed out of brown dust, and shows it
+# Two halves, and the dark line between them where they meet.
+hull(sw, [shell_(*e) for e in ((.020, .020), (.024, .010), (.033, .003), (.044, 0), (.078, 0), (.080, .0045), (.086, .0045), (.088, 0), (.128, 0), (.139, .003), (.146, .010), (.150, .020))], "bakelite", lambda q: (q.x, q.y * .5, 0), colour=lambda q: "#120a07" if .0795 < q.z < .0865 else bakes(q))
+hull(sw, [shell_(.150, .020), shell_(.150, .024), shell_(.1475, .028)], "bakelite", lambda q: (0, 0, 1), colour=bakes)
+for z, ring_ in ((.1475, shell_(.1475, .028)), (.020, shell_(.020, .020)[::-1])):
+    sw.mesh(ring_ if z > .1 else ring_, [range(len(ring_))], "bakelite", closed=False, colour=bakes)
 for y in (-.30, .30):               # what holds the two halves together
-    sw.lathe([(.022, .150), (.022, .158), (.016, .162), (0, .162)], (0, y, 0), "old_brass", 14, (90, 0, 0), caps=False)
+    sw.lathe([(.027, .147), (.025, .1510), (.022, .1512), (.022, .156), (.016, .160), (0, .160)], (0, y, 0), "old_brass", 18, (90, 0, 0), caps=False)
+    sw.box((.034, .0050, .0020), (0, y, .1605), "ink", (0, 0, 35 if y > 0 else -20), bevel=0)
 for k, size in enumerate((.021, .014, .008)):
     a = math.radians(50 * k - 50)   # clockwise for somebody looking at it, whose right is the switch's left
     sw.lathe([(size, .148), (size * .92, .1515), (size * .6, .1538), (0, .1546)], (-math.sin(a) * .128, math.cos(a) * .128, 0), "bakelite", 20, (90, 0, 0), caps=False, colour="#ffe2ae")
@@ -1055,6 +1067,8 @@ for z, k, h in ((-.60, 1.0, .455), (-.62, 1.05, .475), (-.90, 1.075, .485), (-.9
         ring.append((.437 * k * rib * math.copysign(abs(c) ** .82, c), max(.004 if k >= 1 else .04, y * rib), z))
     cuff.append(ring)
 strip(mit, cuff, "wool", colour="#7d2a24")
+# The first row of it, cast on round the edge of the cuff: a cord of loops, one to each rib.
+mit.tube([Vector(cuff[4][i % 84]) + Vector((0, .004 * (-1) ** (i // 3) if cuff[4][i % 84][1] > .02 else .004, -.004)) for i in range(0, 87, 3)], .0135, "wool", 5, caps=False, _smooth=True, colour="#93372e")
 mit.mesh(cuff[-1][::-1], [range(84)], "gap_dark", closed=False)
 mit.mesh(cuff[0], [range(84)], "gap_dark", closed=False)
 for s, z in ((0, -.28), (1, .42)):
@@ -1123,13 +1137,16 @@ for k, (x, y, z, rx) in enumerate(((-.045, .0195, .03, 0), (.075, .0195, -.035, 
     tail = "" if k == 0 else f"_{k + 1}"
     c = r.part("oat_ring", (TX + x, .6455 + y, TZ + z), (rx, k * 50, 0), edible=dict(stages=["oat_ring_bit" + tail], returns=30, name="Oat ring", bite="bite", crumbcolour="#cf9a55"), smooth_angle=180)
     hoop(c, seed=k + 1)
-    c = r.part("oat_ring_bit", (TX + x, .6455 + y, TZ + z), (rx, k * 50, 0), loose=True, smooth_angle=100)
+    c = r.part("oat_ring_bit", (TX + x, .6455 + y, TZ + z), (rx, k * 50, 0), loose=True, smooth_angle=140)
     hoop(c, part=.55, seed=k + 1)
 rug = r.part("rug", lm=.6, touch=dict(sounds=["cloth_1", "cloth_2"], volume=.3))          # a square that somebody knitted and lost interest in
 RX, RZ = -.22, 4.42
 sq = lambda u, v: (RX + (u - .5) * .92 + .012 * math.sin(v * 21), .006 + .016 * max(0, 1 - abs(2 * u - 1) ** 24) * max(0, 1 - abs(2 * v - 1) ** 24) + .003 * noise.noise(Vector((u * 4, v * 4, 3))), RZ + (v - .5) * 1.35)
 ROWS = sorted([0, 1, *(k / 12 + e for k in range(1, 12) for e in (-.0006, .0006)), *((k + .5) / 12 for k in range(12))])
 rug.sheet(lambda u, v: sq(u, ROWS[round(v * (len(ROWS) - 1))]), 18, len(ROWS) - 1, "wool", colour=lambda q: ("#d8c79f", "#31586a", "#c98a3d", "#31586a")[int((q.z - RZ + .675) / .1125) % 4])
+# A cord crocheted on round the edge, so that it does not curl; where the two ends met it was finished with a knot.
+edge_ = [sq(k / 9, 0) for k in range(9)] + [sq(1, k / 20) for k in range(20)] + [sq(1 - k / 9, 1) for k in range(9)] + [sq(0, 1 - k / 20) for k in range(20)]
+cord(rug, [Vector(q) + Vector((0, .0065, 0)) for q in (*edge_, edge_[0])], .0125, "#31586a", "wool", 5, lay=2.2)
 
 # -- a bed, in what somebody's glasses came in -----------------------------------------------------------------------------
 BX, BZ = xl(9.1) + .19 + .59, 9.12
@@ -1157,9 +1174,35 @@ turned_ = lambda rings: [[tuple(lid_ @ Vector(q)) for q in ring] for ring in rin
 strip(case, turned_([oval(1, .012), oval(1, .065), oval(.965, .105), oval(.86, .130), oval(.45, .142), oval(.001, .144)]), "hide", colour="#27493f", flat=lid_)
 strip(case, turned_([oval(.001, .126), oval(.45, .124), oval(.84, .114), oval(.935, .092), oval(.965, .060), oval(1, .012, -.014)]), "satin", colour="#c8a24c", flat=lid_)
 strip(case, turned_([oval(1, .012, -.018), oval(1, -.004, -.014), oval(1, -.004, .008), oval(1, .012, .011), oval(1, .024, 0)]), "old_brass")
+# Sewn along both edges, a hinge of five knuckles at the back, and a snap at the front.
+def sewn_(p, y, m, every=.052, long=.034):
+    q = [m @ Vector(e) for e in oval(1, y, .0016)]
+    walk, pts_, faces_ = every / 2, [], []
+    for a, b in zip(q, q[1:] + q[:1]):
+        d = b - a
+        while walk < d.length:
+            t = d.normalized()
+            c, up = a + t * walk, (m.to_3x3() @ Vector((0, 1, 0))) * .0040
+            k = len(pts_)
+            pts_ += [c - t * long / 2 - up, c + t * long / 2 - up, c + t * long / 2 + up, c - t * long / 2 + up]
+            faces_.append((k + 3, k + 2, k + 1, k))
+            walk += every
+        walk -= d.length
+    p.mesh(pts_, faces_, "thread", closed=False, colour="#d9b777")
+
+
+sewn_(case, .262, Matrix())
+sewn_(case, .040, lid_)
+for k in range(5):
+    z_ = (k - 2) * .165
+    case.lathe([(.0150, -.081), (.0175, -.078), (.0175, .078), (.0150, .081)], (-HALF_W - .0135, .3035, z_), "old_brass", 12, (90, 0, 0), colour="#ffffff" if k % 2 else "#e6d9c0")
+case.lathe([(.034, 0), (.033, .005), (.026, .010), (.013, .0118), (.010, .0095), (0, .0095)], (HALF_W - .0005, .205, 0), "old_brass", 24, (0, 0, -90), caps=False)
 # A mattress of the same stuff, and a corner of a handkerchief to sleep under.
 bed = r.part("bedding", (BX, 0, BZ), lm=0, touch=dict(sounds=["cloth_0", "cloth_1"], volume=.2), smooth_angle=70)
 strip(bed, [oval(.90, .150), oval(.925, .200), oval(.90, .238), oval(.80, .252), oval(.45, .258), oval(.001, .260)], "satin", colour="#dbbd74", flat=Matrix())
+# Piped round its edge, as a cushion is.
+piped = oval(.927, .204, n=44)
+bed.tube([*piped, piped[0], piped[1]], .0085, "cord", 5, caps=False, _smooth=True, colour="#b98f3f")
 
 
 def sheet_(u, v):
@@ -1172,6 +1215,9 @@ def sheet_(u, v):
 
 
 bed.sheet(sheet_, 18, 28, "checks", thick=.012)
+# Its hem, rolled between two fingers and sewn down.
+hem_ = [(k / 9, 0) for k in range(9)] + [(1, k / 14) for k in range(14)] + [(1 - k / 9, 1) for k in range(9)] + [(0, 1 - k / 14) for k in range(14)]
+bed.tube([Vector(sheet_(*e)) - Vector((0, .006, 0)) for e in (*hem_, hem_[0])], .0112, "satin", 6, caps=False, _smooth=True, colour=lambda q: "#7d9bb0" if math.sin(q.x * 47) * math.sin(q.z * 47) > 0 else "#e9e6dc")
 wad(bed, .21, (.0, .350, .72), (1.35, .52, .85), detail=4, lumps=.07, wisps=12, seed=5, fine=.12, axis=0)
 r.spot("seat", (BX + .12, .37, BZ - .15), (0, 90, 0), name="bed seat")
 
@@ -1242,8 +1288,13 @@ sx = lambda out: xr(SZ) - .19 - out
 sh = r.part("ruler", solid=True, touch=dict(sounds=["wood_2", "wood_3"], volume=.4))
 timber(sh, (.30, .030, 1.72), (sx(.165), SY - .015, SZ), "matchwood", (0, -.7, .6), bevel=.005, step=.5, colour=lambda q: "#ebca92")
 rm = place((sx(.165), SY - .015, SZ), (0, -.7, .6))
-sh.sheet(lambda u, v: rm @ Vector((-.147 + .294 * v, .0172, (.5 - u) * 1.712)), 1, 1, "ruler_top", uv_scale=(1, 1))
+sh.sheet(lambda u, v: rm @ Vector((-.1455 + .291 * v, .0164, (.5 - u) * 1.706)), 1, 1, "ruler_top", uv_scale=(1, 1))
 sh.box((.004, .034, 1.70), (sx(.3185), SY - .015, SZ), "old_brass", (0, -.7, .6), bevel=0)
+# The hole that it hung by in the shop, with an eyelet pressed into it from both sides.
+sh.lathe([(.020, -.0205), (.0245, -.0205), (.0255, -.0185), (.0250, -.0140)][::-1], rm @ Vector((-.095, 0, -.800)), "old_brass", 20, (0, -.7, .6), caps=False)
+sh.lathe([(.0250, .0140), (.0255, .0190), (.0245, .0210), (.0205, .0210), (.0180, .0172)][::-1], rm @ Vector((-.095, 0, -.800)), "old_brass", 20, (0, -.7, .6), caps=False)
+for y_ in (.0179, -.0172):
+    sh.lathe([(.0200, y_), (0, y_)][::1 if y_ > 0 else -1], rm @ Vector((-.095, 0, -.800)), "gap_dark", 16, (0, -.7, .6), caps=False)
 for z in (SZ - .62, SZ + .60):
     nail(sh, (sx(.36), SY - .020, z), (sx(-.25), SY - .054, z), .018)
 shelf_y = SY + .003
@@ -1300,28 +1351,28 @@ for x, z, c in ((.17, SZ + .28, "#3f86a8"), (.13, SZ + .47, "#b8552f")):
     b = r.part("marble", (sx(x), shelf_y + .080, z), grab=dict(name="Marble", mass=.5, sounds=["china_1", "tink_3"], home_after=60), touch=dict(sounds=["china_1"], volume=.2))
     # China, with ribbons of colour wound into it from one end to the other.
     lie = place((0, 0, 0), (0, -14 if c == "#3f86a8" else 22, 0)) @ place((0, 0, 0), (74, 0, 0))
-    for a, wide, n, hue in ((0, .10, 2, c), (.10, .07, 2, "#e6ebe2"), (.17, .035, 1, c), (.205, .315, 7, "#e6ebe2"), (.52, .12, 3, c), (.64, .36, 8, "#e6ebe2")):
+    for a, wide, n, hue in ((0, .10, 2, c), (.10, .07, 2, "#e6ebe2"), (.17, .035, 1, c), (.205, .315, 6, "#e6ebe2"), (.52, .12, 3, c), (.64, .36, 7, "#e6ebe2")):
         def ribbon(u, v, a=a, wide=wide):
             e, down = 2 * math.pi * (a + wide * u), math.pi * v
             turn_ = e + 4.4 * v + .10 * noise.noise(Vector((math.cos(e) * 2.2, math.sin(e) * 2.2, v * 7 + len(hue + c) * .1)))
             return lie @ Vector((math.cos(turn_) * math.sin(down), math.cos(down), -math.sin(turn_) * math.sin(down))) * .080
-        b.sheet(ribbon, n, 24, "bakelite", colour=hue, normal=lambda q: q.normalized(), uv_scale=(wide, .5), uv_at=(a, 0))
+        b.sheet(lambda u, v: ribbon(u, .035 + .93 * v), n, 30, "bakelite", colour=hue, normal=lambda q: q.normalized(), uv_scale=(wide, .5), uv_at=(a, 0))
     # Where it was cut off the cane and ground, at both ends; and the moons that other marbles left on it.
     for s in (0, 180):
-        b.lathe([(.0150, .0788), (.0135, .0796), (.0060, .0801), (0, .0799)], (0, 0, 0), "grit", 14, euler(lie @ place((0, 0, 0), (s, 0, 0))), caps=False, colour="#d9d2c0")
+        b.lathe([(.0098, .07935), (.0088, .0801), (.0062, .0802), (.0050, .0797), (0, .0796)], (0, 0, 0), "china", 18, euler(lie @ place((0, 0, 0), (s, 0, 0))), caps=False, colour="#cfd2c4")
     for k in range(7):
         chip = place((0, 0, 0), (k * 47 - 60, k * 129 + 10, k * 71))
         b.sheet(lambda u, v, w=.0045 + .0011 * (k % 3): chip @ (Vector((math.cos(2.4 * (u - .5)) * w * (1 - .42 * v * math.cos(math.pi * (u - .5))), .0802, math.sin(2.4 * (u - .5)) * w)).normalized() * .0802), 5, 1, "china", colour="#a79c86", normal=lambda q: q.normalized())
 cup = r.part("cup", (sx(.15), shelf_y + .0005, SZ + .70), solid=True, touch=dict(sounds=["metal_2"], volume=.3))
-cup.lathe([(.024, .0), (.060, .005), (.082, .024), (.095, .090), (.103, .195), (.112, .202), (.114, .214), (.108, .219), (.104, .214), (.098, .195), (.090, .090), (.076, .030), (0, .018)], (0, 0, 0), "old_brass", 26, caps=False)
+cup.lathe([(.024, .0), (.060, .005), (.082, .024), (.095, .090), (.103, .195), (.112, .202), (.114, .214), (.108, .219), (.104, .214), (.098, .195), (.090, .090), (.076, .030), (0, .018)], (0, 0, 0), "old_brass", 32, caps=False)
 for k, (a, b) in enumerate(((20, .30), (140, .33), (260, .28))):
-    match(cup, (0, .035, 0), (math.sin(math.radians(a)) * .115, .035 + b + .10, math.cos(math.radians(a)) * .115), k == 2)
+    match(cup, (0, .035, 0), (math.sin(math.radians(a)) * .115, .035 + b + .10, math.cos(math.radians(a)) * .115), k == 2, 16)
 
 # One earbud, the left. It still has the other person's music on.
 EZ = 9.35
 eb = r.part("earbud", (sx(.02), 1.62, EZ), (0, -90, 0), swing=dict(sounds=["click"], volume=.3, limit=22, stiffness=24))
 nail(nails, (sx(.09), 1.99, EZ), (sx(-.28), 1.96, EZ), .016)
-eb.tube(through([(0, .37, .03), (.022, .315, .028), (.004, .262, .021), (0, .215, .02)], steps=4)[0], .0135, "white", 8)
+eb.tube(through([(0, .37, .03), (.022, .315, .028), (.004, .262, .021), (0, .215, .02)], steps=4)[0], .0135, "white", 10, _smooth=True)
 # It hangs by its lead, so the stem is up: two halves glued along a groove, and a boot of rubber where the lead goes in.
 eb.lathe([(0, -.118), (.020, -.114), (.0295, -.098), (.0315, -.060), (.0300, .060), (.0282, .136), (.0262, .139), (.0262, .143), (.0278, .146), (.0262, .164), (.0215, .168)], (0, .0, .02), "white", 18, caps=False)
 eb.lathe([(.0215, .166), (.0232, .174), (.0222, .181), (.0178, .184), (.0178, .190), (.0212, .193), (.0202, .200), (.0166, .203), (.0166, .209), (.0192, .212), (.0178, .222), (.0125, .226)], (0, .0, .02), "white", 14, caps=False, colour="#b9b4aa")
@@ -1335,7 +1386,7 @@ eb.lathe([(.0780, .0135), (.0640, .0185), (.0360, .0225), (0, .0240)], head_, "g
 for a in (-34, 0, 34):                    # it breathes through these
     s_, c_ = math.sin(math.radians(a)), math.cos(math.radians(a))
     eb.box((.017, .0050, .0040), (s_ * .0855, -.045 - c_ * .0855, .1 - .046), "ink", (0, 0, a), bevel=0)
-eb.tube(through([(0, .37, .03), (-.05, .30, .02), (-.075, .05, .015), (-.045, -.25, .01), (-.08, -.52, .012)], steps=5)[0], .0135, "white", 8)
+eb.tube(through([(0, .37, .03), (-.05, .30, .02), (-.075, .05, .015), (-.045, -.25, .01), (-.08, -.52, .012)], steps=5)[0], .0135, "white", 10, _smooth=True)
 r.spot("sound", (sx(.16), 1.55, EZ), name="somebody's music", clip="loop_orchestra", volume=.13, reach=4.5, near=.4, pitch=1.3)
 
 # Two pencils and some matches, to get up to the next floor by.
@@ -1615,9 +1666,13 @@ r.air(ambient="#3b3128", bounds=((0, 2.4, L / 2), (3.1, 5.2, L + .3)))
 def needle(p, point, way, colour, seg=10, long=.40):
     """A glass-headed pin. point: its sharp end, way: from there to the head. Thirty-four to forty millimetres, by six tenths."""
     point, way = Vector(point), Vector(way).normalized()
-    p.tube([point, point + way * .030, point + way * (long - .024)], [.0005, .0030, .0030], "nickel", 5)
+    fine = seg > 12                      # for the ones that somebody holds
+    p.tube([point, point + way * .012, point + way * .034, point + way * (long - .024)] if fine else [point, point + way * .030, point + way * (long - .024)], [.0003, .0016, .0030, .0030] if fine else [.0005, .0030, .0030], "nickel", 7 if fine else 5, _smooth=fine)
     yaw, pitch = math.degrees(math.atan2(way.x, way.z)), -math.degrees(math.asin(max(-1, min(1, way.y))))
-    p.ball(.020, point + way * (long - .020), "bakelite", seg=seg, rot=(pitch + 90, yaw, 0), colour=colour)
+    if fine:                             # the glass drew itself out down the wire as it set
+        p.lathe([(.0020, -.0285), (.0042, -.0262), (.0066, -.0218), (.0112, -.0170), *((.020 * math.cos(math.radians(a)), .020 * math.sin(math.radians(a))) for a in (-34, -12, 10, 32, 52, 71)), (0, .020)], point + way * (long - .020), "bakelite", seg, (pitch + 90, yaw, 0), caps=False, colour=colour)
+    else:
+        p.ball(.020, point + way * (long - .020), "bakelite", seg=seg, rot=(pitch + 90, yaw, 0), colour=colour)
 
 
 GLASS = "#3d8fa6"                   # the ones that are shot
@@ -1639,17 +1694,46 @@ CONE = .27                               # how fast the point narrows
 mouth = lambda a: .335 - (six(a) - FLAT) / CONE
 ring_at = lambda f_: [f_(math.tau * k / SIDES_) for k in range(SIDES_)]
 polar = lambda a, rad, z: (math.cos(a) * rad, AXIS + math.sin(a) * rad, z)
-bow.loft([ring_at(lambda a: polar(a, six(a), -.1025)), ring_at(lambda a: polar(a, six(a), mouth(a)))], "bakelite", soft=False, colour="#3c7f6c")
+def paint(q):
+    """Rubbed through to the wood along its edges, where it has lain among keys, and most by the hand."""
+    out = math.hypot(q.x, q.y - AXIS)
+    worn = max(0, out - .0385) * 700 * max(0, noise.noise(Vector((q.x * 40, q.y * 40, q.z * 13 + 4))) + .22)
+    return mix(mix("#3c7f6c", "#2f6556", max(0, noise.noise(q * 17))), "#d9b98a", min(.9, worn))
+bow.loft([ring_at(lambda a, t=t: polar(a, six(a), -.1025 + (mouth(a) + .1025) * t)) for t in (0, .22, .42, .62, .81, 1)], "bakelite", soft=False, colour=paint)
+# Stamped in gold leaf on two of its sides: how hard it is, and two lines round the end.
+for z0, z1 in ((-.0975, -.0945), (-.0920, -.0850)):
+    bow.loft([ring_at(lambda a, z=z: polar(a, six(a) + .0009, z)) for z in (z0, z1)], "old_brass", soft=False)
+for s in (-1, 1):
+    side_ = place((0, AXIS, 0), (0, 0, 120 * s))
+    def leaf_(pts, z0, wide=.0030):
+        """A stroke of the stamp, on the flat that looks down and out. pts: (along, across)."""
+        for (a0, b0), (a1, b1) in zip(pts, pts[1:]):
+            one, two = Vector((b0, FLAT + .0009, z0 + a0)), Vector((b1, FLAT + .0009, z0 + a1))
+            d_ = (two - one).normalized() * wide / 2
+            e_ = Vector((d_.z, 0, -d_.x))
+            quad = [side_ @ q for q in (one - d_ - e_, one - d_ + e_, two + d_ + e_, two + d_ - e_)]
+            look = (quad[1] - quad[0]).cross(quad[2] - quad[1]).dot(quad[0] - Vector((0, AXIS, quad[0].z)))
+            bow.mesh(quad, [(0, 1, 2, 3) if look > 0 else (3, 2, 1, 0)], "old_brass", closed=False)
+    k = -s
+    for z0, strokes in ((.118, [[(0, -.010), (0, .010)], [(.016, -.010), (.016, .010)], [(0, 0), (.016, 0)]]),
+                        (.146, [[(0, -.010), (0, .010), (.011, .009), (.013, .005), (.009, .000), (.013, -.005), (.011, -.009), (0, -.010)], [(0, 0), (.009, 0)]])):
+        for one in strokes:
+            leaf_([(a * k, b) for a, b in one], z0 if k > 0 else .280 - z0)
 strip(bow, [ring_at(lambda a: polar(a, rad(a), z(a))) for rad, z in (
     (lambda a: .0115, lambda a: .335 + (FLAT - .0115) / CONE), (lambda a: six(a) - .0002, lambda a: mouth(a) + .0002))], "matchwood")
-bow.lathe([(.0117, .4215), (.0065, .4405), (.0035, .4435), (0, .4445)], (0, AXIS, 0), "ink", 12, (90, 0, 0), caps=False)
-bow.lathe([(.0372, -.172), (.0392, -.168), (.0392, -.152), (.0372, -.148), (.0372, -.142), (.0392, -.137), (.0392, -.126), (.0378, -.121), (.0416, -.112), (.0418, -.105), (.0405, -.1018), (.034, -.1016)], (0, AXIS, 0), "old_brass", 16, (90, 0, 0), caps=False)
-bow.lathe([(0, -.231), (.022, -.230), (.031, -.224), (.0355, -.212), (.0362, -.168)], (0, AXIS, 0), "wick_wax", 16, (90, 0, 0), caps=False, colour="#cf8580")
+bow.lathe([(.0117, .4215), (.0065, .4405), (.0035, .4435), (0, .4445)], (0, AXIS, 0), "ink", 18, (90, 0, 0), caps=False)
+bow.lathe([(.0372, -.172), (.0392, -.168), (.0392, -.152), (.0372, -.148), (.0372, -.142), (.0392, -.137), (.0392, -.126), (.0378, -.121), (.0416, -.112), (.0418, -.105), (.0405, -.1018), (.034, -.1016)], (0, AXIS, 0), "old_brass", 24, (90, 0, 0), caps=False)
+# Its rubber, worn round on one side and grey with what it has taken out; and the prick punches that hold the brass on.
+bow.lathe([(0, -.2300), (.014, -.2302), (.024, -.2280), (.0315, -.2215), (.0352, -.2110), (.0362, -.1960), (.0362, -.1680)], (0, AXIS, 0), "wick_wax", 24, (90, 0, 0), caps=False, wobble=.03,
+          colour=lambda q: mix("#cf8580", "#6d5557", max(0, min(.8, (-.205 - q.z) * 26 + 1.1 * noise.noise(q * 55)))))
+for k in range(8):
+    a = math.tau * k / 8 + .2
+    bow.lathe([(.0034, .0002), (.0022, -.0004), (0, -.0010)], (math.cos(a) * .0386, AXIS + math.sin(a) * .0386, -.1450), "ink", 5, (0, 0, math.degrees(a) - 90), caps=False)
 
 # Two matches make the groove. Their heads are what one aims between.
 for s in (-1, 1):
     timber(bow, (.0235, .0235, .412), (s * .01975, ROOF - .01175, .124), "matchwood", bevel=.002, step=.2, chip=.2, colour="#fff2da")
-    bow.ball(.0165, (s * .0205, ROOF - .0100, -.084), "grit", (1, 1, 1.45), 12, colour="#a83226")
+    bow.lathe([(.0105, .046), (.0145, .036), (.0163, .022), (.0168, .006), (.0160, -.010), (.0118, -.0190), (.0055, -.0232), (0, -.0240)][::-1], (s * .0205, ROOF - .0100, -.084), "grit", 14, (90, 0, 0), caps=False, wobble=.05, colour=lambda q: mix("#a83226", "#7a2119", max(0, noise.noise(q * 90))))
 
 # The bow: a hairpin, opened out. It is let into the pencil under the matches.
 half_ = [(0, .127, NOTCH), (.055, .1275, NOTCH + .001), (.110, .136, .272), (.165, .149, .247), (.215, .163, .214), (.246, .172, .180), (.262, LOAD, .150), (.277, LOAD, .137), (.291, LOAD, .143), (.297, LOAD, .158)]
@@ -1660,9 +1744,9 @@ for k, q in enumerate(limb):
     wire.append(q + Vector((.35, 0, 1)).normalized() * (.0065 * math.sin(t * math.tau * 2.5) * math.sin(math.pi * t) ** .5 if 0 < t < 1 else 0))
 flip = lambda q: Vector((-q[0], q[1], q[2]))
 wire = [q for k, q in enumerate(wire) if 10 < k < 26 or k % 2 == 0 or k > 34]
-bow.tube([flip(q) for q in wire[:0:-1]] + wire, .0080, "old_brass", 7, _smooth=True)
+bow.tube([flip(q) for q in wire[:0:-1]] + wire, .0080, "old_brass", 8, _smooth=True)
 for s in (1, -1):
-    bow.ball(.0135, (s * .297, LOAD, .163), "bakelite", seg=12, colour="#2a1a14")
+    bow.ball(.0135, (s * .297, LOAD, .163), "bakelite", seg=14, colour="#2a1a14")
 
 # The band goes round both ends of it, and back behind the two fingers of the catch.
 POST = (.0465, .065)                     # the fingers, x and z
@@ -1718,7 +1802,7 @@ bow.tube(clip_ + [tuple(flip(q)) for q in clip_[-2::-1]], .0055, "nickel", 7, _s
 PIVOT = POST[1] + .0097
 bow.tube([(-.069, AXIS, PIVOT), (.069, AXIS, PIVOT)], .0042, "iron", 7)
 for s in (-1, 1):
-    bow.ball(.0105, (s * .072, AXIS, PIVOT), "bakelite", seg=10, colour="#e8dcc0")
+    bow.ball(.0105, (s * .072, AXIS, PIVOT), "bakelite", seg=12, colour="#e8dcc0")
 
 # Thread, wound round pencil and matches both. The nose of a pin lies on it.
 THREAD, YARN = .0041, "#dccfae"
@@ -1756,12 +1840,17 @@ RAKE = 14.8
 gm = place((0, 0, 0), (RAKE, 0, 0))
 for k, (x, z) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
     low = (-.086, -.090, -.083, -.088)[k]
-    bow.box((.0214, .070 - low, .0214), gm @ Vector((x * .0108, (.070 + low) / 2, z * .0108)), "matchwood", (RAKE, 0, 0), bevel=.002, colour=("#ffffff", "#f3deb8", "#fff4e0", "#ecd2a2")[k])
-bow.lathe([(.0150, -.0650), (.0270, -.0665), (.0325, -.0650), (.0340, -.0610), (.0325, -.0570), (.0322, -.0550), (.0338, -.030), (.0345, 0), (.0330, .028), (.0322, .0400), (.0340, .0440), (.0325, .0485), (.0150, .0490)], (0, 0, 0), "thread", 16, (RAKE, 0, 0), caps=False, colour="#c8963c")
-bow.ball(1, gm @ Vector((0, .064, 0)), "wick_wax", (.036, .016, .042), 14, (RAKE * .4, 0, 0), colour="#efe3c8")
+    bow.box((.0214, .070 - low, .0214), gm @ Vector((x * .0108, (.070 + low) / 2, z * .0108)), "matchwood", (RAKE, 0, 0), bevel=.002, colour=lambda q, c=("#ffffff", "#f3deb8", "#fff4e0", "#ecd2a2")[k], b=k == 2: mix(c, "#2a211c", max(0, min(1, (-.060 - q.y) * 45))) if b else c)      # one of them was used
+bow.lathe([(.0150, -.0650), (.0270, -.0665), (.0325, -.0650), (.0340, -.0610), (.0325, -.0570), (.0322, -.0550), (.0338, -.030), (.0345, 0), (.0330, .028), (.0322, .0400), (.0340, .0440), (.0325, .0485), (.0150, .0490)], (0, 0, 0), "thread", 22, (RAKE, 0, 0), caps=False, colour=lambda q: mix("#c8963c", "#8d6426", max(0, min(.7, .15 + 1.2 * noise.noise(q * 24) + 9 * max(0, -.045 - (gm.inverted() @ q).y)))))
+# The last turn goes down slantwise over all the others and is tucked in at the foot; its end sticks out.
+coil = [gm @ Vector((math.cos(a) * (.0352 + .0012 * (k in (0, 13))), .038 - .092 * k / 13, math.sin(a) * (.0352 + .0012 * (k in (0, 13))))) for k in range(14) for a in (1.9 + k * .43,)]
+cord(bow, [gm @ Vector((.012, .042, .030)), *coil, gm @ Vector((.0365, -.060, .012)), gm @ Vector((.042, -.074, .020))], .0026, "#dba94c", seg=5, caps=True)
+bow.ball(1, gm @ Vector((0, .063, 0)), "wick_wax", (.039, .0185, .044), 16, (RAKE * .4, 0, 0), colour="#efe3c8")
+for x, z, down in ((.0235, .0250, .026), (-.0300, .0110, .016)):     # and two drops that ran down before they set
+    bow.lathe([(.0052, 0), (.0040, -down * .45), (.0046, -down * .80), (.0050, -down * .93), (.0036, -down * 1.08), (0, -down * 1.14)][::-1], gm @ Vector((x * 1.06, .056, z * 1.06)), "wick_wax", 8, (RAKE, 0, 0), caps=False, colour="#efe3c8")
 
 ready = r.part("launcher_ready", lq, lrot, turned=True, loose=True, smooth_angle=50, parent=bow)
-needle(ready, (0, LOAD, TIP), (0, 0, -1), GLASS, 12)
+needle(ready, (0, LOAD, TIP), (0, 0, -1), GLASS, 16)
 
 # Two matches to hang it on, let into the board, and a slice of cork with the rest of the pins.
 hang = place(lq, lrot)
@@ -1773,7 +1862,7 @@ for s in (-1, 1):
     down = Vector((d_.z, 0, -d_.x)) * (.008 + .0118)
     at_ = hang @ (q + down if s > 0 else flip(q + down))
     way = Vector((math.sin(math.radians(lyaw)), 0, math.cos(math.radians(lyaw))))
-    match(rack, at_ - way * .31, at_ + way * .058, s < 0)
+    match(rack, at_ - way * .31, at_ + way * .058, s < 0, 16)
 cq, cyaw = on(LEFT, LS - .56, 1.20, .178)
 rack.lathe([(.118, 0), (.126, .006), (.128, .050), (.126, .094), (.119, .100), (0, .101)], cq, "grit", 28, (90, cyaw, 0), caps=False, colour="#c99e6e")
 cm = place(cq, (0, cyaw, 0))
@@ -1786,10 +1875,10 @@ def stuck(at_, lean, deep=.035):
     way = Vector((math.sin(a) * math.cos(b), math.sin(b), math.cos(a) * math.cos(b)))
     return cm @ (Vector((*at_, .101)) - way * deep), cm.to_3x3() @ way
 for at_, lean, c in SPARE:
-    needle(rack, *stuck(at_, lean), c)
+    needle(rack, *stuck(at_, lean), c, 12)
 point, way = stuck((.018, .062), (3, 27))
 shot = r.part("launcher_pin", point, (math.degrees(math.asin(way.y)), math.degrees(math.atan2(-way.x, -way.z)), 0), turned=True, loose=True, smooth_angle=50)
-needle(shot, (0, 0, 0), (0, 0, -1), GLASS, 12)
+needle(shot, (0, 0, 0), (0, 0, -1), GLASS, 16)
 
 # What there is to hit: the tomato that everybody's grandmother had, crown outwards, down at the far end.
 TR, TD = .345, .40
@@ -1850,8 +1939,16 @@ r.mat("bead_glass", "#ffffff", shader="Glass", **GLASSY)
 LY = 1.605
 gm = place(on(FAR, FS + .80, LY)[0], (0, tyaw, 0))
 stick_ = r.part("ledge", smooth_angle=50, touch=dict(sounds=["wood_0", "wood_2"], volume=.35))
-timber(stick_, (.86, .022, .19), gm @ Vector((0, 0, .205)), "matchwood", (0, tyaw, 0), bevel=.006, step=.3)
-stick_.cyl(.095, .017, gm @ Vector((-.43, -.0085, .205)), "matchwood", seg=16)
+# Pressed out of a sheet of birch, the free end of it round, the other cut to fit by the post, and every edge a little rubbed; what was on it has left it darker here and there.
+about_ = [(s_ * (.430 + (.095 if s_ < 0 else .002) * math.cos(a)), s_ * .095 * math.sin(a)) for s_ in (1, -1) for a in (math.radians(-90 + 11.25 * k) for k in range(17))]
+flat_ = lambda y_, by: [gm @ Vector((x + (math.copysign(.430, x) - x) * by / .095, y_, .205 + z_ * (1 - by / .095))) for x, z_ in about_]
+licked = lambda q: mix("#f0d8ae", "#d6a884", max(0, min(.8, .35 + .9 * noise.noise(q * 5))))
+off_mid = lambda q: q - gm @ Vector((max(-.43, min(.43, (gm.inverted() @ q).x)), 0, .205))
+skin_of(stick_, [flat_(*e) for e in ((-.0110, .0060), (-.0090, .0015), (-.0055, 0), (.0055, 0), (.0090, .0015), (.0110, .0060))], "matchwood", off_mid, colour=licked)
+for y_, s_ in ((.0110, 1), (-.0110, -1)):
+    ring_ = [*flat_(y_, .0060)]
+    lengths = [(k, 33 - k) for k in range(17)]      # long faces from one side to the other, and nothing meets in the middle
+    stick_.mesh(ring_, [(lengths[k][0], lengths[k][1], lengths[k + 1][1], lengths[k + 1][0])[::s_] for k in range(16)], "matchwood", closed=False, colour=licked)
 for x in (-.27, .26):
     nail(stick_, gm @ Vector((x, -.027, .335)), gm @ Vector((x, -.031, -.1)), .015)
 
@@ -1868,36 +1965,37 @@ for k, (x, rad, c) in enumerate(((-.32, .074, "#4fb0c8"), (-.12, .060, "#e0a23c"
     b = r.part("bead", at_, (0, 40 * k, 0), loose=True, shatter=dict(open=True, count=20, blow=1.4, broken="bead_broken" + ("", "_2", "_3")[k], shardcolour=c))
     # Wound hot round a wire: the glass bulges over its own middle, and what kept it off the wire is still in the hole.
     slope = lambda t, rad=rad: (rad * math.cos(t) ** .82, rad * (.88 + .88 * math.sin(t)))
-    b.lathe([(.0145, .13 * rad), *(slope(math.radians(t)) for t in (-72, -50, -26, 0, 26, 50, 72)), (.0145, 1.63 * rad)], (0, 0, 0), "bead_glass", 24, caps=False, colour=c)
-    def core(p, rad=rad, c=c):
+    b.lathe([(.0145, .13 * rad), *(slope(math.radians(t)) for t in (-74, -54, -33, -11, 11, 33, 54, 74)), (.0145, 1.63 * rad)], (0, 0, 0), "bead_glass", 26, caps=False, colour=c)
+    def core(p, rad=rad, c=c, seg=18):
         """The heart of it, wound first, of a glass that light does not get through; the clear one went over that."""
         low, high, dark = .10 * rad, 1.66 * rad, mix(c, "#3a1c14", .25)
-        p.lathe([(.0095, low + .008), (.0108, low), (.0140, low + .002), (.40 * rad, .34 * rad), (.60 * rad, .60 * rad), (.66 * rad, .88 * rad), (.60 * rad, 1.16 * rad), (.40 * rad, 1.42 * rad), (.0140, high - .002), (.0108, high), (.0095, high - .008)], (0, 0, 0), "bakelite", 14, caps=False, colour=dark)
+        p.lathe([(.0095, low + .008), (.0108, low), (.0145, low + .002), *((.66 * rad * math.cos(math.radians(t)) ** .8, rad * (.88 + .66 * math.sin(math.radians(t)))) for t in (-66, -42, -14, 14, 42, 66)), (.0145, high - .002), (.0108, high), (.0095, high - .008)], (0, 0, 0), "bakelite", seg, caps=False,
+                colour=lambda q: mix(dark, c, max(0, min(1, .5 + 2.4 * noise.noise(Vector((q.y * 60, math.atan2(q.z, q.x) * .4, 0)))))))   # wound on in turns, no two of them as hot
         p.lathe([(.0097, high - .007), (0, high - .007)], (0, 0, 0), "gap_dark", 10, caps=False)
     core(b)
     round_ = lambda t, a, out=1.0: Vector((slope(t)[0] * out * math.cos(a), slope(t)[1], slope(t)[0] * out * math.sin(a)))
     if k == 0:                        # a thread of cream, trailed round it and not quite meeting itself
-        b.tube([round_(.24 * math.sin(a * 4), a, .995) for a in (math.tau * i / 36 for i in range(36))], .0036, "bakelite", 3, _smooth=True, colour="#efe0bd")
+        b.tube([round_(.24 * math.sin(a * 4), a, .995) for a in (math.tau * i / 40 for i in range(40))], [.0012, .0030, *[.0036] * 35, .0044, .0040, .0016], "bakelite", 4, _smooth=True, colour="#efe0bd")
     elif k == 1:                      # drops, pressed flat while they were soft
         for i in range(6):
             q = round_(.10 if i % 2 else -.12, math.tau * i / 6, .985)
-            b.ball(.0135, q, "bakelite", (1, 1, .42), 8, (0, 90 - 60 * i, 0), colour="#7c3527" if i % 2 else "#f0e2c0")
+            b.ball(.0135, q, "bakelite", (1, 1, .42), 10, (0, 90 - 60 * i, 0), colour="#7c3527" if i % 2 else "#f0e2c0")
     else:                             # a ribbon that sank in
         for s in (0, math.pi):
             b.sheet(lambda u, v: Vector((math.cos(s + 5.2 * u), 0, math.sin(s + 5.2 * u))) * slope(-.85 + 1.7 * u)[0] * .78 + Vector((0, slope(-.85 + 1.7 * u)[1] * .9 + .05 * rad + (v - .5) * .015 * math.sin(math.pi * (.08 + .84 * u)), 0)), 16, 1, "bakelite", both=True, colour="#f3d9c4")
     b = r.part("bead_broken", at_, loose=True)
     round_jag(b, "bead_glass", lambda y, rad=rad: math.sqrt(max(0, rad * rad - (y - .88 * rad) ** 2)), 13, own, c, .45 * rad, 1.5 * rad)
-    core(b, rad * .97)
+    core(b, rad * .97, seg=14)
     slivers(b, (0, 0, .03), (.085, .045), 6, "bead_glass", own, .026, .005, colour=c)
 own, at_ = random.Random(9), gm @ Vector((.31, 0, .200))
 b = r.part("vial", at_, loose=True, shatter=dict(open=True, count=26, blow=1.4, broken="vial_broken", shardcolour="#cfe6d8"))
-b.lathe([(0, .012), (.044, .012), (.044, .20), (.020, .235), (.020, .262), (.027, .268), (.027, .276), (.024, .280), (.031, .280), (.034, .270), (.028, .258), (.028, .236), (.054, .205), (.054, .008), (.046, 0), (0, 0)][::-1], (0, 0, 0), "bead_glass", 20, caps=False, colour="#cfe6d8")
-b.lathe([(0, .012), (.043, .013), (.043, .085), (0, .085)][::-1], (0, 0, 0), "bakelite", 20, caps=False, colour="#a8702a")
-b.lathe([(.019, .225), (.0195, .28), (.029, .30), (.028, .325), (0, .327)], (0, 0, 0), "grit", 12, caps=False, colour="#c99e6e")
+b.lathe([(0, .012), (.044, .012), (.044, .20), (.020, .235), (.020, .262), (.027, .268), (.027, .276), (.024, .280), (.031, .280), (.034, .270), (.028, .258), (.028, .240), (.0335, .228), (.0455, .2180), (.0520, .2090), (.054, .198), (.054, .010), (.0515, .003), (.046, 0), (.036, .0015), (0, .0045)][::-1], (0, 0, 0), "bead_glass", 24, caps=False, colour="#cfe6d8")
+b.lathe([(0, .012), (.043, .013), (.043, .0870), (.0405, .0852), (0, .0850)][::-1], (0, 0, 0), "bakelite", 24, caps=False, colour=lambda q: mix("#a8702a", "#d9a24c", max(0, min(1, (q.y - .070) * 40))))
+b.lathe([(0, .2245), (.0175, .225), (.0192, .229), (.0198, .28), (.0275, .291), (.0288, .298), (.0284, .320), (.0265, .3255), (0, .327)], (0, 0, 0), "grit", 16, caps=False, colour="#c99e6e")
 b = r.part("vial_broken", at_, loose=True)
 round_jag(b, "bead_glass", lambda y: .054, 9, own, "#cfe6d8", .03, .13)
 b.lathe([(0, .0025), (.075, .0025), (.10, .001)][::-1], (.02, 0, .0), "bakelite", 14, caps=False, colour="#a8702a", wobble=.12)  # and what was in it
-b.lathe([(0, 0), (.019, .001), (.0195, .055), (.029, .075), (.028, .10), (0, .102)], (-.10, .0285, .05), "grit", 12, (90, 60, 0), caps=False, colour="#c99e6e")
+b.lathe([(0, 0), (.019, .001), (.0195, .055), (.029, .075), (.028, .10), (0, .102)], (-.10, .0285, .05), "grit", 16, (90, 60, 0), caps=False, colour="#c99e6e")
 slivers(b, (0, .003, .03), (.09, .05), 7, "bead_glass", own, .032, .006, colour="#cfe6d8")
 
 bm_ = place(on(FAR, FS - .78, 2.62, .27)[0], (0, tyaw, 0))

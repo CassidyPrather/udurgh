@@ -94,10 +94,10 @@ for k, (rad, c) in enumerate(((.030, "#17191b"), (.024, "#c4632a"), (.027, "#171
     cable(fixed, inside, rad * .6, c, steps=3)
     f = lambda x, z, i: V(x + o * 1.15 + wob(i), G + rad + .001, z)
     run = [WM @ V(o, 0, .08), WM @ V(o, -.10, .15), WM @ V(o, -.45, .10), WM @ V(o + wob(1) * .4, -2.6, .10), WM @ V(o + wob(2) * .4, G - 2.50 + .35, .11), WM @ V(o, G - 2.50 + rad + .02, .30)]
-    run += [f(3.30, 12.4, 3), f(3.62, 13.9, 4), f(3.82, 15.5, 5), f(3.98, 17.2, 6)]
+    run += [f(3.16, 12.05, 3), f(3.42, 13.05, 3.5), f(3.62, 13.9, 4), f(3.80, 15.0, 5), f(3.92, 16.1, 5.6), f(3.98, 17.2, 6)]      # it leaves the wall in a wide bend, as a stiff cable does
     end = PLUG @ V((k - 1.5) * .085, 0, .10)
     run += [end + (PLUG.to_3x3() @ V(0, 0, .60)) - UP * (end.y - G - rad - .004), end + (PLUG.to_3x3() @ V(0, 0, .40)) - UP * .62, end + (PLUG.to_3x3() @ V(0, 0, .12)) - UP * .03, end]
-    cable(fixed, run, rad, c, seg=5, steps=3)
+    fixed.tube(eased(run, 11, 1.6), rad, "moulded", seg=5, _smooth=True, colour=c)
     fixed.tube([end + PLUG.to_3x3() @ V(0, 0, .005), end + PLUG.to_3x3() @ V(0, 0, -.075)], rad + .014, "bare_metal", seg=10, colour=grey(.6))
 for y in (-.55, -1.7, -2.9, -4.1):               # clamps down the wall
     fixed.box((.34, .05, .03), tuple(WM @ V(0, y, .145)), "bare_metal", turn_of(WM), bevel=0, colour=grey(.55))

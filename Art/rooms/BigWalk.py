@@ -45,7 +45,7 @@ r.mat("boughs", "#ffffff", tex="trees_cut", cutout=.45, gloss=.18, wrap=.9, sway
 r.mat("fallen", "#ffffff", tex="tide_cut", cutout=.42, gloss=.12, twosided=True, relief=False)
 r.mat("foam", "#ffffff", tex="swash_cut", cutout=.42, gloss=.25, twosided=True, relief=False)
 r.mat("gum_bark", "#ffffff", tex="gumskin", tile=1.5, gloss=.16, relief=.7, twosided=True)
-r.mat("old_bark", "#ffffff", tex="bark", tile=1.6, gloss=.12, twosided=True)
+r.mat("barks", "#ffffff", tex="barks_big", tile=1, gloss=.08, relief=1.0, twosided=True)      # four kinds side by side, each once round a trunk: see make_barks.py
 r.mat("weathered", "#ffffff", tex="planks", tile=1.3, gloss=.10, relief=1.0)
 r.mat("silver", "#ffffff", tex="silver", gloss=.10, relief=.9)
 r.mat("wombat_fur", "#ffffff", tex="teddy", tile=.17, gloss=.05, relief=.35, wrap=.7)
@@ -54,6 +54,7 @@ r.mat("needle", "#ffffff", gloss=.25, wrap=.7, sway=.03, twosided=True)
 r.mat("towelling", "#ffffff", tex="cloth", tile=.3, gloss=.05, wrap=.6, relief=.8)
 r.mat("shell", "#ffffff", gloss=.6, wrap=.4)
 r.mat("cooler", "#ffffff", gloss=.5)
+r.mat("finds", "#ffffff", tex="finds_big", gloss=.5, relief=.8, wrap=.3)     # what one picks up, all in one picture: see make_finds.py
 r.mat("ice", "#ffffff", gloss=.92, glow="#9fc6d6", power=.22)
 # The sea has one colour to a material, so it has three: clear over sand, green, and blue. They run into each other.
 r.mat("sea_edge", shader="Water", colour="#b7ded2", alpha=.09, props={"_Deep": "#9fd0c2@0.20", "_WaveSize": 2.6, "_WaveHeight": .20, "_WaveSpeed": .5, "_Thin": 1})
@@ -245,6 +246,25 @@ for g in ground.bm.faces:
         for l in g.loops:
             l[ground.uv].uv = l.vert.co.x / (3.0 if leaves_ else 3.2), l.vert.co.z / (3.0 if leaves_ else 3.2)
             l[ground.col] = (*rgb(mix("#ffffff", "#c9b89c", ease(.45 + 1.3 * noise.noise(l.vert.co * .45))) if leaves_ else sand_colour(l.vert.co)), 0)
+# A few leaves by themselves have corners that a drift has not: those are sand again, and get real leaves later on.
+seen_ = set()
+for g in ground.bm.faces:
+    if g.material_index != _slot or g in seen_:
+        continue
+    todo, isle_ = [g], {g}
+    while todo:
+        for e in todo.pop().edges:
+            for f_ in e.link_faces:
+                if f_.material_index == _slot and f_ not in isle_:
+                    isle_.add(f_)
+                    todo.append(f_)
+    seen_ |= isle_
+    if sum(f_.calc_area() for f_ in isle_) < 1.4:
+        for f_ in isle_:
+            f_.material_index = ground._slot("beach_sand")
+            for l in f_.loops:
+                l[ground.uv].uv = l.vert.co.x / 3.2, l.vert.co.z / 3.2
+                l[ground.col] = (*rgb(sand_colour(l.vert.co)), 0)
 print("[kit] sand", len(ground.bm.faces), "cut", len(cut_))
 earth = BVHTree.FromBMesh(ground.bm)
 
@@ -293,7 +313,7 @@ def bed(u, v):
     return x, SEA - .53 - .24 * ease((z - near_) / 3.4), z
 
 
-r.part("seabed", lm=.12).sheet(bed, 44, 12, "seabed", colour=bed_colour)
+r.part("seabed", lm=.12).sheet(bed, 38, 10, "seabed", colour=bed_colour)
 
 
 def ribbon(p, d0, d1, x0, x1, n, lift, mat="foam", rep=5.6, wander=0.0, seed=0):
@@ -828,9 +848,10 @@ FALLEN = (.5, 0, .5, .5)                                                        
 UP = Vector((0, 1, 0))
 
 
-def spray(p, at, way, face, long, wide, cell, colour, tip, bend=.2, sway=1.0, nv=2, mat="bush", about=None, soft=.75):
+def spray(p, at, way, face, long, wide, cell, colour, tip, bend=.2, sway=1.0, nv=2, mat="bush", about=None, soft=.75, fold=0.0, foot=1.0):
     """A picture of a sprig, from its stalk along way. It shows itself towards face, as near as it can. about: the middle of
-    the bush it is part of, for the light to run round the bush and not flicker from leaf to leaf."""
+    the bush it is part of, for the light to run round the bush and not flicker from leaf to leaf. fold: how far its two halves
+    are bent back, for one that is seen from close by, or from its edge it is only a line. foot: how much narrower it is where it starts."""
     way = Vector(way).normalized()
     n = Vector(face)
     n = n - way * n.dot(way)
@@ -841,7 +862,7 @@ def spray(p, at, way, face, long, wide, cell, colour, tip, bend=.2, sway=1.0, nv
         look = lambda q: n + UP * .6
     else:
         look = lambda q: n * (1 - soft) + (q - about).normalized() * soft + UP * .15
-    p.sheet(lambda u, v: at + side * (u - .5) * wide + way * v * long - n * bend * v * v * long, 1, nv, mat, uv_scale=cell[2:], uv_at=cell[:2],
+    p.sheet(lambda u, v: at + side * (u - .5) * wide * (foot + (1 - foot) * v) + way * v * long - n * (bend * v * v * long + fold * abs(u - .5) * wide), 2 if fold else 1, nv, mat, uv_scale=cell[2:], uv_at=cell[:2],
             colour=lambda q: mix(colour, tip, (q - at).dot(way) / long), sway=lambda q: max(0, min(1, (q - at).dot(way) / long)) * sway, normal=look)
 
 
@@ -868,6 +889,8 @@ def shrub(x, z, wide, high, kind, many=24, y=None, flat=0.0):
     tone = rng.uniform(.80, 1.0)
     hue = lambda c: mix(mix("#000000", c, tone), "#d9cf9a", 0)
     turn = rng.uniform(0, 180)
+    fold = .46 if off_track(x, z) - wide * .5 < .80 and y is None else 0          # those that one brushes past
+    away = y is None and off_track(x, z) - wide * .5 > 2.4                         # and those that nobody gets near: fewer sprigs, each a little larger
     for k in range(3):                              # the inside
         a = math.radians(turn + 60 * k)
         n = Vector((math.sin(a), .12, math.cos(a)))
@@ -886,36 +909,162 @@ def shrub(x, z, wide, high, kind, many=24, y=None, flat=0.0):
         at = edge - way * s * .72
         low = ease((edge.y - foot) / high * 1.15)
         turn_ = Matrix.Rotation(rng.uniform(-.95, .95), 3, way) @ (d + UP * .25)
-        spray(p, at, way, turn_, s, s * across, cell, hue(mix(dark, stalk, low * .8)), hue(mix(stalk, tip, .25 + .75 * low * rng.uniform(.8, 1))), .12, .8, 1, mat, mid)
+        last = hue(mix(stalk, tip, .25 + .75 * low * rng.uniform(.8, 1)))
+        if away and i % 5 == 3:
+            continue
+        s *= 1.09 if away else 1
+        spray(p, at, way, turn_, s, s * across, cell, hue(mix(dark, stalk, low * .8)), last, .12, .8, 1, mat, mid, fold=.40 if y is not None and i > many * .3 else fold)
 
 
-def stem_line(a, b, bow, steps=3):
-    m = Vector(a).lerp(Vector(b), .5) + Vector(bow)
-    return through([a, m, b], 0, steps)[0]
+BARK = dict(banksia=0, tea=1, gum=2, stubs=3)                                         # which column of barks_big
+ROUND, TALL = 480 / 2048, 2048 / 480
+heaped = []                                                                           # where sand has blown up against a trunk: x, z, how far, how high
 
 
-def stem(p, line, thick, thin, mat, seg, colour):
-    radii = [lerp(thick, thin, i / (len(line) - 1)) for i in range(len(line))]
-    end = Vector(line[-1])
-    p.tube(list(line) + [end + (end - Vector(line[-2])).normalized() * thin * .7], radii + [thin * .3], mat, seg, colour=colour, _smooth=True, caps=False)
+def bole(p, pts, radii, n, kind, ground=False, roots=0, reach=.2, twist=0.0, rough=.08, every=.28, seed=0.0, colour="#ffffff", close=.55):
+    """A trunk or a limb along pts, and bark of its own kind on it, at the size it has on a trunk that thick. On the ground it spreads, and
+    roots (so many, and so long) run out of it into the sand. twist: how far it winds, in turns of the kind a metre. Nothing about
+    it is quite round nor the same all the way up."""
+    line, rr = through([Vector(q) for q in pts], list(radii), 8)
+    line = [Vector(q) for q in line]
+    far = [0]
+    for a, c in zip(line, line[1:]):
+        far.append(far[-1] + (c - a).length)
+    total, last = far[-1], len(line) - 1
+    many = max(1, round((total - (.44 if ground else 0)) / every))
+    stops = ([-.06, .0, .04, .10, .22] + [.44 + (total - .44) * i / many for i in range(many + 1)]) if ground else [total * i / many for i in range(many + 1)]
+    luck = random.Random(int(seed * 1000) + n)
+    start = luck.randrange(n)
+    toes_ = [((start + round(n * (i + luck.uniform(-.28, .28)) / roots)) % n, luck.uniform(.65, 1.1) * reach) for i in range(roots)]
+    b = bmesh.new()
+    uv = b.loops.layers.uv.new("UVMap")
+    side, rings, mids, ups = Vector((1, 0, 0)), [], [], []
+    for s in stops + [total + rr[-1] * .5]:
+        i = max(0, min(last - 1, next((k for k in range(last) if far[k + 1] >= s), last - 1)))
+        f_ = max(0, min(1, (s - far[i]) / max(1e-6, far[i + 1] - far[i])))
+        c, rad = line[i].lerp(line[i + 1], f_), lerp(rr[i], rr[i + 1], f_)
+        d = (line[min(last, i + 2)] - line[max(0, i - 1)]).normalized()
+        if s > total:
+            c, rad = line[-1] + (line[-1] - line[-2]).normalized() * rr[-1] * .5, rr[-1] * close
+        if abs(d.dot(side)) > .95:
+            side = d.orthogonal()
+        side = (side - d * d.dot(side)).normalized()
+        out_ = side.cross(d)
+        rad *= 1 + rough * 1.1 * noise.noise(Vector((s * 1.3, seed, 4)))
+        ring = []
+        for k in range(n):
+            a = TAU * k / n + twist * max(0, s)
+            ca, sa = math.cos(a), math.sin(a)
+            q_ = rad * (1 + rough * (1.7 * noise.noise(Vector((ca * .95, sa * .95, s * 1.1 + seed))) + 1.0 * noise.noise(Vector((ca * 2.2, sa * 2.2, s * 3.1 + seed)))))
+            if ground:
+                q_ += rad * .34 * math.exp(-max(0, s) / .17)
+                toe = max((long * math.exp(-((min(abs(k - j), n - abs(k - j)) / n * TAU) / .56) ** 2) for j, long in toes_), default=0)
+                q_ += toe * (math.exp(-s / .075) if s >= 0 else 1.55) + .20 * toe * math.exp(-max(0, s) / .36)                    # a root is long and low, and goes under
+            v = c + (side * ca + out_ * sa) * q_
+            if ground and s < .44:                                   # it follows the ground there, up hill and down
+                v = Vector((v.x, lerp(on(v.x, v.z) + s, v.y, ease(max(0, s) / .44)), v.z))
+            ring.append(b.verts.new(v))
+        rings.append(ring)
+        mids.append(sum((v.co for v in ring), Vector()) / n)
+    run_ = [.115 if kind == "gum" else seed % 1]              # how far up a gum its old bark goes
+    plump = sum(rr) / len(rr)
+    for i, (lo, hi) in enumerate(zip(rings, rings[1:])):
+        gone = sum((c.co - a.co).length for a, c in zip(lo, hi)) / n
+        thick = plump if kind == "gum" else (sum((v.co - mids[i]).length for v in lo) + sum((v.co - mids[i + 1]).length for v in hi)) / 2 / n
+        run_.append(run_[-1] + min(.5, gone / (TAU * max(thick, .02) * TALL)))
+    x0 = BARK[kind] / 4 + 16 / 2048
+    for i, (lo, hi) in enumerate(zip(rings, rings[1:])):
+        for k in range(n):
+            j = (k + 1) % n
+            g = b.faces.new((lo[k], lo[j], hi[j], hi[k]))
+            for l, (u, v) in zip(g.loops, ((k, i), (k + 1, i), (k + 1, i + 1), (k, i + 1))):
+                l[uv].uv = x0 + ROUND * u / n, run_[v]
+    walls = len(b.faces)
+    for ring, v, use in ((rings[-1], run_[-1], n > 6), (rings[0][::-1], run_[0], not ground and n > 6)):      # and it is shut, where limbs part and one sees between them
+        if use:
+            for k, l in enumerate(b.faces.new(ring).loops):
+                l[uv].uv = x0 + ROUND * (.5 + .12 * math.cos(TAU * k / n)), v + .03 * math.sin(TAU * k / n)
+    b.normal_update()
+    b.faces.ensure_lookup_table()
+    if sum(g.normal.dot(g.calc_center_median() - (mids[i // n] + mids[i // n + 1]) / 2) for i, g in enumerate(b.faces[:walls])) < 0:
+        bmesh.ops.reverse_faces(b, faces=b.faces[:])
+    p._take(b, "barks", Matrix(), uv="keep", colour=colour, soft_to=80)
+    return line, rr
+
+
+def scar(p, line, rr, up, turn, size, kind, colour="#ffffff"):
+    """Where a limb came off: a lip that has grown round it, and the hole that is left."""
+    i = min(range(1, len(line) - 1), key=lambda k: abs(line[k].y - line[0].y - up))
+    d = (line[i + 1] - line[i - 1]).normalized()
+    out = (Vector((math.sin(turn), 0, math.cos(turn))) - d * d.dot(Vector((math.sin(turn), 0, math.cos(turn))))).normalized()
+    side, girth = d.cross(out), TAU * rr[i] * TALL
+    c = line[i] + out * rr[i] * .90
+    rows = [(1.75, -.40, .92), (1.15, .44, 1.04), (.66, .26, .62), (.0, -.10, .20)]
+    b, n = bmesh.new(), 8
+    uv = b.loops.layers.uv.new("UVMap")
+    tone = {}
+    ring = []
+    for wide, high, dark in rows:
+        ring.append([])
+        for k in range(n if wide else 1):
+            a = TAU * k / n
+            w = size * wide * (1 + .22 * noise.noise(Vector((math.cos(a), math.sin(a), turn + wide))))
+            off = max(-.96, min(.96, w * math.cos(a) / rr[i]))                 # it goes round the trunk with the bark
+            v = b.verts.new(c + side * off * rr[i] + d * math.sin(a) * 1.25 * w + out * (size * high - rr[i] * (1 - math.sqrt(1 - off * off))))
+            tone[tuple(v.co)] = dark
+            ring[-1].append(v)
+    for lo, hi in zip(ring, ring[1:]):
+        for k in range(n):
+            j = (k + 1) % n
+            g = b.faces.new((lo[k], lo[j], hi[j], hi[k]) if len(hi) > 1 else (lo[k], lo[j], hi[0]))
+            for l in g.loops:
+                q = l.vert.co - c
+                l[uv].uv = BARK[kind] / 4 + .125 + q.dot(side) / girth, .1 + q.dot(d) / girth
+    b.normal_update()
+    if sum(g.normal.dot(out) for g in b.faces) < 0:
+        bmesh.ops.reverse_faces(b, faces=b.faces[:])
+    hue = colour if callable(colour) else lambda q: rgb(colour)
+    p._take(b, "barks", Matrix(), uv="keep", colour=lambda q: [k * tone[min(tone, key=lambda t: (Vector(t) - q).length_squared)] for k in rgb(hue(q))], soft_to=80)
+
+
+def bark_hue(pale, dark, seed):
+    """No tree is one colour all over; and sand has dried on the foot of it."""
+    return lambda q: mix(mix(pale, dark, ease(.5 + 1.2 * noise.noise(Vector((q.x * 2.1, q.y * .9, q.z * 2.1 + seed))))), "#d8c39a", .55 * (1 - ease((q.y - on(q.x, q.z) + .02) / .14)) if q.y < 6 else 0)
 
 
 wood = r.part("trunks", solid=True, lm=.4, smooth_angle=60)
-GREYBARK = lambda q: mix("#d6c9b8", "#9c8d7e", .5 + .9 * noise.noise(Vector((q.x * 6, q.y * 1.5, q.z * 6))))
 
 
 def tea_tree(x, z, high, wide, lean=(0, 0)):
-    """An old one: a few grey ropes of trunk, twisted together and apart, with a flat green top."""
+    """An old one: two grey trunks out of one foot, that wind and sag and lean out as they please, each parts in two, and a flat green top."""
     y = on(x, z)
+    own = random.Random(int(x * 731 + z * 197))
     top = Vector((x + lean[0], y + high * .70, z + lean[1]))
+    outs, ends = [], []
     for k in range(4):
         a = TAU * k / 4 + rng.uniform(-.4, .4)
-        out = Vector((math.sin(a), 0, math.cos(a)))
-        foot = Vector((x, y - .12, z)) + out * .10
-        knee = foot.lerp(top, .45) + out.cross(UP) * rng.uniform(-.22, .22) + out * .16
-        end = top + out * wide * .30 + UP * rng.uniform(0, .25)
-        line, rr = through([foot, knee, end], [.075, .055, .026], 4)
-        wood.tube(list(line) + [end + (end - knee).normalized() * .38 + UP * .08], list(rr) + [.006], "old_bark", 6, colour=GREYBARK, _smooth=True, caps=False)
+        outs.append(Vector((math.sin(a), 0, math.cos(a))))
+        rng.uniform(-.22, .22)
+        ends.append(top + outs[-1] * wide * .30 + UP * rng.uniform(0, .25))
+    hue = bark_hue("#fffaf2", "#c4b8aa", x)
+    for j in (0, 1):
+        out = (outs[2 * j] + outs[2 * j + 1]).normalized()
+        across = out.cross(UP) * own.choice((-1, 1))
+        thick = (.118 if j == 0 else .090) * (.80 + .07 * wide)
+        foot = Vector((x, y, z)) + out * (.09 if j == 0 else .15)
+        foot.y = on(foot.x, foot.z)
+        fork = foot.lerp(top, own.uniform(.50, .62)) + out * own.uniform(.08, .18) + across * own.uniform(.02, .12)
+        knee = foot.lerp(fork, .42) + out * own.uniform(.08, .16) - across * own.uniform(.05, .12)
+        hip = foot.lerp(fork, .74) + across * own.uniform(.01, .07)
+        line, rr = bole(wood, [foot, knee, hip, fork], [thick, thick * .84, thick * .78, thick * 1.02], 14, "tea", True, 4 if j == 0 else 3, .17, own.choice((-1, 1)) * 1.3, .15, .165, x + z * 3 + j, hue)
+        if j == 0:
+            scar(wood, line, rr, own.uniform(.55, .95), own.uniform(0, TAU), thick * .42, "tea", hue)
+        for k in (2 * j, 2 * j + 1):
+            end = ends[k]
+            way = (end - fork).normalized()
+            elbow = fork.lerp(end, .5) + outs[k] * own.uniform(.02, .14) + UP * own.uniform(-.10, .06) + across * own.uniform(-.12, .12)
+            bole(wood, [fork - (fork - hip).normalized() * thick * .95, elbow, end, end + way * .38 + UP * .08], [thick * .78, thick * .44, .026, .008], 7, "tea", twist=1.2, rough=.13, every=.40, seed=x + k * 1.7, colour=hue)
+    heaped.append((x, z, .62, .085))
     shrub(x + lean[0], z + lean[1], wide, high * .52, "tea", 64, top.y - high * .16, .35)
 
 
@@ -934,18 +1083,24 @@ def candle(p, at, tilt, old, k=1.0):
 def banksia_tree(x, z, high, ends=7):
     y = on(x, z)
     fork = Vector((x + rng.uniform(-.2, .2), y + high * .36, z + rng.uniform(-.2, .2)))
-    bark = lambda q: mix("#b9ad9c", "#7f7365", .5 + 1.1 * noise.noise(q * 5))
-    stem(wood, stem_line((x, y - .15, z), fork, (rng.uniform(-.12, .12), 0, rng.uniform(-.12, .12))), .13, .085, "old_bark", 9, bark)
+    own, bark = random.Random(int(x * 731 + z * 197)), bark_hue("#fffdf8", "#c9bdae", z)
+    bow = Vector((rng.uniform(-.12, .12), 0, rng.uniform(-.12, .12)))
+    foot = Vector((x, y, z)) - bow.normalized() * own.uniform(.05, .12)                 # it leans, and has thought better of it
+    foot.y = on(foot.x, foot.z)
+    line, rr = bole(wood, [foot, foot.lerp(fork, .34) + bow * 1.5, foot.lerp(fork, .70) + bow * .9, fork], [.152, .128, .120, .146], 18, "banksia", True, 5, .20, own.uniform(-.5, .5), .11, .17, x * 2 + z, bark)
+    scar(wood, line, rr, high * own.uniform(.17, .25), own.uniform(0, TAU), .052, "banksia", bark)
+    heaped.append((x, z, .66, .09))
     tips = []
     for k in range(4):
         a = TAU * k / 4 + rng.uniform(-.4, .4)
         out = Vector((math.sin(a), 0, math.cos(a)))
         elbow = fork + out * high * rng.uniform(.16, .26) + UP * high * rng.uniform(.14, .26)
-        stem(wood, stem_line(fork, elbow, out.cross(UP) * rng.uniform(-.12, .12), 2), .075, .05, "old_bark", 7, bark)
+        way = (elbow - fork).normalized()
+        bole(wood, [fork - UP * .11 - way * .02, fork.lerp(elbow, .5) + out.cross(UP) * rng.uniform(-.12, .12), elbow], [.108, .070, .070], 8, "banksia", rough=.12, every=.30, seed=x + k, colour=bark)
         for j in range(3 if k else ends - 4):
             b_ = a + (j - .5) * 1.1 + rng.uniform(-.3, .3)
             end = elbow + Vector((math.sin(b_), 0, math.cos(b_))) * high * rng.uniform(.10, .20) + UP * high * rng.uniform(.10, .30)
-            stem(wood, stem_line(elbow, end, (0, -.04, 0), 1), .045, .025, "old_bark", 5, bark)
+            bole(wood, [elbow - (end - elbow).normalized() * (.03 + .017 * j), elbow.lerp(end, .5) - UP * .04, end], [.058 - .006 * j, .036, .026], 5, "banksia", rough=.10, every=.60, seed=x + k + j * .3, colour=bark)
             tips.append(end)
     for end in tips:
         about = end - UP * .25
@@ -954,7 +1109,7 @@ def banksia_tree(x, z, high, ends=7):
             q = math.sqrt(max(0, 1 - up * up))
             d = Vector((math.sin(a) * q, up, math.cos(a) * q))
             s = rng.uniform(.40, .60)
-            spray(HEATH, end - d * .05 - UP * .05, d + UP * .30, d + UP * .6 + Vector((rng.uniform(-.3, .3), 0, rng.uniform(-.3, .3))), s, s, BANKSIA, "#77826a", mix("#ffffff", "#c3cbae", max(0, -up) + rng.random() * .3), .22, .6, 1, about=about)
+            spray(HEATH, end - d * .05 - UP * .05, d + UP * .30, d + UP * .6 + Vector((rng.uniform(-.3, .3), 0, rng.uniform(-.3, .3))), s, s, BANKSIA, "#77826a", mix("#ffffff", "#c3cbae", max(0, -up) + rng.random() * .3), .22, .6, 1, about=about, fold=.42 if off_track(x, z) < 3.6 else 0)
         if rng.random() < .85:
             candle(SCRUB, end + UP * .10, (rng.uniform(-12, 12), 0, rng.uniform(-12, 12)), rng.random() < .35, 1.05)
 
@@ -967,6 +1122,11 @@ def tuft(p, x, z, size, colour="#b5b394", tip="#ffffff", cards=3):
         n = Vector((math.sin(a), 0, math.cos(a)))
         lean = Vector((rng.uniform(-.25, .25), 1, rng.uniform(-.25, .25)))
         spray(p, (x, y, z), lean, n, size, size * 1.25, SPINIFEX, colour, tip, .10, 1.0, 1)
+    if off_track(x, z) < 1.5 or size > .42:           # and what leans out of it all round, or one sees between the cards to the sand
+        for k in range(3):
+            a = math.radians(a0 + 25 + 120 * k)
+            out = Vector((math.sin(a), 0, math.cos(a)))
+            spray(p, Vector((x, y - .015, z)) - out * size * .03, out * .85 + UP * .62, UP - out * .5, size * .80, size * 1.10, SPINIFEX, mix(colour, "#5d5238", .28), mix(tip, colour, .35), .24, .9, 2, foot=.26)
 
 
 def lay(cell, x, z, size, yaw, lift=.028, n=3, colour="#ffffff", long=None, mat="fallen"):
@@ -1165,9 +1325,7 @@ for x, z, h in GRASSTREES:
     foot = Vector((x, min(on(x + a, z + b) for a in (-.2, .2) for b in (-.2, .2)) - .22, z))
     lean = Vector((rng.uniform(-.12, .12), 1, rng.uniform(-.12, .12)))
     head = Vector((x, y, z)) + lean * h
-    rings = max(4, int(h * 9))
-    grasstrees.loft([[tuple(foot.lerp(head, i / rings) + Vector((math.sin(TAU * k / 11), 0, math.cos(TAU * k / 11))) * (.132 + .030 * (i % 2) + .034 * noise.noise(Vector((k * 1.7, i * 1.3, x))) + .055 * max(0, 1 - i / 2.5))) for k in range(11)] for i in range(rings + 1)],
-                    "old_bark", colour=lambda q: mix("#4d4641", "#94877a", .5 + 1.2 * noise.noise(q * 9)))       # it has been through fires
+    bole(grasstrees, [foot + UP * .22 if h > .5 else foot + UP * .16, foot.lerp(head, .55) + Vector((lean.z, 0, lean.x)) * .10, head], [.165, .142, .158], 12, "stubs", True, 0, 0, .15, .16, .22, x * 3 + z, lambda q: mix("#d6cabd", "#ffffff", .5 + 1.2 * noise.noise(q * 9)))       # it has been through fires
     middle = head + UP * .25
     for i in range(6):                  # fans of leaves through the middle of it, all the way round
         a = math.pi * i / 6 + rng.uniform(-.1, .1)
@@ -1183,7 +1341,7 @@ for x, z, h in GRASSTREES:
         a = TAU * i / 9 + rng.uniform(-.2, .2)
         d = Vector((math.sin(a), 0, math.cos(a)))
         spray(SCRUB, head + d * .15 - UP * .01, d * .42 - UP, d, rng.uniform(.52, .72) * min(1, .55 + h), .62, SPEARS, "#c79f68", "#f3d9a4", -.12, .15, 1, "coast", head)
-    grasstrees.lathe([(.150, -.07), (.176, -.03), (.170, .01), (.11, .05)], tuple(head), "old_bark", 12, caps=False, wobble=.12, colour="#a8875f")
+    grasstrees.lathe([(.150, -.07), (.176, -.03), (.170, .01), (.11, .05)], tuple(head), "barks", 12, caps=False, wobble=.12, colour="#ffe9c8", uv_all=lambda q: (.75 + .125 + q.x * .24, q.y * .24 + .3))
     if h > .5:                          # a flower on a pole, in seed
         long = 1.25 + h * .5
         grasstrees.tube([head, head + Vector((lean.x * .5, long * .42, lean.z * .5))], .015, "feather", 7, colour="#9a8650")
@@ -1294,7 +1452,7 @@ def limb(a, way, long, thick, depth, hue):
     line, rr = through(pts, [thick, thick * .84, thick * .76, thick * .82], 3 if depth < 2 else 2 if depth < 3 else 1)
     if depth < 2:                                             # it closes, inside of what goes on from it
         line, rr = list(line) + [pts[-1] + d * thick * .5], list(rr) + [thick * .42]
-    trunks.tube(line, rr, "gum_bark", (10, 7, 4, 3)[depth], colour=hue, _smooth=True, caps=False)
+    trunks.tube(line, rr, "gum_bark", (8, 6, 4, 3)[depth], colour=hue, _smooth=True, caps=False)
     if depth >= 3:
         return foliage(pts[-1], rng.uniform(1.25, 1.75))
     if depth == 2 and rng.random() < .55:
@@ -1310,15 +1468,16 @@ def limb(a, way, long, thick, depth, hue):
 
 for x, z, h, lean in TREES:
     foot = Vector((x, on(x, z) - .15, z))
-    hue = gum_skin(foot)
+    hue, skin_ = gum_skin(foot), bark_hue("#ffffff", "#e0d5c6", x)
     side = Vector((math.sin(math.radians(rng.uniform(0, 360))), 0, 1)).normalized()
     over = Vector((math.tan(math.radians(lean)), 1, rng.uniform(-.10, .10)))
     r0 = h * .0205
     # A swollen foot, and a trunk that has changed its mind once or twice on the way up.
     path = [foot + over * h * f_ + side * h * w_ for f_, w_ in ((0, 0), (.035, .001), (.10, .010), (.20, .022), (.30, .010), (.40, -.012))]
-    line, rr = through(path, [r0 * 1.95, r0 * 1.42, r0 * 1.12, r0 * 1.02, r0 * .96, r0 * 1.04], 3)
+    path[0] = foot + UP * .15
     way = (path[-1] - path[-2]).normalized()
-    trunks.tube(list(line) + [path[-1] + way * r0 * .5, path[-1] + way * r0 * .9], list(rr) + [r0 * .90, r0 * .42], "gum_bark", 14, colour=hue, _smooth=True, caps=False)
+    line, rr = bole(trunks, path, [r0 * 1.22, r0 * 1.14, r0 * 1.08, r0 * 1.0, r0 * .95, r0 * 1.10], 18 if off_track(x, z) < 5 else 14, "gum", True, 5, r0 * 1.15, .10, .085, .48, x + z * 2, skin_)
+    scar(trunks, line, rr, 1.35 + .5 * noise.noise(Vector((x, z, 0))), x * 5, r0 * .34, "gum", skin_)
     turn = rng.uniform(0, TAU)
     for i in range(3 if h > 9.7 else 2):
         t = turn + TAU * i / (3 if h > 9.7 else 2) + rng.uniform(-.3, .3)
@@ -1336,7 +1495,7 @@ for x, z, h, lean in TREES:
             f_ = max(0, min(1, (y - line[i].y) / (line[i + 1].y - line[i].y)))
             c, r_ = line[i].lerp(line[i + 1], f_), lerp(rr[i], rr[i + 1], f_)
             a = q + ((u - .5) * wide * (1 + .5 * v) + sway_ * .7 * v * v) / r_
-            off = r_ + .014 + .10 * long * v ** 2.2 + .022 * math.sin(v * 8 + q) * v + .05 * v * abs(2 * u - 1)
+            off = r_ * 1.05 + .016 + .10 * long * v ** 2.2 + .022 * math.sin(v * 8 + q) * v + .05 * v * abs(2 * u - 1)
             return Vector((c.x + math.sin(a) * off, y, c.z + math.cos(a) * off))
         SCRUB.sheet(ribbon_, 2, 5, "coast", uv_scale=(STRIPS[2], -STRIPS[3]), uv_at=(STRIPS[0], STRIPS[1] + STRIPS[3]), colour=lambda q_: mix("#e8d5bd", "#a98c70", (foot.y + up - q_.y) / long),
                     sway=lambda q_: max(0, min(1, (foot.y + up - q_.y) / long)) ** 2 * .6, normal=lambda q_: Vector((q_.x - foot.x - over.x * (q_.y - foot.y), .06, q_.z - foot.z - over.z * (q_.y - foot.y))))
@@ -1345,8 +1504,7 @@ for x, z, h, lean in TREES:
 for x, z, h in ((-.75, -13.35, 1.35), (2.35, -17.05, 1.75), (-.35, -17.2, 1.15)):
     y = on(x, z)
     head = Vector((x + rng.uniform(-.12, .12), y + h, z + rng.uniform(-.12, .12)))
-    line, rr = through([Vector((x, y - .15, z)), Vector((x, y + h * .45, z)).lerp(head, .4), head], [.17, .115, .135], 4)
-    wood.tube(line, rr, "old_bark", 10, colour=lambda q: mix("#4b3b2e", "#8a6f55", .5 + 1.1 * noise.noise(q * 11)), _smooth=True, caps=False)
+    bole(wood, [Vector((x, y, z)), Vector((x, y + h * .45, z)).lerp(head, .4), head], [.135, .112, .140], 14, "stubs", True, 0, 0, 0, .16, .22, x + z, lambda q: mix("#a98a6c", "#e8cfae", .5 + 1.1 * noise.noise(q * 7)))
     for i in range(20):
         old = i >= 15
         a = TAU * i / (5 if old else 15) + rng.uniform(-.14, .14)
@@ -1442,6 +1600,19 @@ for t in Tor.all:
         dry = ease((shore(q.x) - q.z - tide(q.x) - .2) / .8)
         return q.x, on(q.x, q.z) + .003 + (.02 + .13 * some) * dry * (1 - v) ** 1.7, q.z
     drifts.sheet(bank, many, 3, "bank_sand", colour=sand_colour)
+for x, z, wide_, high_ in heaped:                       # and against whatever trunk stands in it
+    if leafy(Vector((x, on(x, z), z))) > 0:
+        continue
+
+    def heap(u, v, x=x, z=z, wide_=wide_, high_=high_):
+        way_ = Vector((math.sin(TAU * u), 0, math.cos(TAU * u)))
+        some = max(0, min(1, .5 + 1.2 * noise.noise(way_ * 1.1 + Vector((x, 0, z)))))
+        far_ = wide_ * (.62 + .5 * some)
+        while far_ > .2 and max(leafy(Vector((x, 0, z)) + way_ * far_ + UP * on(x + way_.x * far_, z + way_.z * far_)), leafy(Vector((x, 0, z)) + way_ * (far_ + .15) + UP * on(x, z))) > -.06:
+            far_ -= .05                                   # not over the leaves
+        q = Vector((x, 0, z)) + way_ * lerp(.05, far_, v)
+        return q.x, on(q.x, q.z) + .003 + high_ * (.35 + .75 * some) * (1 - ease(v)) ** 1.15, q.z
+    drifts.sheet(heap, 14, 3, "bank_sand", colour=sand_colour)
 bmesh.ops.delete(drifts.bm, geom=[g for g in drifts.bm.faces if all(v.co.y < on(v.co.x, v.co.z) - .008 for v in g.verts)], context="FACES")          # what stayed under
 drifts.bm.normal_update()
 bmesh.ops.reverse_faces(drifts.bm, faces=[g for g in drifts.bm.faces if g.normal.y < 0])
@@ -1588,7 +1759,7 @@ own = random.Random(12)
 for k in range(7):                                # roots, that it had to go round
     x_, lean_ = -.21 + .07 * k + own.uniform(-.02, .02), own.uniform(-.07, .07)
     line = [m @ Vector(q) for q in ((x_, .43, -.02), (x_ + lean_ * .4, .40 - abs(x_) * .3, .085), (x_ + lean_, .30 - abs(x_) * .35, .095), (x_ + lean_ * 2.2, .23 - abs(x_) * .4 - own.uniform(0, .07), .045 + own.uniform(0, .05)))]
-    burrow.tube([q + UP * on(q.x, q.z) for q in line], [.012, .010, .007, .002], "old_bark", 5, caps=False, colour="#8f7458")
+    burrow.tube([q + UP * on(q.x, q.z) for q in line], [.012, .010, .007, .002], "barks", 5, caps=False, colour="#e6cdb0", uv_all=lambda q: (.27 + .2 * (q.x * 1.7 % 1), q.z * .6))
 for x_, z_, s_ in ((-.50, -.12, .34), (.30, -.20, .30), (.62, -.16, .38), (-.18, -.30, .26), (-.86, .05, .30)):
     q = m @ Vector((x_, 0, z_))
     hit = bank_.ray_cast(Vector((q.x, 20, q.z)), Vector((0, -1, 0)))[0]
@@ -1697,6 +1868,79 @@ def penguin(name, at, yaw, look=0.0, k=1.0):
     p.loft([[tuple(m @ Vector((math.cos(TAU * i / 8) * a, y_ + math.sin(TAU * i / 8) * .006, z_))) for i in range(8)] for y_, z_, a in ((.045, -.055, .026), (.026, -.076, .018), (.012, -.090, .006))], "feather", colour="#3f5a7c")
 
 
+# -- what one picks up --------------------------------------------------------------------------------------------------------------
+# All of it is in one picture, that Art/rooms/BigWalk/make_finds.py draws: this is where in it, in pixels.
+CELLS = dict(whelk=(0, 0, 1024, 224), warrener=(0, 224, 1024, 224), pipi=(0, 448, 512, 288), cockle=(512, 448, 512, 288), scallop=(0, 736, 512, 288),
+             plain=(512, 736, 512, 288), star_a=(1024, 0, 340, 340), star_b=(1364, 0, 340, 340), star_c=(1704, 0, 340, 340),
+             soda=(1024, 344, 512, 236), squash=(1536, 344, 512, 236), ginger=(1024, 584, 760, 200), neck=(1024, 788, 512, 60), end=(1800, 584, 200, 200),
+             crown=(1800, 788, 120, 120), under_8=(1024, 852, 172, 172), under_5=(1200, 852, 172, 172))
+
+
+def cell(name, u=.5, v=.5):
+    """A place in one of them: u to the right and v down, from 0 to 1."""
+    x, y, w_, h_ = CELLS[name]
+    return (x + 3 + u * (w_ - 6)) / 2048, 1 - (y + 3 + v * (h_ - 6)) / 1024
+
+
+def laid(p, faces, mat="finds", soft_to=180, normal=None):
+    """Faces, each a list of (place, place in the picture, colour). Going round one by the right hand, its front is towards you."""
+    b = bmesh.new()
+    lay_, known, tones_ = b.loops.layers.uv.new("UVMap"), {}, []
+    for face in faces:
+        ring = []
+        for q, uv, c in face:
+            key = tuple(round(k, 6) for k in q)
+            if key not in known:
+                known[key] = b.verts.new(q)
+            if not ring or all(known[key] is not v for v, *_ in ring):
+                ring.append((known[key], uv, c))
+        if len(ring) < 3 or b.faces.get([v for v, *_ in ring]):
+            continue
+        g = b.faces.new([v for v, *_ in ring])
+        for l, (v, uv, c) in zip(g.loops, ring):
+            l[lay_].uv = uv
+        tones_.append([c for *_, c in ring])
+    since = len(p.bm.faces)
+    p._take(b, mat, Matrix(), uv="keep", colour="#ffffff", soft_to=soft_to, normal=normal)
+    p.bm.faces.ensure_lookup_table()
+    for g, ring in zip(p.bm.faces[since:], tones_):                # each corner has its own, so that a colour can end at a line
+        for l, c in zip(g.loops, ring):
+            l[p.col] = (*rgb(c), 0)
+
+
+def skinned(rows, flip=False):
+    """The squares between rows of (place, place in the picture, colour), each as long as the last."""
+    out = [[a[i], b_[i], b_[i + 1], a[i + 1]] for a, b_ in zip(rows, rows[1:]) for i in range(len(a) - 1)]
+    return [g[::-1] for g in out] if flip else out
+
+
+def facing(faces, away):
+    """The same faces, all turned round if they do not mostly look the way that away(their middle) gives."""
+    much = 0
+    for g in faces:
+        q = [Vector(k[0]) for k in g]
+        much += sum(((b - q[0]).cross(c - q[0]) for b, c in zip(q[1:], q[2:])), Vector()).dot(Vector(away(sum(q, Vector()) / len(q))))
+    return faces if much >= 0 else [g[::-1] for g in faces]
+
+
+def turned(p, bands, n, at=None, **kw):
+    """Something round, in bands: (rows of (radius, height, colour), the cell that goes round it or None). What says "end" or "crown" lies flat."""
+    at, faces = at or Matrix(), []
+    for rows, name in bands:
+        y0, y1, wide = rows[0][1], rows[-1][1], max(k for k, *_ in rows if not callable(k))
+        ring = []
+        for r_, y_, c in rows:
+            line = []
+            for i in range(n + 1):
+                a = TAU * (i % n) / n
+                k = r_(a) if callable(r_) else r_
+                uv = cell("plain") if name is None else cell(name, .5 + math.sin(a) * k / wide / 2, .5 - math.cos(a) * k / wide / 2) if name in ("end", "crown") else cell(name, 1 - i / n, (y1 - y_) / (y1 - y0))
+                line.append((at @ Vector((math.sin(a) * k, y_, math.cos(a) * k)), uv, c))
+            ring.append(line)
+        faces += skinned(ring, True)
+    laid(p, faces, **kw)
+
+
 # -- the pool ---------------------------------------------------------------------------------------------------------------------
 # Behind the two big rocks: a shelf the tide leaves full, and whoever comes ashore there.
 NX, NZ = NOOK
@@ -1738,39 +1982,68 @@ r.part("pool_water", (NX, WATER, NZ), water=dict(deep=.3, volume=.35, size=[1.7,
 inside = lambda dx, dz: (NX + dx, shelf(NX + dx, NZ + dz), NZ + dz)
 
 
-def sea_star(name, at, arms, size, colour, spots, yaw, web=.70):
-    """web: how far out the skin between two arms comes. The eight-armed ones have short blunt arms, and are more of a biscuit."""
+def sea_star(name, at, arms, size, skin, yaw, valley, thick, waist=None, knobs=0):
+    """valley: how far out the skin between two arms comes. thick: how high it is in the middle. waist: how wide an arm is, where it is no
+    wedge. Underneath it is flat, but for a groove along each arm for its feet, and a mouth where those meet."""
     p = r.part(name, (at[0], at[1] + size * .06, at[2]), grab=dict(name="Sea star", mass=.08, sounds=["splash_0"], home_after=40), loose=True, smooth_angle=80)
-    n = arms * 8
-    rows, table = [], {}
-    for ring in (0, .24, .46, .66, .84, .95, 1.0, .90):
-        row = []
-        for i in range(n if ring else 1):
-            a = TAU * i / n
-            t = abs(((i / 8) + .5) % 1 - .5) * 2                   # 0 along an arm, 1 between two
-            reach = web + (1 - web) * (1 - t ** 1.7) * (.97 + .06 * noise.noise(Vector((i // 8 * 3.1, size * 90, 0))))
-            plump = .30 * math.sqrt(max(0, 1 - ring ** 2.2)) * (1 - .30 * t * t * ease((ring - .30) / .5)) + .014 * noise.noise(Vector((math.sin(a) * ring * 9, size * 50, math.cos(a) * ring * 9)))
-            q = Vector((math.sin(a) * ring * reach, plump if ring < 1 else 0, math.cos(a) * ring * reach)) * size
-            if len(rows) == 7:                                      # and in underneath
-                q.y = -.035 * size
-            row.append(q)
-            fleck = noise.noise(Vector((math.sin(a) * ring * reach * 6.5, size * 70, math.cos(a) * ring * reach * 6.5)))
-            c = mix(colour, spots, ease((fleck + .10) / .16) * (.35 + .65 * ring))
-            table[tuple(q)] = mix(mix(c, "#2c2320", .35 * ease((.3 - ring) / .3)), "#f0d9b8", (.40 * ease((ring - .80) / .15) if len(rows) < 7 else .7))
-        rows.append(row)
-    pts = [q for row in rows for q in row]
-    faces = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
-    for k in range(6):
-        faces += [(1 + k * n + i, 1 + (k + 1) * n + i, 1 + (k + 1) * n + (i + 1) % n, 1 + k * n + (i + 1) % n) for i in range(n)]
-    faces.append(tuple(1 + 6 * n + i for i in range(n))[::-1])
-    turn = place((0, 0, 0), (0, yaw, 0))
-    table = {tuple(turn @ Vector(k)): v for k, v in table.items()}
-    p.mesh([turn @ q for q in pts], faces, "shell", _round=True, colour=lambda q: table.get(tuple(q)) or min(table.items(), key=lambda kv: (Vector(kv[0]) - q).length)[1])
+    own_, half_, faces, white = random.Random(name), math.pi / arms, [], "#ffffff"
+    ACROSS = 4 if waist else 3
+    for k in range(arms):
+        a = TAU * k / arms
+        long, bent_, up_ = own_.uniform(.90, 1.0), own_.uniform(-.13, .13) * (1.5 if waist else .6), own_.uniform(.0, .06) * (1.5 if waist else 1)
+        root = valley * math.cos(half_)                                      # how far along the arm the valley beside it is
+
+        def half_wide(s):
+            """How far to each side the arm goes, that far along it."""
+            wedge = s * math.tan(half_)
+            t = max(0, (s - root) / (long - root))
+            most = root * math.tan(half_)
+            if waist:
+                return min(wedge, lerp(most, waist * (1 - .28 * t), ease(t * 4)) * math.sqrt(max(0, 1 - max(0, (t - .80) / .20) ** 2)))
+            return min(wedge, most * (1 - t) ** .82 * (1 - .10 * math.sin(t * math.pi)) if t < .93 else most * .07 ** .82 * math.sqrt(max(0, 1 - ((t - .93) / .07) ** 2)))
+
+        def point(s, j, under):
+            w_ = half_wide(s) * j / ACROSS
+            far_ = math.hypot(s, w_)
+            t = max(0, (s - root) / (long - root))
+            back = thick * (1 - .50 * min(1, s) ** 1.5) * (1 - .30 * math.exp(-(s / .10) ** 2) * (not waist))
+            crest = math.sqrt(max(0, 1 - (j / ACROSS) ** 2)) if s > root else math.sqrt(max(0, 1 - (j / ACROSS) ** 2 * (s / root) ** 2))
+            y = back * crest ** (.8 if waist else 1.5 if s > root else 1.0 + .5 * (s / root) ** 6) * math.sqrt(max(0, 1 - max(0, (t - .72) / .28) ** 2.4))
+            if under:
+                y = .05 * math.exp(-(w_ / .055) ** 2) * (1 - t) * ease(s / .1) + .012
+            y += up_ * t * t * 1.6
+            side = w_ + bent_ * t * t * .5
+            q = Vector((math.sin(a) * s + math.cos(a) * side, 0, math.cos(a) * s - math.sin(a) * side))
+            flat = Vector((math.sin(a) * s + math.cos(a) * w_, 0, math.cos(a) * s - math.sin(a) * w_))
+            q.y = y - (.06 if not waist else .04)
+            tone = mix(white, "#9a8f88", .45 * ease((.35 - crest) / .35)) if not under else white
+            return place((0, 0, 0), (0, yaw, 0)) @ (q * size), cell(("under_8" if arms == 8 else "under_5") if under else skin, .5 + flat.x / 2.08, .5 - flat.z / 2.08), tone
+        stops = [0, .12, .62 * root, root] + [root + (long - root) * t for t in ((.12, .28, .45, .62, .78, .90, .97, 1) if waist else (.18, .38, .58, .76, .90, 1))]
+        faces += skinned([[point(s, j, False) for j in range(-ACROSS, ACROSS + 1)] for s in stops])
+        low = [[point(s, j, True) for j in (-ACROSS, 0, ACROSS)] for s in stops]
+        for s, row in zip(stops, low):                                        # the two skins meet at the edge
+            if s < root:
+                continue
+            row[0], row[-1] = ((point(s, j, False)[0], *point(s, j, True)[1:]) for j in (-ACROSS, ACROSS))
+        faces += skinned(low, True)
+        for i in range(knobs):
+            s = lerp(.16, long * .93, (i + .5) / knobs)
+            j = (1.1 if i % 2 else -1.1) * (1 - .5 * i / knobs) + own_.uniform(-.3, .3)
+            foot, uv, _ = point(s, j, False)
+            rad = size * (.034 - .012 * i / knobs)
+            out = (place((0, 0, 0), (0, yaw, 0)) @ Vector((math.cos(a) * j * .10, 1, -math.sin(a) * j * .10))).normalized()
+            e1 = out.orthogonal().normalized()
+            e2 = out.cross(e1)
+            rim_ = [(foot - out * rad * .3 + (e1 * math.cos(b_) + e2 * math.sin(b_)) * rad, cell("plain"), "#b5653a") for b_ in (TAU * n / 4 for n in range(4))]
+            top_ = [(foot + out * rad * .62 + (e1 * math.cos(b_) + e2 * math.sin(b_)) * rad * .6, cell("plain"), "#f2cf9c") for b_ in (TAU * n / 4 for n in range(4))]
+            faces += skinned([[*top_, top_[0]], [*rim_, rim_[0]]]) + [top_]
+    laid(p, faces, soft_to=100)
 
 
-sea_star("sea_star", inside(-.36, .32), 8, .082, "#4f7f8c", "#d98a4a", 10)
-sea_star("sea_star_2", inside(.42, .10), 8, .070, "#c98a56", "#3f8f8a", 40)
-sea_star("sea_star_3", inside(.04, -.52), 5, .090, "#b0522f", "#e0a060", 25, .40)
+# Two of the eight-armed ones that every rock pool of that coast has, Meridiastra calcar, a hand's breadth across; and Uniophora granifera, with knobs on.
+sea_star("sea_star", inside(-.36, .32), 8, .052, "star_a", 10, .70, .20)
+sea_star("sea_star_2", inside(.42, .10), 8, .046, "star_b", 40, .72, .21)
+sea_star("sea_star_3", inside(.04, -.52), 5, .092, "star_c", 25, .30, .21, .165, 7)
 life = r.part("tide_life", touch=dict(sounds=["drip_0", "splash_0"], volume=.25, burst="bubbles", count=6, size=[1.8, .4, 1.8], at_local=[NX, WATER - .1, NZ]), lm=0, smooth_angle=70)
 for dx, dz, s in ((-.66, -.10, .034), (-.60, .02, .026), (.64, -.36, .036), (.20, .70, .030), (.30, .66, .022)):        # waratah anemones, open
     x, y, z = inside(dx, dz)
@@ -1905,22 +2178,81 @@ def rounded(w_, d_, rad, y, n=5):
 EX, EZ, EYAW = 6.15, .62, 38
 ey = on(EX, EZ) - .012
 box = r.part("esky", (EX, ey, EZ), (0, EYAW, 0), solid=True, lm=.6, touch=dict(sounds=["thud_1"], volume=.3))
-blue = "#2a6db0"
+blue, bone = "#2a6db0", "#f1efe8"
 box.loft([rounded(.560, .330, .035, .004), rounded(.585, .355, .045, .020), rounded(.610, .380, .050, .300)], "cooler", colour=blue)
 bmesh.ops.delete(box.bm, geom=[g for g in box.bm.faces if all(v.co.y > .299 for v in g.verts)], context="FACES")
-rim = [rounded(.610, .380, .050, .3035), rounded(.640, .410, .055, .306), rounded(.640, .410, .055, .342), rounded(.628, .398, .050, .350), rounded(.560, .330, .040, .350), rounded(.550, .320, .040, .338), rounded(.530, .300, .040, .160)]
-box.mesh([q for ring in rim for q in ring], [(k * 20 + i, k * 20 + (i + 1) % 20, (k + 1) * 20 + (i + 1) % 20, (k + 1) * 20 + i) for k in range(6) for i in range(20)], "cooler", closed=False, _round=True, colour="#f1efe8")
+# The liner and the ice are a part of their own, and take the light of the air: baked with the lid shut, they came out grey.
+cold = r.part("esky_ice", (EX, ey, EZ), (0, EYAW, 0), loose=True, lm=0, smooth_angle=60)
+rim = [rounded(.610, .380, .050, .3035), rounded(.640, .410, .055, .306), rounded(.640, .410, .055, .342), rounded(.628, .398, .050, .350), rounded(.560, .330, .040, .350), rounded(.550, .320, .040, .338), rounded(.530, .300, .040, .200)]
+box.mesh([q for ring in rim[:6] for q in ring], [(k * 20 + i, k * 20 + (i + 1) % 20, (k + 1) * 20 + (i + 1) % 20, (k + 1) * 20 + i) for k in range(5) for i in range(20)], "cooler", closed=False, _round=True, colour=bone)
 if next(g for g in box.bm.faces if (box.bm.normal_update() or True) and abs(g.calc_center_median().y - .324) < .01 and g.calc_center_median().z > .2).normal.z < 0:
-    bmesh.ops.reverse_faces(box.bm, faces=[g for g in box.bm.faces if g.calc_center_median().y > .29 or abs(g.calc_center_median().y - .249) < .01])
-for s in (-1, 1):
-    box.tube([(s * .306, .245, -.11), (s * .345, .245, -.10), (s * .352, .232, 0), (s * .345, .245, .10), (s * .306, .245, .11)], .011, "cooler", 8, colour="#f1efe8")
+    bmesh.ops.reverse_faces(box.bm, faces=[g for g in box.bm.faces if g.calc_center_median().y > .29])
+laid(cold, facing([[(Vector(q), cell("plain"), bone) for q in (rim[5][i], rim[5][(i + 1) % 20], rim[6][(i + 1) % 20], rim[6][i])] for i in range(20)], lambda q: Vector((0, q.y, 0)) - q))
+for s in (-1, 1):                       # a bail at each end, that swings on a boss at either side of it, with a grip moulded round the middle
+    out_ = lambda y_: .5 * lerp(.585, .610, (y_ - .020) / .280)
+    for z_ in (-.112, .112):
+        box.lathe([(.0195, -.004), (.0195, .006), (.0170, .0095), (.0085, .0100), (0, .0088)], (s * out_(.252), .252, z_), "cooler", 14, (0, 0, -90 * s), caps=False, colour="#dcd9d0")
+    line_ = [(s * (out_(.252) + .006), .252, -.112), (s * (out_(.246) + .015), .244, -.110), (s * (out_(.236) + .026), .230, -.099), (s * (out_(.228) + .031), .221, -.074), (s * (out_(.228) + .032), .219, 0)]
+    box.curve([*line_, *[(x_, y_, -z_) for x_, y_, z_ in line_[-2::-1]]], .0068, "cooler", 8, 3, colour=bone)
+    x_, y_ = line_[-1][:2]
+    grip_ = [(-.060, .0070), (-.0595, .0108), (-.056, .0122)] + [(-.044 + .022 * k + d, (.0126, .0108)[j]) for k in range(5) for j, d in enumerate((0, .011))][:-1] + [(.056, .0122), (.0595, .0108), (.060, .0070)]
+    box.tube([(x_, y_, z_) for z_, _ in grip_], [k for _, k in grip_], "cooler", 12, caps=False, _smooth=True, colour="#e6e3da")
     box.box((.055, .030, .014), (s * .17, .320, .211), "cooler", bevel=.004, colour="#d8d5cc")
-box.lathe([(.016, 0), (.016, .016), (.009, .020), (0, .020)], (-.306, .050, -.09), "cooler", 12, (0, 0, 90), colour="#f1efe8")
+box.lathe([(.016, 0), (.016, .016), (.009, .020), (0, .020)], (-.306, .050, -.09), "cooler", 16, (0, 0, 90), colour=bone)
 own = place((EX, ey, EZ), (0, EYAW, 0))
-for k in range(46):                     # ice, as it comes out of a bag
-    s = rng.uniform(.028, .040)
-    box.box((s, s * .9, s), (rng.uniform(-.235, .235), .225 + .028 * rng.random() + (.012 if k % 3 else 0), rng.uniform(-.118, .118)), "ice", (rng.uniform(-40, 40), rng.uniform(0, 90), rng.uniform(-40, 40)), bevel=.006, colour=mix("#dcecf2", "#ffffff", rng.random()))
-box.box((.525, .10, .295), (0, .170, 0), "ice", bevel=0, colour="#cfe3ea")
+
+
+def frozen(p, m, w_, h_, steps_, seed, bed_=None, blue_="#b4d9e8"):
+    """A cube out of a tray: narrower below, hollow on top where it froze last, its corners and edges run off, cloudy in the middle where the
+    air went. steps_: where along a side its corners are. What is lower than bed_ is left out."""
+    turn_, k = m.to_3x3(), 7
+    size = lambda n: (abs(n.x) ** k + abs(n.y) ** k + abs(n.z) ** k) ** (1 / k)
+
+    def at(n):
+        q = n / size(n)
+        slim = 1 + .10 * q.y
+        dish = .20 * max(0, q.y - .6) / .4 * max(0, 1 - 1.1 * math.hypot(q.x, q.z))
+        return Vector((q.x * w_ * slim, q.y * h_ - dish * h_ + .035 * h_ * noise.noise(q * 2 + Vector((seed, 0, 0))), q.z * w_ * slim))
+    faces = []
+    for ax in range(3):
+        for s in (-1, 1):
+            def spot(a, b):
+                q = [0, 0, 0]
+                q[ax], q[(ax + 1) % 3], q[(ax + 2) % 3] = s, a, b
+                n = Vector(q)
+                q = at(n)
+                clear_ = ease((sorted((abs(q.x) / w_, abs(q.y) / h_, abs(q.z) / w_))[1] - .30) / .6)
+                return m @ q, cell("plain"), mix("#ffffff", blue_, clear_)
+            side_ = skinned([[spot(a, b) for b in steps_] for a in steps_])
+            faces += facing(side_, lambda q: turn_ @ Vector([s if i == ax else 0 for i in range(3)]))
+    if bed_ is not None:
+        faces = [g for g in faces if max(q.y for q, *_ in g) > bed_]
+    back = m.inverted()
+
+    def round_(q):
+        """It is as round to the light as if it had been cut much finer."""
+        q = back @ q
+        q = Vector((q.x / w_, q.y / h_, q.z / w_))
+        n = Vector([math.copysign(abs(v) ** (k - 1), v) for v in q])
+        n = Vector((n.x / w_, n.y / h_, n.z / w_)).normalized()
+        if q.y > .6:
+            n = (n + Vector((-q.x, 0, -q.z)) * .35 * max(0, 1 - 1.1 * math.hypot(q.x, q.z))).normalized()
+        return turn_ @ n
+    laid(p, faces, "ice", normal=round_)
+
+
+# As it comes out of a bag: they have stuck to one another, and lie in what has melted off them.
+cold.sheet(lambda u, v: ((u - .5) * .527, .214 + .012 * noise.noise(Vector((u * 9, v * 5, 2))) + .006 * noise.noise(Vector((u * 21, v * 12, 5))), (v - .5) * .297), 12, 7, "ice", soft_to=180, colour=lambda q: mix("#8fb4c2", "#c9dfe8", ease(.4 + 60 * (q.y - .214))))
+lying = []
+for k in range(400):
+    s = rng.uniform(.0185, .0225)
+    q = Vector((rng.uniform(-.236, .236), 0, rng.uniform(-.121, .121)))
+    near = [o for o in lying if math.hypot(o.x - q.x, o.z - q.z) < .038]
+    if len(near) > 1 or len(lying) >= 26 or any(math.hypot(o.x - q.x, o.z - q.z) < .027 for o in lying):
+        continue
+    q.y = .226 + .006 * rng.random() + .017 * len(near)
+    lying.append(q)
+    frozen(cold, place(q, (rng.uniform(-28, 28), rng.uniform(0, 90), rng.uniform(-28, 28))), s, s * .9, (-1, -.84, .84, 1), len(lying) * 9, .212, mix("#cfe5ed", "#eef6f8", rng.random()))
 lid = r.part("esky_lid", tuple(own @ Vector((0, .354, -.196))), (0, EYAW, 0), turned=True, loose=True, hinge=dict(open=-112, axis="x", seconds=.55, text="Open", sound="thud_1"))
 lid.loft([rounded(.640, .410, .055, .0), rounded(.656, .426, .060, .006), rounded(.656, .426, .060, .036), rounded(.630, .400, .055, .052), rounded(.600, .370, .050, .054)], "cooler", at=(0, 0, .205), colour="#f1efe8")
 lid.loft([rounded(.480, .250, .040, .0535), rounded(.470, .240, .040, .062), rounded(.440, .210, .035, .063)], "cooler", at=(0, 0, .205), colour=blue)
@@ -1931,46 +2263,38 @@ for k, (x_, z_, a, b_) in enumerate(((-.20, .07, 24, 14), (-.09, -.06, 14, -20),
         name = f"stubby{tail}" + (f"_{k + 1}" if k else "")
         p = r.part(name, tuple(own @ Vector((x_, .195, z_))), (a, EYAW, b_), loose=True, turned=True, **({} if tail else dict(edible=dict(drink=True, cold=True, stages=["stubby_empty" + (f"_{k + 1}" if k else "")], returns=45, name="Ginger beer"))))
         glass, deep_ = ("#5a3416", "#3d210c") if not tail else ("#7d4d24", "#5f3917")
-        spun(p, [(.0225, .0035, deep_), (.0262, .0006, deep_), (.0300, .0024, deep_), (.0310, .009, glass), (.0310, .098, glass), (.0296, .108, glass), (.0245, .121, glass), (.0186, .134, "#7d4d24"), (.0150, .146, "#8a5a2c"), (.0136, .158, "#8a5a2c"), (.0134, .170, "#8a5a2c"),
-                 (.0152, .1712, "#8a5a2c"), (.0154, .1755, "#8a5a2c"), (.0140, .1768, "#8a5a2c"), (.0139, .1815, "#8a5a2c"), (.0128, .1826, "#a8743c"), *([] if not tail else [(.0104, .1820, "#a8743c"), (.0100, .160, "#4a2a12"), (.0112, .148, "#241208"), (.0010, .147, "#120904")])], "cooler", 16, soft_to=50)
-        hills_ = lambda a: .0520 + .0050 * math.sin(2 * a + .4) + .0022 * math.sin(5 * a)
-        up_by = lambda f_, by: (lambda a: f_(a) + by)
-        green, paper = "#2f6b4a", "#f2e2b4"
-        spun(p, [(.0304, .0296, green), (.0318, .0300, green), (.0318, .0350, green), (.0318, .0353, "#c98a3a"), (.0318, hills_, "#d9a24e"), (.0318, up_by(hills_, .0003), "#8f5a24"), (.0318, up_by(hills_, .0016), "#8f5a24"), (.0318, up_by(hills_, .0019), paper),
-                 (.0318, .0752, paper), (.0318, .0755, green), (.0318, .0815, green), (.0304, .0819, green)], "cooler", 16)
-        spun(p, [(.0140, .1474, green), (.0164, .1478, green), (.0161, .1500, paper), (.0151, .1585, paper), (.0134, .1588, green)], "cooler", 16)
+        neck_, white, green = "#8a5a2c", "#ffffff", "#2c6246"
+        turned(p, [([(0, .0048, deep_), (.0262, .0006, deep_), (.0296, .0020, deep_), (.0310, .0080, glass), (.0310, .0990, glass), (.0300, .1075, glass), (.0265, .1180, glass), (.0208, .1300, "#6d4220"), (.0168, .1400, "#7d4d24"), (.0146, .1510, neck_),
+                     (.0134, .1700, neck_), (.0153, .1714, neck_), (.0153, .1755, neck_), (.0139, .1768, neck_), (.0139, .1815, neck_), (.0128, .1826, "#a8743c"), *([] if not tail else [(.0104, .1820, "#a8743c"), (.0100, .160, "#4a2a12"), (.0112, .148, "#241208"), (0, .147, "#120904")])], None)], 24, soft_to=50)
+        turned(p, [([(.0309, .0290, green), (.0316, .0294, green)], None), ([(.0316, .0294, white), (.0316, .0820, white)], "ginger"), ([(.0316, .0820, green), (.0309, .0824, green)], None)], 24, soft_to=50)
+        turned(p, [([(.0157, .1460, green), (.0163, .1462, green)], None), ([(.0163, .1462, white), (.0143, .1610, white)], "neck"), ([(.0143, .1610, green), (.0137, .1612, green)], None)], 24, soft_to=50)
         if not tail:                    # a crown, with its twenty-one points
             tin = "#d9b24a"
-            spun(p, [(lambda a: .0160 + .0008 * math.cos(21 * a), .1772, tin), (lambda a: .0158 + .0005 * math.cos(21 * a), .1800, "#c79c38"), (.0140, .1856, "#e6c566")], "cooler", 42, soft_to=50)
-for k, (x_, z_, a, b_, tone) in enumerate(((.13, -.05, 8, 16, "#c8402f"), (.21, .06, -14, -12, "#2f8f86"))):
+            turned(p, [([(lambda a: .0160 + .0008 * math.cos(21 * a), .1772, tin), (lambda a: .0158 + .0005 * math.cos(21 * a), .1800, "#c79c38"), (.0143, .1850, "#e6c566"), (.0128, .1860, "#e6c566")], None), ([(.0128, .1860, white), (0, .1866, white)], "crown")], 42, soft_to=50)
+for k, (x_, z_, a, b_, tone, skin_) in enumerate(((.13, -.05, 8, 16, "#c23a2b", "soda"), (.21, .06, -14, -12, "#2b857d", "squash"))):
     for tail in ("", "_empty"):
         name = f"can{tail}" + (f"_{k + 1}" if k else "")
         p = r.part(name, tuple(own @ Vector((x_, .225, z_))), (a, EYAW, b_), loose=True, turned=True, **({} if tail else dict(edible=dict(drink=True, cold=True, stages=["can_empty" + (f"_{k + 1}" if k else "")], returns=45, name="Lemon squash" if k else "Creaming soda"))))
-        metal_, dark_ = "#c9ccd0", mix(tone, "#000000", .55)
-        lo_ = lambda a: .0360 + .0085 * math.sin(2 * a + .6)
-        hi_ = lambda a: .0640 + .0060 * math.sin(2 * a - .5) + .0040 * math.sin(a)
-        by_ = lambda f_, d_: (lambda a: f_(a) + d_)
-        spun(p, [(.0205, .0055, metal_), (.0236, .0012, metal_), (.0252, .0010, metal_), (.0318, .0110, metal_), (.0330, .0150, metal_), (.0330, .0153, tone), (.0330, lo_, tone), (.0330, by_(lo_, .0003), dark_), (.0330, by_(lo_, .0017), dark_), (.0330, by_(lo_, .0020), "#f4efe2"),
-                 (.0330, hi_, "#f4efe2"), (.0330, by_(hi_, .0003), dark_), (.0330, by_(hi_, .0017), dark_), (.0330, by_(hi_, .0020), tone), (.0330, .0975, tone), (.0328, .0978, metal_), (.0272, .1085, metal_), (.0283, .1108, "#e3e6ea"), (.0268, .1112, "#e3e6ea"), (.0250, .1052, metal_), (.0225, .1056, metal_)], "cooler", 20)
-        p.tube([(math.sin(a) * .0068, .1070 + .0004 * math.cos(a), .0010 + math.cos(a) * .0088) for a in (TAU * i / 12 for i in range(13))], .0011, "cooler", 5, colour="#e3e6ea")          # the ring one pulls, and what holds it
-        p.lathe([(.0034, .1054), (.0030, .1072), (0, .1076)], (0, 0, .0105), "cooler", 8, caps=False, colour="#d3d6da")
-        if tail:
-            p.lathe([(.0088, .1050), (.0086, .1062), (.0074, .1060), (0, .1059)], (0, 0, -.0125), "cooler", 14, caps=False, scale=(1.05, 1, .95), colour=lambda q: "#101010" if math.hypot(q.x, q.z + .0125) < .0080 else "#b9bcc0")
+        metal_, bright_, white = "#c4c8cc", "#e6e9ec", "#ffffff"
+        # Drawn and ironed: a dome underneath that it stands round, a waist below its shoulder, and its end folded on with a seam.
+        turned(p, [([(0, .0092, "#a9adb2"), (.0205, .0030, metal_), (.0234, .0004, bright_), (.0262, .0020, metal_), (.0322, .0108, metal_), (.0330, .0150, metal_)], None), ([(.0330, .0150, white), (.0330, .0965, white)], skin_),
+                   ([(.0330, .0965, tone), (.0320, .1010, tone), (.0286, .1070, tone), (.0286, .1070, metal_), (.0273, .1090, metal_), (.0282, .1104, bright_), (.0277, .1119, bright_), (.0266, .1118, bright_)], None),
+                   ([(.0266, .1118, bright_), (.0247, .1057, metal_), (.0232, .1068, white), (0, .1068, white)], "end")], 28, soft_to=60)
+        # The tab: a ring to get a finger in, a nose that goes down, and the rivet it turns on.
+        p.tube([(math.sin(a) * .0070, .1080 + .0010 * max(0, math.cos(a)), .0082 + math.cos(a) * .0072) for a in (TAU * i / 14 for i in range(15))], .0010, "finds", 5, uv_all=cell("plain"), colour=bright_)
+        p.prism([(.0070 * math.sin(a), -.0002 + .0064 * math.cos(a)) for a in (TAU * i / 12 for i in range(12))], .0011, (0, .1072, 0), "finds", bevel=.0003, uv_all=cell("plain"), colour=bright_)
+        p.lathe([(.0030, .1082), (.0028, .1090), (.0016, .1094), (0, .1094)], (0, 0, 0), "finds", 12, caps=False, uv_all=cell("plain"), colour="#d3d6da")
+        if tail:                        # torn open, along the line that was pressed for it
+            hole_ = [(math.sin(a), math.cos(a)) for a in (TAU * i / 20 for i in range(20))]
+            laid(p, [[(Vector((x * .0092, .1071, -.0116 + z * .0084)), cell("plain"), "#0b0b0c") for x, z in hole_]])
+            p.tube([(x * .0094, .1071, -.0116 + z * .0086) for x, z in [*hole_, hole_[0]]], .0004, "finds", 4, uv_all=cell("plain"), colour="#eef0f2")
 for k, (x_, z_) in enumerate(((-.05, .02), (.09, .05), (-.15, -.02), (.16, -.10))):
     q = own @ Vector((x_, .285, z_))
     p = r.part("ice_cube" + (f"_{k + 1}" if k else ""), tuple(q), (12, 30 * k, 8), loose=True, turned=True, grab=dict(name="Ice", mass=.05, tags_out=["Cold", "Freezer"], sounds=["tink_0", "tink_1"], home_after=60, radius=.05))
-    points, tris = ball_of(4)
-
-    def frozen(n, k=k):
-        """Out of a tray: narrower below, hollow on top where it froze last, and its corners gone."""
-        q = n / (abs(n.x) ** 7 + abs(n.y) ** 7 + abs(n.z) ** 7) ** (1 / 7)
-        slim = 1 + .10 * q.y
-        return Vector((q.x * .0205 * slim, q.y * .0180 - .0035 * max(0, q.y - .6) / .4 * max(0, 1 - 1.1 * math.hypot(q.x, q.z)) + .0007 * noise.noise(q * 2 + Vector((k * 9, 0, 0))), q.z * .0205 * slim))
-    # Cloudy in the middle, where the air went, and clear at its edges.
-    white_ = lambda q: mix("#ffffff", "#b4d9e8", ease((sorted((abs(q.x) / .0205, abs(q.y) / .018, abs(q.z) / .0205))[1] - .25) / .6))
-    p.mesh([frozen(n) for n in points], tris, "ice", _round=True, colour=white_)
+    frozen(p, Matrix(), .0205, .0180, (-1, -.90, -.60, .60, .90, 1), k * 9)
 
 towel = r.part("towels", touch=dict(sounds=["cloth_0", "cloth_1"], volume=.35, size=[2.6, .3, 2.2], at_local=[-3.3, on(-3.3, 2.5) + .1, 2.5]), smooth_angle=75)
+under_ = []                              # what lies on the sand
 for x, z, yaw, a, b in ((-2.75, 2.6, -14, "#2f6f8f", "#efe6cf"), (-3.95, 2.45, 9, "#c4553a", "#f0d9a0")):
     m = place((x, 0, z), (0, yaw, 0))
 
@@ -1988,8 +2312,11 @@ for x, z, yaw, a, b in ((-2.75, 2.6, -14, "#2f6f8f", "#efe6cf"), (-3.95, 2.45, 9
         if int(((inv @ g.calc_center_median()).z + .875) / .125) % 2:
             for l in g.loops:
                 l[towel.col] = (*rgb(a), 0)
+    towel.bm.normal_update()
+    under_.extend(g for g in towel.bm.faces[since:] if g.normal.y < -.3 and all(abs(q.x) < .34 and abs(q.z) < .80 for q in (inv @ v.co for v in g.verts)))
     c = m @ Vector((0, 0, -.25))
     r.spot("seat", (c.x, on(c.x, c.z) + .04, c.z), (0, yaw, 0), name="towel seat", lie=True, text="Lie in the sun")
+bmesh.ops.delete(towel.bm, geom=under_, context="FACES")
 r.spot("seat", (1.30, top_of(1.30, 6.85) - .01, 6.85), (0, 200, 0), name="rock seat")
 # Beach cricket: three bits of driftwood, a bat and a ball.
 cx, cz = 11.6, 6.3
@@ -2014,11 +2341,11 @@ for z_, w_, up, s_ in ((.478, .043, .008, .0004), (.470, .0525, .016, .0004), (.
 willow = dict(uv_all=lambda q: (.30 + q.x * 1.3 + q.y * .7, q.z * .95))          # the grain goes the way the bat does
 bat.loft(rings, "silver", soft=False, colour=lambda q: tone_[tuple(q)], **willow)
 for k in range(4):                      # twine, round where the two meet
-    bat.tube([(0, .002, -.0935 - .0052 * k), (0, .002, -.0983 - .0052 * k)], [.0166, .0166], "towelling", 12, colour="#e6dcc2")
+    bat.tube([(0, .002, (-.0935 if k else -.0850) - .0052 * k), (0, .002, -.0983 - .0052 * k)], [.0166, .0166], "towelling", 12, colour="#e6dcc2")
 grip = [(-.114, .0150), (-.116, .0168)] + [(-.122 - .0164 * k - .0060 * s, (.0164, .0175)[s]) for k in range(14) for s in range(2)] + [(-.352, .0182), (-.364, .0184), (-.372, .0165), (-.375, .011)]
 bat.tube([(0, .002, z_) for z_, _ in grip], [k for _, k in grip], "cooler", 10, colour=lambda q: "#1d2f45" if q.z < -.349 else "#28496b", _smooth=True)
 ball = r.part("ball", (cx - .7, on(cx - .7, cz - 1.0) + .034, cz - 1.0), grab=dict(name="Ball", mass=.12, tags_out=["Projectile"], sounds=["rubber_0", "rubber_1"], home_after=60), touch=dict(sounds=["rubber_0"], volume=.3), loose=True)
-ball.ball(.0335, (0, 0, 0), "towelling", seg=22, colour=lambda q: mix("#cfe04a", "#a9a83c", ease(.1 + 1.6 * noise.noise(q * 60))))
+ball.ball(.0335, (0, 0, 0), "towelling", seg=32, colour=lambda q: mix("#ecf55a", "#bdb748", ease(.1 + 1.6 * noise.noise(q * 60))))
 seam = [Vector((.75 * math.cos(t) + .25 * math.cos(3 * t), .866 * math.sin(2 * t), .75 * math.sin(t) - .25 * math.sin(3 * t))).normalized() for t in (TAU * i / 52 for i in range(52))]
 
 
@@ -2027,66 +2354,200 @@ def rubbed(u, v):
     i = round(u * 52)
     q = seam[i % 52]
     side = q.cross(seam[(i + 1) % 52] - seam[i - 1]).normalized()
-    return (q + side * (v - .5) * .10).normalized() * (.0341 if .1 < v < .9 else .0332)
+    return (q + side * (v - .5) * .10).normalized() * (.0340 if .1 < v < .9 else .03365)
 
 
-ball.sheet(rubbed, 52, 2, "towelling", colour="#f1eee0", soft_to=89, both=False)
+ball.sheet(rubbed, 52, 2, "finds", colour="#e4e0d0", soft_to=89, uv_all=cell("plain"))
 ball.bm.normal_update()
 bmesh.ops.reverse_faces(ball.bm, faces=[g for g in ball.bm.faces if g.normal.dot(g.calc_center_median()) < 0])
 
 
-def pipi(p, tone, band):
-    """Half of one: a wedge, longer one way than the other, that has grown by rings about its beak. White and lilac inside."""
-    beak, n = Vector((-.0080, 0, -.0125)), 22
-    edge_ = [Vector((.0050 + .0325 * math.cos(a) * (1 - .10 * math.sin(a)), 0, .0025 + .0205 * math.sin(a) * (1 + .16 * math.cos(a)))) for a in (TAU * i / n for i in range(n))]
-    rings, table = [], {}
-    for inner, k in [(False, k) for k in (.004, .10, .24, .30, .44, .50, .64, .70, .82, .90, .96, 1.0)] + [(True, k) for k in (.985, .86, .62, .3, .01)]:
-        number, ring = len(rings), []
-        for i in range(n):
-            q = beak.lerp(edge_[i], k * (.93 if inner and k < .98 else 1))
-            q.y = .0165 * max(0, 1 - k ** 2.1) ** .72 + (.0005 if number % 2 and .05 < k < .95 and not inner else 0) - (.0014 * min(1, 5 * (1 - k)) if inner else 0)
-            if number == 12:                                      # just in from the lip
-                q.y = .0002
-            if inner:
-                c = mix("#c9b3d6", "#fbf6ee", ease(k * 1.1))
-            else:
-                c = mix(mix(tone, band, (.85 if number in (2, 3, 6, 7) else .12) * (.55 + .45 * k)), "#fffaf0", ease((k - .90) / .1) * .5)
-            ring.append(q)
-            table[tuple(q)] = c
-        rings.append(ring)
-    p.loft(rings, "shell", soft=False, colour=lambda q: table[tuple(q)], soft_to=80)
+def valve(p, line, spiral, skin, inside_, ribs=0, high_=0.0, thick=.0011, many=40, ears=False, teeth=0):
+    """One half of a bivalve, lying on its lip. line: its lip as (along the hinge, down from it), in millimetres, from the beak round to the
+    beak again. A shell grows by that whole line turning about the hinge and getting larger as it does, by e to the spiral for each radian, and
+    so does this one. What is inside is as thick as thick, and has the teeth of the hinge in it."""
+    dense = through([(x, 0, z) for x, z in line], 0, 10)[0][1:-1]
+    most_ = max(math.hypot(q.x, q.z) for q in dense)
+    polar_ = sorted((math.atan2(q.z, q.x), math.hypot(q.x, q.z) / 1000) for q in dense if math.hypot(q.x, q.z) > .24 * most_)
+    f0, f1 = polar_[0][0], polar_[-1][0]
+    deep = max(math.sin(a) * k for a, k in polar_)
+
+    def lip(a):
+        j = next((j for j in range(1, len(polar_)) if polar_[j][0] >= a), len(polar_) - 1)
+        (a0, k0), (a1, k1) = polar_[j - 1], polar_[j]
+        return k0 + (k1 - k0) * max(0, min(1, (a - a0) / max(1e-6, a1 - a0)))
+
+    def grown(a, s, k=1.0):
+        t = min(2.5, -math.log(s) / spiral)
+        m_ = lip(a) * k * s
+        return Vector((math.cos(a) * m_, math.sin(a) * m_ * math.sin(t), math.sin(a) * m_ * math.cos(t)))
+
+    def out(a, s):
+        n = (grown(a + .01, s) - grown(a - .01, s)).cross(grown(a, s * .99) - grown(a, min(1, s * 1.01)))
+        return -n.normalized() if n.length > 1e-14 else UP
+    turns_ = [f0 + (f1 - f0) * i / many for i in range(many + 1)]
+    if ribs:                                                       # a corner on every rib and in every furrow
+        turns_ = [f0, *(f0 + (f1 - f0) * (i / 2) / ribs for i in range(1, 2 * ribs)), f1]
+    round_ = lambda a: (a - f0) / (f1 - f0)
+    rib = lambda a: (1 - math.cos(TAU * ribs * round_(a))) * high_ if ribs else 0
+    if (out(1.5, .6) - Vector()).y < 0:
+        flip_ = -1
+    else:
+        flip_ = 1
+    beak_, white = (Vector(), cell("plain"), inside_[1]), "#ffffff"
+    rows = [[(grown(a, s) + out(a, s) * flip_ * rib(a) * s, cell(skin, round_(a), s), white) for a in turns_] for s in (1, .94, .82, .67, .51, .36, .23, .13, .06)]
+    rows[0] = [(Vector((q.x, 0, q.z)), uv, c) for q, uv, c in rows[0]]
+    rows = [[(Vector(), row[0][1], white), *row, (Vector(), row[-1][1], white)] for row in rows]
+    rows.append([(sum((q for q, *_ in rows[-1]), Vector()) / len(rows[-1]), cell(skin, .5, .03), white)] * len(rows[-1]))
+    middle = Vector((0, -.02, deep * .5))
+    faces = facing(skinned(rows), lambda q: q - middle)
+    low = [rows[0]]
+    # Its hollow is a little darker the deeper it goes, for nothing else would say that it is one.
+    for s, sink, c in ((.955, 0, inside_[0]), (.80, thick, mix(inside_[0], inside_[1], .6)), (.52, thick * 1.2, inside_[1]), (.22, thick, mix(inside_[1], "#5a4a44", .35))):
+        few = turns_
+        ring = [((grown(a, 1, s) + UP * .0002) if not sink else grown(a, s) - out(a, s) * flip_ * sink, cell("plain"), c) for a in few]
+        ring = [(Vector((q.x, max(q.y, .0002), max(q.z, .0004))), uv, c) for q, uv, c in ring]
+        low.append([(Vector((0, .0002, .0003)), cell("plain"), c), *ring, (Vector((0, .0002, .0003)), cell("plain"), c)])
+    low.append([(sum((q for q, *_ in low[-1]), Vector()) / len(low[-1]), cell("plain"), mix(inside_[1], "#5a4a44", .5))] * len(low[-1]))
+    faces += facing(skinned(low), lambda q: middle + UP * .012 - q)
+    laid(p, faces, soft_to=70)
+    # The plate that the hinge is on, with its teeth.
+    a0, a1 = grown(f0, 1, .62), grown(f1, 1, .62)
+    x0, x1 = a1.x, a0.x
+    if teeth > 4:                                                  # a whole comb of them
+        x0, x1 = grown(f1, 1, .92).x, grown(f0, 1, .92).x
+        row = [[(Vector((lerp(x0, x1, i / teeth), (.0008, .0014 if i % 2 else .0030, .0070)[j], .0006 + (0, .0036, .0046)[j] + .0030 * (2 * i / teeth - 1) ** 2)), cell("plain"), "#fbf4e8" if i % 2 else "#a8947c") for i in range(teeth + 1)] for j in range(3)]
+        laid(p, facing(skinned(row), lambda q: -UP), soft_to=20)
+    else:
+        slope = lambda x: max(0, (a0.z / a0.x if x > 0 else a1.z / a1.x) * x)
+        row = [[(Vector((lerp(x0, x1, i / 8), (.0014, .0016, .0068)[j], slope(lerp(x0, x1, i / 8)) + .0006 + (0, .0052, .0058)[j] * math.sin(math.pi * (.12 + .76 * i / 8)))), cell("plain"), inside_[0]) for i in range(9)] for j in range(3)]
+        laid(p, facing(skinned(row), lambda q: -UP))
+        for x in (-.0016, .0018)[:teeth]:                          # two that stand, and fit between those of the other half
+            foot = [Vector((x + dx * .0009 + x * .5 * (dz > 0), .0017, .0012 + slope(x) + .0040 * (dz > 0))) for dx, dz in ((-1, 0), (1, 0), (1, 1), (-1, 1))]
+            top_ = [q + Vector((0, -.0022, .0002)) + (sum(foot, Vector()) / 4 - q) * .5 for q in foot]
+            f_ = [[(q, cell("plain"), inside_[0]) for q in g] for g in (*([foot[i], foot[(i + 1) % 4], top_[(i + 1) % 4], top_[i]] for i in range(4)), top_)]
+            mid_ = sum(foot, Vector()) / 4 - UP * .001
+            for g in f_:
+                laid(p, facing([g], lambda q: q - mid_), soft_to=0)
+    if ears:                                                       # the wings on either side of its beak, one longer than the other
+        for s, long in ((1, .0190), (-1, .0145)):
+            plan = [(0, .0002, .0006), (long, .0004, 0), (long * .93, .0006, .0060), (long * .88, .0005, .0125), (.0095, .0032, .0125), (.0040, .0030, .0056)]
+            up_ = [(Vector((s * x, y + .0011, z)), cell(skin, .03 + 1.6 * x + 1.2 * z, .93 - 9 * z), "#fff4f4") for x, y, z in plan]
+            dn_ = [(Vector((s * x, y, z)), cell("plain"), inside_[0]) for x, y, z in plan]
+            hub_, low_ = ((Vector((s * .008, y, .0055)), uv, c) for y, uv, c in ((.0040, up_[1][1], "#ffffff"), (.0012, cell("plain"), inside_[0])))
+            fan = [[hub_, up_[i], up_[(i + 1) % 6]] for i in range(6)] + [[low_, dn_[(i + 1) % 6], dn_[i]] for i in range(6)] + [[up_[i], dn_[i], dn_[(i + 1) % 6], up_[(i + 1) % 6]] for i in range(6)]
+            mid_ = Vector((s * .008, .0014, .006))
+            for g in fan:
+                laid(p, facing([g], lambda q: q - mid_), soft_to=35)
 
 
-def whelk(p, tone, band):
-    """Lying on its side: five turns, each half as big again as the one before, and the door that somebody lived behind."""
-    axis, across = Vector((.92, .02, .39)).normalized(), Vector((0, 1, 0))
-    other = axis.cross(across).normalized()
-    across = other.cross(axis)
-    line, rr, table = [], [], []
-    for i in range(35):
-        t = i / 34
-        g_ = math.exp(2.35 * (t - 1))
-        a = t * TAU * 4.1 + 2.5
-        line.append(axis * (.036 * g_ - .018) + (across * math.cos(a) + other * math.sin(a)) * .0118 * g_)
-        rr.append(.0112 * g_ + .0004)
-    low = min(q.y - k for q, k in zip(line, rr))
-    line = [q - Vector((0, low, 0)) for q in line]
+def coil(p, skin, outer, inner, by, turns, pose, tones, ribs=0, high_=0.0, cols=17, half_=9, wall=.05, tilt=.05):
+    """A sea snail's: outer is what one sees of a whorl, from its suture to its foot, as (from the axis, up the axis), in millimetres with its tip
+    at 0, 0; inner the other side of its mouth, from the foot back up. Each whorl is by times as large as the one before, and nothing but that is
+    needed: it is how they grow. half_: how many corners down the next whorl hides the rest. tones: lip, throat, and how deep it goes dark."""
+    dense = through([(a, b_, 0) for a, b_ in outer], 0, 8)[0]
+    far_ = [0]
+    for a, b_ in zip(dense, dense[1:]):
+        far_.append(far_[-1] + (b_ - a).length)
 
-    def banded(q):
-        i = min(range(35), key=lambda i: (line[i] - q).length / rr[i])
-        s = (q - line[i]).dot(axis) / rr[i]
-        return mix(mix(tone, band, .9 * ease((.34 - abs(abs(s - .15) - .42)) / .22)), "#fff6ea", .55 * ease((.10 - abs(noise.noise(q * 260))) / .1) * (s > .5))
-    p.tube(line, rr, "shell", 10, caps=False, _smooth=True, colour=banded)
-    way_, end = (line[-1] - line[-2]).normalized(), line[-1]
-    k = rr[-1]
-    spun(p, [(.0005, -.003, tone), (k * .90, -.0028, tone), (k * 1.07, -.0010, tone), (k * 1.09, .0045, "#fdf3e4"), (k * 1.13, .0068, "#fdf3e4"), (k * 1.04, .0080, "#fdf3e4"), (k * .86, .0064, "#e9b48f"), (k * .70, .0035, "#a5603f"), (k * .40, .0012, "#3a1d14"), (.0005, .0004, "#1c0d08")], "shell", 12,
-         at=Matrix.Translation(end) @ UPWARD.rotation_difference(way_).to_matrix().to_4x4(), soft_to=60)
+    def curve_(v):
+        v *= far_[-1]
+        j = next((j for j in range(1, len(far_)) if far_[j] >= v - 1e-9), len(far_) - 1)
+        q = dense[j - 1].lerp(dense[j], (v - far_[j - 1]) / max(1e-9, far_[j] - far_[j - 1]))
+        d = (dense[j] - dense[j - 1]).normalized()
+        return q, Vector((-d.y, d.x, 0)) * (1 if d.x * q.y - d.y * q.x >= 0 or True else -1)
+    profile = []
+    for i in range(cols):
+        q, n = curve_(i / (cols - 1))
+        n = n if n.x * 1 + n.y * .2 > 0 else -n
+        profile.append((q + n * (1 - math.cos(TAU * ribs * i / (cols - 1))) * high_) / 1000)
+    lo = by ** -turns
+
+    def whorl(q, w):
+        """A place in the section, w turns on from the mouth. The mouth leans: it is further on at the suture than at the foot."""
+        w = w + tilt * (.5 - q.y / profile[-1].y)
+        s, a = by ** w, TAU * w
+        return pose @ Vector((q.x * s * math.cos(a), q.y * s, -q.x * s * math.sin(a)))
+    along = lambda w: (by ** w - lo) / (1 - lo)
+    tip = pose @ Vector((0, profile[-1].y * .5, 0))
+    faces, white = [], "#ffffff"
+    last = [[(whorl(q, w), cell(skin, along(w), i / (cols - 1)), white) for i, q in enumerate(profile)] for w in (k / 28 - 1 for k in range(29))]
+    faces += skinned(last)
+    steps_ = [-1 - k / 20 for k in range(20)] + [-2 - k / 12 for k in range(12)] + [-3 - k / 7 for k in range(round((turns - 3) * 7) + 1)]
+    pick = [i for i in range(half_ + 1)]
+    faces += skinned([[(whorl(profile[i], w), cell(skin, along(w), i / (cols - 1)), white) for i in pick] for w in steps_[::-1]])
+    axis_ = (pose @ Vector((0, -1, 0)) - pose @ Vector()).normalized()
+    apex = pose @ Vector()
+
+    def off_axis(q):
+        q = q - apex
+        return q - axis_ * q.dot(axis_) - axis_ * .002
+    laid(p, facing(faces, off_axis), soft_to=100)
+    # Its mouth: a lip with a thickness, the way in, and a glaze over the whorl behind it.
+    inner = [Vector((a, b_, 0)) / 1000 for a, b_ in inner]
+    smooth_ = [curve_(i / (cols - 1))[0] / 1000 for i in range(cols)]
+    smooth_ = smooth_[:next((i + 1 for i in range(cols // 2, cols) if smooth_[i].x < inner[0].x), cols)]
+    whole = smooth_ + inner
+    mid = sum(whole, Vector()) / len(whole)
+    most = max(q.x for q in smooth_)
+    inset = lambda q, k: q + (mid - q).normalized() * min((mid - q).length * .8, most * k)
+    n_ = len(whole)
+    close = lambda ring: [*ring, ring[0]]
+    say = lambda c: (cell("plain"), c)
+    edge = [(q_, *say(tones[0])) for q_, *_ in last[-1][:len(smooth_)]] + [(whorl(q, .012), *say(tones[0])) for q in inner]
+    rings = [close(edge)]
+    for w, k, c in ((.012, wall * .45, tones[0]), (.004, wall, tones[0]), (-.06, wall * 1.25, tones[1]), (-.17, wall * 1.3, mix(tones[1], tones[2], .5)), (-.32, wall * 1.35, tones[2])):
+        rings.append(close([(whorl(inset(q, k), w), *say(c)) for q in whole]))
+    heart = lambda q: pose @ Vector((mid.x, mid.y, mid.x * .35)) - q
+    faces = facing(skinned(rings), heart)
+    faces += facing([[k for k in rings[-1][:-1]]], lambda q: whorl(mid, .1) - whorl(mid, -.3))
+    laid(p, faces, soft_to=75)
+    body = lambda y, w: max((q.x * by ** (w - 1) for q, q2 in zip(smooth_, smooth_[1:]) if q.y * by ** (w - 1) >= y >= q2.y * by ** (w - 1)), default=None)
+    # And what closes it underneath, round the pillar it is wound on.
+    foot = [[(whorl(profile[-1], w), cell(skin, along(w), 1), white), (whorl(Vector((0, profile[-1].y * .985, 0)), w), cell(skin, along(w), 1), "#d8cfc0")] for w in (k / 14 - 1 for k in range(15))]
+    faces_ = facing(skinned(foot), lambda q: axis_)
+    laid(p, faces_, soft_to=100)
+    glaze = []
+    for w, lift in ((.012, 0), (.035, high_ / 500 / by + .0005), (.075, high_ / 700 / by + .0004), (.115, -.0006)):
+        row = []
+        for q in (smooth_[-1], *inner, smooth_[0]):
+            y = q.y * by ** (w * .3)
+            x = body(y, w)
+            x = q.x * (1 - ease((w - .012) / .103)) if x is None else lerp(q.x, x + lift, ease((w - .012) / .023))
+            at_ = whorl(Vector((x, y, 0)) / by ** w, w) if w > .02 else whorl(q, .012 if q in inner else 0)
+            row.append((at_, *say(mix(tones[0], "#ffffff", .3 if w < .1 else 0))))
+        glaze.append(row)
+    laid(p, facing(skinned(glaze), off_axis), soft_to=80)
 
 
+def settled(p, sink):
+    """Rests on its lowest point, let a little into the sand."""
+    low = min(v.co.y for v in p.bm.verts) + sink
+    for v in p.bm.verts:
+        v.co.y -= low
+
+
+# Five that wash up on that coast, as large as they grow there: a pipi (Donax deltoides), a cart-rut whelk (Dicathais orbita), a Sydney cockle
+# (Anadara trapezia), a warrener (Lunella undulata) and a doughboy scallop (Mimachlamys asperrima).
 for k, (x, z) in enumerate(((.9, 3.4), (-1.7, 4.6), (6.6, 5.0), (10.4, 7.6), (4.4, 3.0))):
-    c, band = (("#f0e2cb", "#c9a3a8"), ("#ecd6b8", "#a8623f"), ("#d9d3b4", "#a89a78"), ("#d8c3a8", "#6f5a55"), ("#f3ebe2", "#cdb2cf"))[k]
     s = r.part("shell_" + "abcde"[k], (x, on(x, z) + .0015, z), grab=dict(name="Shell", mass=.05, sounds=["tink_0"], home_after=120), loose=True, smooth_angle=75)
-    whelk(s, c, band) if k % 2 else pipi(s, c, band)
+    if k == 0:
+        valve(s, [(0, 0), (11, 5), (24, 12), (35, 22), (39, 30), (34, 37), (18, 41), (0, 40), (-13, 36), (-19, 28), (-17, 19), (-9, 8), (0, 0)], 1.05, "pipi", ("#efe4ea", "#9d7fae"), many=30, teeth=2)
+        s.bend(place((-.010, 0, -.020), (0, 24, 0)).__matmul__)
+    elif k == 1:
+        coil(s, "whelk", [(9.4, -16.2), (15.2, -18.4), (19.4, -24), (20.4, -31), (18.8, -38.5), (14.4, -46.5), (8.6, -54), (5.4, -59.4), (2.4, -60)],
+             [(2.0, -57), (2.0, -50), (2.6, -42), (3.4, -34.5), (4.6, -28.5), (7.0, -23), (9.0, -18.6)], 2.05, 4.2, place((0, 0, 0), (0, 165, 0)) @ place((0, 0, 0), (0, 0, 80)) @ place((0, .032, 0), (0, 235, 0)), ("#fbf1df", "#efd9ae", "#6a4a30"), 8, .55, 17, 9)
+        settled(s, .0015)
+    elif k == 2:
+        valve(s, [(0, 0), (15, .5), (25, 5), (33, 17), (34, 32), (25, 45), (8, 51), (-9, 50), (-23, 42), (-29, 28), (-27, 13), (-18, 2), (0, 0)], .66, "cockle", ("#f3eada", "#dccdb8"), 28, .00045, .0016, teeth=26)
+        s.bend(place((0, 0, -.026), (0, -38, 0)).__matmul__)
+    elif k == 3:
+        coil(s, "warrener", [(12.0, -13.0), (18.5, -14.2), (24.6, -18), (27.8, -24), (27.8, -30.5), (24.8, -37.5), (18.6, -43), (11, -45.5), (5, -43.6), (.8, -39)],
+             [(4.6, -42), (5.0, -37), (5.4, -31), (6.0, -25.5), (7.8, -20.5), (10.4, -16.2)], 2.3, 4.0, place((0, 0, 0), (0, 205, 0)) @ place((0, 0, 0), (0, 0, 70)) @ place((0, .024, 0), (0, 230, 0)), ("#f4f0e4", "#dfe4dc", "#5a6460"), 0, 0, 15, 9, .06)
+        settled(s, .0015)
+    else:
+        valve(s, [(0, 0), (8, 9), (19, 24), (28, 38), (30, 49), (23, 59), (9, 65), (-9, 65), (-23, 59), (-30, 49), (-28, 38), (-19, 24), (-8, 9), (0, 0)], 1.9, "scallop", ("#ecd3dc", "#d3b4c2"), 23, .0005, .0009, ears=True, teeth=0)
+        s.bend(place((0, 0, -.032), (0, 62, 0)).__matmul__)
 
 # -- where the last tide got to -----------------------------------------------------------------------------------------------------------
 for line_, (d0, many, big) in enumerate(((.55, 26, 1.0), (2.5, 13, .75))):
@@ -2101,7 +2562,14 @@ for line_, (d0, many, big) in enumerate(((.55, 26, 1.0), (2.5, 13, .75))):
             lay(WRACK[k % 2], x, z, s, -math.degrees(math.atan(slope)) + rng.uniform(-16, 16), .018, 3, mix("#ffffff", "#b9a98c", rng.random()), long=s * rng.uniform(.42, .62))
 kelp = r.part("kelp", touch=dict(sounds=["splash_0"], volume=.2, size=[2.2, .3, 1.4], at_local=[8.6, on(8.6, shore(8.6) - 3.2) + .1, shore(8.6) - 3.2]), lm=0, smooth_angle=80)
 KX, KZ = 8.6, shore(8.6) - 3.2
-kelp.lathe([(.075, -.02), (.085, .02), (.05, .055), (0, .06)], (KX - .35, on(KX - .35, KZ), KZ), "shell", 12, wobble=.3, colour="#6b4a22")
+foot_ = Vector((KX - .35, on(KX - .35, KZ), KZ))
+kelp.lathe([(.052, -.01), (.058, .022), (.040, .050), (.026, .066), (0, .070)], tuple(foot_), "shell", 12, wobble=.3, colour="#6b4a22")
+for k in range(9):                      # what it held a rock with: fingers, that fork, and hold nothing now
+    a = math.radians(200 + 23 * k + rng.uniform(-7, 7))
+    o, s = Vector((math.sin(a), 0, math.cos(a))), rng.uniform(.8, 1.15)
+    tips_ = foot_ + o * .125 * s
+    tips_.y = on(tips_.x, tips_.z) + .006
+    kelp.tube([foot_ + o * .030 + UP * .046, foot_ + o * .078 * s + UP * .034, tips_], [.017, .012, .005], "shell", 5, _smooth=True, colour=mix("#5a3c1a", "#7a5628", rng.random()))
 for k in range(11):                     # bull kelp: straps as thick as a belt, that all come off one stalk
     a = math.radians(40 + 11 * k + rng.uniform(-9, 9))
     long, turn_, w_ = rng.uniform(.8, 1.7), rng.uniform(-1.1, 1.1), rng.uniform(.05, .085)
@@ -2113,7 +2581,7 @@ for k in range(11):                     # bull kelp: straps as thick as a belt, 
         q = o + side * (u - .5) * 2 * w_ * min(1, .22 + 2.4 * v) * (1 - .75 * max(0, v - .8) / .2)
         ruffle = .020 * abs(u - .5) * 2 * (1 + math.sin(v * 17 + k)) * min(1, 4 * v)
         return q.x, on(q.x, q.z) + .014 + .008 * k * (1 - .6 * v) + ruffle + .03 * (1 - v) ** 6, q.z
-    kelp.sheet(strap, 2, 17, "shell", both=True, soft_to=89, colour=lambda q: mix("#3f2c15", "#7d5b24", ease(.45 + .9 * noise.noise(q * 3))))
+    kelp.sheet(strap, 2, 14, "shell", both=True, soft_to=89, colour=lambda q: mix("#3f2c15", "#7d5b24", ease(.45 + .9 * noise.noise(q * 3))))
 
 
 def trail(points, wide=.75, k=1.0, start=0.0):
@@ -2193,7 +2661,7 @@ print("[kit] bushes", made, "heights", {k: round(top_of(*v), 2) for k, v in dict
 # And single leaves, all along the edge of where they lie.
 own, strewn = random.Random(23), []
 for v in edge_of_leaves:
-    if off_track(v.x, v.z) < 1.5 and all(math.hypot(a - v.x, b_ - v.z) > .25 + .8 * c for a, b_, c, _ in lay.down) and all((v - q).length > .42 for q in strewn) and not any(t.holds(v, 1.05) for t in Tor.all) and not (abs(v.x - .8) < 3.2 and abs(v.z + 15.1) < 1.2):
+    if off_track(v.x, v.z) < 1.9 and all(math.hypot(a - v.x, b_ - v.z) > .16 + .62 * c for a, b_, c, _ in lay.down) and all((v - q).length > .36 for q in strewn) and not any(t.holds(v, 1.05) for t in Tor.all) and not (abs(v.x - .8) < 3.2 and abs(v.z + 15.1) < 1.2) and all(math.hypot(v.x - a, v.z - b_) > .75 for a, b_ in ((-7.7, -13.0), (11.4, -8.5))):
         strewn.append(v)
         lay(LEAVES if own.random() < .6 else LOOSE, v.x, v.z, own.uniform(.50, .72), own.uniform(0, 360), .022, 2, mix("#e2d3bc", "#ffffff", own.random()))
 print("[kit] strewn", len(strewn))

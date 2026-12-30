@@ -1118,8 +1118,9 @@ st.box((.020, .006, .045), (.07, .8405, .127), "ink", bevel=.002)  # where the l
 for a in (40, 140, 220, 320):
     q = math.radians(a)
     x, z = math.sin(q), math.cos(q)
-    st.curve([(x * .25, .235, z * .25), (x * .315, .185, z * .315), (x * .30, .11, z * .30), (x * .335, .062, z * .335)], [.034, .032, .020, .024], "stove", seg=10, steps=2)
-    st.lathe([(.036, 0), (.036, .010), (.026, .018)], (x * .337, .054, z * .337), "stove", 16)
+    # Cast in one with its foot: a knee that stands out from the body, an ankle drawn in under it, and a round toe on a pad.
+    st.curve([(x * k_, y, z * k_) for k_, y in ((.232, .248), (.296, .222), (.324, .178), (.313, .124), (.318, .090), (.336, .060))], [.030, .038, .031, .0185, .0158, .0250], "stove", seg=10, steps=2)
+    st.lathe([(.037, 0), (.039, .004), (.036, .0095), (.030, .012), (.030, .017), (.022, .022)], (x * .340, .054, z * .340), "stove", 14, caps=False)
 
 
 def shell_piece(a0, a1, y0, y1, rad, thick, mat, n=12, m=1):
@@ -1378,8 +1379,9 @@ def mug(p, at, mat, yaw=0, drink=None):
         if drink or far > .037 or q.y > .073:
             return 1, 1, 1
         return (.52, .32, .17) if q.y < .013 else (.62, .42, .26) if q.y > .066 else (.93, .86, .76)
-    b.lathe([(.0245, .0035), (.0268, 0), (.0298, .0008), (.0306, .0052), (.0368, .0135), (.0392, .0225)], (0, 0, 0), "clay", 20, caps=False)
-    b.lathe([(.0386, .0205), (.0400, .0218), (.0411, .0350), (.0405, .0600), (.0391, .0860), (.0382, .0895), (.0364, .0885), (.0358, .0700), (.0360, .0300), (.0300, .0110), (0, .0085)], (0, 0, 0), mat, 20, caps=False, colour=dip)
+    b.lathe([(.0240, .0035), (.0262, 0), (.0296, .0014), (.0322, .0076), (.0364, .0138), (.0391, .0216)], (0, 0, 0), "clay", 28, caps=False)
+    # The glaze stops in a roll a hair thicker than what is over it, as it does where it has run.
+    b.lathe([(.0386, .0196), (.0404, .0208), (.0411, .0350), (.0405, .0600), (.0388, .0884), (.0375, .0898), (.0362, .0880), *([] if drink else [(.0358, .0700)]), (.0358, .0280), (.0290, .0110), (0, .0085)], (0, 0, 0), mat, 28, caps=False, colour=dip)
     line = through([Vector((0, y, z)) for y, z in ((.0735, .0365), (.0775, .0440), (.0785, .0530), (.0700, .0625), (.0540, .0640), (.0400, .0575), (.0320, .0465), (.0290, .0370))], 0, 2)
     line = [Vector(q) for q in (line[0] if isinstance(line, tuple) else line)]
     rings = []
@@ -1389,7 +1391,7 @@ def mug(p, at, mat, yaw=0, drink=None):
         rings.append(oval(c, (.0068 + .0022 * end_, 0, 0), Vector((1, 0, 0)).cross(t) * (.0036 + .0040 * end_), 8))
     loft(b, rings, mat, (False, False))
     if drink:  # level, but climbing a little where it meets the side
-        b.lathe([(.0360, .0722), (.0338, .0710), (0, .0710)], (0, 0, 0), drink, 18, caps=False)
+        b.lathe([(.0360, .0722), (.0338, .0710), (0, .0710)], (0, 0, 0), drink, 28, caps=False)
     else:
         b.lathe([(.0165, .0098), (.0140, .0106), (0, .0106)], (.004, 0, .003), "tea", 10, caps=False, wobble=.2)
 
@@ -1541,24 +1543,49 @@ pot_.lathe([(.0075, 0), (0, .0002)], (.1488, .1172, 0), "ink", 8, (0, 0, -52), c
 pot_.curve([(-.072, .098, 0), (-.112, .104, 0), (-.128, .070, 0), (-.108, .036, 0), (-.074, .032, 0)], [.0100, .0078, .0072, .0078, .0100], "glaze", seg=8, steps=4)
 
 
-DOME = [(.0905 * math.cos(k * math.pi / 12) ** .60 + .012 * (k / 6) ** 3, .034 + .104 * math.sin(k * math.pi / 12)) for k in range(6)]
+LEANS = (0, 4, 13, 25, 37, 44, 48.5, 51, 62, 75)   # closer together where the openings begin and end
+DOME = [(.0905 * math.cos(math.radians(k)) ** .60 + .012 * (k / 90) ** 3, .034 + .104 * math.sin(math.radians(k))) for k in LEANS]
+SLIT = .030, .1146
 HEM, NECK = [(.0880, .0150), (.0950, .0125), (.0965, .0230), (.0925, .0335)], [DOME[-1], (.0185, .1400), (.0290, .1475), (.0250, .1520), (.0060, .1500)]
+
+
+def opening(y):
+    """Half the angle that is left open at a height: a buttonhole, round at both ends."""
+    return .215 * math.sqrt(max(0, 1 - (2 * (y - SLIT[0]) / (SLIT[1] - SLIT[0]) - 1) ** 2))
+
+
+def stitches(co):
+    """The knitting keeps its size, however far apart the rows of faces are."""
+    a, up = math.atan2(co.z, co.x) / math.pi, math.asin(max(-1, min(1, (co.y - .034) / .104))) / math.radians(75)
+    tu, tv = r.tiles("knit")
+    return (a if a > -.0001 else a + 1) * 5 * tu, up * 2.6 * tv
 
 
 def cosy(rows, s, u, v):
     """Knitted in two halves, that are sewn together at the top and buttoned at the bottom; between those the spout and the handle come out."""
     q, y = rows[round(v * (len(rows) - 1))]
     rib = 1 + .032 * (1 if round(u * 18) % 2 else -1) * min(1, max(0, (.150 - y) * 14))
-    slit = .21 * max(0, math.sin(math.pi * max(0, min(1, (y - .0335) / .080)))) ** .75
+    slit = opening(y)
     a = slit + (math.pi - 2 * slit) * u + (0 if s > 0 else math.pi)
     return math.cos(a) * q * rib, y, math.sin(a) * q * rib
 
 
 for s in (-1, 1):
     pot_.sheet(lambda u, v: cosy(HEM, s, u, v), 18, 3, "knit", uv_scale=(5, .5), colour="#a5504a")
-    pot_.sheet(lambda u, v: cosy([HEM[-1], *DOME[1:]], s, u, v), 18, 5, "knit", uv_scale=(5, 2.6), colour=lambda co: mix("#c98a3a", "#ecc88a", max(0, min(1, (co.y - .05) * 9))))
+    pot_.sheet(lambda u, v: cosy([HEM[-1], *DOME[1:]], s, u, v), 18, len(DOME) - 1, "knit", uv_all=stitches, colour=lambda co: mix("#c98a3a", "#ecc88a", max(0, min(1, (co.y - .05) * 9))))
     pot_.sheet(lambda u, v: cosy(NECK, s, u, v), 18, 4, "knit", uv_scale=(3, .7), colour="#a5504a")
     pot_.lathe([(.0074, 0), (.0074, .0018), (.0060, .0030), (.0042, .0022), (0, .0022)], (s * .0962, .0225, 0), "turned", 10, (0, 0, -90 * s), caps=False)
+# Each opening is bound with a round of the red wool.
+for s in (0, 1):
+    way_ = [math.pi * i / 6 for i in range(13)]
+    loop_ = []
+    for a in way_:
+        y = (SLIT[0] + SLIT[1]) / 2 - math.cos(a) * (SLIT[1] - SLIT[0]) / 2 * .97
+        q = next((r0 + (r1 - r0) * max(0, y - y0) / (y1 - y0) for (r0, y0), (r1, y1) in zip([HEM[-1], *DOME[1:]], DOME[1:]) if y <= y1), DOME[-1][0])
+        b_ = math.pi * s + .215 * math.sin(a)
+        loop_.append((math.cos(b_) * (q + .0012), y, math.sin(b_) * (q + .0012)))
+    loop_[-1] = loop_[0]
+    pot_.tube(loop_, .0034, "knit", seg=4, _smooth=True, colour="#a5504a")
 pot_.tube([(math.cos(a) * .0200, .1398, math.sin(a) * .0200) for a in (math.tau * i / 12 for i in range(13))], .0022, "knit", seg=4, colour="#ecc88a")
 pot_.ball(.0125, (0, .1640, 0), "knit", seg=8, colour="#6e322e")
 for i in range(30):  # a pompom: ends of wool, all much of a length
@@ -1578,11 +1605,31 @@ r.light(on(.205, LID + .24, -.185), "#ffb060", .45, 2.6, bulb=.05)
 
 # Something to put your feet on, and two things to sit on that are nearly the floor.
 fs = r.part("footstool", (-1.10, 0, 4.36), (0, 112, 0), solid=True, lm=0, touch=dict(sounds=["cloth_1", "cloth_2"], volume=.35))
-plump(fs, (0, .285, 0), (.50, .15, .38), "velvet_green", e=(.3, .22), seg=(28, 8))
-for y in (.232, .335):
-    hoop(In(fs, (0, 0, 0)), .240, .180, y, .0055, "velvet_green", e=.22, n=24)
-for i, (x, z) in enumerate(((-.19, -.13), (.19, -.13), (-.19, .13), (.19, .13))):
-    fs.lathe([(.013, 0), (.014, .02), (.011, .03), (.026, .13), (.019, .145), (.027, .157), (.027, .22)], (x, 0, z), "turned", 9)
+# A frame of moulded rails on turned legs, and over it a cushion that is stuffed, tacked down and buttoned.
+
+
+def stuffing(u, v):
+    """From the tacks up over the side to the middle of the top."""
+    a = math.tau * u
+    pw = lambda q, e: math.copysign(abs(q) ** e, q)
+    k, y = ((.968, .232), (1.0, .243), (1.012, .272), (1.0, .303), (.965, .326), (.90, .340), (.70, .351), (.30, .349), (.045, .338))[round(v * 8)]
+    c, s = pw(math.cos(a), .30), pw(math.sin(a), .30)
+    corner_ = abs(math.sin(2 * a)) ** 5
+    x, z = c * .245 * k, s * .185 * k
+    pucker = .0030 * math.sin(a * 30) * corner_ * (.3 < k) * (y > .30) + .0022 * noise.noise(Vector((c * 3, y * 9, s * 3)))
+    # Drawn down in the middle by a button, with a pleat from there towards each corner.
+    pleat = .0045 * corner_ * math.exp(-((k - .30) / .22) ** 2)
+    return x * (1 - .012 * corner_), y + pucker - pleat, z * (1 - .012 * corner_)
+
+
+fs.lathe([(.0150, .3385), (.0135, .3440), (.0070, .3470), (0, .3475)], (0, 0, 0), "velvet_green", 14, caps=False)
+fs.sheet(stuffing, 28, 8, "velvet_green", uv_scale=(1.9, .45), colour=lambda co: mix("#8fa79c", "#ffffff", min(1, .55 + 9 * abs(co.y - .335) + .5 * abs(noise.noise(co * 9)))))
+hoop(In(fs, (0, 0, 0)), .2405, .1815, .2345, .0050, "velvet_green", e=.30, n=24)
+fs.sweep([(-.030, .176), (-.008, .176), (-.004, .180), (-.003, .189), (.000, .193), (.001, .222), (-.004, .231), (-.030, .231)], [(-.236, 0, -.176), (-.236, 0, .176), (.236, 0, .176), (.236, 0, -.176)], "turned", closed=True)
+for i, (x, z) in enumerate(((-.206, -.146), (.206, -.146), (-.206, .146), (.206, .146))):
+    lean_ = (-.022 * math.copysign(1, x), -.018 * math.copysign(1, z))
+    fs.lathe([(.0105, 0), (.0125, .002), (.0125, .018), (.0108, .020)], (x - lean_[0], 0, z - lean_[1]), "brass_dull", 10)
+    fs.lathe([(.0105, .016), (.0150, .070), (.0205, .118), (.0190, .130), (.0135, .137), (.0195, .146), (.0150, .154), (.0235, .168), (.0235, .200)], (x - lean_[0], 0, z - lean_[1]), "turned", 10, caps=False, lean=lean_)
 pf = r.part("pouf", (.88, .012, 4.18), (0, 20, 0), solid=True, lm=0, touch=dict(sounds=["cloth_0", "cloth_1"], volume=.3), smooth_angle=70)
 
 
@@ -1781,19 +1828,41 @@ for k, (x, z, a_, b_) in enumerate(((.95, 2.05, .31, .29), (1.55, 5.35, .26, .28
 # -- by the door: a coat, a scarf, a hat, boots, and an umbrella left open to dry --------------------------------
 
 
-def boot(p, at, yaw, mat="rubber"):
-    """A wellington, toe towards +z."""
+def boot(p, at, yaw, mat="rubber", side=1):
+    """A wellington, toe towards +z. side: which foot it is for."""
     b = In(p, at, (0, yaw, 0))
-    spine = [(.165, -.002, .040, .044, 0), (.294, 0, .0535, .0565, 0), (.302, 0, .0565, .0595, 0), (.300, 0, .061, .064, 0), (.286, 0, .061, .064, 0), (.283, 0, .0575, .0605, 0), (.20, -.002, .052, .057, 0), (.13, -.002, .047, .055, 6),
-             (.078, .000, .048, .077, 30), (.060, .034, .049, .060, 58), (.054, .082, .051, .050, 80), (.047, .125, .053, .042, 90), (.040, .165, .050, .034, 93), (.034, .195, .037, .025, 95), (.030, .211, .017, .012, 95)]
+    turn_in = lambda z: side * .009 * max(0, (z - .04) / .17) ** 2
+    # Each row goes from the back of the leg, or the sole, to the front of it, or the instep: (height, depth) of both, and half its width.
+    rows = [((.165, -.046), (.165, .042), .040), ((.294, -.0565), (.294, .0565), .0535), ((.302, -.0595), (.302, .0595), .0565), ((.300, -.064), (.300, .064), .061), ((.284, -.064), (.284, .064), .061),
+            ((.281, -.0600), (.281, .0600), .0570), ((.205, -.0585), (.205, .0550), .0520), ((.135, -.0580), (.139, .0525), .0470), ((.092, -.0620), (.118, .0610), .0445), ((.050, -.0680), (.114, .0640), .0425),
+            ((.020, -.0640), (.107, .0830), .0405), ((.014, .0000), (.104, .0930), .0410), ((.014, .0600), (.098, .1130), .0440), ((.014, .1150), (.084, .1450), .0480), ((.014, .1600), (.066, .1770), .0455), ((.016, .1880), (.044, .2010), .0350), ((.022, .2040), (.032, .2070), .0170)]
     rings = []
-    for y, z, a, c, t in spine:
-        t = math.radians(t)
-        rings.append([(q[0], max(.013, q[1]), q[2]) for q in oval((0, y, z), (a, 0, 0), (0, c * math.sin(t), c * math.cos(t)), 13)])
+    for (y0, z0), (y1, z1), wide in rows:
+        ring_ = []
+        for j in range(14):
+            a = math.tau * j / 14
+            c, s = math.cos(a), math.sin(a)
+            k = .5 + .5 * s
+            y, z = y0 + (y1 - y0) * k, z0 + (z1 - z0) * k
+            # Under the foot it is flat and as wide as the sole.
+            low_ = max(0, min(1, (.050 - y) / .030)) if y1 < .13 and s < 0 else 0
+            ring_.append((c * wide * (1 + .20 * low_ * (1 - abs(c))) + turn_in(z), y, z))
+        rings.append(ring_)
     loft(b, rings, mat)
-    foot = lambda k: [(k * .053 * math.sin(a) * (.93 + .12 * math.cos(a)), .077 + k * .144 * math.cos(a)) for a in (-2 * math.pi * i / 22 for i in range(22))]
-    b.prism(foot(1.05), .017, (0, 0, 0), "gum", bevel=.004)
-    b.box((.018, .035, .004), (0, .296, -.064), mat, bevel=.0015)
+    # A sole: a welt that runs all round, a tread under the ball of the foot, and a heel, with daylight between them.
+    half = [(0, .2150), (.026, .2070), (.0430, .1840), (.0505, .1500), (.0475, .1080), (.0405, .0640), (.0400, .0100), (.0420, -.0300), (.0330, -.0620), (0, -.0745)]
+    out = half + [(-x, z) for x, z in half[-2:0:-1]]
+
+    def layer(shape, stops):
+        mid_x, mid_z = sum(x for x, _ in shape) / len(shape), sum(z for _, z in shape) / len(shape)
+        loft(b, [[(mid_x + (x - mid_x) * (1 - in_ / .05) + turn_in(z), y, mid_z + (z - mid_z) * (1 - in_ / .13)) for x, z in shape] for y, in_ in stops], "gum")
+    layer(out, ((.0095, .003), (.0110, 0), (.0195, 0), (.0225, .0035)))
+    ball_ = [(x * .97, max(.066, z)) for x, z in out if z > .06]
+    layer(ball_, ((0, .002), (.0100, 0)))
+    layer([(x * .97, min(.022, z * .98)) for x, z in out if z < .02] + [(-.0385, .022), (.0385, .022)], ((0, .002), (.0100, 0)))
+    tab = ((.262, -.0605), (.286, -.0655), (.306, -.0668), (.320, -.0664), (.324, -.0632), (.316, -.0606), (.300, -.0578))     # a strap to pull it on by
+    along_ = lambda v: Vector((0, *tab[min(5, int(v * 6))])).lerp(Vector((0, *tab[min(5, int(v * 6)) + 1])), v * 6 - min(5, int(v * 6)))
+    slab(b, lambda u, v: ((u - .5) * .019, along_(v).y, along_(v).z), 1, 6, mat, .0022)
 
 
 coats = r.part("coats", solid=True, touch=dict(sounds=["cloth_1", "cloth_2", "zip_0"], volume=.45))
@@ -1893,7 +1962,7 @@ hat = In(w, (hx, hy - .035, .036), (72, 0, 5))
 hat.lathe([(.150, -.008), (.152, -.002), (.112, .016), (.098, .024), (.094, .050), (.086, .088), (.066, .110), (.03, .118), (0, .119)], (0, 0, 0), "oilskin", 24, caps=False, wobble=.03)
 hoop(hat, .0985, .0985, .030, .0045, "gum", e=1, n=18)
 for x, z, y in ((.02, .175, -14), (.17, .165, 7)):
-    boot(coats, (cx + x, 0, z), y)
+    boot(coats, (cx + x, 0, z), y, side=1 if x > .1 else -1)
 
 # It lies on two of its ribs and the crook of its handle.
 crook = [(0, .185, 0), (0, .10, 0), (.0, .040, 0), (.014, .010, 0), (.045, .0, 0), (.074, .014, 0), (.082, .045, 0)]
@@ -2387,16 +2456,35 @@ r.spot("bits", (HF[0], (HF[1] - .50 + floor_y(HF[0])) / 2, HF[2]), of="rain", si
 
 # A crate by the swing, for a cup.
 cr = r.part("crate", (6.50, floor_y(6.5) + .002, 4.42), (0, 14, 0), solid=True, touch=dict(sounds=["wood_2", "wood_3"], volume=.4))
-for z in (-.19, .19):
-    for i in range(3):
-        timber(cr, (-.21, .062 + i * .138, z), (.21, .062 + i * .138, z), .112, .012, "wall_boards", up=UP, bevel=.002)
-for x in (-.204, .204):
-    for z in (-.170, .170):
-        timber(cr, (x * .92, .004, z), (x * .92, .398, z), .030, .024, "wall_boards", up=UP, bevel=0)
-    for i in range(3):
-        timber(cr, (x, .062 + i * .138, -.182), (x, .062 + i * .138, .182), .112, .012, "wall_boards", up=(1, 0, 0), bevel=0, ends=False)
-for i in range(4):
-    timber(cr, (-.222, .406, -.150 + i * .100), (.222, .406, -.150 + i * .100), .092, .014, "wall_boards", bevel=.002)
+# Sawn thin and nailed in a hurry: no two boards quite as long, as level or as grey as each other, and an end to lift it by.
+with aside():
+    sawn = random.Random(8)
+    grey_ = lambda: dict(colour=mix("#8c8478", "#fff4e4", sawn.uniform(0, 1)))
+    for z in (-.19, .19):
+        for i in range(3):
+            y, off, t = .062 + i * .138, sawn.uniform(-.003, .003), sawn.uniform(-.003, .003)
+            timber(cr, (-.211 + off, y - t, z), (.211 + off, y + t, z), .112 - .006 * sawn.random(), .012, "wall_boards", up=UP, bevel=.002, **grey_())
+            for x in (-.188, .188):
+                for up in (-.030, .031):
+                    cr.lathe([(.0034, 0), (0, .0032)], (x + sawn.uniform(-.004, .004), y + up, z + math.copysign(.0055, z)), "iron", 5, (math.copysign(90, z), 0, 0), caps=False)
+    for x in (-.204, .204):
+        for z in (-.170, .170):
+            timber(cr, (x * .92, .004, z), (x * .92, .398, z), .030, .024, "wall_boards", up=UP, bevel=0, **grey_())
+        for i in range(2):
+            timber(cr, (x, .062 + i * .138, -.182), (x, .062 + i * .138, .182), .112, .012, "wall_boards", up=(1, 0, 0), bevel=0, **grey_())
+        cut = grey_()
+        for y, tall_, z0, z1 in ((.303, .042, -.182, .182), (.383, .022, -.182, .182), (.348, .048, -.182, -.052), (.348, .048, .052, .182)):
+            timber(cr, (x, y, z0), (x, y, z1), tall_, .012, "wall_boards", up=(1, 0, 0), bevel=0, **cut)
+        for i in range(3):
+            for z in (-.170, .170):
+                cr.lathe([(.0034, 0), (0, .0032)], (x + math.copysign(.0055, x), .062 + i * .138 + sawn.uniform(-.02, .02), z), "iron", 5, (0, 0, math.copysign(90, -x)), caps=False)
+    for z in (-.095, .095):
+        timber(cr, (-.196, .016, z), (.196, .016, z), .170, .010, "wall_boards", bevel=0, ends=False, **grey_())
+    for i in range(4):
+        z, t = -.150 + i * .100, sawn.uniform(-.0025, .0025)
+        timber(cr, (-.222 + t, .406, z - t), (.222 + t, .406, z + t), .092 - .005 * sawn.random(), .014, "wall_boards", bevel=.003, **grey_())
+        for x in (-.188, .188):
+            cr.lathe([(.0036, 0), (0, .0032)], (x + sawn.uniform(-.006, .006), .4125, z + sawn.uniform(-.02, .02)), "iron", 6, caps=False)
 book(In(cr, (-.08, .413, .03), (0, 24, 0)), (.10, .014, 0), (0, 0, 90), .028, .20, .14, "#4f6f4a")
 
 # The gutter is full, and what it cannot hold goes over the edge.
@@ -2721,8 +2809,8 @@ beads(w, (0, 0, 0), .24, .46, 12, random.Random(3), squash=.7)
 r.spot("touch", (-1.22, .05, -.72), porch=True, sounds=["splash_0", "splash_1"], volume=.35, size=[.6, .12, .4], burst="drops", tags=["Foot", "Hand", "Finger"])
 r.spot("sender", (-1.22, .05, -.72), porch=True, tags=["Water", "Wet"], radius=.2)
 b = r.part("porch_boots", (1.38, 0, -.46), porch=True, touch=dict(sounds=["boot_0", "boot_1"], volume=.5))
-boot(b, (-.075, 0, 0), 190)
-boot(b, (.085, 0, -.03), 172)
+boot(b, (-.075, 0, 0), 190, side=1)
+boot(b, (.085, 0, -.03), 172, side=-1)
 r.spot("bunny", (1.9, .01, 2.0), (0, -150, 0))
 
 # -- the pond, for whoever has something cold to throw at it ---------------------------------------------------------
@@ -2767,7 +2855,7 @@ r.collider((5.9, 4, .15), (10.5, 1, -.45))
 r.collider((5.9, 4, .15), (10.5, 1, 5.65))
 
 r.mat("ice_sheet", "#ffffff", tex="ice", tile=1.9, gloss=.93, relief=.35)
-r.mat("ice_clear", "#cfe6ee", shader="Glass", alpha=.42, gloss=.97)
+r.mat("ice_clear", "#dcf1fa", shader="Glass", alpha=.13, gloss=.97, glow="#8fc4dc", power=.10, props={"_Shine": 1.7})  # clear, or what lamplight there is turns it to a sliver of wood
 r.mat("frost", "#eef5fa", tex="snow", tile=.7, gloss=.35)
 own = random.Random(12)
 TOP = .034  # over the water, and the lily pads
@@ -2820,15 +2908,32 @@ for tip in (0, 4, 8, 9, 10, 14):
     ice.mesh([(x, TOP + .0075, z) for x, z in s], [(3, 2, 1, 0)], "quilt", closed=False, colour="#4f2713")
 
 # Icicles: the drip off the beam over the rail has set. Some of them come away in the hand.
-def icicle(p, at, long, thick, seed, seg=7, core=True):
-    prof = [(0, -long), (thick * .10, -long * .985)]
-    for i in range(1, 5 if core else 3):
-        k = i / (5 if core else 3)
-        prof.append((thick * (.14 + .80 * k ** .85) * (1 + .11 * math.sin(i * 2.6 + seed)), -long * (1 - k)))
-    prof += [(thick * 1.02, -.004), (thick * .9, 0), (0, .001)]
-    p.lathe(prof, at, "ice_clear", seg, (0, seed * 50, 0), caps=False, wobble=.16)
-    if core:
-        p.lathe([(0, -long * .8), (thick * .16, -long * .45), (thick * .34, -.012), (0, -.010)], at, "frost", 5, caps=False)
+def icicle(p, at, long, thick, seed, seg=10, step=.027, core=True):
+    """Thick where it hangs, rippled in rings as every real one is, a little bent, and with the last drop still on its tip."""
+    x0, y0, z0 = at
+    bend = lambda k: (x0 + thick * (.30 * math.sin(k * 2.6 + seed * 1.7) - .30 * math.sin(seed * 1.7)), z0 + thick * .26 * math.sin(k * 3.1 + seed))
+    fat = lambda k: .0017 + (thick - .0017) * max(0, 1 - k) ** .80
+    line = [(0, thick * 1.42), (.010 / long, thick * 1.20), (.024 / long, thick * 1.02)]
+    rings_ = round((long - .034) / step)
+    for i in range(rings_):              # each ring swells slowly and is drawn in quickly
+        for f_, out in ((.62, 1.075), (1.0, .915)):
+            k = (.030 + (long - .036) * (i + f_) / rings_) / long
+            line.append((k, fat(k) * (out + .05 * math.sin(i * 2.3 + seed * 5))))
+    line += [(1 - .0052 / long, .0015), (1 - .0036 / long, .0027), (1 - .0016 / long, .0029), (1 - .0003 / long, .0016)]
+    loft(p, [[(x + c * (1 + .10 * noise.noise(Vector((c * 90, k * 9, s * 90 + seed)))), y0 - k * long, z + s) for c, s in ((rad * math.cos(math.tau * j / seg), rad * math.sin(math.tau * j / seg)) for j in range(seg))]
+             for k, rad in line for x, z in (bend(k),)], "ice_clear", (True, True))
+    # A second skin in the first makes it milky towards its middle.
+    p.tube([(bend(k)[0], y0 - k * long, bend(k)[1]) for k in (.016 / long, .2, .45, .7)], [fat(k) * m_ for k, m_ in ((.016 / long, .74), (.2, .70), (.45, .62), (.7, .30))], "ice_clear", seg=6 if core else 4, _smooth=True)
+    # Down the middle the white of the air that was shut in, thinning out, and a few bubbles after it. It is bluer here than it is to
+    # look: the only light that gets to it is the porch's, which would have it the colour of a match.
+    white = lambda co: mix("#6aa0dc", "#a4d2fc", max(0, min(1, .62 + .9 * noise.noise(co * 60))))
+    stops = 6 if core else 4
+    pts = [(.012 / long + (.40 - .012 / long) * j / stops) for j in range(stops + 1)]
+    p.tube([(bend(k)[0], y0 - k * long, bend(k)[1]) for k in pts], [fat(k) * (.05 + .30 * math.sin(math.pi * (.04 + .92 * j / stops) ** .75)) * (1 + .16 * math.sin(j * 2.2 + seed)) for j, k in enumerate(pts)], "frost", seg=6 if core else 4, _smooth=True, colour=white)
+    for j in range(5 if core else 0):
+        k = .47 + .085 * j
+        x, z = bend(k)
+        p.lathe([(0, -.0026), (.0010 - .0001 * j, 0), (0, .0036)], (x + .0010 * math.sin(j * 2.4), y0 - k * long, z + .0010 * math.cos(j * 2.4)), "frost", 5, caps=False)
 
 
 edge = lambda z: under(PX, z) - .064 - .0645
@@ -2838,7 +2943,7 @@ for i, (z, long) in enumerate(((.60, .31), (3.30, .35))):
     icicle(p, (0, 0, 0), long, .021, i)
 more = r.part("icicles", loose=True, lm=0)
 for i, (z, long) in enumerate(((.52, .13), (.67, .18), (3.20, .19))):
-    icicle(more, (PX + .012 * (-1) ** i, edge(z), z), long, .015, i + 3, 6, False)
+    icicle(more, (PX + .012 * (-1) ** i, edge(z), z), long, .015, i + 3, 6, .034, False)
 
 # -- a poker, one end of which has been in the fire ---------------------------------------------------------------------
 

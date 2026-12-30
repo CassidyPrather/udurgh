@@ -124,7 +124,7 @@ def drowned(p, at, high, seed, kind="lip", near=True, wood="trunk", beard="beard
     wind = own.uniform(1.4, 2.6) * own.choice((-1, 1))
     lobes = own.choice((5, 6, 7))
     phase = [own.uniform(0, TAU) for _ in range(6)]
-    n = 32 if near else 13
+    n = 28 if near else 13
     centre = lambda k: V(x, FOOT + tall * k, z) + lean * k * k + V(.13 * math.sin(6 * k + phase[0]) * k, 0, .13 * math.sin(5 * k + phase[1]) * k)
     facing = math.atan2(z - eye[1], eye[0] - x) if eye else own.uniform(0, TAU)
     # Where it is torn, and how far down. It opens to the side that people see it from, more or less.
@@ -214,7 +214,7 @@ def drowned(p, at, high, seed, kind="lip", near=True, wood="trunk", beard="beard
         radii = [rad * 1.75, rad * 1.30] + [rad * lerp(1, taper, ((i + 1) / (steps - 1)) ** .9) for i in range(steps - 1)]
         if end == "lip":
             radii[-1] = rad * own.uniform(1.25, 1.6) * .60  # a lip, and not a trumpet
-        limb(p, own, path, radii, wood, 8 if near else 4, end, tile)
+        limb(p, own, path, radii, wood, 6 if near else 4, end, tile)
         for i in range((3 if near else 1) if end != "stub" else 1):        # it forks, and what it forks into is broken too
             j = own.randrange(3, len(path) - 1) if len(path) > 4 else 2
             s = (path[j] - path[j - 1]).normalized()
@@ -286,7 +286,7 @@ def drowned(p, at, high, seed, kind="lip", near=True, wood="trunk", beard="beard
                     pts.append(V(begin.x, SEA + y, begin.z) + o * far * f + s * far * wave * math.sin(f * 4.2) * f)
                 if clear(pts[-1]) and clear(pts[-2]) and clear(pts[-3]):
                     away = 0 if near else 1  # one ring less, where nobody comes close
-                    root(p, own, pts[away:], [w * k for k in (1.0, 1.0, .92, .72, .56, .44, .22)[away:]], [h * k for k in (1.0, .95, .74, .50, .38, .30, .15)[away:]], wood, tile, 8 if near else 6)
+                    root(p, own, pts[away:], [w * k for k in (1.0, 1.0, .92, .72, .56, .44, .22)[away:]], [h * k for k in (1.0, .95, .74, .50, .38, .30, .15)[away:]], wood, tile, 6)
                     if near:
                         d = (pts[5] - pts[4]).normalized()
                         d = (d - s * own.uniform(.6, 1.0)).normalized()

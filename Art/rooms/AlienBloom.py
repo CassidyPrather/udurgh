@@ -1100,11 +1100,23 @@ r.part("pool_ice", (POOLS[0][0], -.13, POOLS[0][1]), solid=True, loose=True).she
 beds = r.part("fruit_beds")
 
 
-def bed(at, dark, pale, n=5, size=.17):
-    """A rosette of leaves for a fruit to sit in."""
+def bed(at, dark, pale, n=5, size=.17, cup=None, crown="#54407e"):
+    """What a fruit grew on: a stub of a stem out of the sand with a dish on top of it, big leaves that spring out of its side, each with a
+    keel that runs down into it, and small ones over where they join. cup is the inside of that dish, from the rim to the middle."""
+    dish = cup or [(.0375, .0195), (.031, .0165), (.024, .0140), (.013, .0125), (.008, .0050), (0, .0040)]
+    wide, high_ = dish[0]
+    beds.lathe([(wide * 1.25, -.045), (wide * 1.02, -.012), (wide * .94, high_ * .3), (wide * 1.09, high_ + .0005), (wide * 1.05, high_ + .0022), *dish], tuple(at), "stalk", 22, caps=False, wobble=.03,
+               colour=lambda c: mix(mix(crown, "#1c1a30", .55 * ease((.004 - c.y + at[1]) / .02)), pale, .40 * ease((c.y - at[1] - high_ * .6) / .012) * ease((math.hypot(c.x - at[0], c.z - at[2]) - wide * .5) / (wide * .4))))
+    start = wide * .80
     for k in range(n):
-        m = Matrix.Translation(at) @ place((0, 0, 0), (0, 360 * k / n + 15, 0)) @ place((0, -.012, .035))
-        blade(beds, size * (1 + .15 * (k % 2)), size * .24, [(0, 44), (.45, 76), (1, 48)], lambda s, v: mix(dark, pale, ease(v)), lambda s, v: mix(dark, pale, .4 * v), "leaf_alien", m=m, nu=4, nv=9, cup=2, rr=.06, ruffle=.02, thick=.025)
+        turn = 360 * k / n + 15
+        m = Matrix.Translation(at) @ place((0, 0, 0), (0, turn, 0)) @ place((0, high_ * .12, start))
+        blade(beds, size * (1 + .15 * (k % 2)) + .035 - start, size * .24, [(0, 62), (.22, 50), (.50, 74), (1, 50)], lambda s, v: mix(mix(crown, dark, ease(v * 5)), pale, ease(v)), lambda s, v: mix(mix(crown, dark, ease(v * 5)), pale, .4 * v), "leaf_alien", m=m, nu=4, nv=11, cup=2, rr=.06, ruffle=.016, thick=.030, claw=.13)
+        # The keel, thick where it leaves the stem and gone by the middle of the leaf.
+        if not cup:
+            beds.tube([m @ Vector((0, y_, z_)) for y_, z_ in ((-.010, -.012), (-.0035, .010), (.012, .034), (.030, .058))], [.0100, .0088, .0056, .0012], "stalk", seg=6, caps=False, _smooth=True, colour=lambda c, o=m @ Vector((0, 0, 0)): mix(crown, pale, .35 * ease((c - o).length / .06)))
+        m = Matrix.Translation(at) @ place((0, 0, 0), (0, turn + 180 / n, 0)) @ place((0, high_ * .10, start + .004))
+        blade(beds, size * .30, size * .115, [(0, 66), (.45, 28), (1, 78)], lambda s, v: mix(dark, pale, .75 * v), lambda s, v: mix(crown, dark, v), "leaf_alien", m=m, nu=4, nv=4, cup=1.6, rr=.03, thick=.05, claw=.22)
 
 
 # This is cold enough: a fruit that keeps the winter in.
@@ -1197,7 +1209,9 @@ lc = r.part("leaf_cup", (q[0], q[1] - .004, q[2]), (0, 200, 0), grab=dict(name="
 # One leaf, wound once round and a bit over itself, so that it has an edge that runs up its side; and its lip is rolled out to pour from.
 CUP = [(.003, .0015), (.020, .000), (.038, .008), (.052, .028), (.0580, .054), (.0560, .082), (.0495, .108), (.0478, .126), (.0535, .142), (.0630, .1515), (.0685, .1550), (.0700, .1525)]
 cup_ = [CUP[0], *[(q.x, q.y) for q in spline([(d, y, 0) for d, y in CUP], 0, 2)[0][3:-1:2]][:4], *CUP[6:9], (.0585, .1475), *CUP[9:]]
-pts, cols, uvs, faces, around_ = [], [], [], [], 21
+# It stands in what it grew on, in the sand.
+bed(q, "#246e62", "#8fd8c0", 5, .115, cup=[(.0592, .0230), (.0540, .0150), (.0455, .0060), (.0300, -.0030), (0, -.0070)], crown="#4a4a80")
+pts, cols, uvs, faces, around_ = [], [], [], [], 30
 wound = 2 * math.pi + .85
 rosy = lambda s, y: mix(mix("#246e62", "#4fae90", .5 + .5 * math.sin(s * 40)), "#e6a0d8", ease((y - .070 + .020 * math.sin(s * 19)) / .070))
 n = 2 * (around_ + 1)
@@ -1206,23 +1220,24 @@ for j, (d, y) in enumerate(cup_):
         inner_ = k > around_
         s = (n - 1 - k if inner_ else k) / around_  # out along one side of it and back along the other
         a = 2.3 + s * wound - (y - .06) * 3.4
-        lies = .0036 * s * min(1, d / .012)  # it lies on what it began with
+        lies = .0068 * s * min(1, d / .012)  # it lies on what it began with
         rib = .0009 * math.cos(s * wound * 5.5) * min(1, d / .04) * (1 - ease((y - .125) / .02))
-        flesh = (.0026 + .0014 * math.exp(-((s - .5) / .035) ** 2)) * min(1, d / .003) if inner_ else 0
+        flesh = (.0046 + .0016 * math.exp(-((s - .5) / .035) ** 2)) * min(1, .2 + (d - .003) / .016) if inner_ else 0
         turned_ = ease((y - .140) / .012)  # at the lip its thickness is up and down
         q = d + lies + rib - flesh * (1 - turned_)
-        pts.append(Vector((math.cos(a) * q, y + flesh * (.9 * turned_ + .6 * ease((.03 - y) / .03)), math.sin(a) * q)))
-        uvs.append((s, .04 + .92 * j / (len(cup_) - 1)))
+        pts.append(Vector((math.cos(a) * q, y - .0064 * s * turned_ + flesh * (.9 * turned_ + .6 * ease((.03 - y) / .03)), math.sin(a) * q)))
+        uvs.append((.012 + .976 * s, .052 + .92 * j / (len(cup_) - 1)) if inner_ else (s, .04 + .92 * j / (len(cup_) - 1)))   # not the same, or its edges have no skin of their own
         cols.append(mix(rosy(s, y), "#0f3a3a", .45 * ease((.13 - y) / .05)) if inner_ else mix(rosy(s, y), "#ffe0f4", .5 * ease((abs(s - .5) - .47) / .03)))
 for j in range(len(cup_) - 1):
     faces += [((j + 1) * n + k, (j + 1) * n + (k + 1) % n, j * n + (k + 1) % n, j * n + k) for k in range(n)]
 last = (len(cup_) - 1) * n
 faces += [(last + n - 1 - k, last + n - 2 - k, last + k + 1, last + k) for k in range(around_)]
+faces += [(k, k + 1, n - 2 - k, n - 1 - k) for k in range(around_)]        # and shut below, so that nobody looks between its two sides
 mesh(lc, pts, faces, "leaf_alien", uvs, cols)
-lc.lathe([(.0052, .004), (.0040, -.004), (0, -.005)][::-1], (0, 0, 0), "stalk", 8, caps=False, colour="#54407e")
+lc.lathe([(0, .0048), (.0052, .004), (.0040, -.004), (0, -.005)][::-1], (0, 0, 0), "stalk", 14, caps=False, colour="#54407e")
 lc.lathe([(.0462, 0), (.030, -.0004), (0, 0)], (0, .112, 0), "water_clear", 20, caps=False)
 # Its lid, on a stalk that comes up the back.
-lc.tube([(0, .060, -.0605), (0, .100, -.0575), (0, .132, -.0600), (0, .156, -.0710)], [.0012, .0034, .0040, .0032], "stalk", seg=7, caps=False, _smooth=True, colour="#3f8a78")
+lc.tube([(0, .060, -.0635), (0, .100, -.0600), (0, .132, -.0620), (0, .156, -.0715)], [.0012, .0034, .0040, .0032], "stalk", seg=7, caps=False, _smooth=True, colour="#3f8a78")
 blade(lc, .140, .046, [(0, -34), (.22, 14), (.6, 58), (1, 86)], lambda s, v: mix("#2f8a78", "#e6a0d8", v), lambda s, v: mix("#1f6a62", "#8fe8c0", v), "leaf_alien", m=place((0, .154, -.0705)), nu=6, nv=10, cup=1.8, rr=.06, ruffle=.012, thick=.022, claw=.09)
 
 # A seed in its own glass, on a stalk. Whoever wants the seed has to break something.
@@ -1448,7 +1463,11 @@ for x, y, z, _ in CROOKS:
         a, f_ = k * 2.4, (k / 8) ** .5
         lean, L = .10 + .55 * f_, size * (1.05 - .45 * f_) * near.uniform(.8, 1.15)
         at = lambda u, w=0.0: (x + math.cos(a + w) * (.045 * f_ + L * lean * u ** 1.6), y - .03 + (L + .03) * u, z + math.sin(a + w) * (.045 * f_ + L * lean * u ** 1.6))
-        fg.tube([at(0), at(.4, .2), at(.75, -.1), at(.95, .15), at(1.02, .15)], [size * .055, size * .062, size * .058, size * .048, size * .012], "flesh", seg=5, caps=False, _smooth=True, colour=lambda c, y=y, L=L: mix(low, high, ease((c.y - y) / L * 1.25 - .15)))
+        line_ = [at(0), at(.4, .2), at(.75, -.1), at(.95, .15), at(1.02, .15)], [size * .055, size * .062, size * .058, size * .048, size * .001]
+        if len(stood) <= 1:                 # those that one can stand beside: round, and bent in a curve
+            line_ = spline([Vector(q) for q in (at(0), at(.4, .2), at(.75, -.1), at(.94, .08), at(1.0, .10))], [size * q for q in (.055, .062, .058, .054, .034)], 2)
+            line_ = [*line_[0], Vector(at(1.025, .10))], [*line_[1], size * .001]
+        fg.tube(*line_, "flesh", seg=8 if len(stood) <= 1 else 5, caps=False, _smooth=True, colour=lambda c, y=y, L=L: mix(low, high, ease((c.y - y) / L * 1.25 - .15)))
 
 
 def slug(p, at, turn, size, body, frill):

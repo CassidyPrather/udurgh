@@ -54,8 +54,8 @@ r.mat("headlight", "#ffffff", glow="#fff3d8", power=1.35)
 r.mat("taillight", "#5a0a0c", glow="#ff1d16", power=1.4, gloss=.8)
 r.mat("shutter", "#22332e", tex="skim", tile=1.6, metal=.35, gloss=.5)
 r.mat("cream_sauce", "#fff2cf", gloss=.6)
-r.mat("oil", "#c8861d", gloss=.95, glow="#5a2f04", power=.5)
-r.mat("jus", "#0b0908", gloss=.95)
+r.mat("oil", "#b0640f", gloss=.96, glow="#4a2203", power=.45)
+r.mat("jus", "#3d1a0c", gloss=.95)
 r.mat("coolant", "#2b8de0", shader="Glass", alpha=.58, gloss=.95, glow="#1258b0", power=.3)
 r.mat("red_wine_fuel", "#d8942a", shader="Glass", alpha=.60, gloss=.95, glow="#7a4a08", power=.3)
 r.mat("filter_paper", "#e8c98a", tex="cloth", tile=.2, gloss=.1)
@@ -74,8 +74,9 @@ r.mat("damask", "#c4c0b6", tex="damask", tile=WEAVE, gloss=.24, twosided=True)
 r.mat("family_a", "#ffffff", tex="family_x", relief=False, gloss=.42)
 r.mat("family_b", "#ffffff", tex="family_later_x", relief=False, gloss=.42)
 r.mat("dust_linen", "#fffaf0", tex="cloth", tile=.5, gloss=.1, twosided=True)
-r.mat("coil", "#3a1208", gloss=.3, glow="#ff5a1c", power=1.5)
+r.mat("coil", "#3a1208", gloss=.3, glow="#ff8a34", power=1.5)
 r.mat("water_glass", "#cfe6e8", shader="Glass", alpha=.16, gloss=.97)
+r.mat("bottle", "#9fcfc4", shader="Glass", alpha=.24, gloss=.97)  # pressed glass, thicker than a goblet's, and green for it
 
 # ---------------------------------------------------------------------------------------------------
 # What becomes of things that are hit, or lit.
@@ -1449,7 +1450,6 @@ for s in (-1, 1):
     for k in range(11):
         u = (k + .25) / 11
         x, y, z = cloth_(u, 1)
-        drape.tube([(x, POLE[0] - .010 + .036 * math.cos(a), POLE[1] + .036 * math.sin(a)) for a in [j / 7 * 2 * math.pi for j in range(8)]], .0042, "brass", seg=3, caps=False)
         drape.box((.010, .052, .012), (x, POLE[0] - .058, POLE[1]), "brass", bevel=0)
     ty = .012 + (POLE[0] - .062) * .30
     x0, x1 = 2.28 + 1.58 * .511, 2.28 + 1.58 * .961
@@ -2198,12 +2198,12 @@ for s in (-1, 1):
 LAID = th + RUN + .0001
 for x, h in ((-1.085, .34), (1.115, .31)):  # one to each side, so that the hosts and the guest can see each other
     # A stepped foot with a hollow in it, a baluster upside down between two knops, a pan for the wax and a socket.
-    tb.lathe([(.060, 0), (.0655, .0015), (.0665, .005), (.0640, .0085), (.0575, .0100), (.0560, .0125), (.0520, .0145), (.0380, .0170), (.0270, .0225), (.0205, .0310), (.0190, .0370)], (x, LAID, .06), "brass", 26, caps=False)
+    tb.lathe([(.060, 0), (.0655, .0015), (.0665, .005), (.0640, .0085), (.0575, .0100), (.0560, .0125), (.0520, .0145), (.0380, .0170), (.0270, .0225), (.0205, .0310), (.0190, .0370)], (x, LAID, .06), "brass", 32, caps=False)
     mid_ = h - .052
     line_ = [(0, .0190), (.004, .0120), (.008, .0105), (.013, .0170), (.019, .0205), (.025, .0170), (.030, .0105), (.036, .0092), (.050, .0100), (.40 * mid_, .0112), (.56 * mid_, .0150), (.66 * mid_, .0178), (.72 * mid_, .0165), (.755 * mid_, .0100),
              (.77 * mid_, .0095), (.785 * mid_, .0145), (.81 * mid_, .0165), (.835 * mid_, .0145), (.85 * mid_, .0092), (.89 * mid_, .0078), (.95 * mid_, .0085), (mid_ - .004, .0120)]
     tb.lathe([(rr, .0370 + y) for y, rr in line_ if y < mid_ - .036] + [(.0100, h - .044), (.0125, h - .038), (.0220, h - .032), (.0345, h - .0275), (.0385, h - .0225), (.0375, h - .0210), (.0330, h - .0235), (.0215, h - .0265), (.0165, h - .0245),
-              (.0150, h - .0170), (.0162, h - .0060), (.0185, h - .0015), (.0180, h), (.0140, h - .0010), (.0135, h - .012)], (x, LAID, .06), "brass", 19, caps=False)
+              (.0150, h - .0170), (.0162, h - .0060), (.0185, h - .0015), (.0180, h), (.0140, h - .0010), (.0135, h - .012)], (x, LAID, .06), "brass", 22, caps=False)
     # The candle has burned a hollow in itself, and its lip has begun to go on one side.
     base_ = LAID + h - .012
     tb.lathe([(.0128, 0), (.0120, .020), (.0116, .188), (.0108, .198), (.0088, .200), (.0050, .1935), (0, .1925)], (x, base_, .06), "white", 18, wobble=.04, caps=False)
@@ -2254,12 +2254,12 @@ def spoon(p, at, yaw=0, k=1.0):
     p.loft([[bowl(0, .0010)[0]], bowl(.62, .0010), bowl(.985, .0008), bowl(1, .0001), bowl(.965, 0), bowl(.74, 0), bowl(.40, 0), [bowl(0, 0)[0]]], "chrome")
 
 
-def china(p, at, r_, rim=True, seg=38, foot=True):
+def china(p, at, r_, rim=True, seg=46, foot=True):
     """A plate as it is thrown: a foot to stand on, a well, a green border and a gilded lip."""
     if not rim:
         p.lathe([(r_ * .54, 0), (r_ * .58, 0), (r_ * .61, .0045), (r_ * .96, .0165), (r_, .0200), (r_ * .992, .0222), (r_ * .955, .0205), (r_ * .68, .0100), (r_ * .60, .0082), (0, .0082)], at, "white", seg)
         return
-    p.lathe(([(0, .0014), (r_ * .54, .0014), (r_ * .56, 0)] if foot else [(r_ * .585, 0)]) + [(r_ * .61, .0045), (r_ * .985, .0186)], at, "white", seg, caps=False)
+    p.lathe(([(0, .0042), (r_ * .505, .0040), (r_ * .530, .0004), (r_ * .550, 0), (r_ * .570, .0006)] if foot else [(0, .0040), (r_ * .515, .0038), (r_ * .560, 0)] if seg == 30 else [(r_ * .585, 0)]) + [(r_ * .61, .0045), (r_ * .985, .0186)], at, "white", seg, caps=False, colour=lambda q: "#c9c3b8" if (foot or seg == 30) and math.hypot(q.x - at[0], q.z - at[2]) < r_ * .535 else "#ffffff")
     p.lathe([(r_ * .985, .0186), (r_, .0204), (r_ * .974, .0217)], at, "brass", seg, caps=False)
     p.lathe([(r_ * .974, .0217), (r_ * .84, .0160)], at, "china_green", seg, caps=False)
     p.lathe([(r_ * .84, .0160), (r_ * .825, .0157)], at, "brass", seg, caps=False)
@@ -2300,12 +2300,18 @@ def standing_napkin(p, at, yaw, k=1.0):
     woven(p, [[wall(*q) for q in row] for row in flap], [[(.27 * (q[0] / 6.283) + q[1] * .7, q[1]) for q in row] for row in flap], "starched", shade=[[.86, 1, 1, .74, 1, .97, .62]] * 9, turn=False, soft_to=48)
 
 
+def brim(p, at, y, r_, w, seg):
+    """Where glass is seen on its edge it is bright: a rounded rim, r_ from the middle and w each way."""
+    p.lathe([(r_ + w, y - w * 1.1), (r_ + w * .7, y + w * .5), (r_ - w, y)], at, "crack", seg, caps=False)
+
+
 def goblet(p, at, h, r_, fill=None):
     """Blown in one: a foot that rises to the stem, a waist, a bowl that closes a little towards its lip, and an inside to match."""
     p.lathe([(r_ * .95, 0), (r_ * .93, .0022), (r_ * .42, .0046), (.0056, .0100), (.0034, h * .20), (.0040, h * .38), (.0074, h * .420), (r_ * .46, h * .460), (r_ * .78, h * .540), (r_ * .97, h * .660),
-             (r_, h * .770), (r_ * .895, h), (r_ * .862, h * .999), (r_ * .965, h * .770), (r_ * .89, h * .625), (r_ * .52, h * .490), (0, h * .452)], at, "glass_clear", 16, caps=False)
+             (r_, h * .770), (r_ * .895, h), (r_ * .862, h * .999), (r_ * .965, h * .770), (r_ * .89, h * .625), (r_ * .52, h * .490), (0, h * .452)], at, "glass_clear", 20, caps=False)
+    brim(p, at, h, r_ * .8785, r_ * .0165, 20)
     if fill:
-        p.lathe([(0, h * .455), (r_ * .51, h * .492), (r_ * .88, h * .627), (r_ * .938, h * .706), (0, h * .702)], at, fill, 16, caps=False)
+        p.lathe([(0, h * .455), (r_ * .51, h * .492), (r_ * .88, h * .627), (r_ * .938, h * .706), (0, h * .702)], at, fill, 20, caps=False)
 
 
 # A place for each of four hosts, along the side that looks at the guest. From the outside in, as one eats: on the left the fork
@@ -2419,10 +2425,11 @@ knife(tb, tuple(place_ @ Vector((.266, 0, .010))), 180, 1.35)
 spoon(tb, tuple(place_ @ Vector((.312, 0, -.004))), 180, 1.28)
 # Its card: a fold of stiff paper with the shape of it on, since it cannot read.
 m = place((.335, th, .175), (0, 172, 0))
-for s in (-1, 1):
-    face_ = [m @ Vector(q) for q in ((-.050, 0, s * .022), (.050, 0, s * .022), (.050, .058, 0), (-.050, .058, 0))]
-    tb.mesh(face_ if s > 0 else face_[::-1], [range(4)], "white", closed=False)
-up_ = lambda x, y: m @ Vector((x, y, .022 * (1 - y / .058) + .0030))
+card_ = [(0, .0226), (.0140, .0196), (.0350, .0112), (.0520, .0034), (.0565, .0010), (.0578, 0)]                 # how far out it is, so high up: it bows a little
+tb.loft([[m @ Vector((x, y, z)) for y, z in card_] + [m @ Vector((x, y, -z)) for y, z in card_[-2::-1]] + [m @ Vector((x, y - .0004 - .0012 * (y > .05), -max(0, z - .0011))) for y, z in card_[:-1]] + [m @ Vector((x, y - .0004 - .0012 * (y > .05), max(0, z - .0011))) for y, z in card_[-2::-1]] for x in (-.050, .050)],
+        "white", soft=False, soft_to=40)
+out_at = lambda y: next(z0 + (z1 - z0) * (y - y0) / (y1 - y0) for (y0, z0), (y1, z1) in zip(card_, card_[1:]) if y <= y1)
+up_ = lambda x, y: m @ Vector((x, y, out_at(y) + .0012))
 car_ = [(-.036, .020), (-.037, .029), (-.030, .032), (-.021, .033), (-.011, .042), (.006, .043), (.016, .035), (.030, .032), (.036, .027), (.037, .020)]
 tb.mesh([up_(x, y) for x, y in car_], [range(len(car_))], "ink", closed=False)
 for x in (-.021, .021):
@@ -2442,20 +2449,31 @@ for s in (-1, 1):
 cr = r.part("carafe", (-.80, th + .0003, TZ + .23), grab=dict(name="Water", mass=.8, pour=dict(lip=[0, .232, .036], tags=["Water", "Wet"]), sounds=["glass_0", "glass_1"], volume=.4, home_after=60),
             shatter=dict(of="glass", broken="carafe_broken", mends=300, count=30))
 cr.lathe([(0, .004), (.036, .0), (.044, .002), (.052, .016), (.0555, .050), (.050, .092), (.032, .132), (.0215, .165), (.0205, .190), (.0265, .218), (.0335, .232), (.0322, .2334),
-          (.0250, .219), (.0188, .190), (.0198, .166), (.0300, .1335), (.0478, .093), (.0532, .050), (.0500, .018), (.040, .0075), (0, .0075)], (0, 0, 0), "glass_clear", 24, caps=False)
-cr.lathe([(0, .0085), (.040, .0085), (.0488, .018), (.0520, .050), (.0466, .092), (.0300, .130), (0, .1302)], (0, 0, 0), "water_glass", 20, caps=False)
+          (.0250, .219), (.0188, .190), (.0198, .166), (.0300, .1335), (.0478, .093), (.0532, .050), (.0500, .020), (.040, .0110), (0, .0095)], (0, 0, 0), "bottle", 34, caps=False)
+brim(cr, (0, 0, 0), .2322, .0329, .0009, 40)
+cr.lathe([(.0205, .1700), (.0222, .1712), (.0230, .1735), (.0222, .1758), (.0203, .1770)], (0, 0, 0), "crack", 36, caps=False)                       # a ring round its neck, to hold it by
+cr.lathe([(.0370, .0004), (.0440, .0016), (.0490, .0070)], (0, 0, 0), "crack", 40, caps=False)                                                       # and all the glass there is in its foot
+cr.lathe([(.0315, .1310), (.0303, .1296), (.0270, .1290), (0, .1290)], (0, 0, 0), "crack", 36, caps=False, scale=(.985, 1, .985))
+cr.lathe([(0, .0105), (.0395, .0118), (.0488, .0206), (.0520, .050), (.0466, .092), (.0303, .1285)], (0, 0, 0), "water_glass", 32, caps=False)
 # Dropped, it is its own foot, a puddle and splinters. This is laid wherever that happened.
 cb = r.part("carafe_broken", (-.80, th + .0003, TZ + .23), loose=True)
 cb.lathe([(.150, .0008), (.146, .0022), (0, .0024)], (.02, 0, .01), "water_glass", 26, caps=False, wobble=.22)
-cb.lathe([(0, .0060), (.036, .0052), (.044, .0055), (.052, .0190), (.0500, .0200), (.040, .0105), (0, .0105)], (0, 0, 0), "glass_clear", 22, caps=False)
+cb.lathe([(0, .0060), (.036, .0052), (.044, .0055), (.052, .0190), (.0500, .0200), (.040, .0105), (0, .0105)], (0, 0, 0), "bottle", 36, caps=False)
+brim(cb, (0, 0, 0), .0200, .0510, .0009, 36)
 strewn(cb, [(math.cos(k * 2.4) * (.07 + .012 * k), .0022, math.sin(k * 2.4) * (.07 + .012 * k)) for k in range(10)], .026)
 # And what the guest lights its cigars with: pushed in, waited for, and popped out again. It stands on its knob, and it is hot.
-tb.lathe([(.030, 0), (.040, .0015), (.0455, .0075), (.0445, .0088), (.039, .0036), (0, .0032)], (.60, th, .27), "brass", 28, caps=False)
+tb.lathe([(.030, 0), (.0405, .0008), (.0450, .0040), (.0468, .0072), (.0474, .0086), (.0462, .0096), (.0440, .0062), (.0405, .0036), (0, .0032)], (.60, th, .27), "brass", 48, caps=False)
 lg = r.part("car_lighter", (.60, th + .0034, TZ + .27), grab=dict(name="Cigarette lighter", mass=.05, tags_out=["Fire", "Hot"], tip=[0, .044, 0], radius=.035, sounds=["click"], home_after=90))
-lg.lathe([(0, 0), (.0088, 0), (.0112, .0014), (.0118, .004), (.0118, .0125), (.0104, .0142), (.0088, .0142)], (0, 0, 0), "ink", 18, caps=False)
-lg.lathe([(.0088, .0142), (.0125, .0146), (.0125, .0162), (.0092, .0166), (.0092, .0330), (.0100, .0336), (.0100, .0420), (.0094, .0424), (.0088, .0420), (.0086, .0392)], (0, 0, 0), "chrome", 18, caps=False)
-lg.lathe([(.0086, .0392), (0, .0392)], (0, 0, 0), "ink", 24, caps=False)
-lg.tube([(math.cos(a) * a * .00036, .0402, math.sin(a) * a * .00036) for a in [k * .42 for k in range(3, 52, 2)]], .0012, "coil", seg=3)
+lg.lathe([(0, 0), (.0088, 0), (.0112, .0014), (.0118, .004), (.0118, .0125), (.0104, .0142), (.0088, .0142)], (0, 0, 0), "ink", 32, caps=False)
+lg.lathe([(.0088, .0142), (.0121, .0143), (.0125, .0147), (.0125, .0159), (.0121, .0163), (.0092, .0166), (.0092, .0328), (.0100, .0336), (.0101, .0414), (.0098, .0423), (.0093, .0423), (.0090, .0414), (.0088, .0382)], (0, 0, 0), "chrome", 32, caps=False)
+lg.lathe([(.0088, .0384), (0, .0384)], (0, 0, 0), "ink", 32, caps=False)
+# What glows is a ribbon wound on its edge, six times round, with dark between; hottest halfway out, and hardly at all where it is held.
+wound = [k * math.tau / 14 for k in range(6 * 14 + 1)]
+hot = lambda q: mix(mix("#ffd08a", "#e04a22", max(0, min(1, abs(math.hypot(q.x, q.z) - .0042) / .0040))), "#3a0c06", max(0, min(1, (.0406 - q.y) / .0020)) * .85)
+for a, b in (((-.00034, .0406), (.00034, .0406)), ((.00034, .0406), (.00034, .0386)), ((-.00034, .0386), (-.00034, .0406))):                            # its edge, and its two sides
+    lg.mesh([(math.cos(t) * (.0011 + .00113 * t / math.tau + d), y, math.sin(t) * (.0011 + .00113 * t / math.tau + d)) for t in wound for d, y in (a, b)],
+            [(2 * k, 2 * k + 2, 2 * k + 3, 2 * k + 1) for k in range(len(wound) - 1)], "coil", closed=False, colour=hot)
+lg.lathe([(.0010, .0384), (.0010, .0408), (.0007, .0411), (0, .0412)], (0, 0, 0), "chrome", 10, caps=False)
 
 
 def poured(p, path, mat, high=.0030, bridge=.026, steps=4):
@@ -2480,7 +2498,9 @@ def poured(p, path, mat, high=.0030, bridge=.026, steps=4):
         for _ in range(2):
             top = [top[0]] + [max(hit[i], (top[i - 1] + 2 * top[i] + top[i + 1]) / 4) for i in range(1, n - 1)] + [top[-1]]
         rows.append([y + .0004 + (high * (1 - c * c) ** .5 if abs(c) < 1 else 0) * min(1, wide[i] / .006) for i, y in enumerate(top)])
-    p.loft([[tuple(line[i] + side[i] * c * wide[i] + Vector((0, rows[k][i], 0))) for k, c in enumerate(across)] + [tuple(line[i] + Vector((0, rows[2][i] - high - .0012, 0)))] for i in range(n)], mat)
+    for edge_, beside in ((0, 1), (4, 3)):  # against something higher it ends in that, or its underside would come through its top
+        rows[edge_] = [min(a, b) for a, b in zip(rows[edge_], rows[beside])]
+    p.loft([[tuple(line[i] + side[i] * c * wide[i] + Vector((0, rows[k][i], 0))) for k, c in enumerate(across)] + [tuple(line[i] + Vector((0, min(rows[2][i] - high, rows[0][i], rows[4][i]) - .0012, 0)))] for i in range(n)], mat)
 
 
 def swipe(p, path, mat, seed=1, lanes=4, high=.0007):
@@ -2526,7 +2546,7 @@ def dish(name, x, z, food, left=None, r_=.15, drink=False, **kw):
     if drink:
         food(q, empty=True)
     else:
-        china(q, (0, 0, 0), r_, seg=26, foot=False)
+        china(q, (0, 0, 0), r_, seg=30, foot=False)
         left(q)
 
 
@@ -2576,7 +2596,7 @@ def tyre_slab(p, a0, a1, m=Matrix(), blocks=0, sear=()):
 
 def steak(p):
     """A slab cut out of a tyre and laid on its side, seared, and carved as far as somebody got: three slices have gone over."""
-    p.lathe([(.078, .0084), (.075, .0114), (.058, .0120), (0, .0120)], (-.004, 0, .002), "jus", 32, caps=False, wobble=.12)
+    puddle(p, -.004, .002, .073, "jus", .0032, 1, n=36)
     turn_ = tyre_slab(p, -1.05, .16, blocks=8, sear=[-.86 + .27 * i for i in range(4)])
     for a, tip in ((.40, 27), (.66, 35), (.93, 42)):
         foot = turn_(a, (.069, 0))
@@ -2630,7 +2650,7 @@ def sprig(p, at, yaw, n=9, k=1.0):
             p._take(b, "herb", Matrix())
 
 
-def deep_plate(p, seg=34):
+def deep_plate(p, seg=42):
     p.lathe([(.040, .0084), (.044, .0084), (.047, .014), (.080, .026), (.104, .046), (.112, .062)], (0, 0, 0), "white", seg, caps=False)
     p.lathe([(.112, .062), (.1138, .0652), (.1122, .0668), (.1098, .0655)], (0, 0, 0), "brass", seg, caps=False)
     p.lathe([(.1098, .0655), (.107, .060), (.098, .044), (.076, .029), (0, .024)], (0, 0, 0), "white", seg, caps=False)
@@ -2652,21 +2672,23 @@ def soup(p):
     """Motor oil bisque, with its own dipstick, which lies across the rim."""
     deep_plate(p)
     p.lathe([(.1027, .0506), (.1005, .0492), (.0950, .0490), (0, .0490)], (0, 0, 0), "oil", 36, caps=False)  # it climbs a little where it meets the china
-    swirl = [((.012 + .0055 * k) * math.cos(k * .55), .0492, (.012 + .0055 * k) * math.sin(k * .55)) for k in range(13)]
-    p.curve(swirl, [.0010 + .0028 * math.sin(math.pi * k / 12) for k in range(13)], "cream_sauce", seg=6, steps=2)
+    swirl = [((.006 + .0044 * k) * math.cos(k * .62), .0490, (.006 + .0044 * k) * math.sin(k * .62)) for k in range(17)]
+    p.curve(swirl, [.0002 + .0030 * math.sin(math.pi * min(1, k / 16)) ** .7 for k in range(17)], "cream_sauce", seg=6, steps=2)
+    for x, z, k in ((.079, -.016, .0034), (.074, -.030, .0024), (.066, -.041, .0016), (-.070, -.046, .0028), (-.080, -.032, .0018)):                     # and what dripped off the spoon
+        p.lathe([(k, .0489), (k * .8, .0497), (0, .0500)], (x, 0, z), "cream_sauce", 12, caps=False)
     dipstick(p, (-.062, .0495, .030), (.228, .0800, .060))
 
 
 def soup_left(p):
     """Drunk down to a film, a line round the bowl where it had stood, and the stick to say so."""
-    deep_plate(p, 30)
+    deep_plate(p, 40)
     puddle(p, .006, -.004, .044, "oil", .0016, 2, n=24)
     p.lathe([(.1000, .0476), (.0972, .0444), (.0962, .0442)], (0, 0, 0), "oil", 30, caps=False, colour="#c8a070")
     p.curve([(-.012, .0278, .010), (.002, .0278, .015), (.013, .0278, .007), (.008, .0278, -.004)], [.0006, .0016, .0014, .0005], "cream_sauce", seg=6, steps=3)
     dipstick(p, (-.050, .0310, -.040), (.150, .0800, .030), .22)
 
 
-def bowl_of(p, seg=34):
+def bowl_of(p, seg=42):
     p.lathe([(.050, .0084), (.056, .012), (.086, .024), (.094, .038)], (0, 0, 0), "white", seg, caps=False)
     p.lathe([(.094, .038), (.0958, .0405), (.0942, .0420), (.0920, .0408)], (0, 0, 0), "brass", seg, caps=False)
     p.lathe([(.0920, .0408), (.083, .028), (.054, .0145), (0, .0125)], (0, 0, 0), "white", seg, caps=False)
@@ -2686,7 +2708,7 @@ def peas(p):
 
 def peas_left(p):
     """Two that rolled under the edge, in what was the butter."""
-    bowl_of(p, 28)
+    bowl_of(p, 40)
     puddle(p, .004, .003, .040, "cream_sauce", .0012, 3)
     nut(p, (-.030, .0150, .022), (4, 20, -5), .92)
     nut(p, (.026, .0225, -.018), (94, 40, 0), .92)
@@ -2732,7 +2754,7 @@ def asparagus(p):
     """Four spark plugs, a spear on the end of each, under hollandaise. They lie across the lip of the plate."""
     for i in range(4):
         spear(p, -.042 + i * .028, .0300 + (.0016 if i % 2 else 0), (-3, 2, -1, 4)[i])
-    poured(p, [(-.076, -.022, .004), (-.066, -.012, .010), (-.042, .001, .0135), (-.014, -.007, .0120), (.014, .004, .0140), (.042, -.003, .0125), (.062, -.012, .010), (.078, -.024, .004)], "cream_sauce", .0030)
+    poured(p, [(-.076, -.022, .004), (-.066, -.012, .014), (-.042, .003, .0205), (-.014, -.005, .0180), (.014, .006, .0215), (.040, .000, .0175), (.060, -.008, .0115), (.079, -.018, .004)], "cream_sauce", .0050)
 
 
 def asparagus_left(p):
@@ -2758,7 +2780,7 @@ def waffles(p):
         for z in (-.036, .036):
             p.box((.134, .0022, .0030), tuple(q(0, .0206, z)), "cream_sauce", (0, yaw, 0), bevel=.0006)
     top_ = y + .0260 + .0195
-    puddle(p, .008, .002, .033, "oil", .0024, 5, .25, 22)
+    puddle(p, .008, .002, .036, "oil", .0036, 5, .06, 32)
     for path in ([(.030, .008, .006), (.052, .014, .0065), (.074, .020, .0055), (.086, .023, .0050), (.0905, .0242, .0055), (.098, .026, .010), (.106, .028, .004)],
                  [(-.010, -.012, .006), (-.030, -.042, .0065), (-.046, -.070, .0055), (-.0515, -.0850, .0050), (-.0530, -.0905, .0055), (-.056, -.099, .010), (-.058, -.107, .004)]):
         poured(p, path, "oil", .0026, .030, 3)
@@ -2787,7 +2809,8 @@ def glass87(p, empty=False):
     else:  # it climbs the glass a little, all round
         p.lathe([(0, .0926), (.0125, .0955), (.0215, .1025), (.0282, .1105), (.0345, .1225), (.0376, .1315), (.0390, .1420), (.0391, .1452), (.0375, .1440), (.0330, .1434), (0, .1434)], (0, 0, 0), "red_wine_fuel", 30, caps=False)
     p.lathe([(.036, 0), (.037, .0015), (.030, .0030), (.010, .0056), (.0042, .0130), (.0034, .070), (.0085, .0885), (.0225, .0985), (.0350, .1160), (.040, .130), (.0415, .150), (.0390, .174), (.0345, .200),
-             (.0335, .2008), (.0332, .1995), (.0376, .173), (.0400, .150), (.0385, .131), (.0338, .1170), (.0215, .1010), (0, .0920)], (0, 0, 0), "glass_clear", 20 if empty else 26)
+             (.0335, .2008), (.0332, .1995), (.0376, .173), (.0400, .150), (.0385, .131), (.0338, .1170), (.0215, .1010), (0, .0920)], (0, 0, 0), "glass_clear", 24 if empty else 32)
+    brim(p, (0, 0, 0), .2000, .0339, .0006, 24 if empty else 32)
 
 
 def cube(p, at, s, rot):
@@ -2819,17 +2842,19 @@ def spritz(p, empty=False):
     # A slice of orange with a cut in it, astride the rim: peel, pith, and eight segments that stand up a little between their skins.
     c_ = Vector((-.0360, .1470, .004))
     on = lambda rr, t, z: tuple(c_ + Vector((rr * math.cos(t), rr * math.sin(t), z)))
-    p.lathe([(.0205, -.0026), (.0220, -.0015), (.0223, 0), (.0220, .0015), (.0205, .0026)], tuple(c_), "oil", 20, (90, 0, 0), caps=False)
+    p.lathe([(.0205, -.0026), (.0220, -.0015), (.0223, 0), (.0220, .0015), (.0205, .0026)], tuple(c_), "cream_sauce", 28, (90, 0, 0), caps=False, colour="#f0861c")
     for s in (-1, 1):
-        p.lathe([(.0205, .0026), (.0192, .0025), (0, .0022)], tuple(c_), "cream_sauce", 20, (90 * s, 0, 0), caps=False)
+        p.lathe([(.0205, .0026), (.0192, .0025), (0, .0022)], tuple(c_), "cream_sauce", 28, (90 * s, 0, 0), caps=False)
         for k in range(8):
             a0, a1 = k * math.pi / 4 + .30, (k + 1) * math.pi / 4 + .30
             am = (a0 + a1) / 2
             rim = [(.0034, am), (.0110, a0 + .10), (.0168, a0 + .085), (.0182, a0 + .20), (.0186, am), (.0182, a1 - .20), (.0168, a1 - .085), (.0110, a1 - .10)]
             pts = [on(rr, t, s * .0024) for rr, t in rim] + [on(.0052 + (rr - .0052) * .80, am + (t - am) * .72, s * .0036) for rr, t in rim]
             faces = [(i, (i + 1) % 8, 8 + (i + 1) % 8, 8 + i) for i in range(8)] + [tuple(range(8, 16))]
-            p.mesh(pts, [f_[::s] for f_ in faces], "oil", closed=False, _round=True, colour=lambda c: mix("#ffb45a", "#ffe0a0", max(0, min(1, (math.hypot(c.x - c_.x, c.y - c_.y) - .006) / .012))))
-    p.lathe([(.029, 0), (.0325, .0015), (.0335, .005), (.0365, .1380), (.0360, .1400), (.0350, .1395), (.0322, .0125), (0, .0110)], (0, 0, 0), "glass_clear", 20 if empty else 28)
+            p.mesh(pts, [f_[::s] for f_ in faces], "cream_sauce", closed=False, _round=True, colour=lambda c: mix("#f07a18", "#ffb648", max(0, min(1, (math.hypot(c.x - c_.x, c.y - c_.y) - .006) / .012))))
+    p.lathe([(.029, 0), (.0325, .0015), (.0335, .005), (.0365, .1380), (.0360, .1400), (.0350, .1395), (.0322, .0125), (0, .0110)], (0, 0, 0), "glass_clear", 24 if empty else 32)
+    brim(p, (0, 0, 0), .1394, .0357, .0008, 24 if empty else 32)
+    p.lathe([(.029, .0004), (.0325, .0018), (.0335, .0050), (.0337, .0110)], (0, 0, 0), "crack", 24 if empty else 32, caps=False)
 
 
 class Flat(View):
@@ -3119,4 +3144,13 @@ p.lathe([(.020, -.010), (.022, -.006), (.022, .006), (.020, .010), (.018, .0)], 
 s = r.part("porch_stand", (1.38, 0, -.52), (0, 180, 0), porch=True)
 easel(s, .235, .325, 1.16, "brass")
 r.spot("bunny", (3.4, .02, 7.4), (0, -110, 0))
+# What lies against something else of its own part is left out; but only when everything open has been given its inside.
+_line = r._line
+def _lined():
+    _line()
+    r.tidy = True
+    for p in r.parts:
+        if p.name.startswith(("carafe", "car_lighter")):
+            p._unseen = lambda bm: []  # what is held is looked into
+r._line = _lined
 r.save()

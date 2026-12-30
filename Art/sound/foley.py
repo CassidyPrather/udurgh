@@ -45,6 +45,7 @@ LEVEL = {
     "loop_harbour": (-5, -24), "loop_projector": (-8, -23), "loop_diningroom": (-7, -26), "loop_boughs": (-6, -23), "loop_bush": (-7, -24), "loop_shore": (-6, -23),
     "loop_grass": (-7, -24), "loop_moon": (-7, -23), "loop_pools": (-5, -24), "loop_flat": (-8, -25),
     "loop_arena": (-8, -26), "loop_evening": (-7, -25),
+    "float_0": (-4, -23), "float_1": (-4, -24), "hollow_0": (-4, -23), "hollow_1": (-4, -23),
     "gun_0": (-3, -15), "shutter_runs": (-6, -22), "steel_shut": (-3, -19), "can_drop": (-5, -22), "loop_fan": (-9, -25),
 }
 # Whose it is, when only one room uses it.
@@ -507,7 +508,15 @@ def gun():
     return ends(dry + .5 * one(echo(dry, 2.8, 1.5, 900)), .0005, .9)
 
 
+def float_of(ball, at, pitch):
+    """The tap of a glass ball, and the air and the glass of something larger ringing after it."""
+    return ends(mix(.6, (one(cut(ball, at, .05, pitch=pitch)), 0, .5), (dying(one(start(cut("b1201", 2.33, .3, pitch=pitch))), .13), .001, 1)), .0008, .2)
+
+
 ONES = {
+    # A net float: a glass ball, taken down to the size of a head.
+    "float_0": lambda: float_of("b2240", .055, .62), "float_1": lambda: float_of("b2241", .295, .70),
+    "hollow_0": lambda: plain("b0628", .178, .28, .1, pitch=.8), "hollow_1": lambda: plain("b0628", 1.008, .27, .1, pitch=.7),
     "gun_0": gun, "shutter_runs": lambda: ends(cut("b1498", 6.1, 5.2, low=60), .12, .5),
     "steel_shut": lambda: ends(mix(1.6, (one(cut("b2358", 1.84, 1.0, pitch=.62, low=35)), 0, 1), (one(cut("b2360", .22, .8, pitch=.5, low=35)), .015, .7)), .001, .7),
     "can_drop": lambda: ends(mix(2.0, (one(cut("b2360", .24, .22, pitch=.8)), 0, .55), (one(cut("b0246", 0, 1.5)), .30, .9)), .001, .3),

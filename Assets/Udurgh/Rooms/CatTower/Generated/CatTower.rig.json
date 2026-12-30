@@ -254,9 +254,9 @@
   },
   "still_water": {
    "shader": "Glass",
-   "alpha": 0.3,
+   "alpha": 0.44,
    "gloss": 0.9,
-   "colour": "#a9cfd8"
+   "colour": "#7fb2be"
   },
   "terracotta": {
    "tex": "plaster",
@@ -290,9 +290,9 @@
   },
   "tumbler": {
    "shader": "Glass",
-   "alpha": 0.2,
+   "alpha": 0.3,
    "gloss": 0.96,
-   "colour": "#d4e6ea"
+   "colour": "#a3c6cc"
   },
   "wall_art": {
    "tex": "wall_art_x",
@@ -570,7 +570,7 @@
    "at": [0.62, 0.0, 9.62],
    "rot": [0.0, -5.0, 0.0],
    "mats": ["woven", "fleece", "yarn"],
-   "tris": 4545,
+   "tris": 5174,
    "lm": 0,
    "touch": {
     "sounds": ["cloth_1", "creak_1"],
@@ -582,7 +582,7 @@
    "at": [0.62, 0.0, 9.62],
    "rot": [0.0, -5.0, 0.0],
    "mats": ["pile", "plank", "fleece"],
-   "tris": 3156,
+   "tris": 3146,
    "lm": 0,
    "touch": {
     "sounds": ["cloth_0", "cloth_1"],
@@ -650,7 +650,7 @@
    "at": [1.4207, 4.42, 10.7943],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["yarn", "brass", "feathers"],
-   "tris": 1858,
+   "tris": 2154,
    "swing": {
     "sounds": ["rustle_0", "CatTower/jingle"],
     "volume": 0.4,
@@ -703,7 +703,7 @@
    "at": [-3.8152, 0.0, 5.0401],
    "rot": [0.0, 92.3091, 0.0],
    "mats": ["fleece", "woven"],
-   "tris": 3620,
+   "tris": 4048,
    "lm": 0,
    "touch": {
     "sounds": ["cloth_1"],
@@ -715,7 +715,7 @@
    "at": [-3.8152, 0.0, 5.0401],
    "rot": [0.0, 92.3091, 0.0],
    "mats": ["knit", "yarn"],
-   "tris": 5305,
+   "tris": 5008,
    "lm": 0,
    "touch": {
     "sounds": ["cloth_1", "cloth_2"],
@@ -757,7 +757,7 @@
    "at": [3.35, 0.035, 3.45],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ash_heap", "ash_scorch", "ash_char"],
-   "tris": 2258,
+   "tris": 2259,
    "loose": true
   },
   {
@@ -786,7 +786,7 @@
    "at": [3.35, 0.034, 3.45],
    "rot": [0.0, 24.0, 0.0],
    "mats": ["fleece"],
-   "tris": 814,
+   "tris": 1137,
    "lm": 0,
    "loose": true,
    "touch": {
@@ -836,7 +836,7 @@
    "at": [6.0305, 0.0, 4.9741],
    "rot": [0.0, -82.3039, 0.0],
    "mats": ["walnut", "buckram"],
-   "tris": 1268,
+   "tris": 1238,
    "lm": 0.8,
    "touch": {
     "sounds": ["book_0", "book_1", "wood_2"],
@@ -847,8 +847,8 @@
    "name": "steps",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["buckram", "page_edge", "brass_dull"],
-   "tris": 5607,
+   "mats": ["buckram", "page_edge", "yarn", "brass_dull"],
+   "tris": 7936,
    "lm": 0.6,
    "touch": {
     "sounds": ["wood_0", "wood_1"],
@@ -861,8 +861,8 @@
    "name": "tumbler_bits",
    "at": [5.1645, 0.002, 8.6244],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["tumbler"],
-   "tris": 676,
+   "mats": ["tumbler", "china"],
+   "tris": 760,
    "loose": true,
    "lm": 0
   },
@@ -870,8 +870,8 @@
    "name": "glass_of_water",
    "at": [5.7137, 1.958, 8.9722],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["tumbler", "still_water"],
-   "tris": 600,
+   "mats": ["tumbler", "still_water", "china"],
+   "tris": 2394,
    "grab": {
     "name": "Somebody's water",
     "free": true,
@@ -1027,7 +1027,7 @@
    "at": [6.2041, 1.6322, 3.7196],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["tumbler", "china", "ink"],
-   "tris": 748,
+   "tris": 1282,
    "lm": 0,
    "loose": true,
    "touch": {
@@ -1224,7 +1224,7 @@
    "at": [0.9367, 0.06, 5.8792],
    "rot": [0.0, 62.0, 0.0],
    "mats": ["plank", "yarn", "brass", "feathers"],
-   "tris": 1866,
+   "tris": 2602,
    "turned": true,
    "grab": {
     "name": "Feathers on a stick",
@@ -1313,7 +1313,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["plastic", "ink", "steel"],
-   "tris": 1359,
+   "tris": 1849,
    "lm": 0.4
   },
   {
@@ -2169,5 +2169,5 @@
    [13.8, 10.4, 14.2]
   ]
  },
- "triangles": 214260
+ "triangles": 221567
 }

@@ -1158,41 +1158,57 @@ def feather(p, at, rot, L, row, bend=.25, cup=.28):
 
 def quill(p, L, row, own):
     """One that is held in a hand, so it is made as they grow: every row of its vane is a barb, that starts at the shaft and leans
-    towards the tip, and where the vane has come apart it has done so between two of them. It lies along z, its tip that way."""
-    n = 21
+    towards the tip, and where the vane has come apart it has done so between two of them. It lies along z, its tip that way, and
+    bends a little to the side as they do. Somebody has cut it to write with."""
+    n = 30
     back = lambda t: -.012 * L * t * t + .0016
-    wide = lambda t, s: L * (.112 if s > 0 else .062) * min(1, .10 + (t / .17) ** .75) * (1 - max(0, (t - .66) / .34) ** 2.4) ** .6
+    side_ = lambda t: .055 * L * max(0, t) ** 2
+    wide = lambda t, s: L * (.106 if s > 0 else .052) * min(1, .16 + (t / .15) ** .75) * (1 - max(0, (t - .62) / .38) ** 2.3) ** .62
     for s in (1, -1):
-        apart = {own.randint(5, 8): .030, own.randint(11, 13): own.uniform(.012, .02), own.randint(15, 18): .022} if s > 0 else {own.randint(9, 14): .024}
+        spots = [own.randint(5, 9), own.randint(14, 17), own.randint(21, 25)] if s > 0 else [own.randint(11, 19)]
+        apart = {i: (own.uniform(.010, .026), own.uniform(.25, .62)) for i in spots}  # how far, and from where along the barb
         b = bmesh.new()
         uv = b.loops.layers.uv.new("UVMap")
 
-        def barb(i, gap, droop):
-            t = (i / n) ** .92 * .985
-            w, row_ = wide(min(1, t + .03), s), []
-            for k in (0, .42, .78, 1):
-                z = t + .085 * k ** 1.3 * (1 - t) ** .6 + gap * k * k + .0035 * math.sin(i * 2.4) * (k == 1)
-                row_.append((b.verts.new((s * (w * k + .0012), back(t) - .24 * k * k * w + droop * k * k, L * min(1.0, z))), (.004 + .985 * min(1, z), .0075 + row / 4 + .235 * (.5 + s * k / 2))))
+        def barb(i, gap=0, root=0, droop=0):
+            t = (i / n) ** .93 * .972
+            w, row_ = wide(min(1, t + .028), s) * (1 + .018 * math.sin(i * 1.7 + s) + .012 * math.sin(i * 4.1)), []
+            for k in (0, .30, .62, .86, 1):
+                open_ = max(0, (k - root) / (1 - root)) ** 1.3
+                z = min(1.0, t + .090 * k ** 1.35 * (1 - t) ** .55 + gap * open_)
+                row_.append((b.verts.new((side_(t) + s * (w * k + .0010), back(t) + .10 * w * math.sin(math.pi * k * .8) - .22 * k * k * w + droop * open_, L * z)), (.004 + .985 * z, .0075 + row / 4 + .235 * (.5 + s * k / 2))))
             return row_
-        last = barb(0, 0, 0)
+        last = barb(0)
         for i in range(1, n + 1):
-            torn = apart.get(i, 0)
-            now = barb(i, -torn * .5, -.004 * (torn > 0))
-            for j in range(3):
+            torn, root = apart.get(i, (0, 0))
+            now = barb(i, -torn * .45, root, -.003 * (torn > 0))
+            for j in range(4):
                 q = [last[j], now[j], now[j + 1], last[j + 1]]
                 face = b.faces.new([v for v, _ in (q if s > 0 else q[::-1])])
                 for l, (_, c) in zip(face.loops, q if s > 0 else q[::-1]):
                     l[uv].uv = c
-            last = barb(i, torn * .5, .004) if torn else now
+            last = barb(i, torn * .55, root, .003) if torn else now
         p._take(b, "plume", place((0, 0, -.1)), uv="keep", soft_to=80)
-    # The quill proper: hollow and like horn, cut slanting by nobody, and grooved only where the vane is.
-    line = [(-.200, .0009), (-.193, .0021), (-.15, .0034), (-.06, .0040), (.02, .0040), (.18, .0036), (.40, .0030), (.65, .0022), (.85, .0013), (.965, .0005)]
-    p.tube([(0, back(max(0, t)), L * t - .1) for t, _ in line], [q for _, q in line], "feather", seg=6, _smooth=True, colour=lambda c: mix("#c9b08a", mix("#f5ecd8", "#b49a78", max(0, (c.z + .1) / L - .2)), max(0, min(1, ((c.z + .1) / L + .17) * 7))))
-    for k in range(12):  # down, where the vane begins
-        s, t, long = (1, -1)[k % 2], own.uniform(-.010, .060), own.uniform(.022, .040)
-        x, z = s * long * .62, L * t - .1 + long * own.uniform(.55, 1.0)
-        lift = own.uniform(-.002, .010)
-        p.mesh([(s * .002, .0016, L * t - .1), (x * .55, .002 + lift, (L * t - .1 + z) / 2 + .003), (x, .0016 + lift * .6, z), (x * .5, .0015 + lift, (L * t - .1 + z) / 2 - .001)], [(0, 1, 2, 3)], "feather", closed=False, colour="#e9e2d2")
+    horn = lambda c: mix("#d2bb90", mix("#f7efdc", "#b89c7a", max(0, (c.z + .1) / L - .15)), max(0, min(1, ((c.z + .1) / L + .10) * 9)))
+    # The shaft: square where the vane is, as they are, with a groove along the underside of it.
+    line = [(-.015, .0041), (.08, .0040), (.20, .0036), (.36, .0031), (.52, .0026), (.68, .0020), (.83, .0014), (.93, .0008), (.985, .0003)]
+    ring_ = ((1, .35), (.62, .95), (-.62, .95), (-1, .35), (-.8, -.8), (0, -.45), (.8, -.8))
+    loft(p, [[(side_(t) + x * q, back(max(0, t)) + y_ * q, L * t - .1) for x, y_ in ring_] for t, q in line], "feather", caps=(False, True), colour=horn, soft_to=70)
+    # The quill proper: hollow and like horn, scooped out underneath, and cut on both sides to a nib that is split.
+    tube_ = [(-.002, .0042, 180), (-.03, .0044, 180), (-.075, .0044, 180), (-.118, .0041, 180), (-.124, .0041, 150), (-.132, .0041, 112), (-.142, .0040, 90), (-.152, .0040, 74), (-.160, .0039, 48), (-.168, .0038, 32), (-.182, .0036, 21), (-.196, .0034, 12), (-.200, .0034, 9)]
+
+    def cut_(u, v, off=0, only=None):
+        t, q, open_ = tube_[round(v * (len(tube_) - 1))]
+        a = math.radians((u - .5) * 2 * open_)
+        return math.sin(a) * (q + off), .0016 + math.cos(a) * (q + off), L * t - .1
+    p.sheet(cut_, 12, len(tube_) - 1, "feather", soft_to=80, colour=lambda c: mix(horn(c), "#1d1a24", max(0, min(.92, (-(c.z + .1) / L - .176) * 70 + .3 * noise.noise(c * 300)))))
+    p.sheet(lambda u, v: ((u - .5) * .0005, .0016 + .0041 - .0008 * v, L * (-.158 - .041 * v) - .1), 1, 3, "feather", colour="#15121a")
+    for k in range(18):  # down, where the vane begins
+        s, t, long = (1, -1)[k % 2], own.uniform(-.022, .045), own.uniform(.020, .038)
+        lift, turn_ = own.uniform(-.003, .009), own.uniform(.35, 1.0)
+        mid = lambda e: Vector((s * (.0025 + long * .75 * e), .0016 + lift * math.sin(e * 2.2), L * t - .1 + long * turn_ * e ** 1.7))
+        w_ = lambda e: Vector((-.5 * s, 0, .8)) * long * .075 * math.sin(math.pi * min(1, e * .92 + .06))
+        p.sheet(lambda u, v: mid(v) + w_(v) * (2 * u - 1), 1, 3, "feather", colour="#efe9dc")
 
 
 FE = ((0,), (1,), (2,), (3,))
@@ -1212,68 +1228,115 @@ for i in range(3):
 # -- a wall for the things that were won -----------------------------------------------------------------------------
 
 
-def blade(p, L, w, curve=0, fuller=.55, leaf=0, thick=.0052):
-    """A blade up +y with two edges and a groove down the middle of it, or one edge and a bend."""
-    rings, n = [], 11
-    for k in range(n + 1):
-        t = k / n
-        wide = w / 2 * (1 - .28 * t + leaf * math.sin(math.pi * min(1, t * 1.15)) ** 2) * min(1, ((1 - t) / .13) ** .62 if t > .87 else 1)
-        deep = thick * (1 - .45 * t) * min(1, .25 + (1 - t) * 6)
-        groove = .55 if t < fuller else 1
+DOUBLE = ((1, 0, 0), (.90, .19, .19), (.46, .80, .74), (.37, .92, .82), (.30, .74, .87), (.17, .40, .94), (0, .30, 1), (-.17, .40, .94), (-.30, .74, .87), (-.37, .92, .82), (-.46, .80, .74), (-.90, .19, .19), (-1, 0, 0))
+SINGLE = ((1, .72, .72), (.95, .96, .96), (.74, 1, 1), (.66, .74, .95), (.50, .44, .86), (.30, .44, .74), (.14, .66, .66), (.04, .72, .62), (-.86, .20, .17), (-1, 0, 0))
+
+
+def blade(p, L, w, section, curve=0, fuller=.55, leaf=0, thick=.0035, tail=.10):
+    """A blade up +y. section, from one side to the other: how far out, how thick where the groove is, and how thick past the end of
+    it. Two edges, each ground a second time, with a fuller between two ridges; or a flat back, a fuller under it, and one edge."""
+    ts = [0, *((.14, .30, .46) if curve or leaf else ()), *(fuller - tail * q for q in (1, .45, .10, 0)), *(((fuller + .87) / 2,) if curve else ()), .87, .915, .95, .98, 1]
+    ts = sorted({round(t, 4) for t in ts if t <= fuller - tail or t >= fuller - tail - 1e-6})
+    rings = []
+    for t in ts:
+        wide = max(.0007, w / 2 * (1 - .28 * t + leaf * math.sin(math.pi * min(1, t * 1.15)) ** 2) * min(1, ((1 - t) / .13) ** .62 if t > .87 else 1))
+        deep = thick * (1 - .42 * t) * min(1, .16 + (1 - t) * 9)
+        run = 0 if t >= fuller else min(1, ((fuller - t) / tail)) ** .5  # it ends round, and comes up as it ends
         x0, y = curve * t * t * L, -.004 + (L + .004) * t
-        wide = max(wide, .0008)
-        rings.append([(x0 + wide * a, y, deep * b * (groove if a == 0 else 1)) for a, b in ((1, 0), (.42, .8), (.22, .92), (0, .95), (-.22, .92), (-.42, .8), (-1, 0), (-.42, -.8), (-.22, -.92), (0, -.95), (.22, -.92), (.42, -.8))])
-    loft(p, rings, "blade")
+        face_ = [(a, b1 * run + b2 * (1 - run)) for a, b1, b2 in section]
+        rings.append([(x0 + wide * a, y, deep * b_) for a, b_ in face_] + [(x0 + wide * a, y, -deep * b_) for a, b_ in face_[::-1] if b_ > 1e-6])
+
+    def steel(c):
+        """Bright along the edges, where it was last on the stone, and a little darker down in the groove."""
+        t = max(0, min(1, c.y / L))
+        a = abs(c.x - curve * t * t * L) / max(.002, w / 2 * (1 - .28 * t))
+        return mix(mix("#c3cacf", "#e6ebee", max(0, min(1, (a - .25) * 2.2))), "#aeb6bb", max(0, .5 * noise.noise(Vector((c.x * 60, c.y * 9, 3)))))
+    loft(p, rings, "blade", colour=steel)
 
 
-def handle(p, L, thick, mat, wire, turns):
-    """A grip below the guard, bound with cord that lies in its own groove."""
-    prof = [(.80, 0), (1, .12), (1.08, .38), (.98, .62), (.88, .85), (.82, 1)]
-    fat = lambda t: next(q0 + (q1 - q0) * (t - t0) / (t1 - t0) for (q0, t0), (q1, t1) in zip(prof, prof[1:]) if t <= t1)
-    loft(p, [oval((0, -L * t, 0), (thick * q, 0, 0), (0, 0, thick * q * .78), 16) for q, t in prof], mat)
-    pts, n = [], turns * 12
-    for i in range(n + 1):
-        t = .05 + .9 * i / n
-        a = 2 * math.pi * turns * i / n
-        pts.append((math.cos(a) * (thick * fat(t) + .0004), -L * t, math.sin(a) * (thick * fat(t) * .78 + .0004)))
-    p.tube(pts, .0015, wire, seg=4, _smooth=True)
+GRIP = [(.80, 0), (1, .12), (1.08, .38), (.98, .62), (.88, .85), (.82, 1)]
+
+
+def fat(t):
+    """How thick a grip is, so far down it."""
+    return next(q0 + (q1 - q0) * (t - t0) / (t1 - t0) for (q0, t0), (q1, t1) in zip(GRIP, GRIP[1:]) if t <= t1)
+
+
+def wound(p, L, thick, turns, mat, across, **k):
+    """A grip below the guard with something wound round it from one end to the other: across it, from where one turn begins to
+    where the next does, (how far, how high)."""
+    def lay(u, v):
+        s, (o, lift) = u * (turns + 1), across[round(v * (len(across) - 1))]
+        t = max(0, min(1, (s - 1 + o) / turns))
+        a = -math.tau * s
+        return math.cos(a) * (thick * fat(t) + lift), -L * t, math.sin(a) * (thick * fat(t) * .78 + lift)
+    p.sheet(lay, (turns + 1) * 12, len(across) - 1, mat, **k)
+
+
+def collar(p, L, thick, t, mat, h_=.0028, out=.0024):
+    """A ring round a grip, where one thing on it ends and the next begins."""
+    q = thick * fat(t) + .0002
+    prof = [(q, -h_), (q + out, -h_ * .55), (q + out, h_ * .55), (q, h_)]
+    p.sheet(lambda u, v: (lambda a, e: (math.cos(a) * e[0], -L * t + e[1], math.sin(a) * (e[0] - thick * fat(t) * .22)))(math.tau * u, prof[round(v * 3)]), 18, 3, mat, soft_to=70)
+
+
+def peen(p, y, q=1):
+    """Where the tang comes out under the pommel, and has been hammered over a washer, so that nothing of it can come off."""
+    p.lathe([(0, -.0060), (.0024, -.0056), (.0044, -.0040), (.0050, -.0020), (.0044, -.0012), (.0082, -.0012), (.0088, 0), (.0088, .0030)], (0, y, 0), "iron", 14, scale=q, caps=False)
+
+
+STRAP = ((0, .0002), (.12, .0016), (.62, .0012), (1.02, .0002))  # leather, one turn lying on the edge of the last
 
 
 def arming(p):
-    blade(p, .84, .056)
+    blade(p, .84, .056, DOUBLE, fuller=.62)
     q = [(-.1215, .0145), (-.1205, .0140), (-.115, .012), (-.085, .001), (-.035, -.002), (.035, -.002), (.085, .001), (.115, .012), (.1205, .0140), (.1215, .0145)]
-    loft(p, [oval((x, y, 0), (0, h_, 0), (0, 0, h_ * .9), 12) for (x, y), h_ in zip(q, (.0050, .0100, .013, .0085, .0095, .0095, .0085, .013, .0100, .0050))], "brass")
+    loft(p, [oval((x, y, 0), (0, h_, 0), (0, 0, h_ * .9), 16) for (x, y), h_ in zip(q, (.0050, .0100, .013, .0085, .0095, .0095, .0085, .013, .0100, .0050))], "brass")
     p.box((.052, .024, .026), (0, 0, 0), "brass", bevel=.005, segments=2)
-    handle(p, .110, .0155, "grip", "brass_line", 8)
-    loft(p, [oval((0, y_, 0), (.0135 * q, 0, 0), (0, 0, .0115 * q), 16) for q, y_ in ((.96, -.106), (1.14, -.110), (1.10, -.115), (.9, -.119), (.9, -.127))], "brass")
-    p.lathe([(0, -.0125), (.017, -.0125), (.021, -.010), (.0255, -.0045), (.0255, .0045), (.021, .010), (.017, .0125), (0, .0125)], (0, -.148, 0), "brass", 24, rot=(90, 0, 0))
+    wound(p, .110, .0155, 7, "grip", STRAP)
+    for t in (.115, .96):
+        collar(p, .110, .0155, t, "brass_line")
+    loft(p, [oval((0, y_, 0), (.0135 * q, 0, 0), (0, 0, .0115 * q), 18) for q, y_ in ((.96, -.106), (1.14, -.110), (1.10, -.115), (.9, -.119), (.9, -.127))], "brass")
+    p.lathe([(0, -.0112), (.0135, -.0112), (.0146, -.0126), (.0172, -.0130), (.0212, -.0106), (.0252, -.0050), (.0262, 0), (.0252, .0050), (.0212, .0106), (.0172, .0130), (.0146, .0126), (.0135, .0112), (0, .0112)], (0, -.148, 0), "brass", 32, rot=(90, 0, 0))
     for s in (-1, 1):
-        p.lathe([(.0125, 0), (.011, .003), (.006, .0055), (0, .0062)], (0, -.148, s * .012), "cherry", 20, rot=(90 * s, 0, 0))
+        p.lathe([(.0125, 0), (.011, .0026), (.0082, .0042), (.0045, .0052), (0, .0056)], (0, -.148, s * .011), "cherry", 24, rot=(90 * s, 0, 0), caps=False)
+    peen(p, -.1748)
 
 
 def longsword(p):
-    blade(p, 1.04, .062, fuller=.42)
+    blade(p, 1.04, .062, DOUBLE, fuller=.46)
     q = [(-.17, -.020), (-.14, -.013), (-.07, -.003), (0, 0), (.07, -.003), (.14, -.013), (.17, -.020)]
-    loft(p, [oval((x, y, 0), (0, h_, 0), (0, 0, h_), 12) for (x, y), h_ in zip(q, (.008, .0075, .009, .013, .009, .0075, .008))], "iron")
+    loft(p, [oval((x, y, 0), (0, h_, 0), (0, 0, h_), 16) for (x, y), h_ in zip(q, (.008, .0075, .009, .013, .009, .0075, .008))], "iron")
     for s in (-1, 1):
-        p.ball(.0135, (s * .172, -.021, 0), "iron", seg=12)
-    p.lathe([(.013, -.018), (.021, -.012), (.022, .008), (.016, .016)], (0, 0, 0), "iron", 20, scale=(1, 1, .7))
-    handle(p, .21, .0155, "leather", "ink", 11)
-    p.lathe([(0, -.058), (.012, -.057), (.021, -.048), (.024, -.036), (.019, -.018), (.013, -.004), (.013, .004)], (0, -.208, 0), "iron", 24, scale=(1, 1, .8))
-    p.lathe([(.008, 0), (.0065, .004), (0, .0055)], (0, -.244, .0175), "green_gem", 18, rot=(90, 0, 0))
+        p.ball(.0135, (s * .172, -.021, 0), "iron", seg=16)
+    p.lathe([(.013, -.018), (.021, -.012), (.022, .008), (.016, .016)], (0, 0, 0), "iron", 24, scale=(1, 1, .7))
+    wound(p, .21, .0155, 10, "leather", STRAP)
+    for t, h_ in ((.10, .0026), (.475, .0024), (.50, .0036), (.525, .0024), (.965, .0026)):  # three together, for between the hands
+        collar(p, .21, .0155, t, "ink", h_, .0030 if t == .50 else .0024)
+    p.lathe([(0, -.058), (.0085, -.0575), (.0145, -.0550), (.0205, -.0480), (.0238, -.0400), (.0240, -.0345), (.0222, -.0260), (.0180, -.0160), (.0148, -.0085), (.0130, -.004), (.0146, -.0010), (.0146, .0020), (.013, .004)], (0, -.208, 0), "iron", 28, scale=(1, 1, .8))
+    p.lathe([(.0095, -.0030), (.0095, .0006), (.0080, .0012), (.0072, .0004)], (0, -.244, .0180), "brass_line", 20, rot=(90, 0, 0), caps=False)
+    p.lathe([(.0076, -.002), (.0072, .0010), (.0050, .0030), (.0026, .0040), (0, .0043)], (0, -.244, .0180), "green_gem", 20, rot=(90, 0, 0), caps=False)
+    peen(p, -.2655)
 
 
 def cutlass(p):
-    blade(p, .68, .037, curve=.095, fuller=.72, leaf=.16)
-    # A cup, and a bow from it round the knuckles to the pommel.
-    p.lathe([(.012, -.004), (.040, -.007), (.055, -.020), (.0575, -.019), (.043, -.0035), (.014, .003)], (.008, 0, 0), "brass_dull", 32, scale=(1.25, 1, .85))
-    p.curve([(.070, -.018, 0), (.079, -.055, 0), (.062, -.105, 0), (.014, -.134, 0)], [.0045, .007, .0065, .0045], "brass_dull", seg=10, steps=5)
-    p.curve([(-.055, -.015, 0), (-.078, -.006, 0), (-.088, .012, 0)], [.008, .006, .008], "brass_dull", seg=10, steps=4)
-    handle(p, .118, .0145, "ink", "brass_line", 7)
-    p.lathe([(0, -.022), (.013, -.020), (.0195, -.010), (.0185, .002), (.012, .009), (.0138, .0115), (.0144, .0150), (.0132, .0182), (.009, .0190)], (0, -.134, 0), "brass_dull", 24, caps=False)
-    ring(p, (.008, -.0195, 0), Vector((.0565 * 1.25, 0, 0)), Vector((0, 0, .0565 * .85)), .0021, "brass_dull", 40, 6)  # its rim, rolled
-    p.ball(.0098, (-.0885, .015, 0), "brass_dull", seg=10)
-    p.ball(.0105, (0, -.155, 0), "amber_gem", seg=16)
+    blade(p, .68, .037, SINGLE, curve=.095, fuller=.72, leaf=.16, thick=.0040)
+    # A cup, and a bow from it round the knuckles, on the side of the edge, to the pommel.
+    p.lathe([(.012, -.004), (.040, -.007), (.055, -.020), (.0575, -.019), (.043, -.0035), (.014, .003)], (-.008, 0, 0), "brass_dull", 32, scale=(1.25, 1, .85))
+    p.curve([(-.070, -.018, 0), (-.079, -.055, 0), (-.062, -.105, 0), (-.014, -.134, 0)], [.0045, .007, .0065, .0045], "brass_dull", seg=10, steps=5)
+    p.curve([(.055, -.015, 0), (.078, -.006, 0), (.088, .012, 0)], [.008, .006, .008], "brass_dull", seg=10, steps=4)
+    wound(p, .118, .0145, 7, "ink", ((0, -.0004), (.30, .0013), (.70, .0013), (1, -.0004)))
+    pts, n = [], 7 * 11
+    for i in range(n + 1):  # wire, down in the groove
+        t, a = i / n, -math.tau * 7 * i / n
+        pts.append((math.cos(a) * (.0145 * fat(t) + .0005), -.118 * t, math.sin(a) * (.0145 * fat(t) * .78 + .0005)))
+    p.tube(pts, .0012, "brass_line", seg=4, _smooth=True)
+    p.lathe([(0, -.0225), (.0085, -.0220), (.0142, -.0190), (.0188, -.0125), (.0198, -.0065), (.0188, .0010), (.0150, .0062), (.012, .009), (.0138, .0115), (.0144, .0150), (.0132, .0182), (.009, .0190)], (0, -.134, 0), "brass_dull", 28, caps=False)
+    ring(p, (-.008, -.0195, 0), Vector((.0565 * 1.25, 0, 0)), Vector((0, 0, .0565 * .85)), .0021, "brass_dull", 42, 6)  # its rim, rolled
+    p.ball(.0098, (.0885, .015, 0), "brass_dull", seg=14)
+    for s in (-1, 1):
+        p.lathe([(.0088, -.004), (.0084, .0010), (.0060, .0034), (.0032, .0046), (0, .0050)], (0, -.1405, s * .0178), "amber_gem", 20, rot=(90 * s, 0, 0), caps=False)
+    peen(p, -.1558)
 
 
 wall3 = W(r.part("pegs"), 3)
@@ -1315,7 +1378,7 @@ def noose(c, rad, end, thick=.009):
 gp = r.part("gourd", (1.55, 3.35, 7.55), smooth_angle=60, swing=dict(sounds=["wood_0", "wood_1"], volume=.4, stiffness=10, damping=.6, push=22, limit=35, size=[.34, .5, .34], at_local=[0, -1.55, 0]),
             shatter=dict(of="wood", open=True, broken="gourd_broken", blow=2.4, count=26, shardcolour="#e8b45c"))
 noose((1.55, 3.42, 7.55), .085, (1.55, 3.35, 7.55))
-rope(gp, (0, .01, 0), (0, -1.225, 0), .010)
+rope(gp, (0, .01, 0), (0, -1.186, 0), .010)
 PROF = [(0, -1.865), (.035, -1.866), (.085, -1.855), (.14, -1.825), (.178, -1.775), (.190, -1.715), (.180, -1.65), (.148, -1.575), (.105, -1.505), (.076, -1.455), (.070, -1.42), (.078, -1.385), (.086, -1.35), (.080, -1.31), (.058, -1.275), (.030, -1.255), (.018, -1.235), (.014, -1.215), (0, -1.21)]
 PROF = [(max(0, q.x), q.y) for q in flow([(a, b, 0) for a, b in PROF[:14]], 2)] + PROF[14:]  # rounder than that
 def girl(y):
@@ -1324,24 +1387,49 @@ def girl(y):
             return r0 + (r1 - r0) * (y - y0) / max(1e-6, y1 - y0)
     return .01
 gp.sheet(lambda u, v: (lambda a, q: (math.cos(a) * q[0] * (1 + .018 * math.sin(a * 9)), q[1], math.sin(a) * q[0] * (1 + .018 * math.sin(a * 9))))(2 * math.pi * u, PROF[round(v * (len(PROF) - 1))]), 32, len(PROF) - 1, "gourd_skin", colour=lambda c: mix("#ecb558", "#93a044", max(0, min(1, (c.y + 1.33) * 7 + .25 * math.sin(math.atan2(c.z, c.x) * 9)))))
-for y in (-1.80, -1.62, -1.47):  # a net of twine
-    loop(gp, (0, y, 0), Vector((girl(y) * 1.012 + .004, 0, 0)), Vector((0, 0, girl(y) * 1.012 + .004)), .0050, 26, 4)
 def rind(a, y):
     """How far out the skin is there, on the flats that it is made of."""
     k = a / math.tau * 32
     (x0, z0), (x1, z1) = [(math.cos(b) * q, math.sin(b) * q) for b in (math.tau * math.floor(k) / 32, math.tau * (math.floor(k) + 1) / 32) for q in (girl(y) * (1 + .018 * math.sin(b * 9)),)]
     return (x0 * (z1 - z0) - z0 * (x1 - x0)) / max(1e-9, math.cos(a) * (z1 - z0) - math.sin(a) * (x1 - x0))
-strand = lambda a0, a1, y0, y1, n: cord(gp, [(math.cos(q) * rad, y, math.sin(q) * rad) for q, y, rad in ((a0 + (a1 - a0) * i / n, y0 + (y1 - y0) * i / n, max(.004, rind(a0 + (a1 - a0) * i / n, y0 + (y1 - y0) * i / n) + .0036)) for i in range(n + 1))], .0046, 4)
+
+
+def on_rind(a, y, lift):
+    """A place so far off the skin, straight out from it, also where it turns under."""
+    q0, q1 = Vector((girl(y - .004) if y > -1.861 else .004, y - .004)), Vector((girl(y + .004), y + .004))
+    n_ = Vector((q1.y - q0.y, q0.x - q1.x)).normalized() * lift
+    k = rind(a, -1.7) / girl(-1.7)
+    return Vector((math.cos(a) * (girl(y) * k + n_.x), y + n_.y, math.sin(a) * (girl(y) * k + n_.x)))
+
+
+# A net of twine: sixteen of them, half going round one way and half the other, and a knot wherever two meet.
+NET = (-1.8655, -1.832, -1.745, -1.650, -1.555, -1.450, -1.345, -1.262)
 for k in range(8):
-    a = k * math.pi / 4
-    strand(a, a, -1.8655, -1.80, 4)
-    strand(a, a + math.pi / 8, -1.80, -1.62, 7)
-    strand(a, a - math.pi / 8, -1.80, -1.62, 7)
-    strand(a + math.pi / 8, a + math.pi / 8, -1.62, -1.25, 12)
-loop(gp, (0, -1.869, 0), (.0085, 0, 0), (0, 0, .0085), .0055, 10)
+    for way in (1, -1):
+        pts = []
+        for j, (y0, y1) in enumerate(zip(NET, NET[1:])):
+            for e in (0, .5):
+                pts.append(on_rind((k + way * (j + e) / 2) * math.tau / 8, y0 + (y1 - y0) * e, .0040 + way * .0006))
+        q = (k + way * 3.5) * math.tau / 8
+        pts += [on_rind(q, NET[-1], .0046)] + [Vector((math.cos(q + way * d) * rad, y, math.sin(q + way * d) * rad)) for d, rad, y in ((.08, .0245, -1.238), (.2, .0195, -1.208), (.3, .0110, -1.182))]
+        cord(gp, [tuple(p_) for p_ in pts], .0040, 4)
+for j in range(1, 7):
+    for k in range(8):
+        gp.ball(.0074 if j < 5 else .0064, tuple(on_rind((k + j / 2) * math.tau / 8, NET[j], .0046)), "laid", (1, .85, 1), 5, uv_all=(.3, .02), colour="#d8cdb8")
+
+
+def bound(p):
+    """Where the net is gathered up, and the end of the rope is whipped on to it."""
+    for k in range(3):
+        q = .0152 + .0010 * math.sin(k * 2.2)
+        loop(p, (0, -1.194 + k * .0088, 0), (q, .0012, 0), (0, -.0010, q), .0050, 12, 5)
+
+
+bound(gp)
+gp.ball(.0125, (0, -1.8715, 0), "laid", (1, .72, 1), 10, uv_all=(.3, .02), colour="#d8cdb8")
 for k in range(5):  # its ends
     a = k * 1.257
-    cord(gp, [(.004 * math.cos(a), -1.868, .004 * math.sin(a)), (.010 * math.cos(a), -1.900, .010 * math.sin(a)), (.016 * math.cos(a + .4), -1.930 - .008 * (k % 3), .016 * math.sin(a + .4))], .0028, 4)
+    cord(gp, [(.004 * math.cos(a), -1.874, .004 * math.sin(a)), (.009 * math.cos(a), -1.898, .009 * math.sin(a)), (.012 * math.cos(a + .2), -1.916, .012 * math.sin(a + .2)), (.015 * math.cos(a + .4), -1.934 - .008 * (k % 3), .015 * math.sin(a + .4))], .0032, 5)
 for a, y, long, lean in ((205, -1.69, .11, 30), (228, -1.74, .085, -22), (188, -1.60, .06, 12), (215, -1.36, .05, -35), (250, -1.66, .09, 48)):
     # Cuts, open to the pale inside.
     q, li = math.radians(a), math.radians(lean)
@@ -1358,7 +1446,8 @@ for a, y, long, lean in ((205, -1.69, .11, 30), (228, -1.74, .085, -22), (188, -
 # And when somebody has. What there is of the neck is still in its net; the rest is on the boards.
 own = random.Random(3)
 gb = r.part("gourd_broken", (1.55, 3.35, 7.55), loose=True, smooth_angle=60)
-rope(gb, (0, .01, 0), (0, -1.225, 0), .010)
+rope(gb, (0, .01, 0), (0, -1.186, 0), .010)
+bound(gb)
 jag = [-1.47 + own.uniform(-.075, .055) for _ in range(16)]
 skin_ = lambda c: mix("#ecb558", "#93a044", max(0, min(1, (c.y + 1.33) * 7 + .25 * math.sin(math.atan2(c.z, c.x) * 9))))
 for way in (1, -1):
@@ -1379,8 +1468,10 @@ for k in range(8):
     knot = [sag(a + (e if j % 2 else 0), y + .012 * math.sin(k * 2.1 + j), d) for j, (y, d) in enumerate(((-1.40, .078), (-1.53, .094), (-1.67, .070), (-1.80, .040)))]
     left_ = sag(a - e, -1.53 + .012 * math.sin((k - 1) * 2.1 + 1), .094)
     low_ = sag(a - e, -1.80 + .012 * math.sin((k - 1) * 2.1 + 3), .040)
-    for pts in ([sag(a, -1.25, girl(-1.25) + .003), sag(a, -1.33, girl(-1.33) + .003), knot[0], knot[1], knot[2], knot[3], (.012, -1.93, .006)], [knot[0], left_, knot[2], low_]):
-        gb.tube(pts, .0036, "laid", seg=4, caps=False, _smooth=True)
+    for pts in ([(math.cos(a) * .0110, -1.182, math.sin(a) * .0110), (math.cos(a) * .0195, -1.208, math.sin(a) * .0195), (math.cos(a) * .0245, -1.238, math.sin(a) * .0245), sag(a, -1.265, girl(-1.265) + .005), sag(a, -1.33, girl(-1.33) + .004), knot[0], knot[1], knot[2], knot[3], (.012, -1.93, .006)], [knot[0], left_, knot[2], low_]):
+        cord(gb, [tuple(q_) for q_ in pts], .0038, 4)
+    for q_ in knot[:3]:
+        gb.ball(.0070, tuple(q_), "laid", (1, .85, 1), 5, uv_all=(.3, .02), colour="#d8cdb8")
 gb.ball(.011, (.012, -1.935, .006), "laid", (1, .8, 1), 8)
 for k in range(4):
     a = k * 1.6
@@ -1441,14 +1532,14 @@ for k, (y, f0, f1, tilt) in enumerate(((1.05, .10, .92, -1.1), (1.52, .22, .87, 
     for s in (long * .14, long * .86):
         knee(sh, shelf, s, -.31, -.028, .195, .0185)
     F.append((In(W(found, 8), (s0, y, 0), rot=(0, 0, tilt)), long, shelf))
-flask = lambda p, at, s, mat, prof: p.lathe([(a * s, b * s) for a, b in prof], at, mat, 18)
+flask = lambda p, at, s, mat, prof: p.lathe([(a * s, b * s) for a, b in prof], at, mat, 28)
 a, long, _ = F[0]
 x = books(a, .05, .62, 0, .25, .23, .165)
 
 
 def egg(p, rad, tall, c, spot, seed, many=40):
     """An egg on its blunt end, freckled, and most freckled round the wide part of it."""
-    own, seg, rows = random.Random(seed), 18, 10
+    own, seg, rows = random.Random(seed), 26 if rad > .04 else 18, 14 if rad > .04 else 10
     prof = [(rad * math.sin(t) * (1 + .12 * math.cos(t)), rad * tall * (1 - math.cos(t))) for t in (math.pi * i / rows for i in range(rows + 1))]
     on = lambda i, j: Vector((math.cos(2 * math.pi * i / seg) * prof[j][0], prof[j][1], math.sin(2 * math.pi * i / seg) * prof[j][0]))
     pale = mix(c, "#fff4e0", .35)
@@ -1480,10 +1571,10 @@ for s, rad, c, spot in ((.80, .066, "#8fb9c9", "#4a4038"), (.99, .049, "#e4d6b4"
     egg(In(a, (s, .004, .135), rot=(own.uniform(-5, 5), 0, own.uniform(-5, 5))), rad, 1.28, c, spot, round(s * 100))
 a, long, _ = F[1]
 flask(a, (.10, 0, .12), .20, "glass_amber", [(0, .004), (.15, 0), (.19, .02), (.20, .10), (.20, .55), (.17, .66), (.08, .76), (.07, .92), (.09, .93), (.09, .98), (.05, 1.0), (0, .99)])
-a.cyl(.0095, .035, (.10, .186, .12), "twig_pale", .012, 14, bevel=.002)
+a.lathe([(.0088, 0), (.0096, .010), (.0108, .024), (.0106, .0268), (.0090, .0280), (0, .0282)], (.10, .190, .12), "twig_pale", 18, caps=False)
 a.lathe([(0, .012), (.013, .012), (.013, .108), (.0105, .108), (.0105, .100), (0, .100)], (.104, 0, .122), "paper", 16, rot=(4, 0, -5))
 flask(a, (.225, 0, .15), .15, "glass_blue", [(0, .004), (.24, 0), (.33, .06), (.36, .20), (.31, .38), (.17, .52), (.08, .62), (.07, .88), (.10, .90), (.10, .96), (.05, .98), (0, .97)])
-a.cyl(.007, .03, (.225, .138, .15), "twig_pale", .010, 14, bevel=.002)
+a.lathe([(.0064, 0), (.0070, .009), (.0080, .021), (.0078, .0232), (.0066, .0242), (0, .0244)], (.225, .1395, .15), "twig_pale", 18, caps=False)
 books(a, .36, long - .10, 0, .25, .21, .15)
 # An armillary sphere, which says where everything is, as of some time ago.
 a, long, _ = F[2]
@@ -1517,11 +1608,23 @@ egg(In(a, (.10, .004, .135), rot=(4, 0, -5)), .060, 1.28, "#cfe0c4", "#5d6440", 
 # A snail's shell, and its owner's opinion is not recorded.
 q0 = Vector((long * .78, .037, .14))
 pts, rr = [], []
-for i in range(27):
-    t = i / 26
-    a_, rad = t * 4.6 * math.pi, .034 * (1 - t) ** 1.25
-    pts.append(tuple(q0 + Vector((math.cos(a_) * rad, math.sin(a_) * rad, .018 * t + .0)))), rr.append(max(.0018, .020 * (1 - t) ** 1.1))
-a.tube(pts, rr, "shell_egg", seg=9, colour="#dcb98a")
+for i in range(33):
+    t = i / 32
+    a_, rad = t * 4.8 * math.pi, .034 * (1 - t) ** 1.25
+    pts.append(tuple(q0 + Vector((math.cos(a_) * rad, math.sin(a_) * rad, .018 * t + .0)))), rr.append(max(.0016, .020 * (1 - t) ** 1.1 * (1.07 if i == 0 else 1)))
+at_whorl = {i: a.q(*q) for i, q in enumerate(pts)}
+
+
+def whorled(c):
+    """Bands across it, one for every time that it grew, and a dark line round the outside."""
+    i = min(at_whorl, key=lambda k: (Vector(at_whorl[k]) - c).length - rr[k])
+    return mix("#e9cfa2", ("#a9794a", "#d8b27c", "#c4955e", "#ecd8b2")[i % 4], .75)
+
+
+a.tube(pts, rr, "shell_egg", seg=11, caps=False, _smooth=True, colour=whorled)
+lip_ = [Vector(pts[0]) + (Vector((1, 0, 0)) * math.cos(q) + Vector((0, 0, 1)) * math.sin(q)) * rr[0] for q in (math.tau * k / 16 for k in range(17))]
+a.tube([tuple(q) for q in lip_[:-1]] + [tuple(lip_[0])], .0017, "shell_egg", seg=4, _smooth=True, colour="#f4e6cc")  # the lip of it
+a.sheet(lambda u, v: tuple(Vector(pts[0]) + (Vector((math.cos(-math.tau * u), 0, math.sin(-math.tau * u))) * rr[0] * v) + Vector((0, .012 * (1 - v) ** 1.5, 0))), 16, 3, "shell_egg", colour="#8a5f3a")
 w0 = F[0][0]
 for i in range(4):
     s = (1.17, 1.27, 1.37, 1.47)[i]
@@ -1529,14 +1632,16 @@ for i in range(4):
     k_ = r.part("trinket", F[0][2].q((F[0][1] - .42) + .105 * i, .0005, .15 + .03 * (i % 2)), grab=dict(name="Something shiny", mass=.1, sounds=["bell_1"] if i == 0 else ["glass_0", "glass_1"] if i % 2 else ["tink_0", "tink_1"]), touch=dict(sounds=[("bell_0", "glass_0", "tink_2", "glass_1")[i]], volume=.4))
     if i == 0:  # a bell
         tarnish = lambda c: mix("#8f7448", "#ffffff", max(0, min(1, .55 + 1.2 * noise.noise(c * 90) + 26 * (math.hypot(c.x, c.z) - .017))))
-        k_.lathe([(.0222, 0), (.0256, .0004), (.0268, .0018), (.0264, .0040), (.0243, .0078), (.0232, .0092), (.0236, .0100), (.0230, .0108), (.0210, .0126), (.0192, .0170), (.0180, .0220), (.0172, .0270), (.0163, .0312),
-                  (.0166, .0320), (.0159, .0328), (.0138, .0375), (.0105, .0412), (.0070, .0432), (.0040, .0440), (.0036, .0466), (0, .0470)], (0, 0, 0), "brass", 28, caps=False, colour=tarnish)
-        for q in ([(0, .0385), (.0128, .0355)], [(.0128, .0355), (.0165, .0240), (.0200, .0110)], [(.0200, .0110), (.0222, .0)]):  # one at a time, or it would be closed round the outside
-            k_.lathe(q, (0, 0, 0), "brass_dull", 28, caps=False, colour="#9a8a6a")
-        ring(k_, (0, .0535, 0), Vector((.0068, 0, 0)), Vector((0, .0078, 0)), .0019, "brass", 18, 8)
-        # Its tongue, on a wire, a little to one side.
-        k_.tube([(0, .0385, 0), (.0020, .024, .0008), (.0052, .0085, .0018)], .0009, "iron", seg=5, caps=False)
-        k_.lathe([(0, .0018), (.0030, .0026), (.0046, .0052), (.0040, .0080), (.0018, .0104), (0, .0110)], (.0054, 0, .0019), "iron", 10, caps=False)
+        k_.lathe([(.0222, 0), (.0238, -.0002), (.0258, .0005), (.0268, .0018), (.0264, .0040), (.0243, .0078), (.0232, .0092), (.0236, .0100), (.0210, .0126), (.0190, .0176), (.0176, .0245), (.0163, .0312), (.0166, .0320), (.0159, .0328),
+                  (.0138, .0375), (.0096, .0418), (.0088, .0440), (0, .0450)], (0, .0002, 0), "brass", 32, caps=False, colour=tarnish)
+        for q in ([(0, .0385), (.0085, .0375), (.0128, .0350)], [(.0128, .0350), (.0160, .0240), (.0196, .0115)], [(.0196, .0115), (.0222, .0)]):  # one at a time, or it would be closed round the outside
+            k_.lathe(q, (0, .0002, 0), "brass_dull", 32, caps=False, colour="#9a8a6a")
+        # Its loop, cast with it: thick where it stands on the crown, and worn thin inside at the top.
+        k_.curve([(-.0066, .0425, 0), (-.0074, .0480, 0), (-.0062, .0555, 0), (0, .0592, 0), (.0062, .0555, 0), (.0074, .0480, 0), (.0066, .0425, 0)], [.0028, .0022, .0020, .0017, .0020, .0022, .0028], "brass", seg=9, steps=3, colour=tarnish)
+        # A staple in the crown of it, and its tongue hooked over that and hanging straight.
+        k_.curve([(-.0034, .0390, 0), (-.0032, .0345, 0), (0, .0322, 0), (.0032, .0345, 0), (.0034, .0390, 0)], .0008, "iron", seg=5, steps=2)
+        ring(k_, (0, .0304, 0), Vector((0, .0026, 0)), Vector((0, 0, .0026)), .0008, "iron", 16, 6)
+        k_.lathe([(0, .0018), (.0010, .0019), (.0014, .0028), (.0014, .0044), (.0030, .0052), (.0046, .0070), (.0051, .0092), (.0045, .0114), (.0028, .0132), (.0014, .0146), (.0010, .0170), (.0010, .0262), (.0013, .0280), (0, .0286)], (0, 0, 0), "iron", 14, caps=False)
     elif i == 1:  # a cut stone: 57 faces, as a jeweller cuts them, lying as they lie, on one side of its point
         R_ = .0232
         at_ = lambda rad, y, a: Vector((math.cos(math.radians(a)) * rad * R_, y * R_, math.sin(math.radians(a)) * rad * R_))
@@ -1832,13 +1937,28 @@ rope(ln_, (0, .01, 0), (0, -1.30, 0), .0095)
 cage = [(.018, -1.285), (.075, -1.315), (.135, -1.385), (.170, -1.475), (.172, -1.560), (.145, -1.645), (.095, -1.710), (.045, -1.742)]
 ln_.lathe([(0, -1.268), (.016, -1.272), (.030, -1.288), (.052, -1.298), (.060, -1.308), (.052, -1.314), (0, -1.316)][::-1], (0, 0, 0), "twig", 28)
 fine_ = flow([(rad, y, 0) for rad, y in cage], 2)
-for i in range(16):
-    a, lean = i / 16 * 2 * math.pi, .55 if i % 2 else -.55
+for i in range(16):  # half of them lean one way, and lie inside those that lean the other
+    a, lean, lay = i / 16 * 2 * math.pi, .55 if i % 2 else -.55, .0074 if i % 2 else -.0074
     n = len(fine_) - 1
-    ln_.tube([(math.cos(a + lean * k / n) * q.x * (1 + .010 * (-1) ** i), q.y, math.sin(a + lean * k / n) * q.x * (1 + .010 * (-1) ** i)) for k, q in enumerate(fine_)], [.0058 + .0006 * math.sin(k * 1.3 + i) for k in range(n + 1)], "withy", seg=4, caps=False, _smooth=True, colour=mix(STICKS[i % 9], STICKS[i * 5 % 9], .4))
-for y, rad in ((-1.385, .137), (-1.52, .176), (-1.645, .147), (-1.735, .052)):  # in and out between the others
-    ln_.tube([(math.cos(q) * (rad + .0055 * math.cos(q * 8)), y + .004 * math.sin(q * 3 + y * 40), math.sin(q) * (rad + .0055 * math.cos(q * 8))) for q in (2 * math.pi * j / 36 for j in range(37))], .0050, "withy", seg=4, _smooth=True, colour=mix(STICKS[round(-y * 100) % 9], "#b8a488", .4))
-ln_.lathe([(0, -1.655), (.030, -1.648), (.066, -1.618), (.092, -1.565), (.098, -1.505), (.085, -1.440), (.056, -1.385), (.030, -1.350), (.026, -1.325), (.026, -1.310)], (0, 0, 0), "amber_lamp", 28, caps=False)
+    ln_.tube([(math.cos(a + lean * k / n) * (q.x + lay * min(1, k / 3)), q.y, math.sin(a + lean * k / n) * (q.x + lay * min(1, k / 3))) for k, q in enumerate(fine_)], [.0058 + .0006 * math.sin(k * 1.3 + i) for k in range(n + 1)], "withy", seg=4, caps=False, _smooth=True, colour=mix(STICKS[i % 9], STICKS[i * 5 % 9], .4))
+for y in (-1.385, -1.52, -1.645):  # and the hoops go between the two
+    rad = next(p0.x + (p1.x - p0.x) * (y - p0.y) / (p1.y - p0.y) for p0, p1 in zip(fine_, fine_[1:]) if p1.y <= y <= p0.y)
+    ln_.tube([(math.cos(q) * rad, y + .0025 * math.sin(q * 3 + y * 40), math.sin(q) * rad) for q in (2 * math.pi * j / 40 for j in range(41))], .0044, "withy", seg=5, _smooth=True, colour=mix(STICKS[round(-y * 100) % 9], "#b8a488", .4))
+# All their ends are let into a turned foot.
+ln_.lathe([(0, -1.764), (.012, -1.763), (.019, -1.758), (.022, -1.752), (.034, -1.7505), (.0545, -1.7465), (.0585, -1.7410), (.0560, -1.7350), (.044, -1.7315), (0, -1.7305)], (0, 0, 0), "twig", 28, caps=False)
+glow_ = [(0, -1.655), (.030, -1.648), (.066, -1.618), (.092, -1.565), (.098, -1.505), (.085, -1.440), (.056, -1.385), (.030, -1.350), (.026, -1.325), (.026, -1.310)]
+glow_ = [(max(0, q.x), q.y) for q in flow([(rad, y, 0) for rad, y in glow_], 2)]
+
+
+def lit(c):
+    """A gourd with a light in it: brightest where that is, and redder through the ribs of it and where it is thick."""
+    a = math.atan2(c.z, c.x)
+    q = max(0, 1 - ((c.y + 1.535) / .125) ** 2)
+    rib = (.5 + .5 * math.cos(a * 9)) ** 3
+    return mix(mix("#dda066", "#fff4de", q ** .6), "#e6a55c", .34 * rib + .18 * max(0, noise.noise(c * 24)))
+
+
+ln_.sheet(lambda u, v: (lambda a, q: (lambda rad: (math.cos(a) * rad, q[1], math.sin(a) * rad))(q[0] * (1 - .035 * (.5 + .5 * math.cos(a * 9)) ** 2 * min(1, max(0, -1.36 - q[1]) * 14))))(math.tau * u, glow_[round(v * (len(glow_) - 1))]), 36, len(glow_) - 1, "amber_lamp", soft_to=80, colour=lit)
 
 fern_ = random.Random(31)
 
@@ -1863,8 +1983,17 @@ def fern(p, at, size, luck):
             spine.append((q.copy(), over_, Vector((-math.sin(b), 0, math.cos(b)))))
             q += go * long / 6
         roll = fern_.uniform(-.25, .25)
-        p.sheet(lambda u, v: (lambda s: s[0] + (s[2] * math.cos(roll) + s[1] * math.sin(roll)) * ((u - .5) * long * .36) + s[1] * (abs(2 * u - 1) * long * .030))(spine[round(v * 6)]), 2, 6, leafy,
-                colour=lambda co, k_=fern_.uniform(-.12, .12): mix(leaf_(co), "#c8d47a" if k_ > 0 else "#2c5836", abs(k_) * 2), sway=lambda co: max(0, (co - at).length / size) * .8, uv_scale=(1, 1))
+        def rib(t, spine=spine):
+            """A place on its midrib, what is up there, and what is to the side."""
+            k, e = min(5, int(t * 6)), t * 6 - min(5, int(t * 6))
+            return [x.lerp(y, e) for x, y in zip(spine[k], spine[k + 1])]
+        blow = lambda co: max(0, (co - at).length / size) * .8
+        # The blade begins some way up the stalk, with its shortest leaflets.
+        p.sheet(lambda u, v: (lambda s: s[0] + ((s[2] * math.cos(roll) + s[1] * math.sin(roll)) * ((u - .5) * long * .36) + s[1] * (abs(2 * u - 1) * long * .030)) * min(1, .42 + 2.6 * v))(rib(.13 + .87 * v)), 2, 7, leafy,
+                colour=lambda co, k_=fern_.uniform(-.12, .12): mix(leaf_(co), "#c8d47a" if k_ > 0 else "#2c5836", abs(k_) * 2), sway=blow, uv_scale=(1, 1))
+        p.tube([tuple(rib(t)[0]) for t in (0, .07, .16, .30, .50, .72)], [size * q for q in (.0150, .0120, .0088, .0072, .0052, .0022)], leafy, seg=3, caps=False, _smooth=True, uv_all=(.5, .012), sway=blow,
+               colour=lambda co: mix("#7a5330", "#a4b262", max(0, min(1, (co - at).length / size * 3.2 - .25))))
+    p.ball(size * .055, tuple(at + Vector((0, size * .012, 0))), leafy, (1, .9, 1), 8, rough=.35, uv_all=(.5, .012), colour="#5c4026")  # what they all come out of
     for i in range(2):
         a, tall, curl_ = first + 1 + i * 2.6, size * fern_.uniform(.30, .44), size * .055
         out = Vector((math.cos(a), 0, math.sin(a)))
@@ -1940,7 +2069,7 @@ for k, (x, z, s, q) in enumerate(((3.42, 2.45, .62, 1), (-3.72, 6.25, .55, .88))
         a, d = old.uniform(0, 6.28), old.uniform(.16, .30)
         w = old.uniform(.005, .013)
         left.ball(w, (math.cos(a) * d, w * .5, math.sin(a) * d), "soil" if i % 3 else "clay", (1, .7, old.uniform(.7, 1.2)), 5, rough=.3)
-    pots.lathe([(0, 0), (.150, 0), (.172, .008), (.176, .020), (.168, .022), (.150, .012), (0, .012)], (x, 0, z), "clay", 24, scale=q)
+    pots.lathe([(0, 0), (.150, 0), (.172, .008), (.176, .020), (.168, .022), (.150, .012), (0, .012)], (x, 0, z), "clay", 30, scale=q)
     pots.lathe([(0, .008), (.098, .008), (.106, .016), (.140, .190), (.152, .194), (.156, .202), (.156, .234), (.150, .241), (.138, .241), (.133, .234), (.128, .205)], (x, 0, z), "clay", 28, scale=q, caps=False)
     pots.sheet(lambda u, v: (x + math.cos(-2 * math.pi * u) * .131 * q * v, (.212 + .012 * noise.noise(Vector((math.cos(2 * math.pi * u) * v * 5, math.sin(2 * math.pi * u) * v * 5, x)))) * q, z + math.sin(-2 * math.pi * u) * .131 * q * v), 28, 3, "soil")
     fern(over, (x, .20 * q, z), s * .92, 11)
@@ -1965,24 +2094,31 @@ for k, (a, y, s) in enumerate(((286, .92, .15), (296, 1.08, .12), (281, 1.21, .0
     g = In(over, (TR[0] + x, y, TR[1] + z), rot=(0, math.degrees(math.atan2(math.cos(q), math.sin(q))), 0))
     s *= 1.12
 
+    lobe = lambda a, k=k: .92 + .055 * math.sin(a * 3 + k) + .040 * math.sin(a * 5.7 + k * 2) + .022 * math.sin(a * 11 + k * 3)
+
     def shelf_(u, v, low, s=s, k=k):
-        """Half a plate, thick where it holds on, that thins to a rolled rim which goes up and down."""
-        v = 1 - (1 - v) ** 1.5  # most of the rows where it turns over
+        """Half a plate, thick where it holds on: a roll for each year that it grew, a crease between them, and a round lip that
+        goes up and down."""
         a = math.pi * (u - .5)
-        far = s * (.92 + .05 * math.sin(a * 3 + k) + .03 * math.sin(a * 7 + k * 2)) * v
-        y = s * v * v * (.050 * math.sin(a * 4 + k * 1.7) - .06)
-        y += s * (-.13 * (1 - v ** 5) - .16 * (1 - v) if low else .36 * max(0, 1 - v ** 2.4) ** .75 + .012 * math.sin(v * 24) * (1 - v))
+        far = s * lobe(a) * v
+        lip = s * v * v * (.045 * math.sin(a * 4 + k * 1.7) + .020 * math.sin(a * 9 + k) - .03)
+        if low:
+            y = lip - s * (.075 * math.sin(math.pi / 2 * min(1, (1 - v) * 9)) + .17 * (1 - v) ** 1.4)
+        else:
+            y = lip + s * (.21 * (1 - v ** 1.15) + .036 * abs(math.sin(math.pi * 3 * v)) ** .55 * (.5 + .5 * v))
         return math.sin(a) * far * 1.06, y, math.cos(a) * far - .012 * (1 - v)
 
-    def zones(co, o_=Vector(g.q(0, 0, 0)), s=s, k=k):
+    def zones(co, back_=g.m.inverted(), s=s, k=k):
         """A ring for each year: dark by the tree, red-brown, amber, and a pale edge where it is still growing."""
-        d = Vector((co.x - o_.x, 0, co.z - o_.z)).length / s + .02 * noise.noise(co * 40)
-        q = mix("#4a2a1c", "#9c5a30", max(0, min(1, d * 1.9)))
-        q = mix(q, "#c98a4a", max(0, min(1, (d - .52) * 5)))
-        q = mix(q, "#5d3722", .55 * max(0, math.cos(d * 26 + k)) ** 3)
-        return mix(q, "#f1e2be", max(0, min(1, (d - .80) * 9)))
-    g.sheet(lambda u, v: shelf_(u, v, False), 16, 7, "shell_egg", colour=zones)
-    g.sheet(lambda u, v: shelf_(1 - u, v, True), 16, 3, "shell_egg", colour="#eadfc4")
+        q = back_ @ co
+        d = math.hypot(q.x / 1.06, q.z) / s / lobe(math.atan2(q.x / 1.06, max(1e-6, q.z))) + .012 * noise.noise(co * 40)
+        c = mix("#43261a", "#8e4f2b", max(0, min(1, d * 1.7)))
+        c = mix(c, "#c07c3e", max(0, min(1, (d - .60) * 6)))
+        c = mix(c, "#3f2417", .62 * max(0, 1 - abs(d * 3 - round(d * 3)) * 6) * (.2 < d < .9))
+        return mix(c, "#f3e6c6", max(0, min(1, (d - .90) * 16)))
+    yearly = (0, .18, .333, .39, .53, .667, .73, .86, .95, .985, 1)
+    g.sheet(lambda u, v: shelf_(u, yearly[round(v * 10)], False), 20, 10, "shell_egg", colour=zones)
+    g.sheet(lambda u, v: shelf_(1 - u, (0, .75, .95, 1)[round(v * 3)], True), 20, 3, "shell_egg", colour=lambda co: mix("#e9dcc0", "#b89a72", max(0, min(1, .3 + noise.noise(co * 60)))))
 for i in range(1, len(line) - 1):  # and along the rail
     if i in (6, 7, 8):  # except where one steps off
         continue
@@ -2185,4 +2321,40 @@ for q, s in ((.4, 1), (2.5, .96), (4.6, 1.03)):
     e = In(n, (math.cos(q) * .036, .046, math.sin(q) * .036), rot=(68, 90 - math.degrees(q), 0))
     egg(In(e, (0, -.034 * s, 0)), .026 * s, 1.31, "#a9d6d2", "#5a4a3e", round(q * 10), 30)
 r.spot("bunny", (-2.4, .01, 3.0), (0, 110, 0))
+
+
+def out_of_sight(parts, still):
+    """Takes the faces away that nobody can see from anywhere indoors or on the balcony: sticks behind sticks, and the backs of books."""
+    pts, faces = [], []
+    turned_ = lambda p: Matrix.Translation(p.at) @ place((0, 0, 0), p.rot)
+    for p in still:
+        at, k = turned_(p), len(pts)
+        p.bm.verts.index_update()
+        pts += [at @ v.co for v in p.bm.verts]
+        faces += [[k + v.index for v in f_.verts] for f_ in p.bm.faces]
+    tree = BVHTree.FromPolygons(pts, faces)
+    eyes = [Vector((-4.6 + 9.2 * (i + .5) / 9, y, .3 + 11.4 * (k + .5) / 11)) for i in range(9) for k in range(11) for y in (.10, .9, 1.7)]
+    eyes += [Vector((nx + x, y, nz + z)) for x in (-.6, 0, .6) for y in (.65, 1.1) for z in (-.6, 0, .6)]
+    eyes += [Vector((x, y, z)) for x in (-1.2, 0, 1.2) for y in (.6, 1.6) for z in (-2, -.6)]
+    eyes += [Vector((3.6 * math.cos(q), y, 9 + 3.25 * math.sin(q))) for q in (math.pi * k / 10 for k in range(11)) for y in (.5, 1.3, 2.0)]  # leaning out over the rail
+    for p in parts:
+        at, gone = turned_(p), []
+        turn = at.to_3x3()
+        p.bm.normal_update()
+        for f_ in p.bm.faces:
+            c, n = at @ f_.calc_center_median(), turn @ f_.normal
+            looks = sorted((e for e in eyes if (e - c).dot(n) > -.03), key=lambda e: (e - c).length)
+            if p.name == "nest" and (f_.calc_area() > .010 or tree.ray_cast(c + n * .001, n, .08)[0] is None):
+                continue  # only what has another stick right in front of it, and never what lies behind them all
+            own_ = [at @ v.co for v in f_.verts]
+            some = [c, *(c.lerp(q, .94) for q in own_), *(c.lerp((q + g) / 2, .94) for q, g in zip(own_, own_[1:] + own_[:1])), *(c.lerp(q, .5) for q in own_)]
+            if not any(tree.ray_cast(q, (e - q).normalized(), (e - q).length)[0] is None for q in (q + n * .001 for q in some) for e in looks):
+                gone.append(f_)
+        print("[cor] out of sight:", p.name, len(gone), "of", len(p.bm.faces))
+        bmesh.ops.delete(p.bm, geom=gone, context="FACES")
+
+
+named, line_ = {p.name: p for p in r.parts}, r._line
+hidden = [named[k] for k in ("nest", "finds", "shelves", "dresser", "balcony", "old_tree", "doorframe")]
+r._line = lambda: (line_(), out_of_sight(hidden, hidden + [named[k] for k in ("walls", "floor", "roof")]))  # when what is open has been given its inside
 r.save()

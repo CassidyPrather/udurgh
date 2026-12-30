@@ -58,8 +58,8 @@ Material:
     - _WorldUV: 0
     - _Wrap: 0
     m_Colors:
-    - _Color: {r: 1, g: 0.6039216, b: 0.2509804, a: 1}
-    - _EmissionColor: {r: 1.25, g: 0.3701729, b: 0.04292476, a: 1.25}
+    - _Color: {r: 0.1254902, g: 0.078431375, b: 0.03137255, a: 1}
+    - _EmissionColor: {r: 1.12, g: 1.12, b: 1.12, a: 1.12}
     - _TraceColor: {r: 0.2, g: 1, b: 0.8, a: 1}
     - _TraceOld: {r: 0.2, g: 0.2, b: 1, a: 1}
     - _TraceU: {r: 0, g: 0, b: 0, a: 0.5}

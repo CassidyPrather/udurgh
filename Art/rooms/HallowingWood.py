@@ -16,6 +16,8 @@ import bmesh
 from kit import Room, mix, place
 from mathutils import Vector, noise
 from models import load, put
+from mathutils.bvhtree import BVHTree
+from mathutils.geometry import convex_hull_2d
 
 r = Room("HallowingWood", seed=31)
 rng = r.random
@@ -273,7 +275,7 @@ while len(hits) < 11:
         hits.append(q)
 hits += [(sin(a) * .168, cos(a) * .168, a, .075, .005, .014) for a in (215, 338, 71)]
 camp.sawn(block, [(q.x * k, q.z * k) for q, k in sawn], RIM[-1][1], .398 / .2226, hits)
-axe = r.part("axe", (x - .02, level(x, z) + .354, z + .02), (0, 30, 0), grab=dict(name="Axe", mass=1.2, tags_out=["Projectile", "Weapon", "Damage", "DamageSharp"], tip=[0, 0, 0], radius=.05, sounds=["wood_0", "wood_1"]))
+axe = r.part("axe", (x - .02, level(x, z) + .354, z + .02), (0, 30, 0), smooth_angle=50, grab=dict(name="Axe", mass=1.2, tags_out=["Projectile", "Weapon", "Damage", "DamageSharp"], tip=[0, 0, 0], radius=.05, sounds=["wood_0", "wood_1"]))
 camp.axe(axe, made)
 # The next one to be split. It stands clear of the axe, which would otherwise see to it by itself.
 x, z = 3.70, .56
@@ -284,7 +286,7 @@ split = r.part("log_split", log, loose=True)
 for dx, dz, yaw, lean in ((-.15, .06, 24, 8), (.17, .13, -38, -11)):
     # Fallen open, the clean side up.
     way = Vector((sin(yaw), 0, cos(yaw))) * .2
-    camp.billet(split, Vector((dx, .108, dz)) - way, Vector((dx, .108, dz)) + way, .112, 90 + lean, 270 + lean, made, ridges=.007)
+    camp.billet(split, Vector((dx, .108, dz)) - way, Vector((dx, .108, dz)) + way, .112, 90 + lean, 270 + lean, made, n=14, ridges=.007)
 for dx, dz, yaw in ((.02, .34, 50), (-.33, .20, 110), (.40, -.02, 15)):  # chips
     way = Vector((sin(yaw), 0, cos(yaw))) * made.uniform(.05, .08)
     camp.billet(split, Vector((dx, .012, dz)) - way, Vector((dx, .014, dz)) + way, .030, 150, 215, made, n=3)
@@ -766,13 +768,12 @@ foot = Vector((fx, 0, fz)) - way * 1.25
 brand = r.part("brand", (foot.x, level(foot.x, foot.z) + .006, foot.z), (0, BRAND + 180, 0), smooth_angle=50,
                grab=dict(name="Burning stick", mass=.3, tags_out=["Fire", "Hot"], tip=[0, .50, .84], radius=.05, sounds=["wood_0", "wood_1"], home_after=60))
 wood = [(.002, .012, 0), (-.006, .125, .20), (.008, .235, .42), (.002, .352, .62), (0, .462, .80)]
-brand.curve(wood, [.013, .0155, .0145, .0135, .011], "hw_bark", seg=8, steps=4, colour=lambda c: mix("#ffffff", "#1b1512", max(0, min(1, (c.z - .50) * 5))))
-brand.curve([(.006, .20, .355), (.050, .262, .395), (.072, .312, .392)], [.0075, .006, .004], "hw_bark", seg=6, steps=3)
-brand.lathe([(0, -.022), (.0145, -.014), (.0165, .004), (.0125, .020), (0, .027)], wood[-1], "hw_coals", 9, (60, 0, 0), caps=False, wobble=.2)
+camp.burning_stick(brand, wood, random.Random(205))
+brand.lathe([(0, -.022), (.0125, -.014), (.0140, .002), (.0112, .014), (.0050, .021), (0, .023)], wood[-1], "hw_coals", 10, (60, 0, 0), caps=False, wobble=.2)
 # Tongues of it, each bent its own way: pale where it leaves the wood, red at the tip.
 for dx, dz, k, bx_, bz_ in ((0, .002, .92, .016, -.012), (.011, -.020, .70, .030, .010), (-.011, -.028, .78, -.024, -.018), (.003, -.056, .56, .010, -.026), (-.006, -.086, .38, -.014, .004)):
     root = Vector((dx, .455 + dz * .58, .80 + dz))
-    brand.curve([root + Vector((bx_ * t * t + .006 * math.sin(t * 7 + dz * 90), .150 * k * t, bz_ * t * t)) for t in (0, .2, .45, .72, 1)], [.009 * k, .0165 * k, .0130 * k, .0065 * k, .0008], "wick", seg=8, steps=3,
+    brand.curve([root + Vector((bx_ * t * t + .006 * math.sin(t * 7 + dz * 90), .150 * k * t, bz_ * t * t)) for t in (0, .2, .45, .72, 1)], [.009 * k, .0165 * k, .0130 * k, .0065 * k, .0008], "wick", seg=7, steps=3,
                 colour=lambda c, y=root.y, k=k: mix("#fff0b0", "#ff5a20", max(0, min(1, (c.y - y) / (.150 * k)))))
 r.spot("sound", (fx, .4, fz), clip="loop_fire", volume=.6, reach=11)
 r.light((fx, 0.9, fz), "#ff8f45", 5.0, 13, bulb=0.3)
@@ -846,20 +847,93 @@ def frames(p, by=.005):
 frames(tent)
 put(tent, "tent/trim", scale=1.0015, keep=seam)  # a hair larger, so that they stand clear of the cloth
 put(tent, "tent/poles")
-tent.box((2.44, .02, 2.44), (0, .012, 0), "ink", bevel=0)
+# Sewn, not only cut: the fly has a hem turned over a cord, and the door has a zip.
+ROPE, THREAD_ = "#cdbd93", "#e6c79c"
+
+
+def rim_of(low, many):
+    """The edge of a piece of the tent that goes round and is at least so high, in order."""
+    corners, groups, _ = load("tent")["body"]
+    where, spare = lambda i: tuple(round(v, 3) for v in corners[i]), {}
+    for faces in groups.values():
+        for vi, _ in faces:
+            for i, j in zip(vi, [*vi[1:], vi[0]]):
+                e = frozenset((where(i), where(j)))
+                if len(e) == 2:
+                    spare[e] = spare.get(e, 0) + 1
+    near = {}
+    for e, n in spare.items():
+        if n == 1:
+            a, b = sorted(e)
+            near.setdefault(a, []).append(b)
+            near.setdefault(b, []).append(a)
+    found, seen = [], set()
+    for s in sorted(near):
+        line = [s] if s not in seen else []
+        seen.add(s)
+        while line and (n := [q for q in near[line[-1]] if q not in seen]):
+            line.append(n[0])
+            seen.add(n[0])
+        if len(line) > 1 and min(q[1] for q in line) > low and len(line) == many:
+            found.append(line)
+    return found
+
+
+
+def sewn_up(tent):
+    """The hem of the fly and the zip of the door."""
+    hem = max(rim_of(.6, 64), key=lambda line: sum(q[1] for q in line))
+    turns_at = [k for k in range(64) if abs(abs(hem[k][0]) - abs(hem[k][2])) < .03]
+    line = [Vector(q) - Vector((0, .002, 0)) for k, q in enumerate(hem) if any((k - t) % 64 in (0, 1, 2, 63, 62) or (k - t) % 2 == 0 for t in turns_at[:1])]
+    tent.tube([*line, line[0]], .0070, "hw_tent", seg=4, _smooth=True, caps=False, colour="#a08a80")
+    tent.bm.normal_update()
+    sewn = BVHTree.FromBMesh(tent.bm)
+    door = next(line for line in rim_of(.1, 42) if abs(max(q[0] for q in line) - .4) < .02 and max(q[2] for q in line) < -.8)
+    door = sorted((q for q in door if q[0] < .398), key=lambda q: math.atan2(q[1] - .56, -(q[0] - .398) + .001))
+    door = [Vector(q) for q in door]
+    face_ = Vector((0, .42, -.91))
+    tent.tube(door[::2] + door[-1:], .0040, "ink", seg=4, _smooth=True, caps=False)
+    camp.dashes(tent, sewn, door, face_, -.0070, .0215, (.0112, .0065), "steel", "#ffffff")
+    camp.dashes(tent, sewn, door, face_, .0100, .0300, (.0190, .0017), "white", THREAD_)
+    # The zip's slider is at the bottom, where whoever opened it let go, with a tab to pull.
+    low = door[0] if door[0].y < door[-1].y else door[-1]
+    low = low + Vector((-.030, .004, -.006))
+    tent.box((.024, .017, .010), tuple(low), "steel", (-25, 0, 5), bevel=.002, segments=1)
+    tent.box((.012, .036, .0035), tuple(low + Vector((.002, -.022, -.013))), "steel", (-8, 0, 5), bevel=0)
+    tent.box((.018, .030, .0050), tuple(low + Vector((.003, -.050, -.016))), "ink", (-4, 0, 5), bevel=0)
+
+
+sewn_up(tent)
+tent.box((2.584, .018, 2.584), (0, .011, 0), "ink", bevel=0)      # up to the walls: no daylight comes in under them
+# A woven mat on that, bound along its edges, not quite flat.
+tent.sheet(lambda u, v: ((u - .5) * 2.30, .0235 + .0022 * math.sin(u * 9 + v * 4) * math.sin(v * 13), (v - .5) * 2.24), 5, 5, "hw_flannel", uv_scale=(2.3, 2.24), colour="#c9b79a")
+tent.tube([(sx * 1.150, .0245, sz * 1.120) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))], .0065, "soft", seg=5, colour="#8a4a34")
 for sx in (-1, 1):
     for sz in (-1, 1):
         put(tent, "tent/stake", (sx * 1.44, -.02, sz * 1.44), (sz * 18, 0, -sx * 18))
-        tent.tube([(sx * 1.27, .05, sz * 1.27), (sx * 1.44, .07, sz * 1.44)], .005, "ink", seg=5)
+        # A strap of webbing from the corner, sewn into a loop that the peg goes through.
+        a_, b_, wide_ = Vector((sx * 1.268, .048, sz * 1.268)), Vector((sx * 1.478, .073, sz * 1.478)), Vector((sz * .0095, 0, -sx * .0095))
+        tent.sheet(lambda u, v: a_.lerp(b_, v) + wide_ * (2 * u - 1) * (1 - .25 * v), 1, 3, "ink", thick=.0035)
 # A line from the middle of each side of the fly, drawn out to a peg with a slide on it.
 for sx, sz in ((1, 0), (-1, 0), (0, 1)):  # the door is on the fourth
     top = max((c for c in load("tent")["trim"][0] if c.y > 1.02 and abs(c.x * sz + c.z * sx) < .14), key=lambda c: c.x * sx + c.z * sz)
     peg = Vector((sx * 1.86, .04, sz * 1.86 + (.10 if sx else 0)))
     peg.y = level(*(place((TENT[0], ty, TENT[1]), (0, -74, 0)) @ peg).xz) - ty + .055
-    tent.tube([top, top.lerp(peg, .5) - Vector((0, .010, 0)), peg], .0032, "ink", seg=5)
-    slide = top.lerp(peg, .60) - Vector((0, .009, 0))
+    # It hangs a little: rope, through an eye on the fly, down to the slide, round the peg and back up to the slide.
     way_ = (peg - top).normalized()
-    tent.tube([slide - way_ * .020, slide + way_ * .020], .0085, "steel", seg=6)
+    side_ = way_.cross(Vector((0, 1, 0))).normalized()
+    flat_ = side_.cross(way_)
+    hang = lambda t: top.lerp(peg, t) - Vector((0, .034 * 4 * t * (1 - t), 0))
+    tent.tube([top + way_ * .014 + side_ * (.011 * math.sin(t)) + way_ * (.011 * -math.cos(t)) for t in (math.tau * k / 8 for k in range(9))], .0030, "steel", seg=3, _smooth=True)
+    tent.tube([top + way_ * .020, *(hang(t) for t in (.12, .24, .36, .48, .60))], .0044, "soft", seg=5, _smooth=True, colour=ROPE)
+    slide = hang(.62)
+    along = (hang(.66) - hang(.58)).normalized()
+    ends = [slide + along * d + side_ * s * w_ for d, s, w_ in ((-.026, -1, .010), (-.026, 1, .010), (.026, 1, .014), (.026, -1, .014))]
+    up_ = side_.cross(along) * .0028
+    tent.mesh([*(q - up_ for q in ends), *(q + up_ for q in ends)], [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], "steel")
+    loop = [slide + along * .020 - side_ * .008, peg.lerp(slide, .5) - side_ * .007 - Vector((0, .008, 0)), peg - side_ * .007 - way_ * .01, peg + way_ * .006, peg + side_ * .007 - way_ * .01, peg.lerp(slide, .5) + side_ * .007 - Vector((0, .006, 0)), slide + along * .020 + side_ * .008]
+    tent.tube(loop, .0042, "soft", seg=4, _smooth=True, colour=ROPE)
+    tent.ball(.0085, tuple(slide - along * .016 + flat_ * .005), "soft", (1, .8, 1), seg=6, colour=ROPE)      # the knot that keeps it there
     put(tent, "tent/stake", tuple(peg - Vector((0, .065, 0))), (sz * 18, 0, -sx * 18))
 bags = r.part("sleeping_bags", (TENT[0], ty + .02, TENT[1]), (0, -74, 0), touch=dict(sounds=["zip_0", "cloth_1", "cloth_2"], volume=.5))
 camp.sleeping_bag(bags, (.50, 0, .10), 3, "#a03a2c", small)
@@ -890,7 +964,7 @@ r.spot("flame", at(sx - .145, TOP + .112, sz), (0, 0, 0), name="ring2", size=[.1
 kettle = r.part("kettle", at(sx - .145, TOP + .130, sz), (0, kyaw, 0), grab=dict(name="Kettle", pour=dict(lip=[.18, .14, 0]), sounds=["metal_0", "metal_1"], home_after=60))
 camp.kettle(kettle)
 r.spot("bits", at(sx - .145 + .18, TOP + .30, sz), of="steam", size=[.05, .1, .05])
-put(kit_, "camp/pan", (-.30, TOP, .05), (0, 115, 0), 1.05)
+camp.skillet(kit_, (-.30, TOP + .0005, .05), 115)
 for i in range(3):
     where, turn = at(.12 + i * .17, TOP + .001, .20 - .11 * (i % 2)), kyaw + 70 + 75 * i
     m = r.part("cocoa", where, (0, turn, 0), edible=dict(drink=True, hot=True, stages=[f"cocoa_empty{'' if i == 0 else '_' + str(i + 1)}"], returns=20, name="Cocoa"))
@@ -915,6 +989,7 @@ for i, (x, z, turn) in enumerate(((.98, .10, 30), (1.12, -.10, -50), (1.20, .16,
     # Lying on the table, the last on top of the first.
     t = r.part("tape", at(x, TOP + (.007 if i < 3 else .021), z), (-90, kyaw, 0), grab=dict(name="Tape", mass=.1, sounds=["click"]))
     put(t, "camp/cassette", rot=(0, 0, turn))
+    camp.spool(t, turn)
     for side in (0, 1):
         t.card(.0865, .0165, tuple(place(rot=(0, 0, turn)) @ Vector((0, .0185, thin[side] + (.0014 if side else -.0014)))), "hw_kit", (0, 0 if side else 180, turn if side else -turn),
                uv_box=(.752, .25 - (i + 1) * .0625 + .008, .998, .25 - i * .0625 - .002))
@@ -923,7 +998,13 @@ cool = at(1.95, 0, -.15)
 cool = (cool[0], level(cool[0], cool[2]) - .003, cool[2])
 cyaw = kyaw + 24
 box_ = r.part("cooler", cool, (0, cyaw, 0), solid=True, toggle=dict(shows=["cooler_lid_open"], hides=["cooler_lid"], text="Cold box", everyone=True, sound="creak_0"))
-put(box_, "camp/cooler")
+# Red outside; white within, as they are, with a bead round the mouth of it, a drain at one end and its plug on a strap.
+inner = lambda c: .0204 < c.y < .2715 and abs(c.x) < .327 + .09 * c.y and abs(c.z) < .1895 + .06 * c.y
+put(box_, "camp/cooler", keep=lambda c: not inner(c))
+put(box_, "camp/cooler", mat="enamel", keep=inner, colour="#d6d3c6")
+mouth_ = [(x, .2795, z) for x, z in camp.rrect(.698, .409, .045, 3)]
+box_.tube(mouth_ + mouth_[:1], .0075, "enamel", seg=6, _smooth=True, colour="#dedacb")
+box_.lathe([(.021, -.004), (.021, .005), (.017, .008), (.013, .008), (.012, .017), (.009, .019), (0, .019)], (-.372, .062, .115), "enamel", 14, (0, 0, 81), caps=False, colour="#d6d3c6")
 camp.ice(box_, (0, .058, 0), .69, .345, small)
 put(r.part("cooler_lid", cool, (0, cyaw, 0), loose=True), "camp/cooler_lid")
 hinge = Vector((0, .30, -.215))
@@ -944,7 +1025,7 @@ camp.pail(pail, made)
 pail.lathe([(.149, 0), (.07, .001), (0, 0)], (0, .245, 0), "water_clear", 24, caps=False)
 sx, sz = -2.75, 5.35
 spade = r.part("spade", (sx, level(sx, sz) - .15, sz), (0, 200, 0), grab=dict(name="Spade", mass=1.0, tags_out=["Weapon", "Damage", "DamageBlunt"], tip=[0, .10, 0], radius=.09, sounds=["metal_0", "metal_1"]))
-put(spade, "camp/spade", (0, .665, -.10), (82, 0, 0))
+camp.spade(spade, random.Random(82))
 
 # The caretaker's shack over the way. Nobody is in; there is no harm in knocking.
 sy = level(*SHACK) - .02
@@ -971,6 +1052,54 @@ Q = .85
 jet = r.part("jetty", (.4, 0, 11.9), (0, 68, 0), solid=True)
 put(jet, "pier/deck", (0, -3.315 * Q, .9), (0, 0, 0), Q, above=-1.9)
 put(jet, "pier/landing", (.02, -3.215 * Q - .03, 4.52), (0, 0, 1.1), Q, above=-2.2)
+
+def nailed(jet):
+    """What time and use put on a jetty."""
+    # What holds it: two nails at each end of every plank, the rings of the posts, and rope about those that boats were tied to.
+    jet.bm.normal_update()
+    planks, own = BVHTree.FromBMesh(jet.bm), random.Random(77)
+    PIER = ((place((0, -3.315 * Q, .9)), (1.095, -.895, -.23, .895, 1.80, -.675, 1.335, 1.56, -.46, .69, .05, .45), ((-.975, -.69, .125), (1.0, -.67, .12))),
+            (place((.02, -3.215 * Q - .03, 4.52), (0, 0, 1.1)), (.11, -1.89, .815, .35, -1.21, -1.67, 1.06, -.09, .57, -1.45, -.97, -.295, -.765, -.53, 1.24), ((-.955, 1.255, .085), (1.0, -1.70, .115), (-1.13, 1.26, .09), (.975, 1.265, .095), (-.96, -1.705, .13))))
+    for m, rows, posts in PIER:
+        for z in rows:
+            for x in (-.775, .795):
+                for d in (-.052, .052):
+                    q = m @ (Vector((x + own.uniform(-.014, .014), 0, z + d + own.uniform(-.010, .010))) * Q)
+                    hit, n, _, _ = planks.ray_cast(Vector((q.x, .055, q.z)), Vector((0, -1, 0)), .14)
+                    if hit and n.y > .85:
+                        jet.lathe([(.0082, 0), (0, .0032)], tuple(hit + Vector((0, .0003, 0))), "iron", 5, (math.degrees(n.z), 0, -math.degrees(n.x)), caps=False, colour="#8a5b45")
+        for x, z, rad in posts:
+            q = m @ (Vector((x, 0, z)) * Q)
+            hit, n, _, _ = planks.ray_cast(Vector((q.x, 1.4, q.z)), Vector((0, -1, 0)), 1.5)
+            if hit and x == -.955:                 # boats were tied to this one
+                c = Vector((q.x, hit.y - .175, q.z))
+                about = []
+                for k in range(36):
+                    way = Vector((math.cos(math.tau * k / 36), 0, math.sin(math.tau * k / 36)))
+                    side_, *_ = planks.ray_cast(c + way * .24, -way, .24)
+                    if side_:
+                        about.append((side_ + way * .0066).xz)
+                about = [about[k] for k in convex_hull_2d(about)]                       # rope goes straight from corner to corner
+                about = [q_ for k, q_ in enumerate(about) if (q_ - about[k - 1]).length > .022]
+                turn_ = [Vector((q_.x, c.y + .0158 * (j + k / len(about)), q_.y)) for j in range(3) for k, q_ in enumerate(about)]
+                turn_ += [turn_[-1] + Vector((.004, -.055, 0)), turn_[-1] + Vector((.002, -.20, .010))]
+                jet.tube(turn_, .0078, "soft", seg=4, _smooth=True, colour="#8f8468")
+    # The tops of the posts are sawn: the rings of the tree on them, and not its side.
+    jet.bm.normal_update()
+    tops = [g for g in jet.bm.faces if g.normal.y > .5 and g.calc_center_median().y > .10 and jet.slots[g.material_index] == "hw_pier_poles"]
+    b_ = bmesh.new()
+    uv_ = b_.loops.layers.uv.new("UVMap")
+    for g in tops:
+        near_ = [h for h in tops if (h.calc_center_median() - g.calc_center_median()).xz.length < .10]
+        mid = sum((h.calc_center_median() * h.calc_area() for h in near_), Vector()) / sum(h.calc_area() for h in near_)
+        for l in b_.faces.new([b_.verts.new(v.co) for v in g.verts]).loops:
+            l[uv_].uv = .5 + (l.vert.co.x - mid.x) / .24, .5 + (l.vert.co.z - mid.z) / .24
+    bmesh.ops.delete(jet.bm, geom=tops, context="FACES")
+    bmesh.ops.remove_doubles(b_, verts=b_.verts[:], dist=1e-5)
+    jet._take(b_, "hw_wood_end", place(), uv="keep", colour="#77716a")
+
+
+nailed(jet)
 out = lambda *p: tuple(place((.4, 0, 11.9), (0, 68, 0)) @ Vector(p))
 r.spot("seat", out(0, -.19, 5.7), (0, 68, 0), name="jetty_end", text="Dangle your feet")
 # Toys for the water.
@@ -987,9 +1116,8 @@ camp.beach_ball(ball, .15, (0, .15, 0), (31, 0, -17))
 for i, (x, z) in enumerate([(-2.6, 1.7), (2.4, 2.6), (5.9, 7.95), (-5.4, 11.2), (1.2, 10.6)]):
     y = level(x, z)
     p = r.part("lantern_post", (x, y, z), solid=True, touch=dict(sounds=["wood_0", "wood_1"], volume=.4))
-    p.tube([(0, -.3, 0), (.015, .8, .01), (0, 1.7, 0), (.01, 2.36, .01)], [.052, .047, .042, .036], "hw_bark", seg=10)
-    p.tube([(-.10, 2.13, -.02), (.12, 2.20, .02), (.36, 2.26, .05)], [.022, .021, .017], "hw_bark", seg=8)
-    p.curve([(.30, 2.27, .05), (.30, 2.20, .05), (.292, 2.172, .05), (.274, 2.168, .05), (.264, 2.186, .05)], .004, "iron", seg=6, steps=3)
+    camp.post(p, random.Random(70 + i))
+    p.curve([(.30, 2.27, .05), (.30, 2.20, .05), (.292, 2.172, .05), (.274, 2.168, .05), (.264, 2.186, .05)], .004, "iron", seg=5, steps=2)
     l = r.part("lantern", (x + .282, y + 2.174, z + .05), (0, 90 + 40 * i, 0), swing=dict(sounds=["metal_0", "metal_1"], volume=.35, stiffness=26),
                lamp=dict(bulb="hw_lantern_glass", light=dict(colour="#ffb765", power=5, reach=7, at=[0, -.3, 0])))
     if i == 1:
@@ -1030,4 +1158,16 @@ flora.pot(g, (0, 0, 0), .17, .22, "bark")
 put(g, "plants/fern_d", (0, .17, 0), scale=1.35, **leafy)
 r.spot("bunny", (-4.1, level(-4.1, 6.4) + .01, 6.4), (0, 120, 0))
 r.spot("bunny", (2.7, level(2.7, 9.2) + .01, 9.2), (0, -150, 0))
+
+
+def under(p, c):
+    """Whether that place on a part is two fingers deep in the ground, by the net that is drawn."""
+    q = place(p.at, p.rot) @ c
+    return abs(q.x) < 29 and abs(q.z - 9) < 29 and q.y < level(q.x, q.z) - .02
+
+
+# What nobody sees: the undersides of stones and the feet of trees, below the ground.
+for p in r.parts:
+    if p.name.split("_")[0] in ("boulders", "stones", "jetty", "pebbles", "fire", "old", "nurse", "fir", "saplings", "lake", "camp", "notice", "tent"):
+        bmesh.ops.delete(p.bm, geom=[f_ for f_ in p.bm.faces if all(under(p, v.co) for v in f_.verts)], context="FACES")
 r.save()

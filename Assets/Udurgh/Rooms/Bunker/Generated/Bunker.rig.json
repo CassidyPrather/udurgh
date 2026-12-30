@@ -99,6 +99,20 @@
    "gloss": 0.5,
    "colour": "#f2c6dc"
   },
+  "jar_glass": {
+   "shader": "Glass",
+   "alpha": 0.15,
+   "gloss": 0.95,
+   "colour": "#cfe6dc"
+  },
+  "knit": {
+   "tex": "knit",
+   "tile": 0.05,
+   "gloss": 0.04,
+   "wrap": 0.5,
+   "relief": 1,
+   "colour": "#ffffff"
+  },
   "moulded": {
    "gloss": 0.42,
    "colour": "#ffffff"
@@ -112,6 +126,11 @@
     "_Shine": 0.5
    },
    "colour": "#000000"
+  },
+  "oilskin": {
+   "gloss": 0.4,
+   "twosided": true,
+   "colour": "#ffffff"
   },
   "phosphor": {
    "glow": "#7dffd8",
@@ -212,6 +231,17 @@
    "alpha": 0.12,
    "gloss": 0.9,
    "colour": "#bfe6da"
+  },
+  "torch_flame": {
+   "shader": "Glass",
+   "alpha": 0.05,
+   "gloss": 0.1,
+   "glow": "#3f86ff*2",
+   "power": 1.0,
+   "props": {
+    "_Shine": 0
+   },
+   "colour": "#16308a"
   },
   "tyre": {
    "tex": "tyre",
@@ -328,7 +358,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["enamel", "bare_metal", "tyre", "thick_glass"],
-   "tris": 2854,
+   "tris": 1777,
    "solid": true
   },
   {
@@ -412,14 +442,14 @@
    "at": [-0.3, -2.6, 19.9],
    "rot": [0.0, 150.0, 0.0],
    "mats": ["tyre", "armour", "moulded", "bare_metal"],
-   "tris": 10272
+   "tris": 10312
   },
   {
    "name": "tank_tracks",
    "at": [-0.3, -2.6, 19.9],
    "rot": [0.0, 150.0, 0.0],
    "mats": ["bare_metal", "tyre"],
-   "tris": 8504
+   "tris": 5318
   },
   {
    "name": "tank_turret",
@@ -609,8 +639,8 @@
    "name": "deck_mug",
    "at": [-1.762, -0.8165, 21.8759],
    "rot": [-0.0, -150.0, 0.0],
-   "mats": ["enamel", "moulded"],
-   "tris": 479,
+   "mats": ["paint_gloss"],
+   "tris": 869,
    "turned": true,
    "loose": true,
    "grab": {
@@ -641,8 +671,8 @@
    "name": "bunk",
    "at": [-3.8742, 0.0, 8.241],
    "rot": [-0.0, 103.707, 0.0],
-   "mats": ["enamel", "bare_metal", "hide", "wool", "soft", "paint", "leaf", "prints", "moulded"],
-   "tris": 3650,
+   "mats": ["enamel", "bare_metal", "hide", "wool", "soft", "paint", "paint_gloss", "leaf", "prints", "moulded"],
+   "tris": 4180,
    "lm": 1.6
   },
   {
@@ -683,8 +713,8 @@
    "name": "knitted_rabbit",
    "at": [-3.9215, 0.64, 8.8907],
    "rot": [-0.0, 143.707, 0.0],
-   "mats": ["wool", "moulded"],
-   "tris": 1181,
+   "mats": ["knit", "paint_gloss", "moulded", "wool"],
+   "tris": 2128,
    "turned": true,
    "loose": true,
    "grab": {
@@ -731,8 +761,8 @@
    "name": "low_table",
    "at": [-0.52, 0.0, 8.72],
    "rot": [-0.0, -4.0, 0.0],
-   "mats": ["enamel", "bare_metal", "moulded"],
-   "tris": 938,
+   "mats": ["enamel", "bare_metal", "paint_gloss", "moulded"],
+   "tris": 1300,
    "solid": true,
    "lm": 1.3
   },
@@ -740,8 +770,8 @@
    "name": "noodles",
    "at": [-0.6638, 0.362, 8.7701],
    "rot": [-0.0, -4.0, 0.0],
-   "mats": ["moulded"],
-   "tris": 1855,
+   "mats": ["paint_gloss", "moulded"],
+   "tris": 1807,
    "edible": {
     "stages": ["noodles_half", "noodles_gone"],
     "returns": 40,
@@ -754,8 +784,8 @@
    "name": "noodles_half",
    "at": [-0.6638, 0.362, 8.7701],
    "rot": [-0.0, -4.0, 0.0],
-   "mats": ["moulded"],
-   "tris": 990,
+   "mats": ["paint_gloss", "moulded"],
+   "tris": 1111,
    "loose": true,
    "turned": true
   },
@@ -763,8 +793,8 @@
    "name": "noodles_gone",
    "at": [-0.6638, 0.362, 8.7701],
    "rot": [-0.0, -4.0, 0.0],
-   "mats": ["moulded"],
-   "tris": 558,
+   "mats": ["paint_gloss"],
+   "tris": 660,
    "loose": true,
    "turned": true
   },
@@ -772,8 +802,8 @@
    "name": "can",
    "at": [-0.3121, 0.362, 8.6142],
    "rot": [-0.0, -4.0, 0.0],
-   "mats": ["enamel", "moulded", "bare_metal"],
-   "tris": 320,
+   "mats": ["paint_gloss", "bare_metal", "moulded"],
+   "tris": 738,
    "edible": {
     "drink": true,
     "cold": true,
@@ -786,8 +816,8 @@
    "name": "can_empty",
    "at": [-0.3121, 0.362, 8.6142],
    "rot": [-0.0, -4.0, 0.0],
-   "mats": ["enamel"],
-   "tris": 164,
+   "mats": ["paint_gloss", "bare_metal", "moulded"],
+   "tris": 549,
    "loose": true,
    "turned": true
   },
@@ -795,8 +825,8 @@
    "name": "handheld",
    "at": [-0.4882, 0.363, 8.5518],
    "rot": [-0.0, 20.0, 0.0],
-   "mats": ["moulded", "screen_light"],
-   "tris": 478,
+   "mats": ["moulded", "paint_gloss", "screen_light"],
+   "tris": 736,
    "turned": true,
    "loose": true,
    "grab": {
@@ -847,7 +877,7 @@
    "at": [3.5446, 0.0, 8.9486],
    "rot": [-0.0, -96.3402, 0.0],
    "mats": ["enamel", "bare_metal", "moulded", "screen_light"],
-   "tris": 3160,
+   "tris": 3216,
    "solid": true,
    "lm": 1.5
   },
@@ -974,8 +1004,8 @@
    "name": "desk_mug",
    "at": [3.1526, 0.755, 9.217],
    "rot": [-0.0, -96.3402, 0.0],
-   "mats": ["paint_gloss", "soil"],
-   "tris": 667,
+   "mats": ["paint_gloss"],
+   "tris": 797,
    "edible": {
     "drink": true,
     "hot": true,
@@ -989,7 +1019,7 @@
    "at": [3.1526, 0.755, 9.217],
    "rot": [-0.0, -96.3402, 0.0],
    "mats": ["paint_gloss"],
-   "tris": 340,
+   "tris": 752,
    "loose": true,
    "turned": true
   },
@@ -1013,8 +1043,8 @@
    "name": "headphones",
    "at": [3.2072, 1.94, 9.8569],
    "rot": [-0.0, -96.3402, 0.0],
-   "mats": ["hide", "moulded"],
-   "tris": 525,
+   "mats": ["bare_metal", "hide", "moulded", "paint_gloss", "brass"],
+   "tris": 2244,
    "turned": true,
    "loose": true,
    "grab": {
@@ -1083,7 +1113,7 @@
    "at": [-1.5831, 0.0, 4.0745],
    "rot": [-0.0, -3.8141, 0.0],
    "mats": ["enamel", "tyre", "bare_metal", "moulded", "soil"],
-   "tris": 1592,
+   "tris": 2217,
    "solid": true,
    "lm": 1.3
   },
@@ -1166,8 +1196,8 @@
    "name": "watering_can",
    "at": [-1.2253, 0.0, 4.7197],
    "rot": [-0.0, -163.8141, 0.0],
-   "mats": ["enamel"],
-   "tris": 784,
+   "mats": ["paint_gloss", "brass_dull", "moulded"],
+   "tris": 1530,
    "turned": true,
    "loose": true,
    "grab": {
@@ -1185,8 +1215,8 @@
    "name": "workbench",
    "at": [3.024, 0.0, 5.868],
    "rot": [-0.0, -59.4898, 0.0],
-   "mats": ["enamel", "bare_metal", "moulded", "tyre", "wool", "glass_clear"],
-   "tris": 3597,
+   "mats": ["enamel", "bare_metal", "moulded", "tyre", "wool", "paint_gloss", "jar_glass"],
+   "tris": 4216,
    "solid": true,
    "lm": 1.5
   },
@@ -1222,8 +1252,8 @@
    "name": "bolt_jar",
    "at": [3.0674, 0.9, 6.2371],
    "rot": [-0.0, -59.4898, 0.0],
-   "mats": ["glass_clear", "enamel", "bare_metal"],
-   "tris": 681,
+   "mats": ["jar_glass", "paint_gloss", "bare_metal"],
+   "tris": 1306,
    "loose": true,
    "turned": true,
    "grab": {
@@ -1277,8 +1307,8 @@
    "name": "blow_torch",
    "at": [2.8369, 0.9, 5.8854],
    "rot": [-0.0, -19.4898, 0.0],
-   "mats": ["enamel", "bare_metal", "moulded", "brass", "flame_blue"],
-   "tris": 720,
+   "mats": ["paint_gloss", "brass_dull", "moulded", "brass", "bare_metal", "torch_flame"],
+   "tris": 1368,
    "turned": true,
    "loose": true,
    "grab": {
@@ -1297,7 +1327,7 @@
    "at": [2.4151, 0.9, 5.2286],
    "rot": [-0.0, -89.4898, 0.0],
    "mats": ["glass_green", "water_clear", "moulded"],
-   "tris": 457,
+   "tris": 1144,
    "turned": true,
    "loose": true,
    "grab": {
@@ -1342,8 +1372,8 @@
    "name": "noodle_counter",
    "at": [-3.3908, 0.0, 5.4461],
    "rot": [-0.0, 55.5816, 0.0],
-   "mats": ["bare_metal", "enamel", "moulded", "brass_dull", "glass_amber"],
-   "tris": 3295,
+   "mats": ["bare_metal", "enamel", "moulded", "brass_dull", "paint_gloss", "glass_amber"],
+   "tris": 3884,
    "solid": true,
    "lm": 1.5
   },
@@ -1388,8 +1418,8 @@
    "name": "soup_pot",
    "at": [-3.0056, 0.976, 5.4676],
    "rot": [-0.0, 75.5816, 0.0],
-   "mats": ["bare_metal", "moulded"],
-   "tris": 693,
+   "mats": ["bare_metal", "paint_gloss", "moulded"],
+   "tris": 738,
    "touch": {
     "sounds": ["metal_2", "plate_1"],
     "volume": 0.35
@@ -1399,8 +1429,8 @@
    "name": "wok",
    "at": [-2.8134, 0.972, 5.1872],
    "rot": [-0.0, 3.5816, 0.0],
-   "mats": ["bare_metal", "enamel"],
-   "tris": 613,
+   "mats": ["bare_metal", "oak"],
+   "tris": 1334,
    "turned": true,
    "loose": true,
    "grab": {
@@ -1415,10 +1445,10 @@
   },
   {
    "name": "skewer",
-   "at": [-3.1049, 0.934, 5.8602],
+   "at": [-3.1049, 0.9247, 5.8602],
    "rot": [-0.0, 119.5816, 0.0],
-   "mats": ["enamel", "moulded"],
-   "tris": 204,
+   "mats": ["oak", "paint_gloss"],
+   "tris": 500,
    "loose": true,
    "turned": true,
    "grab": {
@@ -1438,19 +1468,19 @@
   },
   {
    "name": "skewer_done",
-   "at": [-3.1049, 0.934, 5.8602],
+   "at": [-3.1049, 0.9247, 5.8602],
    "rot": [-0.0, 119.5816, 0.0],
-   "mats": ["enamel", "moulded"],
-   "tris": 204,
+   "mats": ["oak", "moulded"],
+   "tris": 500,
    "loose": true,
    "turned": true
   },
   {
    "name": "skewer_burnt",
-   "at": [-3.1049, 0.934, 5.8602],
+   "at": [-3.1049, 0.9247, 5.8602],
    "rot": [-0.0, 119.5816, 0.0],
-   "mats": ["enamel", "moulded"],
-   "tris": 204,
+   "mats": ["oak", "moulded"],
+   "tris": 500,
    "loose": true,
    "turned": true
   },
@@ -1458,8 +1488,8 @@
    "name": "noodle_shelf",
    "at": [-3.6282, 1.42, 5.7926],
    "rot": [-0.0, 55.5816, 0.0],
-   "mats": ["enamel", "bare_metal", "moulded", "glass_clear", "carton", "prints", "wool"],
-   "tris": 5470,
+   "mats": ["enamel", "bare_metal", "paint_gloss", "jar_glass", "moulded", "oak", "carton", "prints", "wool"],
+   "tris": 5946,
    "lm": 1.5,
    "touch": {
     "sounds": ["china_0", "tink_1"],
@@ -1470,8 +1500,8 @@
    "name": "bottle",
    "at": [-3.5118, 0.9, 5.7996],
    "rot": [-0.0, 55.5816, 0.0],
-   "mats": ["glass_green", "enamel"],
-   "tris": 694,
+   "mats": ["glass_green", "paint_gloss"],
+   "tris": 870,
    "turned": true,
    "loose": true,
    "grab": {
@@ -1502,8 +1532,8 @@
    "name": "fridge",
    "at": [-2.9796, 0.02, 4.9521],
    "rot": [-0.0, 55.5816, 0.0],
-   "mats": ["enamel", "bare_metal", "phosphor", "moulded"],
-   "tris": 1675,
+   "mats": ["enamel", "bare_metal", "phosphor", "paint_gloss", "moulded"],
+   "tris": 1617,
    "solid": true,
    "lm": 1.2
   },
@@ -1528,8 +1558,8 @@
    "name": "frozen_bottle",
    "at": [-2.6643, 0.325, 5.0226],
    "rot": [-0.0, 55.5816, 0.0],
-   "mats": ["puddle_frozen", "enamel"],
-   "tris": 990,
+   "mats": ["puddle_frozen", "paint_gloss"],
+   "tris": 752,
    "turned": true,
    "loose": true,
    "grab": {
@@ -1723,16 +1753,16 @@
    "name": "sill_things",
    "at": [0.6401, 0.541, 10.4131],
    "rot": [-0.0, -6.0441, 0.0],
-   "mats": ["enamel", "soil", "leaf"],
-   "tris": 444,
+   "mats": ["paint_gloss", "soil", "leaf"],
+   "tris": 533,
    "lm": 1.3
   },
   {
    "name": "field_glasses",
    "at": [1.242, 0.586, 10.6176],
    "rot": [-0.0, 161.9559, 0.0],
-   "mats": ["tyre", "glass_green", "moulded"],
-   "tris": 736,
+   "mats": ["moulded", "glass_green", "tyre", "bare_metal"],
+   "tris": 1675,
    "turned": true,
    "loose": true,
    "grab": {
@@ -1747,7 +1777,7 @@
    "at": [1.5968, 0.541, 10.6853],
    "rot": [-0.0, 23.9559, 0.0],
    "mats": ["paint_gloss"],
-   "tris": 588,
+   "tris": 739,
    "turned": true,
    "loose": true,
    "grab": {
@@ -1761,8 +1791,8 @@
    "name": "raincoat",
    "at": [1.7608, 1.735, 0.4163],
    "rot": [-0.0, -92.3579, 0.0],
-   "mats": ["hide", "moulded"],
-   "tris": 1347,
+   "mats": ["oilskin", "moulded", "bare_metal"],
+   "tris": 1562,
    "swing": {
     "sounds": ["cloth_3", "cloth_4"],
     "volume": 0.35,
@@ -1779,8 +1809,8 @@
    "name": "bike_helmet",
    "at": [1.6739, 1.6, 0.8731],
    "rot": [-0.0, -92.3579, 0.0],
-   "mats": ["enamel", "hide", "moulded", "prints"],
-   "tris": 692,
+   "mats": ["paint_gloss", "moulded", "wool", "bare_metal", "prints"],
+   "tris": 1482,
    "turned": true,
    "loose": true,
    "grab": {
@@ -1875,7 +1905,7 @@
    "at": [-2.2993, -1.538, 32.472],
    "rot": [-0.0, 175.3955, 0.0],
    "mats": ["tarmac", "slab", "street_light", "cast", "enamel", "sodium", "phosphor", "moulded", "hide", "bare_metal", "wool", "carton"],
-   "tris": 2146,
+   "tris": 2885,
    "lm": 0.7
   },
   {
@@ -1927,7 +1957,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["enamel", "bare_metal", "moulded", "cold_tube", "hot_tube", "tyre", "prints"],
-   "tris": 5658,
+   "tris": 5747,
    "lm": 0.7
   },
   {
@@ -1968,8 +1998,8 @@
    "name": "garage_rack",
    "at": [-9.3233, -2.6, 15.0697],
    "rot": [-0.0, 84.716, 0.0],
-   "mats": ["enamel", "tyre", "bare_metal", "carton", "moulded", "prints", "wool"],
-   "tris": 4899,
+   "mats": ["enamel", "moulded", "bare_metal", "tyre", "carton", "wool", "prints"],
+   "tris": 5524,
    "solid": true,
    "lm": 1.2
   },
@@ -2034,7 +2064,7 @@
    "at": [6.55, -2.6, 17.35],
    "rot": [-0.0, -104.0, 7.0],
    "mats": ["tyre", "bare_metal", "enamel", "moulded", "glass_green", "sodium", "hide", "prints"],
-   "tris": 7671,
+   "tris": 7646,
    "lm": 1.6,
    "seat": {
     "at_local": [0, 0.8, -0.26],
@@ -2067,8 +2097,8 @@
    "name": "tool_trolley",
    "at": [-2.403, -2.6, 17.2425],
    "rot": [-0.0, 76.0, 0.0],
-   "mats": ["enamel", "tyre", "bare_metal", "wool", "paint_gloss", "soil", "hide"],
-   "tris": 3160,
+   "mats": ["enamel", "tyre", "bare_metal", "paint_gloss", "wool", "hide"],
+   "tris": 3421,
    "solid": true,
    "lm": 1.3
   },
@@ -2877,5 +2907,5 @@
    [21, 15, 42]
   ]
  },
- "triangles": 214873
+ "triangles": 226854
 }

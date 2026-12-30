@@ -1,6 +1,6 @@
 """The pictures that Ceri's room wears, all drawn here: cloth, fur, cotton wool, carpet, washi, the moon close to, the Earth.
 
-    blender -b --factory-startup -P Art/rooms/CerisMoon/make_textures.py -- [cotton fur wool pile carved washi craters globe]
+    blender -b --factory-startup -P Art/rooms/CerisMoon/make_textures.py -- [cotton fur wool pile carved washi craters globe fan]
 
 Writes to Assets/Udurgh/Rooms/CerisMoon/Textures. With no names, whatever is not there yet.
 """
@@ -367,7 +367,60 @@ def globe():
     keep("globe_big_x.jpg", globe[..., 0], globe[..., 1], globe[..., 2])
 
 
-MAKES = dict(cotton="cotton_c.jpg", fur="fur_c.jpg", wool="wool_c.jpg", pile="pile_c.jpg", carved="carved_c.jpg", washi="washi_c.jpg", craters="craters_c.jpg", globe="globe_big_x.jpg")
+def fan():
+    """What is painted on the paper fan: a rabbit on a cloud, with a violet moon behind it. The ribs show through the paper. A corner that
+    the paper does not reach has the cane in it. The picture is 27 cm across, and begins 11 cm above the foot of the fan."""
+    dice, n = np.random.default_rng(5), 1024
+    u, v = grid(n)
+    x, y, px = (u - .5) * .27, .11 + v * .27, .27 / n
+    hue = lambda h: np.array([(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5)])
+    lay = lambda under, d, c: under + (c - under) * np.clip(.5 - d / (1.4 * px), 0, 1)[..., None]
+    egg = lambda cx, cy, rx, ry, turn=0: (lambda a, b: (np.hypot(a / rx, b / ry) - 1) * min(rx, ry))(*(lambda q, w, t: (q * np.cos(t) + w * np.sin(t), -q * np.sin(t) + w * np.cos(t)))(x - cx, y - cy, np.radians(turn)))
+    far = np.clip(np.hypot(x / .125, (y - .25) / .115), 0, 1.2)[..., None]
+    out = hue("#fff0f5") + (hue("#ffc3d8") - hue("#fff0f5")) * far ** 2.2
+    for sx, sy, size in ((-.082, .286, .0062), (-.064, .318, .0042), (-.093, .250, .0040), (.088, .300, .0058), (.097, .262, .0038), (.066, .334, .0044), (-.028, .345, .0050), (.030, .349, .0034), (-.072, .232, .0032)):
+        a, q = np.arctan2(x - sx, y - sy), np.hypot(x - sx, y - sy)
+        out = lay(out, q - size * (.72 + .28 * np.cos(5 * a)), hue("#f0b75c"))
+    moon = np.hypot(x - .006, y - .272)
+    out = lay(out, np.abs(moon - .0655) - .0006, hue("#e8b25e"))
+    wash = np.clip((y - .21) / .12 + .10 * cloud(dice, n, n, 2.0, 2, 30), 0, 1)[..., None]
+    out = lay(out, moon - .060, hue("#a78cf0") + (hue("#7b60cc") - hue("#a78cf0")) * wash)
+    for cx, cy, q in ((-.026, .298, .0085), (.034, .306, .0060), (.040, .262, .0100), (-.012, .318, .0045)):
+        out = lay(out, np.hypot(x - cx, y - cy) - q, out * .93 + .02)
+    # The rabbit, sitting sideways and looking up.
+    fur, shade = hue("#fffafc"), hue("#e3cdf0")
+    out = lay(out, egg(.0215, .2885, .0050, .0185, 14), shade)
+    out = lay(out, egg(-.0225, .2190, .0075, .0070), fur)
+    body = np.minimum.reduce([egg(-.004, .2290, .0200, .0205, 12), egg(.0075, .2360, .0130, .0190, -18), egg(.0135, .2130, .0110, .0048), egg(-.0030, .2115, .0160, .0052), egg(.0170, .2620, .0148, .0125, -8), egg(.0265, .2590, .0070, .0062), egg(.0105, .2880, .0052, .0190, 10)])
+    out = lay(out, body, fur + (shade - fur) * np.clip((.245 - y) / .05, 0, .55)[..., None])
+    out = lay(out, egg(.0105, .2885, .0025, .0140, 10), hue("#ff9dbb"))
+    haunch = np.hypot((x + .0060), (y - .2240)) - .0135
+    out = lay(out, np.where((x + .006 > -.004) & (y > .216), np.abs(haunch) - .00055, 1), hue("#c3a5dc"))
+    out = lay(out, egg(.0225, .2645, .0021, .0025), hue("#2c2236"))
+    out = lay(out, np.hypot(x - .0231, y - .2653) - .0007, hue("#ffffff"))
+    out = lay(out, egg(.0205, .2580, .0034, .0024), hue("#ffb3cb"))
+    out = lay(out, egg(.0330, .2605, .0014, .0011), hue("#ff7fa6"))
+    # Clouds in front, each a heap of rounds with a line inside its edge.
+    for heap, top in (([(-.090, .196, .022), (-.062, .200, .019), (-.040, .190, .018), (.050, .198, .020), (.078, .206, .024), (.104, .200, .020), (.028, .188, .014)], "#e9dcfb"),
+                      ([(-.072, .176, .021), (-.044, .184, .020), (-.016, .186, .021), (.012, .184, .020), (.040, .180, .021), (.066, .178, .019), (-.095, .170, .018), (.090, .176, .018), (0, .160, .030)], "#fffdfe")):
+        d = np.minimum.reduce([np.hypot(x - a, y - b) - q for a, b, q in heap])
+        d = np.minimum(d, np.maximum(y - .180, np.abs(x) - .11))
+        c = hue(top) + (hue("#ffbfd6") - hue(top)) * np.clip((.196 - y) / .055, 0, .8)[..., None]
+        out = lay(out, d, hue("#d98ab8"))
+        out = lay(out, d + .0008, c)
+        for a, b, q in heap[::2]:  # a curl in every other one
+            t = np.arctan2(y - b, x - a)
+            out = lay(out, np.where((t > .3) & (t < 2.7), np.abs(np.hypot(x - a, y - b) - q * .62) - .0004, 1), hue("#e3a3c8"))
+    way, long = np.arctan2(x, y - .10), np.hypot(x, y - .10)
+    off = (way / .045 - np.round(way / .045)) * .045 * long
+    rib = 1 - .115 * np.exp(-(off / .00062) ** 2) + .05 * np.exp(-((off - .0011) / .0006) ** 2)
+    out = out * (rib * (1 + .010 * cloud(dice, n, n, .8, 20, 400)))[..., None]
+    cane = hue("#e6c58c") * (1 + .055 * cloud(dice, n, n, 1.0, 8, 300, (1, 14)) + .03 * np.sin(u * 900))[..., None]
+    out = np.where(((u < .13) & (v < .13))[..., None], cane, out)
+    keep("fan_x.jpg", out[..., 0], out[..., 1], out[..., 2])
+
+
+MAKES = dict(cotton="cotton_c.jpg", fur="fur_c.jpg", wool="wool_c.jpg", pile="pile_c.jpg", carved="carved_c.jpg", washi="washi_c.jpg", craters="craters_c.jpg", globe="globe_big_x.jpg", fan="fan_x.jpg")
 
 if __name__ == "__main__":
     asked = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [k for k, f in MAKES.items() if not (FOLDER / f).exists()]

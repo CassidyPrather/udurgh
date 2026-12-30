@@ -22,6 +22,7 @@ import shell as sh
 from kit import DOOR_WIDTH, Room, mix, place, rgb, rotation, through
 from mathutils import Matrix, Vector, noise
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 from shell import along, shell
 
 r = Room("CatTower", seed=1804, finest=.02, tidy=True)
@@ -70,8 +71,8 @@ r.mat("ember", "#2a1a14", glow="#ff5a1c", power=1.6)
 r.mat("laser", "#ff2a2a", glow="#ff2418", power=2.4)
 r.mat("night_shade", "#fff0d6", glow="#ffc987", power=.85)
 r.mat("pane", shader="Glass", colour="#d9e8ea", alpha=.07, gloss=.95)
-r.mat("tumbler", shader="Glass", colour="#d4e6ea", alpha=.20, gloss=.96)
-r.mat("still_water", shader="Glass", colour="#a9cfd8", alpha=.30, gloss=.9)
+r.mat("tumbler", shader="Glass", colour="#a3c6cc", alpha=.30, gloss=.96)     # Darker than glass is: it stands on a white sill, against the light.
+r.mat("still_water", shader="Glass", colour="#7fb2be", alpha=.44, gloss=.9)
 r.mat("ice", "#d9edf4", gloss=.86, wrap=.5)
 r.mat("ash", "#5b5650", tex="sand", tile=.5, gloss=.03, relief=.9)
 r.mat("char", "#1b1715", gloss=.12)
@@ -337,15 +338,15 @@ def pillow(p, m, wide, tall, fat, mat, colour, n=14, seed=1):
     turn = [own.uniform(0, tau) for _ in range(3)]
 
     def edge(a, b):
-        pinch = 1 - .075 * (1 - abs(a * b)) * max(abs(a), abs(b)) ** 2
+        pinch = 1 - .095 * (1 - abs(a * b)) * max(abs(a), abs(b)) ** 2 - .030 * abs(a * b) ** 7
         return a * wide / 2 * pinch, tall / 2 + b * tall / 2 * pinch
     line = [math.copysign(1 - (1 - abs(s)) ** 1.5, s) for s in (2 * i / n - 1 for i in range(n + 1))]
     for s in (1, -1):
         def at(u, v):
             a, b = line[round(u * n)] * s, line[round(v * n)]
             x, y = edge(a, b)
-            full = max(0, (1 - a ** 4) * (1 - b ** 4)) ** .6
-            pucker = .030 * fat * sin(9 * math.atan2(b, a) + turn[0]) * max(abs(a), abs(b)) ** 2 * full
+            full = max(0, (1 - abs(a) ** 2.6) * (1 - abs(b) ** 2.6)) ** .62 * (1.08 - .16 * b)      # What is in it has gone down.
+            pucker = .045 * fat * sin(9 * math.atan2(b, a) + turn[0]) * max(abs(a), abs(b)) ** 2 * full
             return m @ V((x, y, s * (fat / 2 * full * (1 - .12 * cos(a * 2 + turn[1])) + pucker)))
         p.sheet(lambda u, v: at(1 - u, v), n, n, mat, colour=colour)
     seam = [edge(line[i], -1) for i in range(n)] + [edge(1, line[i]) for i in range(n)] + [edge(-line[i], 1) for i in range(n)] + [edge(-1, -line[i]) for i in range(n)]
@@ -1095,8 +1096,9 @@ def sling(u, v, lift=0.0):
 
 
 CLOTH = tuple(v * 1.15 for v in rgb("#c98f3a"))
-ham.sheet(lambda u, v: sling(1 - u, v), 20, 18, "woven", colour=CLOTH)
-ham.sheet(lambda u, v: sling(u, v, .026), 20, 18, "woven", colour=CLOTH)
+fine = lambda v: .45 * v + .55 * (.5 - .5 * cos(math.pi * v))          # closer together towards the ends, where it turns
+ham.sheet(lambda u, v: sling(1 - u, fine(v)), 20, 22, "woven", colour=CLOTH)
+ham.sheet(lambda u, v: sling(u, fine(v), .026), 20, 22, "woven", colour=CLOTH)
 
 
 def lining(u, v, lift=0.0):
@@ -1111,7 +1113,7 @@ ham.sheet(lining, 18, 18, "fleece", colour="#f1e6cd")
 hem = [lining(i / 14, 0) for i in range(14)] + [lining(1, i / 18) for i in range(18)] + [lining(1 - i / 14, 1) for i in range(14)] + [lining(0, 1 - i / 18) for i in range(18)]
 ham.tube([*hem, hem[0]], .013, "woven", 5, colour="#a8742c", _smooth=True)
 for u in (0, 1):
-    ham.tube([sling(u, v / 20, .013) for v in range(21)], .024, "woven", 8, colour="#b57f31", _smooth=True)
+    ham.tube([sling(u, fine(v / 30), .013) for v in range(31)], .024, "woven", 8, colour="#b57f31", _smooth=True)
 for at_, b in ((V((-2.16, 0, -.62)), 0), (V((-1.78, 0, 1.40)), 1)):
     # Whipped with cord where it is gathered; a loop of that holds a ring, and another round the post holds the ring.
     end = sling(.5, b, .013)
@@ -1154,7 +1156,7 @@ for i in range(41):
     t = math.radians(IN + HALF + (360 - 2 * HALF) * i / 40)
     g = DR_ - .13 + .014 * noise.noise(V((sin(t) * 2.2, cos(t) * 2.2, 4)))
     rim.append((DX + sin(t) * g, T5 + .13 + .015 * noise.noise(V((sin(t) * 1.6, 7, cos(t) * 1.6))), DZ + cos(t) * g))
-top_.tube(rim, [.175 * min(1, .62 + .38 * min(i, 40 - i) / 3) * (1 + .05 * noise.noise(V((i * .7, 3, 0)))) for i in range(41)], "pile", 16, ends="round", _smooth=True, colour=DEEP_TEAL)
+top_.tube(rim, [.175 * (.60, .90, .98, 1)[min(i, 40 - i, 3)] * (1 + .05 * noise.noise(V((i * .7, 3, 0)))) for i in range(41)], "pile", 16, ends="round", _smooth=True, colour=DEEP_TEAL)
 pad(top_, place((DX, T5 - .012, DZ), (0, 20, 0)), 1.40, 1.40, .23, "fleece", "#efe3c9", .42, 40, 2.0)
 for a in (0, 45):
     tc((2 * DR_ * .92, .14, 2 * DR_ * .40), (DX, T5 - .08, DZ), (0, a, 0))
@@ -1198,18 +1200,28 @@ def feather(p, at, way, long, colour, tip, bend=.25, wide=.16, face=V((0, 0, 1))
     side = way.cross(face).normalized()
     out = side.cross(way)
     at_ = lambda t: V(at) + way * long * t + out * (bend * long * t * t)
-    p.tube([at_(k / 8) for k in range(9)], [.0085 * (1 - .85 * k / 8) + .0008 for k in range(9)], "feathers", 5, colour="#efe5cf", _smooth=True)
+    rib = mix(tip, "#efe5cf", .62)
+    p.tube([at_(k / 10) for k in range(11)], [.0058 * (1 - .92 * k / 10) + .0004 for k in range(11)], "feathers", 6, colour=lambda co: mix("#efe5cf", rib, max(0, min(1, (co - V(at)).dot(way) / long * 2.2 - .3))), _smooth=True)
     own = random.Random(round(long * 1e4) + round(at[0] * 1e3))
-    base_, tone = V(at), lambda co: mix(colour, tip, max(0, min(1, (co - base_).dot(way) / long * 1.5 - .55)))
+    base_ = V(at)
+
+    def tone(co):
+        """Darker to the tip and along the edge, and barb by barb not quite the same."""
+        d, k = co - base_, .0
+        t_ = d.dot(way) / long
+        across = abs(d.dot(side)) / (long * wide)
+        k = max(0, min(1, t_ * 1.5 - .55 + .20 * across))
+        barb = 1 + .16 * noise.noise(V(((t_ - .16 * across) * 34, long * 9, 2)))
+        return tuple(c * barb for c in mix(mix(colour, "#ffffff", .30 * max(0, 1 - t_ * 3.2)), tip, k))
     for s in (-1, 1):
-        rows, pts, faces = 16, [], []
-        split = {own.randrange(4, 8), own.randrange(10, 14)}
+        rows, pts, faces = 20, [], []
+        split = {own.randrange(6, 16)}
         for k in range(rows + 1):
             t = .17 + .83 * k / rows
             c, q = at_(t), k / rows
-            w = long * wide * (.30 + .70 * min(1, q * 2.6) ** .6) * max(0, 1 - q ** 3.2) ** .75 * (.80 if s < 0 else 1) * own.uniform(.96, 1.04)
+            w = long * wide * (.34 + .66 * min(1, q * 2.2) ** .8) * max(0, 1 - q ** 4) ** .62 * (.72 if s < 0 else 1) * own.uniform(.985, 1.015)
             rake = way * long * (.13 - .07 * q)          # barbs point up the feather
-            for open_ in ((1, .62) if k in split else (1,)):    # where they have parted there is a nick down to near the quill
+            for open_ in ((1, .74) if k in split else (1,)):    # where they have parted there is a nick down to near the quill
                 pts += [c, c + side * s * w * .5 * open_ + rake * .45 * open_ + out * .010, c + side * s * w * open_ + rake * open_ - out * .006]
             if k:
                 g = len(pts) // 3 - 1 - (1 if k in split else 0)
@@ -1325,7 +1337,7 @@ for s in (-1, 1):
 sc((SOFA * K, 3.45, .95), (0, 1.72, -1.24))
 # Cushions. The one by the far arm is how you get back up on to the tower.
 cu1 = r.part("sofa_cushions", (sx, 0, sz), (0, syaw, 0), lm=0, smooth_angle=60, touch=dict(sounds=["cloth_1"], volume=.3))
-pad(cu1, place((-2.12, SEAT - .05, .42), (0, 12, 0)), 1.55, 1.50, .46, "fleece", "#9fb8ac", .18)
+pad(cu1, place((-2.12, SEAT - .05, .42), (0, 12, 0)), 1.55, 1.50, .46, "fleece", "#9fb8ac", .18, seg=42)
 sc((1.2, .32, 1.2), (-2.14, SEAT + .14, .42), (0, 12, 0))
 pillow(cu1, place((1.42, SEAT - .06, -.40), (-17, 10, 3)), 1.62, 1.62, .62, "woven", tuple(v * 1.15 for v in rgb("#3f6f78")), seed=3)
 pillow(cu1, place((-.20, SEAT - .06, -.34), (-20, -8, -4)), 1.40, 1.40, .56, "woven", tuple(v * 1.3 for v in rgb("#c4943f")), seed=8)
@@ -1334,10 +1346,19 @@ for x, y in ((-.75, 4), (.75, -5)):
 
 # A blanket somebody knitted, over the arm that faces the door.
 th = r.part("throw", (sx, 0, sz), (0, syaw, 0), lm=0, smooth_angle=70, touch=dict(sounds=["cloth_1", "cloth_2"], volume=.35))
+lies_on = tree_of(so)
 over = through([(2.30, SEAT + .075, 0), (2.62, SEAT + .10, 0), (2.80, SEAT + .36, 0), (3.02, ARM + .00, 0), (3.35, ARM + .058, 0), (3.68, ARM + .00, 0), (3.850, ARM - .26, 0), (3.90, 1.75, 0), (3.93, 1.05, 0), (3.97, .82, 0)], 0, 4)[0]
 run = [0]
 for a, b in zip(over, over[1:]):
     run.append(run[-1] + (b - a).length)
+
+
+def crest(z):
+    """The top of the arm, which climbs into the back."""
+    return max(lies_on.ray_cast(V((x, ARM + 1.6, z)), V((0, -1, 0)))[0].y for x in (3.15, 3.35, 3.55))
+
+
+CREST = [crest(k * .1) - crest(1.0) for k in range(14)]
 
 
 def drape(u, v):
@@ -1346,9 +1367,17 @@ def drape(u, v):
     i = max(1, next((k for k, q in enumerate(run) if q >= s), len(run) - 1))
     q = over[i - 1].lerp(over[i], (s - run[i - 1]) / max(1e-6, run[i] - run[i - 1]))
     fall = max(0, min(1, (s - 2.4) / 1.6))
-    z = -.36 + 1.42 * u + (.10 - .16 * u) * fall + .035 * sin(v * 9)
+    z = .17 + 1.06 * u - .05 * fall + .030 * sin(v * 9)       # clear of where the arm begins to climb into the back
     w = .050 * fall * sin(u * 15 + 1.1) + .012 * sin(u * 31 + v * 7)
-    return V((q.x + max(0, w) + .02 * fall, q.y + (1 - fall) * .012 * sin(u * 8 + v * 11) - .07 * fall * sin(u * 5), z))
+    y = q.y + (1 - fall) * .012 * sin(u * 8 + v * 11) - .07 * fall * sin(u * 5)
+    k = max(0, min(12.99, z * 10))
+    on_arm = max(0, min(1, (q.x - 2.62) / .34))
+    y += (CREST[int(k)] + (CREST[int(k) + 1] - CREST[int(k)]) * (k % 1)) * on_arm ** 2 * (3 - 2 * on_arm) * (1 - .4 * fall)
+    if q.x < 2.70:                       # On the seat it lies as the seat does, down to the piping.
+        hit = lies_on.ray_cast(V((q.x, SEAT + .5, z)), V((0, -1, 0)))[0]
+        if hit:
+            y += (hit.y + .030 + .010 * sin(u * 8 + v * 11) - y) * min(1, (2.70 - q.x) / .14)
+    return V((q.x + max(0, w) + .02 * fall, y, z))
 
 
 STRIPE = [CREAM] * 5 + [TEAL] * 2 + [CREAM] + [OCHRE] + [CREAM] * 3 + [BRICK] + [CREAM] * 2 + [NAVY] * 2 + [CREAM] * 3 + [OCHRE] + [CREAM] + [TEAL] * 2 + [CREAM] * 3
@@ -1357,13 +1386,17 @@ N = len(STRIPE)
 
 def striped(co):
     """Each row of stitches has one colour; what is in between is the next row's."""
-    i = min(range(N), key=lambda k: abs(mids[k].x - co.x) + abs(mids[k].y - co.y))
-    return STRIPE[i]
+    return STRIPE[min(N - 1, int(rows_.find(co)[1] // 15 / ROWS * N))]
 
 
-mids = [drape(.5, (k + .5) / N) for k in range(N)]
-th.sheet(lambda u, v: drape(u, v), 17, round(N * 1.6), "knit", thick=.034, uv_scale=(1.46 / .34, run[-1] / .34), colour=striped, soft_to=80)
-rim_ = [drape(0, v / 26) for v in range(26)] + [drape(u / 12, 1) for u in range(12)] + [drape(1, 1 - v / 26) for v in range(26)] + [drape(1 - u / 12, 0) for u in range(13)]
+ROWS = round(N * 1.6)
+rows_ = KDTree(15 * (ROWS + 1))
+for j in range(ROWS + 1):
+    for i in range(15):
+        rows_.insert(drape(i / 14, j / ROWS), j * 15 + i)
+rows_.balance()
+th.sheet(lambda u, v: drape(u, v), 14, ROWS, "knit", thick=.034, uv_scale=(1.06 / .34, run[-1] / .34), colour=striped, soft_to=80)
+rim_ = [drape(0, v / 34) for v in range(34)] + [drape(u / 14, 1) for u in range(14)] + [drape(1, 1 - v / 34) for v in range(34)] + [drape(1 - u / 14, 0) for u in range(15)]
 th.tube([q + V((0, .006, 0)) for q in rim_], .019, "yarn", 6, _smooth=True, colour=CREAM)
 for k in range(17):
     a = drape((k + .5) / 17, 1) + V((.017, 0, 0))
@@ -1555,7 +1588,7 @@ into(bx, to_((hw + .0035, 0, .22), -90), lambda: bx.box((.46, .028, .002), (0, .
 stem = [(.10, .22), (.10, .245), (.018, .262), (.018, .40), (.085, .47), (.105, .66)]
 into(bx, to_((-hw - .0035, 0, .30), 90), lambda: bx.plate(stem + [(-a, b) for a, b in stem[::-1]], .002, (0, 0, -.002), "ink"))
 bb = r.part("box_blanket", (XB, RT + .004, ZB), (0, YB, 0), lm=0, loose=True, touch=dict(sounds=["cloth_0"], volume=.3))
-pad(bb, place((.02, .036, .06), (0, -5, 0)), 1.84, 1.34, .16, "fleece", "#8fb0ab", .42)
+pad(bb, place((.02, .036, .06), (0, -5, 0)), 1.84, 1.34, .19, "fleece", "#8fb0ab", .20, seg=40)
 r.spot("seat", tuple(xm @ V((0, .13, .10))), (0, YB + 180, 0), name="box_seat", text="If I fits")
 # The piece that came out of it.
 bit = r.part("bitten_off", tuple(xm @ V((-.45, 0, -1.25))), (0, 60, 0), lm=.4)
@@ -1642,8 +1675,14 @@ def tome(p, at, yaw, long, deep, thick, colour, gilt="brass_dull"):
     B = .026
     for y in (B / 2, thick - B / 2):
         into(p, m, lambda y=y: p.box((long, B, deep), (0, y, 0), "buckram", bevel=.006, colour=colour))
-    into(p, m, lambda: p.box((long - .07, thick - 2 * B + .004, deep - .05), (0, thick / 2, -.018), "page_edge", bevel=0, colour=own.choice(("#f0e6cc", "#e8dab8", "#f4eddb"))))
+    # The leaves: hollow along the front, as the back is round, and the two boards stand out over them.
+    leaf, d2, h2 = own.choice(("#f0e6cc", "#e8dab8", "#f4eddb")), (deep - .05) / 2, (thick - 2 * B + .004) / 2
+    sunk = min(.040, thick * .16)
+    hollow = [(d2 - .018 - sunk * (1 - (k / 3) ** 2), thick / 2 + h2 * k / 3) for k in range(-3, 4)]
+    into(p, m, lambda: p.sweep([(-d2 - .018, thick / 2 + h2), (-d2 - .018, thick / 2 - h2)] + hollow, [(-long / 2 + .035, 0, 0), (long / 2 - .035, 0, 0)], "page_edge", colour=leaf))
     n, hump = 8, min(.075, thick * .32)
+    for s in (-1, 1):                     # a headband, sewn on at each end of the back
+        into(p, m, lambda s=s: p.tube([(s * (long / 2 - .030), thick / 2 + h2 * .92 * k / 3, -deep / 2 + .040 - hump * .8 * (1 - (k / 3) ** 2)) for k in range(-3, 4)], .010, "yarn", 5, colour=mix(colour, "#f0dca8", .72)))
     arc = [(-deep / 2 + .006 - hump * sin(math.pi * k / n) ** .8, thick / 2 - (thick / 2 - .006) * cos(math.pi * k / n)) for k in range(n + 1)]
     into(p, m, lambda: p.sweep([(a + .030, b) for a, b in (arc[-1], arc[0])] + arc, [(-long / 2 + .002, 0, 0), (long / 2 - .002, 0, 0)], "buckram", colour=colour))
     swell = lambda g: [(a - g, thick / 2 + (b - thick / 2) * (1 + g * .4)) for a, b in arc]
@@ -1725,10 +1764,28 @@ def push(name, at, called, of, bits, mass=.5, yaw=0, count=26, sounds=("tink_1",
 edge_ = lambda x, back=.23: wm @ V((x, SILL + .008, DEEP + OUT - back))
 # A glass of water, a third of it left.
 g = [(.150, .0), (.158, .012), (.170, .30), (.176, .47)]
-bits = broken("tumbler_bits", wm @ V((1.12, 0, 1.9)), "tumbler", "#ffffff", 21, .50, g, 15)
+BANDS = ((.374, .404, "#2f6f7c"), (.350, .360, "#c98f3a"))          # enamelled on, so that it can be seen that there is a glass
+
+
+def slivers(p):
+    """The bands have gone with the rest."""
+    own = random.Random(5)
+    for k in range(7):
+        a, q, c = k * 2.4 + .7, .12 + .062 * k, own.uniform(0, 360)
+        lo, hi, tint = BANDS[k % 3 == 2]
+        w, h = own.uniform(.030, .060), (hi - lo) / 2
+        p.prism([(-w, -h), (w * .8, -h), (w, h), (-w * .7, h)], .005, (cos(a) * q, .019, sin(a) * q), "china", (0, c, 0), bevel=0, colour=tint)
+
+
+bits = broken("tumbler_bits", wm @ V((1.12, 0, 1.9)), "tumbler", "#ffffff", 21, .50, g, 15, slivers)
 t = push("glass_of_water", edge_(1.12), "Somebody's water", "glass", bits, .3, sounds=("glass_0", "glass_1"))
-t.lathe([(0, .0), (.150, .0), (.158, .012), (.170, .30), (.176, .468), (.171, .474), (.166, .468), (.158, .28), (.146, .050), (0, .042)], (0, 0, 0), "tumbler", 30)
-t.lathe([(0, .052), (.143, .054), (.1525, .175), (0, .175)], (0, 0, 0), "still_water", 30)
+t.lathe([(0, .006), (.120, .005), (.132, .0), (.146, .0), (.155, .006), (.158, .016), (.170, .30), (.1755, .462), (.1755, .470), (.1715, .4745), (.1670, .470), (.1655, .462), (.157, .28), (.146, .066), (.134, .052), (0, .046)], (0, 0, 0), "tumbler", 36)
+t.lathe([(0, .058), (.130, .062), (.142, .074), (.1500, .172), (.1530, .178), (.1480, .1745), (0, .1740)], (0, 0, 0), "still_water", 36)       # and it climbs the glass a little
+wall_ = lambda y: .170 + (.0055 * (y - .30) / .162 if y > .30 else .012 * (y - .30) / .284)
+for lo, hi, tint in (*BANDS, (.020, .030, "#6d9da3")):       # and the thick of the foot, which is where glass is green
+    ring_ = [(wall_(lo) - .0008, lo), (wall_(lo) + .0014, lo + .002), (wall_(hi) + .0014, hi - .002), (wall_(hi) - .0008, hi)]
+    t.lathe(ring_, (0, 0, 0), "china", 36, caps=False, colour=tint)
+    t.lathe([(q - .0018, y) for q, y in (ring_[-1], ring_[0])], (0, 0, 0), "china", 36, caps=False, colour=tint)
 # A vase, with tulips.
 v_ = [(.13, 0), (.20, .05), (.255, .20), (.262, .33), (.205, .50), (.115, .63), (.098, .72), (.135, .80)]
 
@@ -1880,8 +1937,9 @@ lucky(push("lucky_cat", on_case(.36, .44), "The other cat", "china", bits, .6, b
 # A candle in a jar, and the match it was lit with, which is still going.
 cj = on_case(-1.22, -.34)
 jar = r.part("candle_jar", tuple(cj), lm=0, loose=True, touch=dict(sounds=["glass_1"], volume=.3))
-jar.lathe([(0, 0), (.165, 0), (.180, .014), (.186, .10), (.186, .40), (.180, .408), (.172, .40), (.172, .03), (0, .024)], (0, 0, 0), "tumbler", 30)
-jar.lathe([(.168, .030), (.168, .235), (.150, .232), (.07, .218), (0, .214)], (0, 0, 0), "china", 26, caps=False, colour="#efe2c4")
+jar.lathe([(0, 0), (.165, 0), (.180, .014), (.186, .10), (.186, .392), (.1885, .400), (.1865, .409), (.180, .412), (.1735, .408), (.172, .398), (.172, .03), (0, .024)], (0, 0, 0), "tumbler", 36)
+jar.lathe([(.1705, .028), (.1705, .244), (.1685, .247), (.162, .236), (.135, .227), (.07, .217), (0, .214)], (0, 0, 0), "china", 36, caps=False, soft_to=60,
+          colour=lambda co: mix("#efe2c4", "#c9a56a", max(0, 1 - (co.x ** 2 + co.z ** 2) / .0030) * .7))        # clearer where it was melted last
 jar.curve([(0, .212, 0), (.004, .245, .002), (.012, .272, .003)], .0075, "ink", 7, steps=3)
 r.spot("flame", (cj.x + .012, cj.y + .262, cj.z), name="candle", size=[.07, .17, .07], relights=60, light=dict(colour="#ffb55e", power=1.0, reach=3.4, bulb=.06))
 mq = on_case(-.22, -.26)
@@ -2079,11 +2137,11 @@ for s in (-1, 1):
 mo.ball(.016, (0, .002, .214), "felt", seg=8, colour="#c2605a")
 mo.curve([(0, .010, -.196), (.006, -.022, -.235), (.02, -.075, -.29), (-.05, -.088, -.36), (.04, -.088, -.47), (.10, -.088, -.52)], [.015, .013, .010, .009, .008, .006], "yarn", 6, steps=4, colour="#c98a84")
 
-wa = r.part("feather_wand", at_rug(-.55, .75, .030), (0, 62, 0), turned=True, grab=dict(name="Feathers on a stick", mass=.1, sounds=["rustle_0", "CatTower/jingle"], volume=.35, home_after=240, tags_out=["Wind"], tip=[0, .02, 1.15], radius=.16), loose=True)
-wa.lathe([(.014, 0), (.024, .008), (.026, .05), (.024, .28), (.019, .30), (.0175, .32), (.0125, 1.12), (0, 1.125)], (0, 0, -.14), "plank", 12, (90, 0, 0), colour="#e2bd84")
+wa = r.part("feather_wand", at_rug(-.55, .75, .030), (0, 62, 0), turned=True, grab=dict(name="Feathers on a stick", mass=.1, sounds=["rustle_0", "CatTower/jingle"], volume=.35, home_after=240, tags_out=["Wind"], tip=[0, .02, 1.15], radius=.16), loose=True, finest=.007)
+wa.lathe([(.014, 0), (.024, .008), (.026, .05), (.024, .28), (.019, .30), (.0175, .32), (.0125, 1.12), (0, 1.125)], (0, 0, -.14), "plank", 14, (90, 0, 0), colour="#e2bd84")
 for k in range(5):
     wa.tube([(cos(t) * .0265, sin(t) * .0265, .02 + k * .028) for t in (tau * i / 12 for i in range(13))], .004, "yarn", 4, colour=TEAL, _smooth=True)
-wa.lathe([(.020, 0), (.030, .012), (.030, .05), (.020, .062)], (0, 0, .93), "brass", 12, (90, 0, 0))
+wa.lathe([(.0135, 0), (.0190, .003), (.0215, .010), (.0215, .022), (.0190, .026), (.0215, .030), (.0225, .050), (.0250, .060), (.0235, .064), (.0190, .062), (0, .050)], (0, 0, .93), "brass", 22, (90, 0, 0), caps=False)
 for k, (c, c2) in enumerate(((OCHRE, "#8b5e24"), (TEAL, "#17343b"), ("#f0e7d4", "#c08d5c"), (BRICK, "#4e241a"), ("#86a99f", "#33616a"))):
     a = (k - 2) * .34
     feather(wa, (sin(a) * .015, .004 + .006 * k, .98), (sin(a), .06 + .05 * (k % 3), cos(a)), .44 + .06 * (k % 2), c, c2, .06, .14, V((0, 1, 0)))
@@ -2154,7 +2212,7 @@ sk = r.part("sockets", lm=.4)
 m1, w_ = socket(sk, LEFTOF, 1.95, 1.28)          # one has the lamp in it
 into(sk, m1, lambda: sk.box((.215, .235, .10), (-w_ * .23, -.02, .085), "plastic", bevel=.028, segments=2, colour="#2b3036"))
 q = m1 @ V((-w_ * .23, -.13, .09))
-sk.curve([tuple(q), (q.x - .01, .86, q.z + .02), (q.x - .06, .30, q.z + .10), (q.x - .22, .022, q.z + .28), (q.x - .62, .020, q.z + .52), (LX + .80, .020, LZ - .30), (LX + .50, .034, LZ - .06)], .018, "plastic", 7, steps=6, colour="#2b3036")
+sk.curve([tuple(q), (q.x - .01, .86, q.z + .02), (q.x - .06, .30, q.z + .10), (q.x - .16, .060, q.z + .21), (q.x - .32, .020, q.z + .35), (q.x - .62, .020, q.z + .52), (LX + .92, .020, LZ - .38), (LX + .72, .020, LZ - .28), (LX + .60, .026, LZ - .14), (LX + .50, .034, LZ - .06)], .018, "plastic", 8, steps=7, colour="#2b3036")
 m2, _ = socket(sk, RIGHTOF, 2.05, 1.30)          # and the other has the moon
 q = m2 @ V((w_ * .23, -.01, .045))
 nl = r.part("night_light", tuple(q), (0, along(*wall(RIGHTOF), 0)[2], 0), turned=True, loose=True, lamp=dict(blow=4.5, bulb="night_shade", light=dict(colour="#ffc387", power=.7, reach=3.4, at=[0, .10, .30], bulb=.08)))

@@ -88,6 +88,10 @@ r.mat("glass_green", "#3f8f5e", shader="Glass", alpha=.42, gloss=.95)
 r.mat("tarmac", "#5d6460", tex="slab", tile=2.2, gloss=.72, relief=1)
 r.mat("puddle_water", "#3b5f58", shader="Water", alpha=.30, props={"_Deep": "#0b1a18@0.7"})
 r.mat("puddle_frozen", "#cfeee6", shader="Glass", alpha=.62, gloss=.8)
+r.mat("oilskin", "#ffffff", gloss=.40, twosided=True)          # one skin with two sides: the raincoat, which one can look into
+r.mat("jar_glass", "#cfe6dc", shader="Glass", alpha=.15, gloss=.95)
+r.mat("torch_flame", "#16308a", shader="Glass", alpha=.05, gloss=.1, glow="#3f86ff*2", power=1.0, props={"_Shine": 0})
+r.mat("knit", "#ffffff", tex="knit", tile=.05, gloss=.04, wrap=.5, relief=1)
 
 # Paints. White enamel is about .7, so these are what one sees.
 GREEN, DARK, CREAM, ORANGE, RUST = "#6f7d70", "#33393a", "#c9c3ae", "#d8742a", "#7a4a2e"
@@ -303,6 +307,112 @@ def hang(a, b, sag, n=9):
 
 def cable(p, pts, rad=.008, colour="#16181a", mat="moulded", seg=6, steps=4, **kw):
     return p.curve(pts, rad, mat, seg=seg, steps=steps, colour=colour, **kw)
+
+
+# -- what hands hold ---------------------------------------------------------------------------------------------------------
+# Paint, china and plastic are smooth at this size, so they are "paint_gloss" and "moulded". "enamel" is for what is as large as a door.
+GLAZE = .72                                      # and as "enamel" darkens a colour and those do not, they get less of it
+glaze = lambda c, k=GLAZE: times(c, k)
+
+
+class finely:
+    """While it lasts, a part is drawn for eyes that are 30 cm away. k: the shortest facet, in metres."""
+    def __init__(self, p, k=.0098):
+        self.p, self.k = p, k
+
+    def __enter__(self):
+        self.was, self.p.finest = self.p.finest, self.k
+        return self.p
+
+    def __exit__(self, *_):
+        self.p.finest = self.was
+
+
+def strap(p, pts, wide, thick, side, mat, colour=None, steps=4, n=8, square=.7, **kw):
+    """A band along a smooth line, wide along side: the handle of a mug, a trigger, an ear. wide and thick: numbers, or one for each point."""
+    many = lambda q: [q] * len(pts) if isinstance(q, (int, float)) else list(q)
+    line, w = through(pts, many(wide), steps)
+    _, t = through(pts, many(thick), steps)
+    side, rings = Vector(side).normalized(), []
+    pw = lambda q: math.copysign(abs(q) ** square, q)
+    for i, q in enumerate(line):
+        d = (line[min(i + 1, len(line) - 1)] - line[max(i - 1, 0)]).normalized()
+        s = (side - d * side.dot(d)).normalized()
+        up = d.cross(s)
+        rings.append([tuple(q + s * pw(cos(TAU * (k + .5) / n)) * w[i] / 2 + up * pw(sin(TAU * (k + .5) / n)) * t[i] / 2) for k in range(n)])
+    return p.loft(rings, mat, colour=colour, **kw)
+
+
+def turned(p, profile, at, mat, seg, rot=(0, 0, 0), steps=3, **kw):
+    """A lathe through a smooth line."""
+    pts = through([(a, b, 0) for a, b in profile], 0, steps)[0]
+    return p.lathe([(max(0, q.x), q.y) for q in pts], at, mat, seg, rot, caps=False, **kw)
+
+
+def eased(pts, bend=8, far=1.4, steps=14):
+    """A smooth line through these, with points only where it bends, or nothing has been for a while."""
+    line = through(pts, 0, steps)[0]
+    out, way, since = [line[0]], (line[1] - line[0]).normalized(), 0
+    for i in range(1, len(line) - 1):
+        since += (line[i] - line[i - 1]).length
+        d = (line[i + 1] - line[i]).normalized()
+        if way.angle(d, 0) > math.radians(bend) or since > far:
+            out.append(line[i])
+            way, since = d, 0
+    return out + [line[-1]]
+
+
+def cup(p, at, h, rad, yaw=0, drink=None, colour="#e9e4d6", foot="#8d7a63", rim=None, seg=26):
+    """A mug that somebody threw: a foot without glaze, a wall that thins to its rim, a handle pulled flat. yaw: where the handle is."""
+    x, y, z = at
+    tone = lambda q: rgb(foot) if q[1] < y + .0034 else rgb(rim) if rim and q[1] > y + h - .0042 else rgb(colour)
+    p.lathe([(0, .0030), (rad * .70, .0004), (rad * .78, .0004), (rad * .80, .0036), (rad * .93, .0100), (rad, h * .30), (rad * .998, h - .0045), (rad * .995, h - .0036), (rad * .960, h),
+             (rad * .920, h - .0040), (rad * .900, h * .22), (rad * .72, h * .080), (0, h * .068)], at, "paint_gloss", seg, caps=False, colour=tone)
+    a = math.radians(yaw)
+    d = lambda k, yy: V(x + sin(a) * k, y + yy, z + cos(a) * k)
+    strap(p, [d(rad * .95, h * .785), d(rad * 1.22, h * .845), d(rad * 1.60, h * .765), d(rad * 1.74, h * .55), d(rad * 1.58, h * .345), d(rad * 1.25, h * .235), d(rad * .95, h * .215)],
+          [.0185, .0135, .0120, .0115, .0115, .0120, .0165], [.0100, .0072, .0062, .0058, .0060, .0070, .0100], (cos(a), 0, -sin(a)), "paint_gloss", colour, 2, 6)
+    if drink:
+        p.lathe([(rad * .918, h * .800), (rad * .87, h * .790), (0, h * .790)], at, "paint_gloss", seg, caps=False, colour=drink)
+
+
+def glass_jar(p, at, h, rad, seg=26, mat="jar_glass", walls=True):
+    """A jar with walls, a thick bottom and a neck for its lid. walls: not on a shelf, where nobody can tell."""
+    if not walls:
+        p.lathe([(0, .0), (rad * .94, .0), (rad, .0060), (rad, h * .77), (rad * .955, h * .855), (rad * .83, h * .93), (rad * .83, h * .97)], at, mat, seg, caps=False)
+        return
+    p.lathe([(0, .0020), (rad * .90, .0), (rad, .0060), (rad, h * .77), (rad * .955, h * .855), (rad * .83, h * .925), (rad * .83, h), (rad * .77, h),
+             (rad * .77, h * .92), (rad * .93, h * .78), (rad * .93, .0120), (0, .0070)], at, mat, seg, caps=False)
+
+
+def screw_lid(p, at, rad, h, colour, seg=30, ribs=0):
+    """A screw cap: a rolled skirt, ribs for the fingers, a top that is pressed in."""
+    c = colour
+    if ribs:
+        ring = lambda y, k: [(k * (1 - (.03 if i % 2 else 0)) * rad * cos(TAU * i / ribs) + at[0], at[1] + y, k * (1 - (.03 if i % 2 else 0)) * rad * sin(TAU * i / ribs) + at[2]) for i in range(ribs)]
+        p.loft([ring(0, .97), ring(h * .08, 1), ring(h * .86, 1), ring(h, .93)], "paint_gloss", soft=False, colour=c)
+    else:
+        p.lathe([(0, h * .12), (rad * .90, 0), (rad * 1.015, h * .02), (rad * 1.015, h * .13), (rad * .985, h * .17), (rad * .98, h * .90), (rad * .93, h), (rad * .87, h), (rad * .84, h * .93), (0, h * .93)], at, "paint_gloss", seg, caps=False, colour=c)
+
+
+def flagon(p, at, h, mat, rad=.034, label=CREAM, stripe=ORANGE, cap=CREAM, holds=None, seg=26):
+    """A bottle: a heel, shoulders, a lip, a cap that has been screwed; a paper round it, and what is in it."""
+    x, y, z = at
+    p.lathe([(0, h * .015), (rad * .88, 0), (rad, h * .025), (rad, h * .54), (rad * .97, h * .60), (rad * .86, h * .665), (rad * .60, h * .745), (rad * .42, h * .82), (rad * .37, h * .905),
+             (rad * .46, h * .908), (rad * .46, h * .925), (0, h * .930)], at, mat, seg, caps=False)
+    if holds:                                    # full to the shoulder: it is what gives a dark bottle its colour
+        p.lathe([(0, h * .025), (rad * .93, h * .035), (rad * .93, h * .54), (rad * .89, h * .60), (rad * .74, h * .68), (0, h * .68)], at, "paint_gloss", seg, caps=False, colour=holds)
+    p.lathe([(rad * .40, h * .930), (rad * .53, h * .930), (rad * .53, h * .945), (rad * .50, h * .949), (rad * .50, h * .990), (rad * .45, h), (0, h)], at, "paint_gloss", 20, caps=False, colour=cap)
+    if label:
+        e = rad + .0014
+        for a, b, c in ((.17, .205, stripe), (.205, .40, label), (.40, .415, stripe)):
+            p.lathe([(e, h * a), (e, h * b)], at, "paint_gloss", seg, caps=False, colour=c)
+
+
+def crumbs(p, at, k, mat="soil", colour=None, own=rng):
+    """A lump of earth, half sunk."""
+    q = [V(at) + V(*d) * k * own.uniform(.7, 1.3) for d in ((1, -.4, 0), (-.5, -.4, .87), (-.5, -.4, -.87), (0, .8, 0))]
+    p.mesh([tuple(v) for v in q], [(0, 3, 1), (1, 3, 2), (2, 3, 0)], mat, closed=False, colour=colour)
 
 
 def lie_flat(p, at, w, d, mat, yaw=0, cell=(0, 0, 1, 1), lift=.004, colour=None, cuts=1):

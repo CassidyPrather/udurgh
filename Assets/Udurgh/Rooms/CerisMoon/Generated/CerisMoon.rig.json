@@ -116,6 +116,13 @@
    "power": 1.4,
    "colour": "#ffffff"
   },
+  "fan_paper": {
+   "tex": "fan_x",
+   "relief": false,
+   "gloss": 0.14,
+   "wrap": 0.6,
+   "colour": "#ffffff"
+  },
   "gold": {
    "metal": 0.9,
    "gloss": 0.72,
@@ -301,7 +308,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cloud"],
-   "tris": 16608,
+   "tris": 12918,
    "solid": true,
    "lm": 0
   },
@@ -392,7 +399,7 @@
    "at": [-2.05, 0.0, 6.0],
    "rot": [0.0, 128.0, 0.0],
    "mats": ["cloud", "cotton"],
-   "tris": 23528,
+   "tris": 20578,
    "solid": true,
    "lm": 0
   },
@@ -408,8 +415,8 @@
    "name": "dust_bunny",
    "at": [-1.7811, 0.0, 6.2467],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["plush", "ink", "white", "ceri_pink"],
-   "tris": 838,
+   "mats": ["cloud", "ink", "white", "ceri_pink"],
+   "tris": 3476,
    "touch": {
     "sounds": ["cloth_0"],
     "volume": 0.2,
@@ -422,7 +429,7 @@
    "at": [-2.5154, 0.639, 5.7291],
    "rot": [0.0, 98.0, 0.0],
    "mats": ["plush", "ink", "white", "ceri_pink", "cotton", "ribbon"],
-   "tris": 3787,
+   "tris": 4941,
    "grab": {
     "name": "Usagi",
     "free": true,
@@ -441,7 +448,7 @@
    "at": [-1.7978, 0.627, 6.6151],
    "rot": [0.0, 154.0, 0.0],
    "mats": ["plush", "ink", "white", "ceri_pink", "cotton", "ribbon"],
-   "tris": 2815,
+   "tris": 3996,
    "grab": {
     "name": "Usagi",
     "free": true,
@@ -744,7 +751,7 @@
    "at": [-3.5662, 0.0, 2.6411],
    "rot": [0.0, 60.0, 0.0],
    "mats": ["icing", "gold", "pearl", "looking_glass", "moonstone", "star_glow", "plush", "ink", "white", "ceri_pink"],
-   "tris": 11032,
+   "tris": 10355,
    "solid": true,
    "touch": {
     "sounds": ["wood_2", "tink_1"],
@@ -856,7 +863,7 @@
    "at": [3.29, 0.19, 3.25],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["star_glow"],
-   "tris": 500,
+   "tris": 1000,
    "idle": {
     "bob": [0.02, 0.02, 0.02],
     "spin": [0, 9, 0],
@@ -875,7 +882,7 @@
    "at": [2.7784, 0.19, 3.5435],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["star_glow"],
-   "tris": 500,
+   "tris": 1000,
    "idle": {
     "bob": [0.02, 0.02, 0.02],
     "spin": [0, 9, 0],
@@ -894,7 +901,7 @@
    "at": [2.7833, 0.19, 2.9537],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["star_glow"],
-   "tris": 500,
+   "tris": 1000,
    "idle": {
     "bob": [0.02, 0.02, 0.02],
     "spin": [0, 9, 0],
@@ -913,7 +920,7 @@
    "at": [0.35, 0.0, 7.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["icing", "gold"],
-   "tris": 3764,
+   "tris": 4196,
    "solid": true,
    "touch": {
     "sounds": ["wood_0", "wood_2"],
@@ -922,10 +929,10 @@
   },
   {
    "name": "paper_fan",
-   "at": [0.65, 0.401, 6.84],
+   "at": [0.65, 0.402, 6.84],
    "rot": [90.0, 62.0, 0.0],
-   "mats": ["paint", "cedar_wood"],
-   "tris": 1074,
+   "mats": ["fan_paper"],
+   "tris": 1857,
    "grab": {
     "name": "Fan",
     "mass": 0.08,
@@ -944,7 +951,7 @@
    "at": [0.19, 0.3925, 6.92],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["icing", "gold", "sponge", "berry"],
-   "tris": 6162,
+   "tris": 8002,
    "edible": {
     "stages": ["cake_half", "cake_gone"],
     "returns": 30,
@@ -957,7 +964,7 @@
    "at": [0.19, 0.3925, 6.92],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["icing", "gold", "sponge", "berry"],
-   "tris": 3520,
+   "tris": 5824,
    "loose": true
   },
   {
@@ -973,7 +980,7 @@
    "at": [0.45, 0.3925, 6.76],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["icing", "gold"],
-   "tris": 1660,
+   "tris": 2156,
    "edible": {
     "drink": true,
     "hot": true,
@@ -987,7 +994,7 @@
    "at": [0.45, 0.3925, 6.76],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["icing", "gold"],
-   "tris": 1160,
+   "tris": 1572,
    "loose": true
   },
   {
@@ -995,7 +1002,7 @@
    "at": [0.53, 0.3925, 7.2],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["icing", "gold"],
-   "tris": 1660,
+   "tris": 2156,
    "edible": {
     "drink": true,
     "hot": true,
@@ -1009,7 +1016,7 @@
    "at": [0.53, 0.3925, 7.2],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["icing", "gold"],
-   "tris": 1160,
+   "tris": 1572,
    "loose": true
   },
   {
@@ -1138,7 +1145,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cloud", "moonstone", "gold", "plush", "ink", "white", "ceri_pink"],
-   "tris": 6571,
+   "tris": 5744,
    "lm": 0,
    "touch": {
     "sounds": ["cloth_1", "cloth_3"],
@@ -1152,7 +1159,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cloud", "moonstone", "gold", "plush", "ink", "white", "ceri_pink"],
-   "tris": 6558,
+   "tris": 5653,
    "lm": 0,
    "touch": {
     "sounds": ["cloth_1", "cloth_3"],
@@ -1166,7 +1173,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cloud", "moonstone", "gold", "plush", "ink", "white", "ceri_pink"],
-   "tris": 6430,
+   "tris": 5610,
    "lm": 0,
    "touch": {
     "sounds": ["cloth_1", "cloth_3"],
@@ -1180,7 +1187,7 @@
    "at": [3.1, 0.0, 7.02],
    "rot": [0.0, 207.0, 0.0],
    "mats": ["bolster", "cotton", "ceri_pink", "papers", "gold"],
-   "tris": 3574,
+   "tris": 2932,
    "solid": true,
    "lm": 0,
    "touch": {
@@ -1195,7 +1202,7 @@
    "at": [3.3202, 0.026, 6.5711],
    "rot": [0.0, 250.0, 0.0],
    "mats": ["plush", "cotton", "ceri_pink", "ink", "white"],
-   "tris": 1703,
+   "tris": 2216,
    "grab": {
     "name": "Security deposit",
     "free": true,
@@ -1252,7 +1259,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cloud", "plush", "ink", "white", "ceri_pink", "icing"],
-   "tris": 3796,
+   "tris": 3430,
    "solid": true,
    "lm": 0
   },
@@ -1360,7 +1367,7 @@
    "at": [-1.38, 0.0, -0.5],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["cloud", "gold", "moon_glow", "star_glow"],
-   "tris": 2569,
+   "tris": 4640,
    "porch": true,
    "swing": {
     "stands": true,
@@ -1597,5 +1604,5 @@
    [10.4, 7.6, 10.4]
   ]
  },
- "triangles": 223485
+ "triangles": 228840
 }

@@ -665,8 +665,24 @@ def street():
     keep("street_x.jpg", a, 90)
 
 
+def knit():
+    """5 cm of stocking stitch, eight stitches by ten rows: each a V of two strands that lean on the next."""
+    n, m, rows = 512, 8, 10
+    x, y = grid(n, n)
+    x = x + .0022 * np.sin(TAU * (2 * y + .1)) + .0014 * np.sin(TAU * (5 * y + .4))      # no two rows are pulled alike
+    y = y + .0030 * np.sin(TAU * (1 * x + .3)) + .0016 * np.sin(TAU * (3 * x))
+    a = np.abs(x * m % 1 - .5) * 2                    # 0 in the middle of the V, 1 where two of them meet
+    t = (y * rows - 1.05 * a) % 1
+    strand = np.sqrt(np.clip(1 - (2 * t - 1) ** 2, 0, 1)) * np.clip(np.sin(math.pi * (a * .92 + .04)), 0, 1) ** .42
+    ply = .5 + .5 * np.sin(TAU * (y * rows * 2.0 + 1.6 * a))
+    fuzz = strokes(n, n, 2600, (6, 26), (.6, 1.3), .7, None, (.3, 1))
+    tone = np.clip(.26 + .66 * strand ** .8 + .05 * ply * strand, 0, 1) * (1 + .05 * cloud(n, n, 1.6, 1, 8))
+    keep("knit_c.jpg", over(full("#efe9de", n, n) * tone[..., None], "#fbf6ec", fuzz * .20), 90)
+    bumps("knit_n.jpg", blur(strand, .8) * 9 + ply * strand * .8 + fuzz * 1.0, .5)
+
+
 WHAT = dict(boards=boards, slab=slab, armour=armour, paint=paint, steel=steel, rubber=rubber, hide=hide, blanket=blanket, carton=carton, lines=lines, puddles=puddles, oil=oil, cracks=cracks,
-            prints=prints, screens=screens, street=street, holo=holo)
+            prints=prints, screens=screens, street=street, holo=holo, knit=knit)
 if __name__ == "__main__":
     for k, (name, make) in enumerate(WHAT.items()):
         if len(sys.argv) < 2 or name in sys.argv[1:]:

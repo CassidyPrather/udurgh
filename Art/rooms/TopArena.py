@@ -935,14 +935,14 @@ def coin(p, m, seed=0):
     tone = lambda q: mix("#6f4a34", "#ffffff", smooth(.62 + .7 * n3(q, 7, seed)))
     n = len(p.bm.verts)
     p.lathe(prof, (0, 0, 0), "coin_metal", 40, colour=tone)
-    oval = lambda cx, cz, rx, rz, turn=0, k=14: [(cx + cos(turn) * a + sin(turn) * b, cz - sin(turn) * a + cos(turn) * b) for a, b in ((sin(t) * rx, cos(t) * rz) for t in (TAU * i / k for i in range(k)))]
+    oval = lambda cx, cz, rx, rz, turn=0, k=28: [(cx + cos(turn) * a + sin(turn) * b, cz - sin(turn) * a + cos(turn) * b) for a, b in ((sin(t) * rx, cos(t) * rz) for t in (TAU * i / k for i in range(k)))]
     for flip in (0,) if seed == 2 else ():             # of the others only the edge is to be seen
         y = COIN - .0037 if not flip else .0037 - .0050
         for high, o in zip((.0050, .0062, .0056), (oval(-.012, -.040, .052, .044, .3), oval(.020, .045, .017, .066, .30), oval(.056, .030, .015, .062, .72))):
             p.prism(o, high, (0, y, 0), "coin_metal", bevel=.0014, colour=grey(1.05))
         for i in range(30):
             t = TAU * i / 30
-            p.lathe([(.0062, 0), (.0045, .0026), (0, .0032)][:: 1], (cos(t) * .160, COIN - .0040 if not flip else .0040, sin(t) * .160), "coin_metal", 6, (180 * flip, 0, 0), caps=False)
+            p.lathe([(.0062, 0), (.0045, .0026), (0, .0032)][:: 1], (cos(t) * .160, COIN - .0040 if not flip else .0040, sin(t) * .160), "coin_metal", 10, (180 * flip, 0, 0), caps=False)
     p.bm.verts.ensure_lookup_table()
     for v in p.bm.verts[n:]:
         v.co = m @ v.co
@@ -951,11 +951,11 @@ def coin(p, m, seed=0):
 coins = r.part("coins", tuple(place(SOFA_AT, (0, SOFA_YAW, 0)) @ V(.905, 0, .335)), (0, SOFA_YAW, 0), lm=.6, touch=dict(sounds=["metal_1", "tink_1"], volume=.35))
 for i, (dx, dz, turn) in enumerate(((0, 0, 20), (.012, -.010, 95), (-.010, .008, 200))):
     coin(coins, place((dx, i * (COIN + .0004), dz), (0, turn, 0)), i)
-coins.lathe([(.034, 3 * COIN), (.034, .128)], (0, 0, 0), "walnut", 14, colour=grey(.6))
+coins.lathe([(.034, 3 * COIN), (.034, .128)], (0, 0, 0), "walnut", 28, colour=grey(.6))
 
 # A spring that has had enough. Knock it and it says so.
 sp = r.part("spring", tuple(place(SOFA_AT, (0, SOFA_YAW, 0)) @ V(-.36, .150, .318)), (0, SOFA_YAW, 0), loose=True, swing=dict(sounds=["twang", "creak_0"], volume=.45, stiffness=60, damping=.8, push=60, limit=22))
-rail(sp, [V((.034 + .004 * t) * cos(TAU * 4.3 * t), -.006 - .122 * t + .012 * t * t, .010 + .030 * t + (.034 + .004 * t) * sin(TAU * 4.3 * t)) for t in (i / 60 for i in range(61))], .0034, "spring_steel", 6)
+rail(sp, [V((.034 + .004 * t) * cos(TAU * 4.3 * t), -.006 - .122 * t + .012 * t * t, .010 + .030 * t + (.034 + .004 * t) * sin(TAU * 4.3 * t)) for t in (i / 96 for i in range(97))], .0034, "spring_steel", 7)
 
 SM = place(SOFA_AT, (0, SOFA_YAW, 0))
 box_ = lambda size, at, rot=0: r.collider(size, tuple(SM @ V(*at)), (0, SOFA_YAW, 0))
@@ -970,31 +970,70 @@ for i, x in enumerate((-.546, 0, .546)):
     r.spot("touch", tuple(SM @ V(x, .47, .07)), (0, SOFA_YAW, 0), name=f"sofa_spring_{i + 1}", sounds=["creak_0", "creak_1"], volume=.35, reach=7, size=[.46, .12, .5], cooldown=1.2)
 
 # Two cushions, neither of them the sofa's.
-def pillow(p, s, fat, mat, seed, n=20):
-    """Two squares of cloth sewn together with a cord between them, and not enough inside to fill the corners."""
+def pillow(p, s, fat, mat, seed, n=26):
+    """Two squares of cloth sewn together with a cord between them, round at the corners and not quite filled there. What is in it has slid down,
+    its top has been knocked in with the edge of a hand, and somebody's back has left a hollow in the front."""
+    R_ = .20                                                     # how round a corner is, against half a side
+
+    def plan(u, v):
+        out = []
+        dx, dz = (max(0, abs(k) - (1 - R_)) / R_ for k in (u, v))
+        for k, a, b in ((u, dx, dz), (v, dz, dx)):
+            out.append(math.copysign(1 - R_ + R_ * a * math.sqrt(1 - b * b / 2), k) if a else k)
+        x, z = out
+        return x * (1 - .055 * (1 - v * v)), z * (1 - .055 * (1 - u * u))
+    lean_ = .10 if seed % 2 else -.14
+    chop = lambda u, v: math.exp(-((u - lean_ - .10 * (v + 1)) / .17) ** 2) * smooth((.02 - v) / .75)
+
+    def spot(u, v, up):
+        x, z = plan(u, v)
+        near = min(1 - abs(u), 1 - abs(v))                           # to the seam
+        along = v if 1 - abs(u) < 1 - abs(v) else u
+        k = max(0, (1 - u ** 2) * (1 - v ** 2)) ** .40
+        k *= 1 + .20 * v + .10 * n3((u, v, up), 1.3, seed)
+        k *= 1 - .52 * chop(u, v)
+        if up > 0:
+            k *= 1 - .20 * math.exp(-((u + .15) / .55) ** 2 - ((v - .10) / .45) ** 2)
+        y = fat * k
+        y += .0032 * math.sin(along * 12 + 2.2 * n3((along, up, 0), 2, seed)) * math.exp(-((near - .13) / .11) ** 2) * (1 - along ** 4)     # gathered by its seam
+        for cu, cv in ((-1, -1), (-1, 1), (1, -1), (1, 1)):          # and pleats that run in from the corners
+            dx, dz = u - cu, v - cv
+            far = math.hypot(dx, dz)
+            y += .010 * min(1, k * 2.5) * math.sin(math.atan2(-dz * cv, -dx * cu) * 6 + seed + cu) * math.exp(-((far - .42) / .26) ** 2)
+        z += (.115 * math.exp(-((u - lean_) / .30) ** 2) + .02 * (1 - u * u)) * max(0, -v) ** 3                                             # the top edge has gone down with it
+        return V(s / 2 * x + .003 * n3((u, v, 0), 2, seed), up * max(0, y) + .006 * math.sin(3 * u + seed) * (1 - near), s / 2 * z)
+
+    place_ = lambda i: math.sin(math.pi / 2 * (2 * i / n - 1)) * .55 + (2 * i / n - 1) * .45
+
     def side(up):
-        rows = []
-        for i in range(n + 1):
-            u = -cos(math.pi * i / n) * .35 + (2 * i / n - 1) * .65
-            row = []
-            for j in range(n + 1):
-                v = -cos(math.pi * j / n) * .35 + (2 * j / n - 1) * .65
-                x = s / 2 * u * (1 - .085 * (1 - v * v)) + .004 * n3((u, v, 0), 2, seed)
-                z = s / 2 * v * (1 - .085 * (1 - u * u)) - .020 * (1 - u * u) * smooth(-v)       # its top has sunk
-                k = max(0, (1 - u ** 2) * (1 - v ** 2)) ** .42
-                y = up * fat * k * (1 + .16 * n3((u, v, up), 1.7, seed) + .10 * v)
-                for cu, cv in ((-1, -1), (-1, 1), (1, -1), (1, 1)):                               # it puckers at the corners
-                    dx, dz = u - cu, v - cv
-                    y += up * .012 * k * sin(math.atan2(dz * cv, dx * cu) * 9 + seed) * math.exp(-((math.hypot(dx, dz) - .45) / .28) ** 2)
-                row.append(V(x, y, z))
-            rows.append(row)
-        return rows
+        return [[spot(place_(i), place_(j), up) for j in range(n + 1)] for i in range(n + 1)]
     for up in (1, -1):
         rows = side(up)
-        skin(p, rows, mat, lambda i, j: (rows[i][j].x + seed, rows[i][j].z), away=lambda q: V(0, -up * .3, 0), soft_to=180, colour=lambda q: grey(1 + .14 * n3(q, 6, seed)))
+        # The cloth is laid by how far it goes, not as seen from above, or its ribs run together at the seams.
+        us, vs = [[0] * (n + 1) for _ in rows], [[0] * (n + 1) for _ in rows]
+        h = n // 2
+        for a in range(n + 1):
+            for b in range(h, n):
+                us[b + 1][a] = us[b][a] + (rows[b + 1][a] - rows[b][a]).length
+                vs[a][b + 1] = vs[a][b] + (rows[a][b + 1] - rows[a][b]).length
+            for b in range(h, 0, -1):
+                us[b - 1][a] = us[b][a] - (rows[b][a] - rows[b - 1][a]).length
+                vs[a][b - 1] = vs[a][b] - (rows[a][b] - rows[a][b - 1]).length
+        tone = {}
+        for i in range(n + 1):                                       # darker in a fold and by the seam, and rubbed where it stands out
+            for j in range(n + 1):
+                ring = [rows[a][b].y * up for a in range(max(0, i - 2), min(n, i + 2) + 1) for b in range(max(0, j - 2), min(n, j + 2) + 1)]
+                rise = (rows[i][j].y * up - sum(ring) / len(ring)) / .010
+                u, v = place_(i), place_(j)
+                k = 1.06 + .34 * max(-1, min(1, rise)) - .34 * math.exp(-min(1 - abs(u), 1 - abs(v)) / .07) - .16 * chop(u, v) + .10 * n3(rows[i][j], 6, seed)
+                if seed == 8 and up > 0:                             # tea, once, and it was not blotted
+                    d = math.hypot(u - .28, (v - .34) * 1.2) / (.36 + .07 * n3((u, v, 5), 3, 4))
+                    k *= 1 - .20 * smooth((1.04 - d) / .10) - .24 * math.exp(-((d - .93) / .10) ** 2)
+                tone[tuple(rows[i][j])] = grey(max(.35, k))
+        skin(p, rows, mat, lambda i, j: (us[i][j] + seed, vs[i][j]), away=lambda q: V(0, -up * .3, 0), soft_to=180, colour=lambda q: tone[tuple(q)])
     e = side(1)
     edge = [e[i][0] for i in range(n)] + [e[n][j] for j in range(n)] + [e[n - i][n] for i in range(n)] + [e[0][n - j] for j in range(n)]
-    rail(p, [*edge, edge[0]], .0056, mat, 6, colour=grey(.72))
+    rail(p, [*edge, edge[0]], .0052, mat, 6, colour=lambda q: grey(1.18 + .25 * n3(q, 14, seed)))
 
 
 for name, at, rot, size, mat in (("cushion", (.60, .640, -.048), (66, -16, 4), .42, "pillow_cord"), ("cushion_stained", (-.66, .625, -.046), (62, 24, -8), .38, "pillow_brick")):
@@ -1113,7 +1152,7 @@ for s in (-1, 1):
 works.lathe([(.0085, 0), (.0085, .003), (.004, .005), (.004, .030), (0, .032)][::1], (-.237, .120, .345), "spring_steel", 10, (72, 0, 0), caps=False)
 rail(works, [V(-.235, .004, .02), V(.235, .004, .02)], .008, "spring_steel", 8)
 lever = r.part("recliner_lever", tuple(CM @ V(.505, .30, .10)), (0, CHAIR_YAW, 0), turned=True, loose=True, hinge=dict(open=-48, axis="x", seconds=.35, text="Pull", sound="metal_2", shuts="metal_1"))
-lever.lathe([(.030, -.012), (.032, .004), (.024, .012), (0, .014)], (0, 0, 0), "spring_steel", 16, (0, 0, -90), caps=False)
+lever.lathe([(0, -.012), (.026, -.012), (.030, -.009), (.032, -.004), (.032, .004), (.029, .008), (.012, .010), (.011, .013), (0, .014)], (0, 0, 0), "spring_steel", 30, (0, 0, -90), caps=False)
 rail(lever, through([(.010, 0, 0), (.022, .02, .05), (.026, .050, .11)], 0, 4)[0], .0075, "spring_steel", 8)
 lever.tube(through([(.025, .044, .098), (.028, .074, .150), (.028, .100, .185)], [.0125, .0150, .0115], 4)[0], through([(0, 0, 0), (0, 1, 0), (0, 2, 0)], [.0125, .0150, .0115], 4)[1], "black_plastic", 12, ends="round", _smooth=True)
 box2 = lambda size, at: r.collider(size, tuple(CM @ V(*at)), (0, CHAIR_YAW, 0))

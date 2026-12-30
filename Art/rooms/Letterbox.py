@@ -16,6 +16,7 @@ import bpy
 import furniture as f
 from kit import Room, mix, place, rgb, through
 from mathutils import Matrix, Vector, noise
+from mathutils.geometry import delaunay_2d_cdt
 from shell import along
 
 r = Room("Letterbox", seed=1080, tidy=True)
@@ -47,7 +48,8 @@ for art in ("stamps", "postcard", "letters", "letter_wist", "letter_ceri", "lini
 r.mat("felt_ink", "#26344f", tex="cotton", tile=.3, gloss=.30, relief=1)
 r.mat("wet_ink", shader="Fogged", props={"_Color": "#1b2747@0.9", "_Chalk": 1})
 r.mat("tea", "#7a3a12", gloss=.92)
-r.mat("crumbly", "#ffffff", tex="wax", tile=.25, gloss=.08, relief=1.3, wrap=.3)
+r.mat("crumbly", "#ffffff", tex="biscuit", tile=.15, gloss=.08, relief=1.2, wrap=.3)
+r.mat("postmark", "#ffffff", tex="postmark_cut", cutout=.5, gloss=.2, relief=False)
 r.mat("petal_", "#ffffff", tex="paper", tile=.5, gloss=.16, wrap=.7, relief=.8)
 r.mat("glassine", "#fff4dc", tex="paper", tile=.9, glow="#ffd8a4", power=.82, gloss=.3, relief=.5)
 r.mat("led", "#fff6e2", glow="#ffd08a", power=1.0, gloss=.8)
@@ -107,9 +109,10 @@ def euler(m):
 LONG = [math.dist(LOW[i], LOW[(i + 1) % 4]) for i in range(4)]
 
 # -- how it is made -------------------------------------------------------------------------------------------------------------------------------------
-def leaf(p, fn, nu, nv, front, back="paper", thick=.007, box=(0, 0, 1, 1), size=None, colour=None, under=None, m=None, soft=60):
+def leaf(p, fn, nu, nv, front, back="paper", thick=.007, box=(0, 0, 1, 1), size=None, colour=None, under=None, m=None, soft=60, lies=None):
     """A piece of paper, with a thickness. fn(u, v) is where its face is; it faces as Part.sheet does. front takes box out of its picture
-    if that has one of its own, or is laid by the metre, starting anywhere, if size says how large the sheet is. thick may be fn(u, v)."""
+    if that has one of its own, or is laid by the metre, starting anywhere, if size says how large the sheet is. thick may be fn(u, v).
+    lies(u, v): whether it lies on something there, so that nobody sees its back."""
     deep = thick if callable(thick) else lambda u, v: thick
     thick = deep(.5, .5)
     m = m or Matrix()
@@ -140,7 +143,7 @@ def leaf(p, fn, nu, nv, front, back="paper", thick=.007, box=(0, 0, 1, 1), size=
     seen = {(a, b) for q in quads for a, b in zip(q, q[1:] + q[:1])}
     rim = [((*b, 1), (*a, 1), (*a, 0), (*b, 0)) for a, b in seen if (b, a) not in seen]
     rim.sort()
-    one(back, [tuple((*k, 0) for k in q[::-1]) for q in quads] + rim, lambda k: g[k[0]][k[1]] - n[k[0], k[1]] * deep(k[0] / nu, k[1] / nv) * (1 - k[2]),
+    one(back, [tuple((*k, 0) for k in q[::-1]) for q in quads if not (lies and all(lies(a / nu, b / nv) for a, b in q))] + rim, lambda k: g[k[0]][k[1]] - n[k[0], k[1]] * deep(k[0] / nu, k[1] / nv) * (1 - k[2]),
         lambda k: (ou + k[0] / nu * w / bt[0] + k[2] * thick / bt[0], ov + k[1] / nv * h / bt[1]), under if under is not None else colour)
 
 
@@ -226,17 +229,17 @@ def bow(p, m, k=1.0, rad=.014, colour="#ffffff", seed=1):
     p.ball(.026 * k, P(0, 0, .024), "string", (1.1, .85, .8), 10, euler(m), colour=colour)
 
 
-def clip(p, m, long=.80, wide=.19, rad=.017, mat="wire", open_=0.0):
+def clip(p, m, long=.80, wide=.19, rad=.017, mat="wire", open_=0.0, fine=False):
     """A paper clip, flat in m's x and y, its middle there. open_: how far the inner loop stands off."""
     w, l = wide / 2, long / 2
-    arc = lambda cx, cy, rr, a0, a1, n=7: [(cx + rr * math.cos(math.radians(a0 + (a1 - a0) * i / n)), cy + rr * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+    arc = lambda cx, cy, rr, a0, a1, n=16 if fine else 7: [(cx + rr * math.cos(math.radians(a0 + (a1 - a0) * i / n)), cy + rr * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
     pts = [(w, l * .30, 0)]
     pts += [(x, y, 0) for x, y in arc(0, -l + w, w, 0, -180)]
     pts += [(x, y, 0) for x, y in arc(-w * .10, l - w * .90, w * .90, 180, 0)]
     q = [(x, y, 1) for x, y in arc(w * .08, -l * .62 + w * .72, w * .72, 0, -180)]
     q += [(-w * .64, l * .42, 1)]
     out = [m @ Vector((x, y, z * open_ * (.4 + .6 * (y + l) / (2 * l)) + z * rad * .2)) for x, y, z in pts + q]
-    p.tube(out, rad, mat, 7, _smooth=True, ends="round")
+    p.tube(out, rad, mat, 14 if fine else 7, _smooth=True, ends="round")
 
 
 def tack(p, m, rad=.055, mat="bright_brass", deep=.05):
@@ -245,8 +248,9 @@ def tack(p, m, rad=.055, mat="bright_brass", deep=.05):
 
 
 def perforated(w, h, across=11, deep=.017):
-    """The outline of a stamp, anticlockwise from its lower left as (x, y) about its middle; and a plain one inside it, point for point."""
-    out, plain = [], []
+    """The outline of a stamp, anticlockwise from its lower left as (x, y) about its middle; a plain one inside it, with a point for each
+    tooth; and which point of the one each of the other goes with."""
+    out, plain, at = [], [], []
     within = lambda q: Vector((max(-w / 2 + 2.5 * deep, min(w / 2 - 2.5 * deep, q.x)), max(-h / 2 + 2.5 * deep, min(h / 2 - 2.5 * deep, q.y))))
     down = max(3, round(across * h / w))
     for n, a, b in ((across, (-w / 2, -h / 2), (w / 2, -h / 2)), (down, (w / 2, -h / 2), (w / 2, h / 2)), (across, (w / 2, h / 2), (-w / 2, h / 2)), (down, (-w / 2, h / 2), (-w / 2, -h / 2))):
@@ -257,35 +261,41 @@ def perforated(w, h, across=11, deep=.017):
         for i in range(n):
             c = a + d * step * (i + .5)
             if i == 0:
+                at.append(len(out))
                 out.append(a)
                 plain.append(within(a))
             if i in (0, n - 1):
                 continue                                                       # a corner keeps its width
-            for q in (-1, -.5, .5, 1):                                               # half a hole
+            for q in (-1, -.74, 0, .74, 1):                                          # half a hole
                 on = c + d * step * .34 * q
+                if q == -1:
+                    at.append(len(out))
+                    plain.append(within(on))
                 out.append(on + inward * deep * math.sqrt(max(0, 1 - q * q)))
-                plain.append(within(on))
-    return out, plain
+    return out, plain, at
 
 
 def stuck(p, m, k, w=.60, h=.72, bend=.03, seed=0, thick=.008, across=11):
     """Stamp k of the sheet, its middle at m, facing +z. It is cut out of a fan, so that it can bend."""
     own = random.Random(seed + k)
-    ring, plain = perforated(w, h, across, .017 if w > .35 else .010)
+    ring, plain, teeth = perforated(w, h, across, .017 if w > .35 else .010)
     lean = own.uniform(-.6, .6)
     z = lambda x, y: bend * ((x * math.cos(lean) + y * math.sin(lean)) / (w / 2)) ** 2
     u0, v0, u1, v1 = cell(3, 3, k, .0)
     b, c = bmesh.new(), bmesh.new()
     uv, uv2 = b.loops.layers.uv.new("UVMap"), c.loops.layers.uv.new("UVMap")
-    n = len(ring)
+    n, few = len(ring), len(teeth)
     rows = [[tuple(q) for q in ring], [tuple(q) for q in plain], [(q.x * .45, q.y * .45) for q in plain]]
     for bm, way, off in ((b, 1, 0), (c, -1, -thick)):
         L, last = bm.loops.layers.uv.active, 2 if way > 0 else 1
-        vs = [[bm.verts.new((x, y, z(x, y) + off)) for x, y in row] for row in rows[:last + 1]] + [[bm.verts.new((0, 0, off))]]
+        vs = [[bm.verts.new((x, y, z(x, y) + off)) for x, y in row] for row in rows[:last + 1]] + [[bm.verts.new((0, 0, off if way > 0 else off - bend))]]                    # its back must not come through its face
         for j in range(last + 1):
-            for i in range(n):
-                e = (i + 1) % n
-                q = [vs[j][i], vs[j][e], vs[j + 1][e], vs[j + 1][i]] if j < last else [vs[j][i], vs[j][e], vs[j + 1][0]]
+            for i in range(few):
+                e = (i + 1) % few
+                if j == 0:
+                    q = [vs[0][t % n] for t in range(teeth[i], (teeth[e] or n) + 1)] + [vs[1][e], vs[1][i]]
+                else:
+                    q = [vs[j][i], vs[j][e], vs[j + 1][e], vs[j + 1][i]] if j < last else [vs[j][i], vs[j][e], vs[j + 1][0]]
                 f_ = bm.faces.new(q[::way])
                 for l in f_.loops:
                     x, y = l.vert.co.x, l.vert.co.y
@@ -303,6 +313,58 @@ def stuck(p, m, k, w=.60, h=.72, bend=.03, seed=0, thick=.008, across=11):
         bmesh.ops.reverse_faces(c, faces=c.faces[:])
     p._take(b, "art_stamps", m, uv="keep", soft_to=60)
     p._take(c, "paper", m, uv="keep", colour="#efe6d2", soft_to=30)
+    return z
+
+
+def inked(p, m, z, w, h, at, rad, turn=0.0):
+    """What a post office does to a stamp: its ring, rad wide each way, with the middle of that at the point at of stamp m, and the waves on
+    the right of it. It lies on the stamp however that bends, and stops short of its teeth."""
+    b = bmesh.new()
+    uv = b.loops.layers.uv.new("UVMap")
+    edge = .034 * w / .46
+    X, Y = w / 2 - edge, h / 2 - edge
+    c, s = math.cos(turn), math.sin(turn)
+    made = {}
+
+    def on(x, y):
+        """Where in the picture that is: from -1.15 to 3.75 along, and 1.15 up and down, from the middle of the ring."""
+        dx, dy = (at[0] - x) / rad, (y - at[1]) / rad
+        return (dx * c + dy * s + 1.15) / 4.9, (dy * c - dx * s + 1.15) / 2.3
+    n = 7
+    for i in range(n):
+        for j in range(n):
+            q = [(X * (2 * a / n - 1), Y * (2 * b_ / n - 1)) for a, b_ in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]
+            t = [on(*v) for v in q]
+            if min(a for a, _ in t) < 0 or max(a for a, _ in t) > 1 or min(a for _, a in t) < 0 or max(a for _, a in t) > 1:
+                if max(a for a, _ in t) < 0 or min(a for a, _ in t) > 1 or max(a for _, a in t) < 0 or min(a for _, a in t) > 1:
+                    continue
+            f_ = b.faces.new([made.get(v) or made.setdefault(v, b.verts.new((*v, z(*v) + .0034))) for v in q])
+            for l, a in zip(f_.loops, t):
+                l[uv].uv = a
+    if b.faces:
+        p._take(b, "postmark", m, uv="keep", soft_to=30)
+
+
+def level(p, outline, holes, at_, mat, more=(), **kw):
+    """A flat face with holes in it, looking up. outline and holes: rings of (x, z); more: places that are in it too; at_(x, z): where each
+    of them is. Gives nothing for what is inside a hole."""
+    pts, edges = [], []
+    for ring in (outline, *holes):
+        n = len(pts)
+        pts += [Vector(q) for q in ring]
+        edges += [(n + i, n + (i + 1) % len(ring)) for i in range(len(ring))]
+    pts += [Vector(q) for q in more]
+    co, _, tris, *_ = delaunay_2d_cdt(pts, edges, [], 1, 1e-6)
+
+    def within(q, ring):
+        return sum((a[1] > q.y) != (b[1] > q.y) and q.x < a[0] + (q.y - a[1]) / (b[1] - a[1]) * (b[0] - a[0]) for a, b in zip(ring, [*ring[1:], ring[0]])) % 2
+    keep = []
+    for t in tris:
+        mid = (co[t[0]] + co[t[1]] + co[t[2]]) / 3
+        if within(mid, outline) and not any(within(mid, ring) for ring in holes):
+            a, b, c = (co[i] for i in t)
+            keep.append(t if (b - a).cross(c - a) < 0 else t[::-1])                        # as Part.sheet has it: x, then z, looks down
+    p.mesh([at_(q.x, q.y) for q in co], keep, mat, closed=False, **kw)
 
 
 def bundle(p, at, size, n, yaw=0, seed=0, tie=True, tints=("#efe4cc", "#e6d6b4", "#d9c3a6", "#c3cfd0", "#f1ead9", "#cfd3b8", "#d8b49c"), string="#ffffff", loose_=.012, turn=1.6, books=False):
@@ -650,8 +712,8 @@ def pencil(p, a, b, colour, band, end="rubber", seed=1):
     turned = lambda s, k: ring(s, k, 12)
     body0, cone0, lead0 = .52, L - .50, L - .13
     def scallop(s, k):
-        # Where the knife came through the paint: further back in the middle of each side.
-        return [q - d * (.050 if i % 2 else 0) for i, q in enumerate(six(s, k))]
+        # Where the knife came through the paint: further back at each corner, which stands out more.
+        return [q - d * (0 if i % 2 else .050) for i, q in enumerate(six(s, k))]
     p.loft([six(body0, 1.0), six(L * .4, 1.0), six(L * .7, 1.0), scallop(cone0 + .03, 1.0)], "lacquer_", soft=False, colour=colour)
     p.loft([[q - d * .012 for q in scallop(cone0 + .03, .985)], turned(cone0 + .12, .80), turned(cone0 + .25, .52), turned(lead0, .285)], "wood_", soft=False)
     p.loft([turned(lead0 - .01, .285), turned(lead0 + .07, .15), turned(L - .008, .035), [b]], "lacquer_", colour="#2b2b30")
@@ -788,7 +850,11 @@ QW, QL = 2.30, 1.92
 def quilt_at(u, v):
     x, z = (u - .5) * QW, -BL / 2 - .34 + v * QL
     return lay_over(x * math.cos(QT) + z * math.sin(QT) * .3, z + x * math.sin(QT))
-leaf(quilt, quilt_at, 46, 38, "kerchief", "cotton", .016, box=(0, 0, 1, .86), under="#ece4d2", soft=80)
+def on_bed(u, v):
+    x, z = (u - .5) * QW, -BL / 2 - .34 + v * QL
+    x, z = x * math.cos(QT) + z * math.sin(QT) * .3, z + x * math.sin(QT)
+    return abs(x) < BW / 2 - .10 and z > -BL / 2 + .10 and v < .90
+leaf(quilt, quilt_at, 46, 38, "kerchief", "cotton", .016, box=(0, 0, 1, .86), under="#ece4d2", soft=80, lies=on_bed)
 fold0 = QL - BL / 2 - .34
 def turned_down(u, v):
     a = v * math.pi
@@ -821,6 +887,46 @@ leaf(pil, standing(.17, .20), 1, 1, "paper", "paper", .012, size=(.2, .2), colou
 pad(pil, (.76, bedtop(.4, .72) + .135, .0), .50, "velvet_blue", (4, -14, 3), .42)
 r.spot("seat", (BX, .47, BZ - .30), (0, 181.5, 0), name="bed", text="Lie down", lie=True)
 r.spot("seat", (BX - .62, .46, BZ - .55), (0, -88, 0), name="edge of the bed")
+
+# -- a button, which there are two of -------------------------------------------------------------------------------------------------------------
+def sewn_on(p, at, k, tones, seg=36, thread="#ecdcbc"):
+    """Dished, with a fat rim, and four holes that go through; and in them what is left of what it hung by."""
+    plain, deep, pale = tones
+    m = place(at, (0, 0, 0), k)
+    H4, RR = [(sx * .0385, sz * .0385) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .0175
+    dish = lambda q: .0215 + .0050 * (q / .112) ** 2.4
+
+    def horn(q):
+        v = m.inverted() @ q
+        far = math.hypot(v.x, v.z)
+        c = mix(plain, deep, max(0, min(1, .45 + 1.5 * noise.noise(Vector((v.x * 9 + 2, v.y * 6, v.z * 22))))))
+        rubbed = max(max(0, 1 - abs(math.hypot(v.x - x, v.z - z) - RR) / .0075) for x, z in H4) * .8 * (v.y > .017) + max(0, 1 - abs(far - .143) / .013) * .45 * (v.y > .03)
+        dark = .55 * math.exp(-((far - .119) / .006) ** 2) * (v.y > .02) + .75 * (v.y < .0185 and far < .07)
+        return mix(mix(c, pale, min(1, rubbed)), "#26323c", min(1, dark))
+    p.lathe([(.112, .0040), (.120, .0010), (.138, .0012), (.1520, .0080), (.1575, .0180), (.1572, .0280), (.1520, .0365), (.1430, .0402), (.1330, .0385), (.1245, .0320), (.1180, .0278), (.112, dish(.112))], at, "paint_gloss", seg, caps=False, scale=k, colour=horn)
+    ring = lambda c, q, n: [(c[0] + math.cos(math.tau * i / n) * q, c[1] + math.sin(math.tau * i / n) * q) for i in range(n)]
+    around, holes = ring((0, 0), .112, seg), [ring(c, RR + .0035, 10) for c in H4]
+    level(p, around, holes, lambda x, z: m @ Vector((x, dish(math.hypot(x, z)), z)), "paint_gloss", ring((0, 0), .085, 16) + [(0, 0)], colour=horn, soft_to=60)
+    for x, z in H4:
+        y = dish(math.hypot(x, z))
+        p.lathe([(RR + .0035, y), (RR + .0008, y - .0012), (RR, y - .0040), (RR, .0060), (RR + .002, .0040)], tuple(m @ Vector((x, 0, z))), "paint_gloss", 10, caps=False, scale=k, colour=horn)
+    under = [ring(c, RR + .002, 10) for c in H4]
+    n = len(p.bm.faces)
+    level(p, around, under, lambda x, z: m @ Vector((x, .0040, z)), "paint_gloss", colour=horn)
+    p.bm.faces.ensure_lookup_table()
+    for f_ in p.bm.faces[n:]:
+        f_.normal_flip()
+    if thread:
+        for s in (-1, 1):
+            for j in range(3):
+                x, up = s * .0385 + (j - 1) * .0074, .0040 * (j == 1)
+                cord(p, through([m @ Vector(q) for q in ((x * .96, .004, -.0385), (x, .0190, -.0380), (x, .0275 + up, -.0300), (x, .0318 + up, -.0170), (x + .0012 * (j - 1), .0328 + up, 0), (x, .0318 + up, .0170), (x, .0275 + up, .0300), (x, .0190, .0380), (x * .96, .004, .0385))], steps=1)[0], .0046 * k, thread, "thread_", seg=5, eased=False)
+        for pts in ([(-.0385, .010, .0385), (-.044, .030, .047), (-.066, .0385, .066), (-.098, .0400, .078), (-.128, .0480, .100), (-.158, .0440, .104)], [(.0385, .010, -.0385), (.047, .031, -.046), (.058, .0420, -.064), (.052, .0360, -.092), (.066, .0330, -.108)]):
+            line = through([m @ Vector(q) for q in pts], steps=2)[0]
+            cord(p, line, .0044 * k, thread, "thread_", seg=5, eased=False)
+            for a in (-1, 0, 1):                                                 # where it broke
+                p.tube([line[-1], line[-1] + (line[-1] - line[-3]).normalized() * .020 + Vector((.006 * a, .004 * a, -.008 * a))], [.0022, .0006], "thread_", 4, colour=thread)
+
 
 # -- the table: two boxes of matches ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 TX, TZ, TYAW = .50, 1.72, 8
@@ -862,9 +968,7 @@ for k, (z, y, a, c) in enumerate(((-.26, .042, 1.5, "#a5483e"), (-.13, .042, -2,
     m = place((-.02, y, z), (0, a, 0))
     drawer.box((1.02, .046, .046), tuple(m @ Vector((-.02, 0, 0))), "wood_", (0, a, 0), bevel=.004)
     drawer.ball(.040, tuple(m @ Vector((.50, .006, 0))), "wax", (1.5, 1.0, 1.0), 12, (0, a, 0), colour=c)
-drawer.lathe([(.105, 0), (.112, .010), (.108, .026), (.088, .028), (.082, .018), (0, .018)], (.36, .019, .27), "lacquer_", 22, colour="#c9a765")
-for q in ((-.03, -.03), (.03, -.03), (.03, .03), (-.03, .03)):
-    drawer.lathe([(.013, .0172), (.013, .0200), (0, .0200)], (.36 + q[0], .020, .27 + q[1]), "black", 8, caps=False)
+sewn_on(drawer, (.36, .0215, .27), .71, ("#c9a765", "#b08a48", "#efdcae"), seg=32, thread=None)
 
 T = lambda x, z, y=0.0: tm @ Vector((x, 2 * TH + .012 + y, z))
 # Tea, for as many as come: a thimble stands on a brass ring over what is left of a birthday candle.
@@ -877,7 +981,7 @@ prof = [(0, .115), (.06, .118), (.105, .132), (.138, .160), (.1505, .190), (.152
 pot.lathe(prof, (0, 0, 0), "bright_brass", 36, caps=False, colour="#f0e4d2")
 pot.lathe([(.1665, .3590), (.1705, .3620), (.1705, .3680), (.1680, .3710), (.1692, .3770), (.1736, .4420), (.1775, .4450), (.1775, .4510), (.1750, .4540), (.1800, .4620), (.190, .468), (.1965, .474), (.198, .482), (.1950, .490), (.188, .494), (.176, .494), (.169, .489), (.166, .480), (.160, .43)], (0, 0, 0), "bright_brass", 36, caps=False, colour="#f0e4d2")
 # What the needle is pushed with: dents, as close as they will go, each in a six-sided place of its own.
-AROUND, DOWN = 36, 7
+AROUND, DOWN = 34, 7
 wide_ = math.tau / AROUND
 tall_ = (.3590 - .1975) / ((DOWN - 1) * 1.5 + 1)                                # half of such a place, from its middle to its upper corner
 pts, faces, made = [], [], {}
@@ -893,8 +997,9 @@ for j in range(DOWN):
     for i in range(AROUND):
         a0, y0 = wide_ * (i + .5 * (j % 2)), .1975 + tall_ * (.5 + 1.5 * j)
         six = [on_thimble(a0 + wide_ * .5 * x, y0 + tall_ * y) for x, y in ((0, 1), (1, .5), (1, -.5), (0, -1), (-1, -.5), (-1, .5))]
-        lip = [on_thimble(a0 + wide_ * .40 * math.sin(math.tau * k / 12), y0 + tall_ * .72 * math.cos(math.tau * k / 12), .0012) for k in range(12)]
-        deep_ = on_thimble(a0, y0, .0068)
+        k_ = (.42, .74, 1, 1, 1, .74, .42)[j]                                  # they get smaller towards either end, and shallower
+        lip = [on_thimble(a0 + wide_ * .40 * (.35 + .65 * k_) * math.sin(math.tau * k / 12), y0 + tall_ * .72 * (.35 + .65 * k_) * math.cos(math.tau * k / 12), .0012 * k_) for k in range(12)]
+        deep_ = on_thimble(a0, y0, .0068 * k_)
         for k in range(6):
             faces.append((six[k], six[(k + 1) % 6], lip[2 * k + 1]))
             faces.append((six[k], lip[2 * k + 1], lip[2 * k]))
@@ -910,9 +1015,15 @@ r.spot("flame", tuple(T(-.36, .10, .056)), name="tea light", size=[.030, .058, .
 r.spot("bits", tuple(T(-.36, .10, .56)), name="steam", of="steam", size=[.16, .10, .16], rate=3)
 # Cups are the brass eyes out of parcel labels. The drink word wants what is left when it has been drunk.
 def eyelet(p, full):
-    p.lathe([(0, .004), (.030, .003), (.036, 0), (.040, .004), (.041, .085), (.047, .096), (.060, .100), (.061, .104), (.055, .108), (.044, .106), (.036, .098), (.035, .012), (0, .010)], (0, 0, 0), "bright_brass", 22, caps=False)
-    if full:
-        p.lathe([(.0365, .086), (.034, .083), (0, .083)], (0, 0, 0), "tea", 20, caps=False)
+    def worn(q):
+        """Bright where it is rubbed, along its lip and its foot; brown down inside, and under the lip where no cloth gets."""
+        far = math.hypot(q.x, q.z)
+        k = .16 + .22 * noise.noise(q * 38) + (.75 if far < .0362 and q.y < .080 else 0) + .50 * math.exp(-((q.y - .092) / .007) ** 2) * (far > .0405) - .3 * (q.y > .102)
+        return mix("#fff4e0", "#7a5630", max(0, min(1, k)))
+    p.lathe([(0, .0045), (.0290, .0040), (.0315, .0008), (.0345, 0), (.0380, .0012), (.0400, .0045), (.0405, .030), (.0410, .078), (.0422, .088), (.0465, .0952), (.0530, .0985), (.0585, .0992), (.0610, .1014), (.0608, .1046),
+             (.0580, .1070), (.0530, .1078), (.0460, .1066), (.0395, .1030), (.0362, .0970), (.0352, .088), (.0348, .012), (0, .0100)], (0, 0, 0), "brass", 40, caps=False, colour=worn)
+    if full:                                                                      # it climbs the brass a little, all round
+        p.lathe([(.0353, .0862), (.0343, .0842), (.0318, .0834), (0, .0833)], (0, 0, 0), "tea", 24, caps=False)
 for k, (x, z) in enumerate(((.04, -.20), (.06, .13))):
     tail = "" if k == 0 else "_2"
     c = r.part("cup", tuple(T(x, z, .0015)), (0, 40 * k, 0), loose=True, edible=dict(stages=["cup_empty" + tail], returns=25, drink=True, hot=True, name="Tea"), smooth_angle=50)
@@ -921,7 +1032,13 @@ for k, (x, z) in enumerate(((.04, -.20), (.06, .13))):
     eyelet(c, False)
 # A sequin for a plate, and the corner of a biscuit.
 plate = r.part("sequin", tuple(T(.36, -.16, .002)), touch=dict(sounds=["tink_0", "tink_1"], volume=.3), loose=True)
-plate.lathe([(.028, .006), (.030, .001), (.10, .002), (.150, .026), (.153, .029), (.149, .031), (.10, .008), (.030, .0075), (.028, .006)], (0, 0, 0), "lacquer_", 28, caps=False, colour="#4f8a84")
+def glazed(q):
+    far = math.hypot(q.x, q.z)
+    return mix("#4f8f88", "#2f6a68", max(0, min(1, .9 * math.exp(-((far - .098) / .010) ** 2) + .5 * (far < .033)))) if far < .146 else "#7fb5ac"
+plate.lathe([(.0290, .0062), (.0284, .0032), (.0310, .0008), (.095, .0010), (.128, .0120), (.1500, .0262), (.1530, .0290), (.1510, .0316), (.1470, .0302), (.124, .0160), (.103, .0082), (.092, .0071), (.060, .0069), (.0330, .0072), (.0290, .0062)],
+            (0, 0, 0), "paint_gloss", 44, caps=False, colour=glazed)
+for k, (x, z, s) in enumerate(((.072, .030, .0052), (.083, .012, .0034), (.060, .060, .0040), (-.010, -.088, .0046), (.090, .048, .0026), (-.086, .040, .0032))):     # what has come off it
+    plate.ball(s, (x, .0074 + s * .5, z), "crumbly", (1.2, .8, 1), 5, (0, 50 * k, 0), rough=.8, colour=("#e8c78c", "#c08a48", "#dcb274")[k % 3])
 def crumb(p, k):
     """The corner of a round biscuit, after so many bites."""
     own = random.Random(3)
@@ -935,27 +1052,66 @@ def crumb(p, k):
                 break
             far += .0015
         pts.append(tuple(eye + d * far))
-    rough = lambda q, k: Vector((noise.noise(q * 60), .6 * noise.noise(q * 60 + Vector((5, 0, 0))), noise.noise(q * 60 + Vector((0, 9, 0))))) * k
-    baked = [math.hypot(*q) > .147 for q in pts]                                  # the edge it had in the oven, and not the ones since
-    rings = []
-    for y, k, wild in ((0, .95, .002), (.006, 1, .004), (.020, 1.0, .007), (.033, .995, .005), (.040, .955, .002), (.0415, .88, .0015), (.0405, .66, .002), (.0415, .40, .0015), (.0405, .18, .001)):
-        ring = []
-        for (x, z), crust in zip(pts, baked):
-            q = eye.lerp(Vector((x, z)), k)
-            v = Vector((q.x - .06, y, q.y - .05))
-            ring.append(v + rough(v, wild * (.35 if crust else 1)) * Vector((1, 1 if y else 0, 1)).length / 1.7)
-        rings.append(ring)
+    # As many places along its edge as there is edge.
+    far_ = [0]
+    for a, b in zip(pts, pts[1:] + pts[:1]):
+        far_.append(far_[-1] + math.dist(a, b))
+    n = round(far_[-1] / .0082)
+    edge = []
+    for i in range(n):
+        t = far_[-1] * i / n
+        j = max(j for j in range(len(pts)) if far_[j] <= t)
+        edge.append(Vector(pts[j]).lerp(Vector(pts[(j + 1) % len(pts)]), (t - far_[j]) / max(1e-9, far_[j + 1] - far_[j])))
+    out = []
+    for i in range(n):
+        d = (edge[(i + 1) % n] - edge[i - 1]).normalized()
+        out.append(Vector((d.y, -d.x)))
+    if sum(a.x * b.y - b.x * a.y for a, b in zip(edge, edge[1:] + edge[:1])) < 0:
+        out = [-v for v in out]
+    crust = [q.length > .1465 for q in edge]                                       # the edge it had in the oven, and not the ones since
+    at = lambda q, y: Vector((q.x - .06, y, q.y - .05))
+    inside = lambda q: sum((a.y > q.y) != (b.y > q.y) and q.x < a.x + (q.y - a.y) / (b.y - a.y) * (b.x - a.x) for a, b in zip(edge, edge[1:] + edge[:1])) % 2
+    clear = lambda q, d: inside(q) and all((c - q).length > d for c in edge)
+    pricks = [q for q in (Vector((.040 + .030 * i + .004 * (j % 2), .020 + .031 * j)) for i in range(4) for j in range(4)) if clear(q, .013)]
+    fruit = [(q, s, a) for q, s, a in ((Vector((.121, .032)), .0092, 20), (Vector((.068, .067)), .0100, 70), (Vector((.071, .112)), .0082, 130)) if clear(q, .003)]
+    pricks = [q for q in pricks if all((q - f_).length > s + .009 for f_, s, _ in fruit)]
+    swell = lambda q: .0405 + .0016 * noise.noise(Vector((q.x * 45, q.y * 45, 3))) + .0008 * noise.noise(Vector((q.x * 130, q.y * 130, 1))) - sum(.0016 * math.exp(-((q - c).length / .009) ** 2) for c in pricks) + sum(.0018 * math.exp(-(((q - c).length - s) / .005) ** 2) for c, s, _ in fruit)
+    # Its sides. What was broken shows crumb: it goes in and out, and there are holes in it where it rose.
+    rows = []
+    for y, in_ in ((0, .0050), (.0040, .0012), (.0110, 0), (.0190, .0008), (.0270, 0), (.0345, .0010), (.0385, .0022)):
+        row = []
+        for q, o, c in zip(edge, out, crust):
+            v = at(q, y)
+            wild = noise.noise(v * 75) * .0042 + noise.noise(v * 190) * .0030 - .0060 * max(0, noise.noise(v * 120 + Vector((9, 0, 0))) - .22) / .5
+            k = in_ - wild * (.12 if c else 1) * (1 if y else .4) + (.0035 * abs(y / .0405 * 2 - 1) ** 3 if c else 0)
+            row.append(at(q - o * k, y + (0 if c or y in (0, .0385) else .0016 * noise.noise(v * 160))))
+        rows.append(row)
+    top = [q - o * (.0062 if c else .0042) for q, o, c in zip(edge, out, crust)]
+    body, m_ = [v for row in rows for v in row] + [at(q, swell(q) - .0006) for q in top], len(rows)
+
     def brown(q):
-        far = math.hypot(q.x + .06, q.z + .05)
-        crust = max(0, min(1, (far - .128) / .022 + .5 * noise.noise(q * 40))) * .85
-        return mix(mix("#ecd29c" if q.y < .037 else "#dcb478", "#c49457", max(0, min(1, .35 + .8 * noise.noise(q * 70)))), "#a4682f", crust)
-    p.loft(rings, "crumbly", soft=False, soft_to=50, colour=brown)
-    for i in range(4):                                                        # pricked, before it was baked
-        for j in range(4):
-            q = Vector((.030 + .034 * i, .016 + .034 * j))
-            inside = sum((a[1] > q.y) != (b[1] > q.y) and q.x < a[0] + (q.y - a[1]) / (b[1] - a[1]) * (b[0] - a[0]) for a, b in zip(pts, pts[1:] + pts[:1])) % 2
-            if inside and all((Vector(c) - q).length > .015 for c in pts):
-                p.lathe([(.0046, .0405), (.0044, .0434), (0, .0432)], (q.x - .06, 0, q.y - .05), "crumbly", 9, caps=False, colour="#9a6a38")
+        x, z = q.x + .06, q.z + .05
+        far = math.hypot(x, z)
+        oven = max(0, min(1, (far - .128) / .022 + .5 * noise.noise(q * 40))) * .75
+        if q.y > .0375:                                                            # the top of it: gold, and darker where it stands up
+            c = mix("#dcae68", "#b67c3a", max(0, min(1, .42 + 1.1 * noise.noise(q * 34) + 120 * (q.y - .0408))))
+            hole = min([1] + [(Vector((x, z)) - c_).length / .0062 for c_ in pricks])
+            c = mix("#7a4a22", c, max(0, min(1, (hole - .55) / .55)))
+        else:
+            shell_ = max(0, 1 - q.y / .006, (q.y - .033) / .0055)
+            c = mix(mix("#f3dfb0", "#dcb67a", max(0, min(1, .40 + 1.3 * noise.noise(q * 95)))), "#b67c3a", min(1, shell_) * .8)
+        return mix(c, "#9a5f2a", oven)
+    p.mesh(body, [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(m_) for i in range(n)] + [tuple(range(n))], "crumbly", colour=brown, soft_to=62)
+    # Its top, pricked before it was baked: each hole goes down, and the dough has drawn in round it.
+    ring = lambda c, k, m__: [c + Vector((math.cos(math.tau * i / m__), math.sin(math.tau * i / m__))) * k for i in range(m__)]
+    holes = [ring(c, .0056, 10) for c in pricks]
+    more = [q for q in (Vector((.0125 * i + .003 * math.sin(i * 7 + j * 3), .0125 * j + .003 * math.sin(i * 5 + j * 11))) for i in range(1, 13) for j in range(1, 13)) if clear(q, .009) and all((q - c).length > .011 for c in pricks)]
+    level(p, top, holes, lambda x, z: at(Vector((x, z)), swell(Vector((x, z))) - (.0006 if any((Vector((x, z)) - c).length < 1e-5 for c in top) else 0)), "crumbly", more, colour=brown, soft_to=62)
+    for c in pricks:
+        y = swell(c + Vector((.0056, 0)))
+        p.lathe([(.0056, y), (.0046, y - .0014), (.0037, y - .0060), (0, y - .0072)], tuple(at(c, 0)), "crumbly", 10, caps=False, colour=lambda q: "#8a5628" if q.y > .0375 else "#5c3416")
+    for c, s, a in fruit:                                                          # a currant or three, wrinkled, and burnt a little
+        p.ball(s, tuple(at(c, swell(c) + .0004)), "wax", (1.15, .58, .9), 10, (0, a, 8), rough=.9, colour=lambda q: mix("#1c0f0c", "#53302a", max(0, min(1, (q.y - .0405) / .0050))))
 for k, name in enumerate(("biscuit", "biscuit_bit", "biscuit_bit_2")):
     b = r.part(name if k < 2 else "biscuit_bit", tuple(T(.36, -.16, .0115)), (0, 24, 0), loose=True, smooth_angle=50, **(dict(edible=dict(stages=["biscuit_bit", "biscuit_bit_2"], returns=40, name="Biscuit", crumbcolour="#d8a35c")) if k == 0 else {}))
     crumb(b, k)
@@ -1025,6 +1181,7 @@ def patch(i, s0, s1, y0, y1, k, layer, torn, tint, seed):
     """One envelope, cut open and pasted up. The lower the layer, the sooner it was."""
     own = random.Random(seed)
     lift = [own.uniform(0, 1) ** 2 * .07 if layer > 1 and (torn or v < 1) else 0 for v in (0, 0, 1, 1)]        # only what nothing else lies on
+    curls = lambda u, v: sum(a * max(0, 1 - 4.5 * math.hypot(u - x, v - z)) ** 1.6 for a, (x, z) in zip(lift, ((0, 0), (1, 0), (0, 1), (1, 1))))
     n_ = Vector((seed * 3.1, 0, 0))
     skew = own.uniform(-.02, .02)
     def at(u, v):
@@ -1032,10 +1189,10 @@ def patch(i, s0, s1, y0, y1, k, layer, torn, tint, seed):
         y = y0 + (y1 - y0) * v + skew * (u - .5) * -1
         if torn and v > .99:
             y += .075 * noise.noise(n_ + Vector((u * 5, 0, 0))) + .030 * noise.noise(n_ + Vector((u * 17, 3, 0)))
-        out = .008 + .0075 * layer + sum(a * max(0, 1 - 4.5 * math.hypot(u - x, v - z)) ** 1.6 for a, (x, z) in zip(lift, ((0, 0), (1, 0), (0, 1), (1, 1))))
+        out = .008 + .0075 * layer + curls(u, v)
         out += over(i, s)
         return W(i, max(.004, min(LONG[i] - .004, s)), max(.006, y), out)
-    leaf(paper_, lambda u, v: at(1 - u, v), 12, 8, "art_linings", "paper", .005, box=cell(3, 2, k, .008), colour=tint, under="#efe7d6")
+    leaf(paper_, lambda u, v: at(1 - u, v), 12, 8, "art_linings", "paper", .005, box=cell(3, 2, k, .008), colour=tint, under="#efe7d6", lies=lambda u, v: curls(1 - u, v) < .004 and v < .95)
     if torn:                                                           # where it tore, the white shows
         leaf(paper_, lambda u, v: at(1 - u, 1) + Vector((0, -.034 * (1 - v) * (1 + .7 * noise.noise(n_ + Vector((u * 23, 0, 0)))), 0)) + (W(i, 1, 1, .0045) - W(i, 1, 1, 0)), 12, 1, "paper", "paper", .002, size=(s1 - s0, .03), colour="#f6f0e2")
 order = [0, 3, 1, 5, 4, 2, 1, 0, 5, 3, 2, 4]
@@ -1065,7 +1222,7 @@ def framed(name, i, s, y, k, w, h, roll_, seed):
     own = random.Random(seed)
     for a, b in (((-w / 2 - .055, -h / 2 - .13), (-w / 2 - .055, h / 2 + .10)), ((w / 2 + .055, -h / 2 - .11), (w / 2 + .055, h / 2 + .13))):
         p.box((.045, b[1] - a[1], .045), tuple(T0 @ Vector((a[0], (a[1] + b[1]) / 2, .016))), "wood_", euler(T0), bevel=.005)
-        p.ball(.036, tuple(T0 @ Vector((a[0], b[1] + .01 if a[0] < 0 else a[1] - .01, .016))), "wax", (1, 1.45, 1), 12, colour=("#a5483e", "#33404a", "#3c6a5c")[seed % 3])
+        p.ball(.036, tuple(T0 @ Vector((a[0], b[1] + .01 if a[0] < 0 else a[1] - .01, .016))), "wax", (1, 1.45, 1), 18, colour=("#a5483e", "#33404a", "#3c6a5c")[seed % 3])
     for y_, s_ in ((-h / 2 - .055, -1), (h / 2 + .055, 1)):
         p.box((w + .22, .045, .045), tuple(T0 @ Vector((s_ * .012, y_, .062))), "wood_", euler(T0), bevel=.005)
         for x in (-1, 1):                                             # tied where they cross
@@ -1081,7 +1238,8 @@ framed("picture_boat", LEFT, 2.42, 3.40, 6, .54, .65, -1.5, 3)
 framed("picture_light", RIGHT, .60, 2.78, 0, .50, .60, 1.5, 4)
 for i, s, y, k, a in ((LEFT, 1.92, 2.34, 7, -5), (LEFT, 2.98, 4.05, 2, 4), (LEFT, 3.62, 4.32, 3, -3), (FAR, 3.52, 1.60, 8, 5), (RIGHT, 4.40, 2.98, 7, -4), (FAR, .42, 3.32, 2, 6), (FAR, 2.55, 3.20, 3, -4)):
     m = M(i, s, y, .046 + max(over(i, s - .25), over(i, s + .25)), a)
-    stuck(album, m, k, .46, .55, .022, int(s * 10))
+    z_, a = stuck(album, m, k, .46, .55, .022, int(s * 10)), 1.9 * k + s
+    inked(album, m, z_, .46, .55, (.165 + .035 * math.sin(a), -.175 + .045 * math.cos(a)), .150, .16 * math.sin(a * 2))
     tack(album, m @ Matrix.Translation((0, .235, .006)), .030, deep=.05)
 
 # The window: an envelope that has one, and a card behind it. Whoever wants another view turns the card round.
@@ -1141,7 +1299,8 @@ def leaning(name, art, w, h, foot, head_out, i, s, colour, box=(0, 0, 1, 1), sta
         x_, y_, k, sw_ = stamp_
         u, v = x_, y_
         q = Vector(((.5 - u) * w, v * h, bulge(u, v) + .016)) if not turn else Vector(((v - .5) * w, u * h, bulge(v, u) + .016))
-        stuck(p, m @ Matrix.Translation(q) @ Matrix.Rotation(math.radians(-2 + (-90 if turn else 0)), 4, "Z"), k, sw_, sw_ * 1.2, .006, seed)
+        on_ = m @ Matrix.Translation(q) @ Matrix.Rotation(math.radians(-2 + (-90 if turn else 0)), 4, "Z")
+        inked(p, on_, stuck(p, on_, k, sw_, sw_ * 1.2, .006, seed), sw_, sw_ * 1.2, ((x_ - .66) * (h if turn else w), (.81 - y_) * (w if turn else h)), (w if turn else h) * .098)
     return m, bulge
 leaning("letter_ceri", "letter_ceri", 1.86, 2.64, .20, .085, RIGHT, 3.86, "#b7c7cc", stamp_=(.88, .82, 3, .52), seed=5, turn=True, roll_=-1.5, touch=dict(sounds=["book_1", "rustle_0"], volume=.3))
 leaning("letter_wist", "letter_wist", 2.62, 1.84, .29, .13, RIGHT, 2.40, "#efe3c8", stamp_=(.885, .80, 5, .46), seed=6, roll_=1.2, touch=dict(sounds=["book_1", "rustle_0"], volume=.3))
@@ -1190,6 +1349,11 @@ fallen = r.part("fallen_letters", smooth_angle=50, touch=dict(sounds=["page_0", 
 for k, (x, z, a, w, h, sq) in enumerate(((.98, .40, 12, .92, .61, 3), (1.04, .46, -24, .86, .57, 1), (.92, .50, 58, .80, .53, 4))):
     c = curl(.06, 30 + k)
     leaf(fallen, lying(w, h, lambda u, v, c=c, k=k: c(u, v) + .010 * math.sin(math.pi * u) * math.sin(math.pi * v) - .008 * max(abs(2 * u - 1), abs(2 * v - 1)) ** 7), 14, 10, "art_letters", "paper", pinched(.020, .25), box=cell(2, 3, sq), m=place((x, .022 + k * .028, z), (0, a, 0)), under="#dccdb0")
+    if k != 1:                                                              # that one lies under the others
+        u, v = .872, .775
+        y = c(u, v) + .010 * math.sin(math.pi * u) * math.sin(math.pi * v) - .008 * max(abs(2 * u - 1), abs(2 * v - 1)) ** 7
+        on_ = place((x, .022 + k * .028, z), (0, a, 0)) @ frame(Vector((-1, 0, 0)), Vector((0, 0, 1)), Vector((0, 1, 0)), Vector(((u - .5) * w, y + .0085, (v - .5) * h)))
+        inked(fallen, on_, stuck(fallen, on_, (6, 0, 2)[k], .130, .156, .002, 70 + k, .004, 7), .130, .156, ((u - .64) * w, (.80 - v) * h), h * .098)
 
 # -- where one stamps things --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 sm = place((PX + PW / 2 + .056, 1.42, .80), (0, 90, 1.2))
@@ -1236,13 +1400,36 @@ def rubber_stamp(p, k, colour, star=5):
     """It stands on its rubber at the origin."""
     p.box((.62 * k, .10 * k, .46 * k), (0, .115 * k, 0), "wood_", bevel=.014 * k, segments=2)
     p.box((.585 * k, .045 * k, .425 * k), (0, .045 * k, 0), "rubber", bevel=.006 * k, colour="#a4564a")
-    p.box((.56 * k, .024 * k, .40 * k), (0, .012 * k, 0), "rubber", bevel=.004 * k, colour="#33405e")
-    p.lathe([(.075 * k, .16 * k), (.095 * k, .175 * k), (.085 * k, .20 * k), (.056 * k, .24 * k), (.050 * k, .34 * k), (.066 * k, .46 * k), (.105 * k, .60 * k), (.128 * k, .72 * k), (.120 * k, .82 * k), (.080 * k, .895 * k), (.030 * k, .92 * k), (0, .922 * k)], (0, 0, 0), "lacquer_", 26, caps=False, colour=colour)
-    p.lathe([(.060 * k, .245 * k), (.066 * k, .25 * k), (.066 * k, .29 * k), (.058 * k, .295 * k)], (0, 0, 0), "bright_brass", 22, caps=False)
+    p.box((.56 * k, .016 * k, .40 * k), (0, .019 * k, 0), "rubber", bevel=.004 * k, colour="#33405e")
+    for t in range(star):                                                          # and what it prints, cut in it: five petals and a heart
+        a = math.tau * t / star
+        petal = [(.105 + .060 * math.cos(e), .042 * math.sin(e) * (1 + .3 * math.cos(e))) for e in (math.tau * i / 12 for i in range(12))]
+        p.prism([((x * math.cos(a) - z * math.sin(a)) * k, (x * math.sin(a) + z * math.cos(a)) * k) for x, z in petal], .013 * k, (0, 0, 0), "rubber", colour="#46557c")
+    p.cyl(.028 * k, .013 * k, (0, 0, 0), "rubber", seg=14, colour="#46557c")
+    turned_ = [(.072, .158), (.094, .168), (.098, .180), (.086, .200), (.060, .226), (.0555, .245), (.0535, .330), (.060, .420), (.079, .520), (.103, .615), (.122, .705), (.127, .775), (.118, .840), (.095, .888), (.058, .915), (.022, .924), (0, .925)]
+    p.lathe([(a * k, b * k) for a, b in turned_], (0, 0, 0), "paint_gloss", 32, caps=False, colour=lambda q: mix(colour, "#c98d74", max(0, min(1, .10 + .30 * noise.noise(q * 22) + .35 * math.exp(-((q.y / k - .19) / .02) ** 2)))))
+    p.lathe([(.056 * k, .246 * k), (.064 * k, .249 * k), (.068 * k, .258 * k), (.066 * k, .270 * k), (.068 * k, .282 * k), (.064 * k, .291 * k), (.055 * k, .294 * k)], (0, 0, 0), "brass", 28, caps=False)
 hand = r.part("hand_stamp", tuple(PM @ Vector((.14, TY + .0865, .04))), (0, 60, 0), loose=True, smooth_angle=45, grab=dict(name="Rubber stamp", mass=.3, tags_out=["Weapon"], tip=[0, .02, 0], radius=.05, home_after=90, lands="wood"), touch=dict(sounds=["thud_1", "click"], volume=.25, tags=["Hand", "Finger"]))
 rubber_stamp(hand, .34, "#8a3a30")
 stub = r.part("stub", tuple(PM @ Vector((-.27, TY + .087, .06))), (0, 70, 0), loose=True, smooth_angle=45, grab=dict(name="Lead", mass=.1, tags_out=["Brush"], tip=[0, 0, .17], radius=.035, home_after=90, lands="wood"))
-stub.loft([[(math.cos(math.tau * i / 10) * q, .020 + math.sin(math.tau * i / 10) * q, z) for i in range(10)] for z, q in ((-.17, .010), (-.165, .019), (.05, .0195), (.12, .012), (.168, .004))] + [[(0, .020, .172)]], "lacquer_", colour="#2b2b30")
+# All there is left of a pencil: red paint on six sides, pale wood where the knife went, a grey point; and at the other end a brass
+# collar, pinched on, with the last of a rubber in it. It lies on one of its sides.
+RS, TIP = .0285, .172
+CS = RS * .866 + .0006                                                          # how high its middle is
+hexed_ = [(k + t) / 6 * math.tau for k in range(6) for t in (0, .10, .5, .90)]
+flat_at = lambda a: RS * min(.972, .866 / math.cos(a % (math.pi / 3) - math.pi / 6))
+round_ = lambda rr, z: [(math.cos(a) * rr, CS + math.sin(a) * rr, z) for a in hexed_]
+along_it = lambda q: (abs(math.atan2(q.x, q.y - CS)) * RS, q.z)
+SLOPE = .235
+bare_at = [TIP - flat_at(a) / SLOPE + .0022 * math.sin(k * 2.3) for k, a in enumerate(hexed_)]
+sides_ = lambda k, z: [(math.cos(a) * flat_at(a) * k, CS + math.sin(a) * flat_at(a) * k, z if isinstance(z, float) else z[i]) for i, a in enumerate(hexed_)]
+stub.loft([sides_(1, -.098), sides_(1, -.030), sides_(1, bare_at)], "paint_gloss", soft=False, colour=lambda q: mix("#a8352b", "#d98a72", max(0, min(1, .9 * noise.noise(q * 60) - .1 + .5 * (math.hypot(q.x, q.y - CS) > RS * .95)))))
+stub.loft([sides_(1.012, -.0935), sides_(1.012, -.0865)], "paint_gloss", soft=False, colour="#f0e2bf")
+stub.loft([sides_(.975, bare_at), round_(.0165, TIP - .0165 / SLOPE), round_(.0088, TIP - .0088 / SLOPE)], "wood_", soft=True, uv_all=along_it, colour=lambda q: mix("#ffffff", "#c89a68", max(0, min(1, .35 + 1.2 * noise.noise(Vector((q.x * 160, q.y * 160, q.z * 14)))))))
+stub.loft([round_(.0091, TIP - .0091 / SLOPE + .001), round_(.0058, TIP - .0058 / SLOPE - .001), round_(.0030, TIP - .008), round_(.0013, TIP - .0015), [(0, CS, TIP)]], "lacquer_", colour="#3a3b42")
+stub.loft([round_(rr, z) for rr, z in ((.0262, -.148), (.0282, -.1465), (.0282, -.141), (.0262, -.139), (.0262, -.136), (.0282, -.134), (.0282, -.121), (.0264, -.119), (.0264, -.116), (.0282, -.114), (.0282, -.096), (.0270, -.0945))], "brass", soft=False, soft_to=80,
+          colour=lambda q: "#fff4e0" if math.hypot(q.x, q.y - CS) > .0272 else "#8a6438")
+stub.loft([round_(.0245, -.146), round_(.0248, -.158), [(x, y, z + .10 * (y - CS)) for x, y, z in round_(.0232, -.1665)], [(x, y, z + .10 * (y - CS)) for x, y, z in round_(.0165, -.1700)], [(0, CS, -.1712)]], "rubber", colour=lambda q: mix("#cf8478", "#6e5a58", max(0, min(1, (-.160 - q.z) / .010 + noise.noise(q * 90)))))
 
 # -- under the stairs ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 nook = r.part("nook", solid=True, smooth_angle=45, touch=dict(sounds=["cloth_0", "book_0"], volume=.25))
@@ -1320,7 +1507,7 @@ for on, k in [(line, k) for k in range(2, len(line) - 1, 3)] + [(low_, k) for k 
     d = (on[k + 1] - on[k - 1]).normalized()
     dn = Vector((.3 * math.sin(k * 2.1), -1, .3 * math.cos(k * 1.3))).normalized()
     dn = (dn - d * dn.dot(d)).normalized()
-    fairy.ball(.030, tuple(q + dn * .034 - base), "led", (1, 1, 1), 10)
+    fairy.ball(.030, tuple(q + dn * .034 - base), "led", (1, 1, 1), 12)
     wirep.lathe([(.013, -.004), (.017, .004), (.015, .014), (.008, .018)], tuple(q), "bright_brass", 8, euler(facing(dn, Vector())))
 for i, s, y in ((LEFT, 2.4, 1.35), (LEFT, 2.05, 3.0), (LEFT, .7, 3.3), (FAR, 2.42, 3.4), (FAR, .5, 3.4), (RIGHT, 3.55, 3.3), (RIGHT, 1.6, 3.3)):
     r.light(tuple(W(i, s, y, .30)), "#ffd29c", .36, 3.2, bulb=.10)
@@ -1424,9 +1611,9 @@ pegs.tube(through([(-.055, .20, .0), (-.055, .02, 0), (0, -.045, 0), (.055, .02,
 tack(pegs, Matrix.Translation((0, .19, .008)), .05, deep=.05)
 key = r.part("key", tuple(KM @ Vector((0, -.085, .118))), euler(KM), turned=True, loose=True, smooth_angle=45, swing=dict(sounds=["metal_1", "metal_2", "tink_2"], volume=.35, limit=26, stiffness=22, damping=1.1, push=40, radius=.28, at_local=[0, -.35, 0]))
 cord(key, [(math.sin(a) * .030, -.052 + math.cos(a) * .060, 0) for a in (math.tau * i / 14 for i in range(15))], .009, "#c46a52")
-key.lathe([(.075, -.012), (.105, -.012), (.112, 0), (.105, .012), (.075, .012), (.068, 0), (.075, -.012)], (0, -.185, 0), "bright_brass", 24, (90, 0, 0), caps=False)
-key.lathe([(0, -.010), (.026, -.008), (.034, .012), (.024, .026), (.021, .05), (.021, .34), (.026, .35), (.018, .365), (0, .366)], (0, -.285, 0), "bright_brass", 14, (180, 0, 0), caps=False)
-key.plate([(.012, 0), (.115, 0), (.115, .045), (.080, .045), (.080, .070), (.115, .070), (.115, .115), (.012, .115)], .024, (0, -.625, -.012), "bright_brass", bevel=.003)
+key.lathe([(.075, -.012), (.105, -.012), (.112, 0), (.105, .012), (.075, .012), (.068, 0), (.075, -.012)], (0, -.185, 0), "brass", 24, (90, 0, 0), caps=False)
+key.lathe([(0, -.010), (.026, -.008), (.034, .012), (.024, .026), (.021, .05), (.021, .34), (.026, .35), (.018, .365), (0, .366)], (0, -.285, 0), "brass", 14, (180, 0, 0), caps=False)
+key.plate([(.012, 0), (.115, 0), (.115, .045), (.080, .045), (.080, .070), (.115, .070), (.115, .115), (.012, .115)], .024, (0, -.625, -.012), "brass", bevel=.003)
 
 # -- small things that go with whoever picks them up -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 plane = r.part("paper_plane", (-1.62, PH + .068, 1.12), (0, 150, 0), loose=True, smooth_angle=20, grab=dict(name="Paper plane", mass=.05, home_after=90, lands="paper"), touch=dict(sounds=["page_0"], volume=.2))
@@ -1438,18 +1625,48 @@ for s in (-1, 1):
         n_ = (tri[1] - tri[0]).cross(tri[2] - tri[0]).normalized()
         n_ = n_ if n_.dot(up_) > 0 else -n_
         pts = [*tri, *(q - n_ * .004 for q in tri)]
-        plane.mesh(pts, [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)], "airmail" if up_.y else "paper", colour="#ffffff" if up_.y else "#efe8d8")
+        plane.mesh(pts, [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)], "airmail" if up_.y else "paper", colour=lambda q, s=s, up_=up_: mix("#ffffff" if up_.y else "#efe8d8", "#8f8878", .8 * math.exp(-abs(q.x) / .012)))
+    # The corner that was turned in first shows on top of the wing, as another thickness with the plain side out.
+    turned = [A1.lerp(C1, .10), A1.lerp(B1, .82).lerp(A1.lerp(C1, .82), .42), A1.lerp(C1, .82)]
+    n_ = (turned[1] - turned[0]).cross(turned[2] - turned[0]).normalized()
+    n_ = n_ if n_.y > 0 else -n_
+    plane.mesh([*(q + n_ * .0034 for q in turned), *(q - n_ * .002 for q in turned)], [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)], "paper", colour="#f6f0e2")
 loose_clip = r.part("paper_clip", tuple(T(-.06, .345, .011)), (0, 82, 0), loose=True, grab=dict(name="Paper clip", mass=.1, home_after=90, lands="metal"), touch=dict(sounds=["tink_1"], volume=.2))
-clip(loose_clip, place((0, 0, 0), (90, 0, 0)), .40, .10, .009)
+clip(loose_clip, place((0, 0, 0), (90, 0, 0)), .40, .10, .009, "steel", fine=True)
 pin_ = r.part("drawing_pin", tuple(T(.525, .035, .030)), (0, 0, 0), loose=True, smooth_angle=45, grab=dict(name="Drawing pin", mass=.15, tags_out=["Weapon", "Damage", "DamageSharp", "Projectile"], tip=[0, .10, 0], radius=.04, home_after=90, lands="metal"))
-pin_.lathe([(0, -.028), (.040, -.027), (.066, -.0235), (.085, -.017), (.095, -.010), (.098, -.004), (.096, .000), (.090, .002), (.010, .004), (.0095, .075), (.004, .105), (0, .112)], (0, 0, 0), "bright_brass", 32, caps=False)
+def handled(q):
+    """New brass, and where thumbs have been it is not: a ring of brown down in the hollow, bright along the lip."""
+    far = math.hypot(q.x, q.z)
+    k = .10 + .35 * noise.noise(q * 26) + (.60 * math.exp(-((far - .030) / .022) ** 2) if q.y > -.020 and far < .088 else 0) - .4 * (far > .090)
+    return mix("#fff2dc", "#7d5830", max(0, min(1, k)))
+# A cap of brass, pressed, its edge rolled over; and a pin of steel, let through the middle and hammered flat.
+pin_.lathe([(0, -.028), (.026, -.0274), (.052, -.0250), (.076, -.0186), (.0915, -.0090), (.0978, .0000), (.0978, .0040), (.0948, .0058), (.0915, .0044), (.0900, .0006), (.078, -.0070), (.056, -.0142), (.030, -.0180), (.0215, -.0184)], (0, 0, 0), "brass", 44, caps=False, colour=handled)
+pin_.lathe([(.0215, -.0190), (.0212, -.0140), (.0190, -.0112), (.0130, -.0100), (.0112, -.0070), (.0104, 0), (.0100, .066), (.0082, .084), (.0050, .101), (.0016, .1105), (0, .112)], (0, 0, 0), "steel", 16, caps=False, colour=lambda q: mix("#ffffff", "#8a8784", max(0, min(1, (-.004 - q.y) / .008))))
 note = r.part("rolled_letter", (-1.30, LAND + .072, 4.20), (0, 62, 0), loose=True, smooth_angle=60, grab=dict(name="Letter", mass=.08, home_after=90, lands="paper"), touch=dict(sounds=["page_0"], volume=.2))
-note.lathe([(.030, -.21), (.040, -.212), (.041, .212), (.030, .21)], (0, 0, 0), "paper", 18, (90, 0, 0), caps=False, colour="#f1e8d2")
-note.lathe([(.0425, -.035), (.0450, -.033), (.0450, .033), (.0425, .035)], (0, 0, 0), "velvet_red", 18, (90, 0, 0), caps=False)
+# One sheet, three times round and a bit. It has slid along itself a little, so the inside of it stands out at one end, and its last edge lifts.
+turns, each_ = 3.25, 18
+wound = []
+for i in range(round(turns * each_) + 1):
+    a = math.tau * i / each_
+    t = i / (turns * each_)
+    q = .0205 + .0053 * a / math.tau + .0010 * math.sin(a * 2 + 1) + .0075 * max(0, (t - .93) / .07) ** 1.6
+    slip = .017 * max(0, 1 - t) ** 1.3 + .0020 * math.sin(a * .7)
+    wound.append((Vector((math.cos(a), math.sin(a), 0)), q, slip))
+thin_ = .0024
+paper_pts, paper_faces = [], []
+for d, q, slip in wound:
+    for k, z in ((0, -.210 + slip), (thin_, -.210 + slip), (thin_, .210 + slip), (0, .210 + slip)):
+        paper_pts.append(d * (q - k) + Vector((0, 0, z)))
+for i in range(len(wound) - 1):
+    a, b = 4 * i, 4 * i + 4
+    paper_faces += [(a + k, b + k, b + (k + 1) % 4, a + (k + 1) % 4) for k in range(4)]
+paper_faces += [(0, 1, 2, 3), tuple(4 * (len(wound) - 1) + k for k in (3, 2, 1, 0))]
+note.mesh(paper_pts, paper_faces, "paper", colour=lambda q: mix("#f3ead4", "#b99f78", max(0, min(1, (.034 - math.hypot(q.x, q.y)) / .016 + 1.2 * max(0, (abs(q.z) - .200) / .022) - .25 + .8 * noise.noise(q * 25)))), soft_to=60)
+for k in range(2):                                                             # tied, with what was round a cake
+    cord(note, [(math.cos(a) * .0415, math.sin(a) * .0415, .0076 * (k - .5) + .0030 * math.sin(a + k)) for a in (math.tau * i / 18 for i in range(19))], .0044, "#b8463a", "thread_", seg=5, eased=False)
+bow(note, frame(Vector((0, 0, 1)), Vector((-1, 0, 0)), Vector((0, 1, 0)), Vector((0, .0395, 0))), .38, .0105, "#b8463a", 5)
 bead_ = r.part("button", (-.60, PH + .012, 1.20), (0, 20, 0), loose=True, smooth_angle=45, grab=dict(name="Button", mass=.15, home_after=90, lands="wood"), touch=dict(sounds=["tink_2", "click"], volume=.25))
-bead_.lathe([(0, .002), (.10, 0), (.150, .012), (.158, .024), (.152, .038), (.128, .040), (.118, .028), (0, .028)], (0, 0, 0), "lacquer_", 26, caps=False, colour="#7d90a0")
-for x, z in ((-.04, -.04), (.04, -.04), (.04, .04), (-.04, .04)):
-    bead_.lathe([(.017, .0262), (.017, .0290), (0, .0290)], (x, .0015, z), "black", 9, caps=False)
+sewn_on(bead_, (0, 0, 0), 1, ("#7d90a0", "#64798c", "#c3ced4"))
 
 # -- arriving, air and sound -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 f.home_mat(r, (1.34, .001, .98), -24, "velvet_blue", "brass_dull")

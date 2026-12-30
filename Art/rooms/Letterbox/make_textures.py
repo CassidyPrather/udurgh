@@ -216,6 +216,18 @@ def wax():
     bumps("wax_n", a * 1.8 - pit * 2.2 - drawn * .5, .6)
 
 
+def biscuit():
+    """Crumb: grains that stuck together in the oven, and holes between them. Fifteen centimetres, which are six millimetres."""
+    n = 512
+    grain, lump = cloud(n, n, .7, 18, 90), cloud(n, n, 1.3, 5, 40)
+    pit = np.zeros((n, n))
+    for _ in range(420):
+        stamp(pit, dice.uniform(0, n), dice.uniform(0, n), 2 + min(11, dice.exponential(2.6)), lambda p, q: np.maximum(p, np.clip(1 - q * q, 0, 1) ** .7))
+    a = np.clip(.90 + .030 * grain + .030 * lump, 0, 1)
+    keep("biscuit_c", lerp(np.dstack([a, a * .985, a * .955]), hexed("#8a5a2e"), (pit * .62)[..., None]))
+    bumps("biscuit_n", grain * 1.0 + lump * 1.4 - pit * 5.0, .55)
+
+
 def lead():
     """The paint on a pencil: a dozen thin coats, tooth marks nowhere, but it has been in a drawer with keys."""
     n = 512
@@ -662,6 +674,15 @@ def postmark(a, cx, cy, r, own, colour="#2c2a36", much=.72):
     return lerp(a, hexed(colour), (np.clip(m, 0, 1) * patchy * much)[..., None])
 
 
+def cancel():
+    """The same by itself, for going on over a stamp. Ink where it is opaque."""
+    w, h = 1024, 480
+    ink = 1 - postmark(np.ones((h, w, 3)), w * 1.15 / 4.9, h / 2, w / 4.9, None, "#000000", 1.0)[..., 0]
+    a = np.dstack([np.ones((h, w, 3)) * hexed("#35303f"), np.clip(ink * 1.05, 0, 1)])
+    a = np.asarray(Image.fromarray((a * 255 + .5).astype(np.uint8)).resize((1024, 512), Image.LANCZOS))
+    Image.fromarray(a).save(OUT / "postmark_cut.png", optimize=True)
+
+
 def address(w, h, colour, ink, seed, names=(), stamp_at=None, airmail=False, face="segoesc.ttf", window=False):
     """The front of an envelope. stamp_at: where the corner is that a stamp of paper will be put on, to be cancelled there."""
     own = np.random.default_rng(seed)
@@ -906,7 +927,7 @@ def hall():
     keep("hall_x", np.asarray(Image.fromarray((out * 255).astype(np.uint8)).resize((512, 512), Image.LANCZOS), float)[::-1] / 255)
 
 
-ALL = [paper, kraft, splint, sheetmetal, oldbrass, twine, cotton, wax, lead, stamps, postcard, letters, linings, cards, airmail, matchlabel, kerchief, hall]
+ALL = [paper, kraft, splint, sheetmetal, oldbrass, twine, cotton, wax, biscuit, lead, stamps, cancel, postcard, letters, linings, cards, airmail, matchlabel, kerchief, hall]
 if __name__ == "__main__":
     names = [a for a in sys.argv[1:] if any(f.__name__ == a for f in ALL)]
     for f in ALL:

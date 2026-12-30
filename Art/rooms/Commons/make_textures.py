@@ -1,4 +1,4 @@
-"""What the hall is dressed with: the ceiling under the galleries, the dado, the cupboards in the kitchen, and what grows in the tubs.
+"""What the hall is dressed with: the ceiling under the galleries, the dado, the cupboards in the kitchen, what grows in the tubs, and bread.
 Writes Assets/Udurgh/Rooms/Commons/Textures. All of it is arithmetic.
 
     uv run --with numpy --with pillow --with scipy Art/rooms/Commons/make_textures.py [name ...]
@@ -419,6 +419,48 @@ def hammer_sign():
     keep("hammer_sign_x.jpg", np.asarray(im, np.float32) / 255, 93)
 
 
+def bakery():
+    """Four things out of one oven, each to be dyed where it is used. Above: the crust of a croissant, u along it and v from under it to its
+    top, in layers thin enough to flake. Below left: the crust of a loaf laid the same way. Right: crumb, and over that a plain white corner."""
+    y, x = (np.mgrid[0:N, 0:N] + .5) / N
+    y = 1 - y
+    # Layers run round the roll; every so often one has lifted and thrown a shadow.
+    lines = cloud(N, N, .35, 30, 150, (1, 14)) + .6 * cloud(N, N, .9, 8, 40, (1, 9))
+    lifted = smooth(1.15, 1.9, cloud(N, N, .7, 14, 70, (1, 7)))
+    glaze = cloud(N, N, 1.5, 3, 40)
+    flaky_h = soft(1.1 * lines + 2.6 * lifted, .8)
+    flaky = .84 + .050 * lines + .10 * lifted - .20 * np.clip(np.roll(lifted, 4, 1) - lifted, 0, 1) + .040 * glaze
+    flaky_c = blend(np.ones((N, N, 3)) * flaky[..., None], flaky[..., None] * rgb("#c98a52"), smooth(.2, 1.9, glaze) * .55)
+    # The loaf: blistered where it was wettest, crazed as it cooled, and with some of the flour still on it.
+    blister = smooth(1.3, 2.3, cloud(N, N, .8, 24, 90))
+    fine = cloud(N, N, .5, 60, 420)
+    craze = 1 - smooth(.0, .16, np.abs(cloud(N, N, 1.0, 10, 60)))
+    craze *= smooth(-.1, 1.2, cloud(N, N, 1.6, 2, 20))
+    patch = cloud(N, N, 1.7, 3, 40)
+    flour = smooth(.5, 2.0, .8 * cloud(N, N, 1.4, 3, 40) + .75 * cloud(N, N, .2, 80, 500)) * smooth(.24, .36, y)
+    loaf = .84 + .030 * fine + .060 * patch + .11 * blister - .24 * craze
+    loaf_c = blend(np.ones((N, N, 3)) * loaf[..., None], loaf[..., None] * rgb("#b8763e"), smooth(.1, 1.8, patch) * .6)
+    loaf_c = blend(loaf_c, np.array([1.0, .98, .94]), .42 * flour)
+    loaf_h = 2.2 * blister - 1.8 * craze + .35 * fine
+    # Crumb: holes of every size, each with a bright thin wall.
+    big, small = cloud(N, N, .9, 22, 60), cloud(N, N, .7, 60, 200)
+    hole = np.clip(smooth(.75, 1.5, big) + .75 * smooth(.9, 1.6, small), 0, 1)
+    crumb_c = (.93 + .03 * fine - .40 * hole)[..., None] * blend(np.ones((N, N, 3)), rgb("#e0b67c"), hole * .8)
+    crumb_h = -3.2 * hole + .4 * fine
+    c, h = flaky_c, flaky_h
+    low, right = y < .475, x > .805
+    c = np.where((low & ~right)[..., None], loaf_c, c)
+    h = np.where(low & ~right, loaf_h, h)
+    c = np.where((low & right & (y < .215))[..., None], crumb_c, c)
+    h = np.where(low & right & (y < .215), crumb_h, h)
+    plain = low & right & (y >= .215)
+    c, h = np.where(plain[..., None], 1.0, c), np.where(plain, 0, h)
+    n = bumps(soft(h, .7), .42)
+    n[plain] = (.5, .5, 1)
+    keep("bakery_c.jpg", c, 93)
+    keep("bakery_n.jpg", n, 93)
+
+
 if __name__ == "__main__":
-    for name in sys.argv[1:] or ("tin", "dado", "bark", "leaves", "paint", "lounge", "hammer_sign"):
+    for name in sys.argv[1:] or ("tin", "dado", "bark", "leaves", "paint", "lounge", "hammer_sign", "bakery"):
         globals()[name]()
