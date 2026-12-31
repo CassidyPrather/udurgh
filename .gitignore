@@ -85,8 +85,7 @@ Assets/PackageMakerWindowData.asset*
 __pycache__/
 *.blend1
 
-# People's photographs hang in the world and are not published. The page says how
-/Assets/Udurgh/Pictures/*
-!/Assets/Udurgh/Pictures/README.md
-!/Assets/Udurgh/Pictures/README.md.meta
+# People's photographs were here once. They are on the server now, and never in this repository
+/Assets/Udurgh/Pictures/
+/Assets/Udurgh/Pictures.meta
 

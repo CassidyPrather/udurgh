@@ -1,0 +1,22 @@
+[Unit]
+Description=The next pictures on the walls of los petit usagi
+
+[Service]
+Type=oneshot
+User=udurgh
+Group=udurgh
+ExecStart=/usr/bin/python3 -I /opt/udurgh/art.py turn
+UMask=0022
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/udurgh-art
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native

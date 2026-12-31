@@ -1,0 +1,9 @@
+[Unit]
+Description=Every night, for the sets that change with the week
+
+[Timer]
+OnCalendar=*-*-* 10:20:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -11,10 +11,12 @@ kept=/var/lib/udurgh/board.sqlite
 if [ -f "$kept" ]; then cp -p "$kept" "$kept.before-$(date +%Y%m%d-%H%M%S)"; fi
 ls -1t "$kept".before-* 2>/dev/null | tail -n +6 | while read -r old; do rm -f "$old"; done
 install -d -m 755 /opt/udurgh
-install -m 644 board.py /opt/udurgh/board.py
+install -m 644 board.py art.py dev.py /opt/udurgh/
+# What hangs on the walls. Caddy reads www, and nobody but udurgh the rest.
+install -d -o udurgh -g udurgh -m 755 /srv/udurgh-art
 install -m 755 usagi /usr/local/bin/usagi
-install -m 644 udurgh-board.service udurgh-names.service udurgh-names.timer /etc/systemd/system/
+install -m 644 udurgh-board.service udurgh-names.service udurgh-names.timer udurgh-art.service udurgh-art.timer udurgh-dev.service udurgh-dev.timer /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable udurgh-board.service
 systemctl restart udurgh-board.service
-systemctl enable --now udurgh-names.timer
+systemctl enable --now udurgh-names.timer udurgh-art.timer udurgh-dev.timer

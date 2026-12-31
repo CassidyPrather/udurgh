@@ -3,9 +3,10 @@
 #
 #   scripts/world.sh --cpu           a quick bake, twenty minutes
 #   scripts/world.sh --final --cpu   the one people see: up to 80 minutes on twelve threads
+#   scripts/world.sh --final --glim  the same in a quarter of the time, on the graphics card
 #
-# --cpu bakes on the processor. Leave it out and Unity uses the graphics card,
-# which here usually never ends (docs/BAKING.md).
+# --glim uses Glim, and installs it first (scripts/glim.sh). --cpu bakes on the processor. With neither,
+# Unity uses the graphics card in its own way, which here usually never ends (docs/BAKING.md).
 #
 # Close the project in Unity first. UNITY says where the editor is if it
 # is not in the usual place.
@@ -38,6 +39,7 @@ for word in "$@"; do
   case "$word" in
     --final) args+=(-final) ;;
     --cpu) args+=(-cpu) ;;
+    --glim) args+=(-glim); scripts/glim.sh ;;
     *) echo "world.sh: what is $word?" >&2; exit 1 ;;
   esac
 done

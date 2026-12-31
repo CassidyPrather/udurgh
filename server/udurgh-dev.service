@@ -1,0 +1,25 @@
+[Unit]
+Description=What the dev room of los petit usagi shows
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=udurgh
+Group=udurgh
+ExecStart=/usr/bin/python3 -I /opt/udurgh/dev.py
+UMask=0022
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/udurgh-art
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+TimeoutStartSec=90
+RestrictAddressFamilies=AF_INET AF_INET6
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native

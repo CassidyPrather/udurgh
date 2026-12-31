@@ -41,6 +41,48 @@ From this repository, `scripts/read-board.py` prints what both boards show (`hop
 `scripts/read-board.py --host <host> wishes` runs any of the above over ssh. `sudo systemctl stop udurgh-board` closes
 both.
 
+## What hangs on the walls
+
+No photograph or painting is in the world itself. It fetches them from here, from `art/` after the same address, when
+somebody comes into the room, and another can hang there without an upload. The first lines of `art.py` say how a page is
+written.
+
+```bash
+usagi art                              # the places, and what hangs in each
+usagi art pieces                       # everything that could hang, with numbers
+usagi art hang "Rain/photo" 12
+usagi art hang "Commons/wall 1 a" set:oz   # whatever is next in that set, and another one each week
+usagi art take "Rain/photo"            # nothing there, or what the room itself has there
+usagi art name 12 title "Dusk"         # also by, when, set and url
+usagi art delete 12
+```
+
+Whoever is in the room sees a change when they next come in after a minute away. A new picture has to be packed for
+graphics cards first, so it goes up from a computer that has the repository:
+
+```bash
+scripts/art.py --host <host> add dusk.png --title "Dusk" --by "Somebody" --hang "Rain/photo"
+scripts/art.py --host <host> places    # after rooms got new places and the world was put together
+scripts/art.py --host <host> key       # once, on the computer that uploads the world
+```
+
+Among them are photographs of people, so part of the address is a secret, `usagi art key`. It is put into the world on
+the way to VRChat and is not in the repository. That keeps out whoever looks around, and not somebody who takes the
+world apart.
+
+## The dev room
+
+```bash
+usagi tests                    # what wants testing, and how many found that it works or does not
+usagi tests add "The wormhole, in a headset"
+usagi tests done 3             # off the board. "undo" and "delete" too
+```
+
+The board there shows the latest nine, and anybody can press "works" or "does not" once for each. The rest of what the
+room shows is one page that `dev.py` writes every ten minutes: the newest version and what it is made of (from
+[the numbers page](https://wirenook.net/udurgh/)), open issues and the latest changes on GitHub, and how this server
+is. Only issues that somebody with a hand in the repository wrote are shown.
+
 ## For a bot
 
 `--json` after `usagi hop`, `wishes` or `list`, with or without `all`, prints a list of these:
@@ -88,9 +130,17 @@ can use the new file, so going back is installing the older one. That one leaves
 shows declined wishes. Caddy needs no change.
 
 It listens on 127.0.0.1:8737 as a user of its own, `udurgh`, and keeps `/var/lib/udurgh/board.sqlite`.
-Caddy hands it one folder of a site:
+Caddy hands it one folder of a site, and serves the pictures itself:
 
 ```text
+handle_path /udurgh/art/* {
+	root * /srv/udurgh-art/www
+	header Cache-Control no-cache
+	header X-Robots-Tag "noindex, nofollow"
+	file_server {
+		precompressed gzip
+	}
+}
 handle_path /udurgh/* {
 	reverse_proxy 127.0.0.1:8737
 }
@@ -102,8 +152,8 @@ handle {
 To take it away: put the Caddyfile back and reload, then
 
 ```bash
-sudo systemctl disable --now udurgh-board udurgh-names.timer
-sudo rm -r /etc/systemd/system/udurgh-board.service /etc/systemd/system/udurgh-names.* /opt/udurgh /usr/local/bin/usagi /var/lib/udurgh
+sudo systemctl disable --now udurgh-board udurgh-names.timer udurgh-art.timer
+sudo rm -r /etc/systemd/system/udurgh-board.service /etc/systemd/system/udurgh-names.* /etc/systemd/system/udurgh-art.* /opt/udurgh /usr/local/bin/usagi /var/lib/udurgh /srv/udurgh-art
 sudo systemctl daemon-reload && sudo userdel udurgh
 ```
 
@@ -118,5 +168,5 @@ makes room. What a browser sends adds nothing, or any page on the web could have
 internet; what looks up the worlds' names has, and answers nobody.
 
 ```bash
-python3 server/test_board.py
+python3 server/test_board.py && python3 server/test_art.py && python3 server/test_dev.py
 ```

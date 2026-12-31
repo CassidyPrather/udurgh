@@ -377,6 +377,25 @@ class Command(unittest.TestCase):
         self.assertEqual(self.store.rows(None, True), [])
 
 
+class Tests(unittest.TestCase):
+    def test_commands(self):
+        # Windows does not delete a file that is open, and each command leaves closing it to Python.
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d, mock.patch.object(board.Store.__init__, "__defaults__", (os.path.join(d, "b.sqlite"),)):
+            def run(*words):
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    code = board.main(["tests", *words])
+                return code, out.getvalue().strip()
+            self.assertEqual(run("add", "the", "wormhole <b>in", "VR"), (0, "1"))
+            self.assertIn("works 0, does not 0  the wormhole in VR", run()[1])
+            self.assertEqual(run("done", "1"), (0, "1 of 1"))
+            self.assertEqual(run(), (0, ""))
+            self.assertIn("done", run("all")[1])
+            self.assertEqual(run("undo", "1", "2"), (1, "1 of 2"))
+            self.assertEqual(run("delete", "1"), (0, "1 of 1"))
+            self.assertEqual(run("nonsense")[0], 2)
+
+
 class Wire(unittest.TestCase):
     def test_http(self):
         with tempfile.TemporaryDirectory() as d:
@@ -412,6 +431,13 @@ class Wire(unittest.TestCase):
                 self.assertEqual(get("/wishes/?" + ID), (200, "hop\nr\t0\tmore pie\n"))
                 self.assertEqual(get("/wishes/?bug:%20no%20floor"), (200, "added\nb\t0\tno floor\nr\t0\tmore pie\n"))
                 self.assertEqual(get("/"), (200, f"board\nr\t0\tno floor\nr\t0\tmore pie\nw\t{ID}\n"))
+                self.assertEqual(get("/tests/"), (200, "board\n"))
+                self.assertEqual(get("/tests/?1y"), (200, "empty\n"))
+                with contextlib.closing(sqlite3.connect(os.path.join(d, "b.sqlite"))) as db, db:
+                    db.execute("INSERT INTO test (text, day) VALUES ('the wormhole', '2026-12-31')")
+                self.assertEqual(get("/tests/?1y"), (200, "added\nt\t1\t1\t0\tthe wormhole\n"))
+                self.assertEqual(get("/tests/?1n"), (200, "added\nt\t1\t1\t0\tthe wormhole\n"), "one address, one answer")
+                self.assertEqual([get("/tests/?" + q)[1].split("\n")[0] for q in ("", "1", "x", "1y2", "9n")], ["empty"] * 5)
                 self.assertEqual([get(p)[0] for p in ("/hop", "/hop/x", "/wishes/../hop/", "/Hop/")], [404] * 4)
                 self.assertEqual(get("/etc/passwd")[0], 404)
                 self.assertEqual(get("/../board.py")[0], 404)

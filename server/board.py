@@ -17,6 +17,8 @@
     board.py block WORDS         hold back whatever has these words in it, from now on
     board.py unblock WORDS       and no longer
     board.py blocked             which those are
+    board.py tests [all]         what wants testing, and what people found
+    board.py tests add WORDS     one more. "done", "undo" and "delete" take numbers
     board.py names               ask VRChat what the worlds are called that have no name yet
 
 A world in VRChat can only fetch a page, so asking is a GET as well:
@@ -26,6 +28,8 @@ A world in VRChat can only fetch a page, so asking is a GET as well:
     GET /wishes/                  the wishes
     GET /wishes/?more pie         adds one
     GET /wishes/?bug: no floor    adds a fault. So do "bug no floor" and "!no floor"
+    GET /tests/                   what wants testing, in the dev room
+    GET /tests/?12y               it works, says somebody. 12n: it does not
     GET / and /?...               both boards at once, for copies of the world from when there was one
 
 The answer is text. Its first line is a word for how it went (see ADDED and the others), then one line each:
@@ -36,6 +40,7 @@ The answer is text. Its first line is a word for how it went (see ADDED and the 
     c<TAB>wrld_...                                   after the world, if it is chosen. /hop/ only
     n<TAB>wrld_...<TAB>what it is called             after the world, if that is known
     v<TAB>wrld_...<TAB>how many asked for it         after the world, if more than one did. /hop/ only
+    t<TAB>its number<TAB>works<TAB>does not<TAB>what to test    /tests/ only: how many said either, newest first
 
 Everything that arrives is somebody else's. Nothing in it is ever run or followed, and what answers here cannot reach
 the internet at all. "names", which a timer runs, asks VRChat's own address, with nothing but the id, which is
@@ -61,7 +66,7 @@ FILE = os.path.join(os.environ.get("STATE_DIRECTORY", "."), "board.sqlite")
 
 LONGEST = 120          # letters in a request
 QUERY = 2000           # bytes after the ?
-SHOWN = {"hop": 24, "wishes": 8}  # what each board lists
+SHOWN = {"hop": 24, "wishes": 8, "tests": 9}  # what each board lists
 KEPT = 400             # rows of each board, done ones included
 HELD = 80              # of those, held back at once: rubbish makes room for rubbish
 COUNTED = 99           # people who asked for the same, at most
@@ -88,6 +93,8 @@ MOVES = {"hop": {"choose": DOING, "visited": DONE, "undo": OPEN},
          None: {"done": DONE, "undo": OPEN}}
 
 FAULT = re.compile(r"(?:(?:bug(?:\s*:|\s|$)|!)\s*)+", re.I)
+
+FOUND = re.compile(r"([0-9]{1,6})([yn])")
 
 WORLD = re.compile(r"wrld_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 PAGE = re.compile(r"(?:https?://)?(?:www\.)?vrchat\.com/home/(?:world/|launch\?worldId=)(" + WORLD.pattern + r")(?:[/?&#]\S*)?", re.I)
@@ -242,6 +249,8 @@ class Store:
                         " text TEXT NOT NULL, day TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0)")
         if self.lacks():
             self.grow()
+        self.db.execute("CREATE TABLE IF NOT EXISTS test (id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL, day TEXT NOT NULL,"
+                        " done INTEGER NOT NULL DEFAULT 0, works INTEGER NOT NULL DEFAULT 0, fails INTEGER NOT NULL DEFAULT 0)")
         self.db.execute("CREATE TABLE IF NOT EXISTS blocked (word TEXT PRIMARY KEY, said TEXT NOT NULL)")
         self.db.execute("CREATE TABLE IF NOT EXISTS setting (name TEXT PRIMARY KEY, value TEXT NOT NULL)")
 
@@ -357,6 +366,16 @@ class Store:
     def mark(self, ids, state, which=None):
         return sum(self.db.execute("UPDATE asked SET done = ? WHERE id = ? AND instr(?, kind)", (state, i, BOARDS[which])).rowcount for i in ids)
 
+    def tests(self, everything=False):
+        return self.db.execute("SELECT id, works, fails, text, day, done FROM test WHERE done = 0 OR ? ORDER BY id DESC", (everything,)).fetchall()
+
+    def test(self, text):
+        return self.db.execute("INSERT INTO test (text, day) VALUES (?, date('now'))", (short(clean(urllib.parse.quote(text))),)).lastrowid
+
+    def found(self, number, works):
+        column = "works" if works else "fails"
+        return self.db.execute(f"UPDATE test SET {column} = min({column} + 1, ?) WHERE id = ? AND done = 0", (COUNTED, number)).rowcount
+
     def visited(self):
         """The hop is over. How many worlds were chosen."""
         return self.db.execute("UPDATE asked SET done = ? WHERE kind = 'w' AND done = ?", (DONE, DOING)).rowcount
@@ -388,7 +407,23 @@ def ask(store, limiter, address, raw, which=None):
     return ADDED
 
 
-PATHS = {"/": None, "/hop/": "hop", "/wishes/": "wishes"}
+def found(store, limiter, address, raw):
+    """Somebody tried a thing in the dev room. One address counts once for each in a while."""
+    what = FOUND.fullmatch(raw)
+    if not what:
+        return EMPTY
+    one, number = limiter.entry(address), "t" + what[1]
+    if one is None:
+        return WAIT
+    if number not in one[3]:
+        if not store.found(int(what[1]), what[2] == "y"):
+            return EMPTY
+        # There are only as many as there are things to test, so this is not one of the few that an address may add.
+        one[3].add(number)
+    return ADDED
+
+
+PATHS = {"/": None, "/hop/": "hop", "/wishes/": "wishes", "/tests/": "tests"}
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -411,8 +446,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if len(query) > QUERY:
             return self.say(414, "too long")
         try:
-            how = ask(store, limiter, address, query, which) if asked else BOARD
-            lines = store.board(which)
+            if which == "tests":
+                how = found(store, limiter, address, query) if asked else BOARD
+                lines = [f"t\t{number}\t{works}\t{fails}\t{text}" for number, works, fails, text, *_ in store.tests()[:SHOWN["tests"]]]
+            else:
+                how = ask(store, limiter, address, query, which) if asked else BOARD
+                lines = store.board(which)
         except sqlite3.Error as e:
             print("storage:", e, file=sys.stderr)
             return self.say(503, "not now")
@@ -509,6 +548,20 @@ def main(argv):
     if what == "blocked" and not rest:
         print("\n".join(Store().blocked()) or "nothing")
         return 0
+    if what == "tests":
+        store, do, rest = Store(), (rest or ["list"])[0], rest[1:]
+        if do in ("list", "all") and not rest:
+            for number, works, fails, text, day, done in reversed(store.tests(do == "all")):
+                print(f"{number:5}  {day}  {'done' if done else 'open'}  works {works}, does not {fails}  {text}")
+            return 0
+        if do == "add" and rest:
+            print(store.test(" ".join(rest)))
+            return 0
+        ways = {"done": "UPDATE test SET done = 1 WHERE id = ?", "undo": "UPDATE test SET done = 0 WHERE id = ?", "delete": "DELETE FROM test WHERE id = ?"}
+        if do in ways and rest and all(re.fullmatch("[0-9]{1,9}", i) for i in rest):
+            n = sum(store.db.execute(ways[do], (int(i),)).rowcount for i in rest)
+            print(f"{n} of {len(rest)}")
+            return 0 if n == len(rest) else 1
     if what == "names" and not rest:
         print(name_them(Store(), SHOWN["hop"]), "named")
         return 0

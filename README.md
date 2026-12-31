@@ -135,7 +135,7 @@ Any of these is a real way to contribute. Only the last needs Unity.
 | --- | --- |
 | Describe it | Post in the Discord channel, or [open an issue](https://github.com/CassidyPrather/udurgh/issues/new/choose). A sentence and a picture is plenty |
 | Model it, in anything | Put the files in [`Inbox/`](Inbox/README.md) by pull request, or post them in the Discord channel |
-| Hang a photograph | Send it to whoever uploads the world. It goes in [`Assets/Udurgh/Pictures`](Assets/Udurgh/Pictures/README.md), which is not published |
+| Hang a photograph | Send it to whoever looks after the server, and say which room. It [hangs there](server/README.md#what-hangs-on-the-walls) without an upload, and is not in this repository. Ask the people in it first |
 | Write Python, or have an agent do it | Make a room as a script: [docs/ROOMS.md](docs/ROOMS.md). It renders you pictures; no Unity |
 | Use Unity | Open the project and dress a room by hand: [docs/ROOMS.md](docs/ROOMS.md#in-unity) |
 
