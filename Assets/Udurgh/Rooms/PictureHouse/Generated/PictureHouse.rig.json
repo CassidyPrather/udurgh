@@ -1500,6 +1500,24 @@
  "colliders": [],
  "spots": [
   {
+   "kind": "art",
+   "name": "bill left",
+   "at": [-1.86, 2.16, 0.0185],
+   "rot": [0, 0, 0],
+   "size": [1.0, 1.0],
+   "framed": false,
+   "title": "Hare by moonlight"
+  },
+  {
+   "kind": "art",
+   "name": "bill right",
+   "at": [1.95, 2.16, 0.0185],
+   "rot": [0, 0, 0],
+   "size": [1.0, 1.0],
+   "framed": false,
+   "title": "Sunset over red hills"
+  },
+  {
    "kind": "seat",
    "name": "nest",
    "at": [-0.9, 0.36, 7.9],

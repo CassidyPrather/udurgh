@@ -7949,6 +7949,7 @@ Transform:
   - {fileID: 5890689741517980534}
   - {fileID: 8896643029099751833}
   - {fileID: 80591852887433130}
+  - {fileID: 8321912114384013716}
   - {fileID: 1358970192781812952}
   - {fileID: 3571250022533889476}
   - {fileID: 286573437944228744}
@@ -25322,6 +25323,37 @@ ParticleSystemRenderer:
   m_MeshWeighting2: 1
   m_MeshWeighting3: 1
   m_MaskInteraction: 0
+--- !u!1 &2815433851962004293
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8321912114384013716}
+  m_Layer: 0
+  m_Name: art bare boards
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8321912114384013716
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2815433851962004293}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0.38107038, z: -0, w: 0.92454606}
+  m_LocalPosition: {x: 2.3625, y: 1.55, z: 0.6075}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2999873273127928437}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2832391154454637748
 GameObject:
   m_ObjectHideFlags: 0

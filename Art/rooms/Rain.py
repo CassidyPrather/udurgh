@@ -2719,6 +2719,7 @@ r.mat("prints", "#ffffff", tex="prints_x", relief=False, gloss=.4)
 pi_ = r.part("print", W(tb, 1).q(2.42, 1.60, 0), (0, along(plan[1], plan[2], 0)[2], 0))
 f.picture(pi_, (0, 0, .002), (.52, .52), "ink", "timber", border=.045)
 pi_.card(.52, .52, (0, 0, .0185), "prints", uv_box=(.002, .252, .248, .498))
+r.spot("art", W(tb, 1).q(2.42, 1.60, .0185), (0, along(plan[1], plan[2], 0)[2], 0), name="umbrella", size=[.52, .52], framed=False, title="Umbrella in the rain")
 ba = r.part("barometer", W(tb, 1).q(1.62, 1.55, 0), (0, along(plan[1], plan[2], 0)[2], 0), touch=dict(sounds=["tink_0", "tink_1"], volume=.35))
 ba.lathe([(0, 0), (.150, 0), (.150, .010), (.143, .020), (.128, .026), (.118, .024), (.112, .018), (0, .018)], (0, 0, 0), "timber", 36, (90, 0, 0), caps=False)
 ba.lathe([(.112, .017), (.112, .032), (.106, .037), (.099, .036), (.097, .022)], (0, 0, 0), "brass_dull", 40, (90, 0, 0), caps=False)
@@ -2966,8 +2967,8 @@ pk.tube([(0, 0, .380), (0, 0, .575), (0, 0, .604)], [.0062, .0062, .0070], "iron
 pk.tube([(0, 0, .604), (0, 0, .618), (0, 0, .632), (0, 0, .641)], [.0070, .0074, .0050, .0012], "ember_glass", seg=6, uv_all=(.012, .5))
 pk.curve([(0, 0, .545), (0, .016, .562), (0, .030, .556), (0, .034, .542)], [.006, .006, .005, .003], "iron", seg=6, steps=2)
 
-# A photograph, by the stove, where everybody who comes in goes first. Pictures.cs puts it there.
-r.spot("pictures", W(pk, 4).q(.86, 1.52, 0), (0, along(plan[4], plan[5], 0)[2], 0), name="photo", size=[.50, .89])
+# A photograph, by the stove, where everybody who comes in goes first. The server says which.
+r.spot("art", W(pk, 4).q(.86, 1.52, 0), (0, along(plan[4], plan[5], 0)[2], 0), name="photo", size=[.50, .89])
 
 # -- what a rug leaves -----------------------------------------------------------------------------------------------------
 

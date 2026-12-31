@@ -143,7 +143,7 @@ It does not do Unity, baking or uploading: see below.
 
 - **Unity**, and so no bake, no look at the finished world, no compiling of the scripts that run in it: see below.
 - **The way to VRChat.** Uploads are done by a person at their own computer, and no VRChat login belongs in a container.
-- **What git does not have**: the SDK, the photographs in `Assets/Udurgh/Pictures`, and models that rooms fetch
+- **What git does not have**: the SDK, the photographs on the walls (they are on the server), and models that rooms fetch
   from a library at home. A room that uses `prop` with one of those is built where that can be reached.
 
 ## With Unity in it

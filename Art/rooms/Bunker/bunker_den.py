@@ -127,6 +127,7 @@ for i in range(5):                               # bins of small things
         k = own.uniform(.008, .012)
         peg.lathe([(k, 0), (k, k), (0, k)], (x + own.uniform(-.04, .04), -.318, .055 + own.uniform(0, .06)), "bare_metal", 6, (own.uniform(-50, 50), 0, own.uniform(-50, 50)), caps=False, facets=True, colour=grey(own.uniform(.5, 1)))
 peg.card(.20, .27, (.79, -.20, .0415), "prints", uv_box=POSTER[2])
+r.spot("art", *on(BM, (.79, 1.40, .0415)), name="on the tool board", size=[.20, .27], framed=False, title="A plan of something with six wheels")
 # The vice, on its corner.
 vm = place((-.62, BT, .52), (0, 0, 0))
 vt = worn("#4a6f66", 6, .7, 1.15, 3)

@@ -304,9 +304,14 @@ for x in (-1.5, 0, 1.5):
     p.box((.44, .012, .034), (x, gh / 2 + .252, .366), "lamp_glass", bevel=.004)
     r.light((gx + .88, gy + gh / 2 + .22, -x), "#ffe9cc", 2.6, 5, "spot", rot=(58, -90, 0), angle=95, bulb=.2)
 
-# The arms to either side of the tree have wall for everybody's pictures. Assets/Udurgh/Pictures/README.md.
-for k, (z, s) in enumerate(((20.05, 1), (20.05, -1), (-20.05, 1), (-20.05, -1))):
-    r.spot("pictures", (s * 4.893, G + 1.92, z), (0, 180 + s * 90, 0), name=f"wall {k + 1}", size=[4.0, 2.35])
+# The arms to either side of the tree have wall for everybody's pictures, hung as a salon would: how far along from the middle
+# of the wall, how high, how wide and how tall. What is opposite is never hung the same, and where a plant stands before the
+# wall nothing hangs behind it. The server says what is in each.
+SALON = (((-1.25, 1.975, 1.15, .85), (-1.05, 1.10, .75, .50), (0, 1.65, .95, 1.30), (.975, 2.20, .60, .80), (1.175, 1.225, 1.00, .75)),
+         ((-.15, 2.05, 1.10, .80), (0, 1.15, .80, .60), (1.00, 1.65, .80, 1.10), (1.90, 2.05, .60, .60), (1.90, 1.15, .60, .80)))
+for k, (end, s, flip) in enumerate(((1, 1, 1), (1, -1, 1), (-1, 1, 1), (-1, -1, -1))):
+    for letter, (x, y, w, h_) in zip("abcde", SALON[k in (1, 2)]):
+        r.spot("art", (s * 4.893, G + y, end * (20.05 + flip * x)), (0, 180 + s * 90, 0), name=f"wall {k + 1} {letter}", size=[w, h_])
 
 # -- light ------------------------------------------------------------------------------------------
 # Late sun through the dome, painted by the glass, and the day's own light from the vaults.
@@ -563,6 +568,9 @@ for stop, y0 in enumerate((G, L1, L2)):
         lf.lathe([(.0335, 0), (.0335, .012), (.028, .016), (0, .017)], (px, y, pz + .015), "lamp_glass" if k == stop else "ivory", 14, (90, 0, 0), caps=False)
         for j in range(k + 1):
             lf.lathe([(.0052, 0), (0, .0012)], (px + (j - k / 2) * .017, y, pz + .0318), "ink", 6, (90, 0, 0), caps=False)
+    # And one that was put in later, for whoever works here. DevRoom.cs answers it.
+    lf.box((.070, .070, .006), (px, py - .305, pz + .003), "brass_dull", bevel=0)
+    lf.lathe([(.020, 0), (.020, .009), (0, .011)], (px, py - .305, pz + .006), "ink", 12, (90, 0, 0), caps=False)
 # Upstairs one steps out facing a wall, and there was no light. Now there are two, with the number of the floor between.
 for stop, y0, end in ((1, L1, 2.0), (2, L2, 1.35)):
     for s in (-1, 1):
@@ -4152,6 +4160,8 @@ def print_(p, x, y, w, k, mat, tilt=0):
 # How each place is hung: sizes and where, from its middle. Some have nothing. Somebody has brushed past one or two.
 HANGS = (((0, 0, .74),), ((-.31, .02, .46), (.31, .02, .46)), (), ((0, .25, .42), (0, -.29, .42)), ((-.20, 0, .62), (.40, .15, .32), (.40, -.23, .32)), ((0, 0, .58),), ())
 order = [3, 10, 0, 8, 5, 12, 2, 15, 9, 7, 4, 13, 1, 11, 14, 6]
+PRINTS = ("Sun over blue hills", "Mountains in lines", "Half a fan", "Hare by moonlight", "Fern", "Sun over the waves", "Blue triangles", "Cubes",
+          "Umbrella in the rain", "Cup of tea", "Violet hills by night", "Gold triangles", "Nine hares", "Green rings", "Crossed lines", "Sunset over red hills")
 hung = place_ = 0
 for n, y0 in (("1", L1), ("2", L2)):
     p = r.part("prints", (0, y0, 0), lm=.5)
@@ -4159,11 +4169,15 @@ for n, y0 in (("1", L1), ("2", L2)):
         if name[1] != n:
             continue
         out = -.104 if abs(abs(at[0]) - abs(at[2])) < .1 else -.100
+        letters = iter("abcdefgh")
         for s in (-1, 1):
             def wall(p):
                 global hung
                 for x, y, w in HANGS[place_ * 3 % 7]:
-                    print_(p, x, y, w, order[hung % 16], ("brass", "walnut", "ink", "brass_dull")[place_ % 4], (0, 0, 0, 1.6, 0, 0, -2.2, 0, 0)[hung % 9])
+                    tilt = (0, 0, 0, 1.6, 0, 0, -2.2, 0, 0)[hung % 9]
+                    print_(p, x, y, w, order[hung % 16], ("brass", "walnut", "ink", "brass_dull")[place_ % 4], tilt)
+                    q = place((at[0], y0, at[2]), (0, yaw, 0)) @ place((s * 2.75, 1.66, out), (0, 180, 0)) @ Vector((x, y, .007))
+                    r.spot("art", tuple(q), (0, yaw + 180, tilt), name=f"print {name.lower().replace('-', ' ')} {next(letters)}", size=[w, w], framed=False, title=PRINTS[order[hung % 16]])
                     hung += 1
             into(p, place((at[0], 0, at[2]), (0, yaw, 0)) @ place((s * 2.75, 1.66, out), (0, 180, 0)), wall)
             place_ += 1

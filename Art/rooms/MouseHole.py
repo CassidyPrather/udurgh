@@ -2017,4 +2017,7 @@ r.light((.10, 2.35, 14.75), "#ffd2a0", .6, 2.6, bulb=.12)
 # There is no front door, so whoever wants to be alone in here does it by the kitchen hole.
 lock_, lyaw_ = on(NEAR, HOLES["kitchen"][1] + .86, 1.18, .182)
 r.spot("lock", lock_, (0, lyaw_, 0))
+# Planed sides of studs, which is all the flat wall there is in here. To the house these are miniatures, five by seven centimetres.
+r.spot("art", (-.87, 1.45, 6.17), (0, 180, 0), name="near stud", size=[.5, .7])
+r.spot("art", (.90, 1.75, 8.16), (0, 180, 0), name="far stud", size=[.5, .7])
 r.save()

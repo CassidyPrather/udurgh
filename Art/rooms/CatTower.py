@@ -2313,6 +2313,9 @@ def hang(i, s, y, size, left, tilt_):
     pc.lathe([(.035, 0), (.045, .012), (.02, .03), (0, .034)], tuple(hook - V((0, 0, 0))), "brass_dull", 12, (90, yaw, 0), caps=False)
 
 
+    r.spot("art", tuple(m @ V((0, 0, .0115 * K))), (0, yaw, tilt_), name="goldfish" if left else "bird", size=list(size), framed=False, title="A goldfish at home" if left else "Somebody on a branch")
+
+
 hang(LEFT, SS + .55, 5.55, (2.16, 2.70), True, 1.6)
 hang(RIGHTOF, 2.55, 4.75, (1.92, 2.40), False, -1.2)
 

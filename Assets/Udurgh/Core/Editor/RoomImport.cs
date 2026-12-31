@@ -40,7 +40,7 @@ namespace Udurgh.Editor
             var format = TextureImporterFormat.ASTC_8x8;
             if (name.EndsWith("_n")) { most >>= BumpsHalved; format = Bumps; }
             // Pictures, writing and what is cut out stay as they are.
-            else if ((name.EndsWith("_c") || name.EndsWith("_big")) && !path.StartsWith(Pictures.Folder) && System.Array.IndexOf(Looked, name) < 0)
+            else if ((name.EndsWith("_c") || name.EndsWith("_big")) && System.Array.IndexOf(Looked, name) < 0)
             {
                 float left = Halved(path, most, out int size0);
                 if (left >= Soft) most = Mathf.NextPowerOfTwo(Mathf.Min(most, size0)) / 2;
@@ -180,17 +180,7 @@ namespace Udurgh.Editor
                 texture.mipMapsPreserveCoverage = true;
                 texture.alphaTestReferenceValue = 0.5f;
             }
-            // Somebody's photographs: Pictures frames them. They may be any shape and called anything.
-            bool photo = assetPath.StartsWith(Pictures.Folder);
-            if (photo)
-            {
-                texture.textureType = TextureImporterType.Default;
-                texture.wrapMode = TextureWrapMode.Clamp;
-                texture.textureCompression = TextureImporterCompression.Compressed;
-                texture.crunchedCompression = true;
-                texture.compressionQuality = 80;
-            }
-            int size = !photo && (name.EndsWith("_big") || name.EndsWith("_big_x")) ? 2048 : 1024;
+            int size = (name.EndsWith("_big") || name.EndsWith("_big_x")) ? 2048 : 1024;
             texture.maxTextureSize = size;
             // Those can download 100 MB of world and no more, so that everybody's room fits these are a little soft.
             var phone = Phone("Android", assetPath, size);

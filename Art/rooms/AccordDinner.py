@@ -1349,6 +1349,15 @@ for n in range(8):
                 uv_box=(n % 2 / 2 + .002, 1 - (n // 2 + 1) / 3 + .003, n % 2 / 2 + .498, 1 - n // 2 / 3 - .003) if n < 6 else (.004, 1 - (n - 5) / 3 + .003, .996, 1 - (n - 6) / 3 - .003))
     r.light(tuple(m @ Vector((0, .72, .40))), "#ffd9a0", .55, 3)
 
+for n, colour in enumerate(("gold", "pale blue", "cream", "tan", "green", "red", "slate", "silver")):
+    s, i = (1, -1)[n % 2], n // 2
+    m = on_wall(s, 1.5 + i * 2.45) @ Matrix.Translation((0, 2.0 + .06 * i, .023))
+    r.spot("art", tuple(m.translation), (0, -s * (90 + lean), 0), name=f"family {n + 1}", size=list(ART), framed=False, title=f"Family portrait in {colour}")
+# Three panels have nothing in them yet.
+r.spot("art", (2.93, 2.15, .03), (0, 0, 0), name="by the door", size=[.9, 1.2])
+for s in (-1, 1):
+    r.spot("art", tuple(on_wall(s, 1.5 + 4 * 2.45) @ Vector((0, 2.15, .01))), (0, -s * (90 + lean), 0), name="behind the car " + ("left" if s < 0 else "right"), size=[.9, 1.2])
+
 # And the next one, who is not to be seen yet. The sheet has slipped a little, and it is a very dry sheet.
 HEIR = (-2.93, 2.12, .032)
 heir = r.part("heir", HEIR, lm=0, touch=dict(sounds=["wood_2", "wood_3"], volume=.35))

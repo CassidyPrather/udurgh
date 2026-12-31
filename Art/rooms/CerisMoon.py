@@ -1868,7 +1868,7 @@ for sx, sy, turn, seed_ in ((-1, -1, 0, 3), (1, 1, 0, 8)):
     cloud(fr, billows(puff, seed_, .020, None, lambda v: v.z < .003), 760, .010, "#ffc4dc", hide=lambda v: v.z < .003, soften=2)
 star(fr, (FW / 2 + .030, -FH / 2 - .012, .046), (0, 0, -14), .062, "gold", .30)
 star(fr, (FW / 2 - .055, -FH / 2 - .040, .042), (0, 0, 20), .036, "star_glow", .30, plain=True)
-r.spot("pictures", tuple(place((fx, FY, fz), (0, fyaw, 0)) @ Vector((0, 0, .0135))), (0, fyaw, 0), name="photo", size=[FW, FH])
+r.spot("art", tuple(place((fx, FY, fz), (0, fyaw, 0)) @ Vector((0, 0, .0135))), (0, fyaw, 0), name="photo", size=[FW, FH])
 
 # -- the bow of light ----------------------------------------------------------------------------------------------------------------------
 # It hangs by the inside of its moon on a peg with a star on it. In its own axes: +z the way it shoots, +y up, nought where the hand

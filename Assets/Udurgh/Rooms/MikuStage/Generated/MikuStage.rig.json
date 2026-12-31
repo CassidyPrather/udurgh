@@ -3119,6 +3119,33 @@
  ],
  "spots": [
   {
+   "kind": "art",
+   "name": "bill ribbons",
+   "at": [-3.62, 1.62, 0.0265],
+   "rot": [0, 0, 3.0],
+   "size": [0.42, 0.5936],
+   "framed": false,
+   "title": "Two ribbons"
+  },
+  {
+   "kind": "art",
+   "name": "bill leek",
+   "at": [3.02, 2.3, 0.0175],
+   "rot": [0, 0, -1.8],
+   "size": [0.42, 0.5936],
+   "framed": false,
+   "title": "Leek and levels"
+  },
+  {
+   "kind": "art",
+   "name": "bill record",
+   "at": [1.72, 3.92, 0.0085],
+   "rot": [0, 0, 2.6],
+   "size": [0.52, 0.7349],
+   "framed": false,
+   "title": "A record"
+  },
+  {
    "kind": "seat",
    "name": "throne",
    "at": [0.007089385762810707, 1.3940000534057617, 12.7789888381958],

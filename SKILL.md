@@ -17,7 +17,7 @@ Many agents at once, or no computer with the tools: [CONTAINERS](docs/CONTAINERS
 scripts/room.sh <Id> --look     # build a room and draw it. No Unity: works in a cloud session
 scripts/check-rooms.py          # doors, words, budgets. Reads RoomRig.cs for the words
 scripts/check-meta.sh           # every asset has its .meta
-scripts/world.sh --cpu          # Unity, editor closed: build everything, make the scene, bake
+scripts/world.sh --glim         # Unity, editor closed: build everything, make the scene, bake (12 minutes with --final too)
 scripts/light.sh pull           # the last published bake instead
 ```
 
@@ -48,6 +48,11 @@ palette materials, drop faces nobody can see, halve textures. Keep the look; com
 **PC first.** Never take a feature, a room or quality from the PC world so that Quest fits. Leave it out on Quest instead:
 `"away_on_quest"` in `world.json`.
 
+## Pictures
+
+Photographs, and paintings by others, never go in the repository. They hang on the server: `scripts/art.py` and
+[server/README.md](server/README.md#what-hangs-on-the-walls). A place for one is `r.spot("art", ...)`.
+
 ## Unity
 
 - MCP for Unity is in the project (**Window > MCP for Unity**). Prefer it to guessing.
@@ -60,7 +65,8 @@ palette materials, drop faces nobody can see, halve textures. Keep the look; com
 - Light Volumes needs its atlas made after a bake from code, over many editor updates. `WorldTools.Finish` does it
   and waits. If everything that moves looks grey, the atlas is missing.
 - A contact is at most 3 m in radius and has at most 16 tags.
-- Bake on the processor (`--cpu`). The GPU lightmapper usually never ends here.
+- Bake with Glim (`--glim`), or on the processor (`--cpu`) where there is no graphics card for it. Unity's own GPU
+  lightmapper usually never ends here.
 - Nothing is tonemapped: emission above about 1 clips.
 
 ## House rules

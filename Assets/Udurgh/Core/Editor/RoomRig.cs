@@ -136,10 +136,13 @@ namespace Udurgh.Editor
                     // where the bolt goes of a room that has no door to put it by.
                     go.name = (string)o["kind"] + " place";
                     break;
-                case "pictures":
-                    // And Pictures the pictures here, this many metres wide and high.
-                    go.name = "pictures " + go.name;
-                    go.transform.localScale = new Vector3((float)o["size"][0], (float)o["size"][1], 1);
+                case "dev":
+                    // DevRoom puts the words and the charts on it.
+                    go.name = "dev " + o["name"];
+                    break;
+                case "art":
+                    // Pictures makes the frame, and Gallery fetches what hangs in it.
+                    go.name = "art " + o["name"];
                     break;
                 case "portal": Portal(go, o); break;
                 case "wormhole": Wormhole(go, o); break;
@@ -1235,7 +1238,7 @@ namespace Udurgh.Editor
                 t.hidden = s["hides"] == null ? new GameObject[0] : s["hides"].Select(n => Made[(string)n]).ToArray();
                 t.voice = voice;
                 t.click = Clip("click");
-            }, "Mirror, for you only", 3);
+            }, "Mirror toggle", 3);
         }
 
         /// <summary>What stands behind people in that mirror, and nowhere else. See Lurker.cs.</summary>

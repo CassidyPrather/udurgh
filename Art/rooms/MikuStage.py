@@ -683,6 +683,9 @@ for which, x, y, w, roll, lift, tape in ((3, -3.42, 2.34, .42, 1.6, (0, 0, 0, .0
                                          (1, -3.36, 1.12, .36, -1.0, (0, .05, 0, 0), "tape_teal"), (0, 3.42, 2.42, .42, 2.4, (0, .06, 0, 0), "gaffer"), (1, 3.02, 2.30, .42, -1.8, (0, 0, 0, 0), "tape_white"),
                                          (2, -1.75, 3.86, .52, -2.0, (0, 0, .05, 0), "gaffer"), (3, 1.72, 3.92, .52, 2.6, (0, 0, 0, 0), "gaffer")):
     bill(bl, which, place((x, y, .003 + .009 * (which % 3)), (0, 0, roll)), w, lift, tape)
+    if not any(lift):   # only what lies flat can have another laid on it
+        title = ("Thirty-nine", "Leek and levels", "Two ribbons", "A record")[which]
+        r.spot("art", (x, y, .0085 + .009 * (which % 3)), (0, 0, roll), name="bill " + ("thirty nine", "leek", "ribbons", "record")[which], size=[w, round(w * 424 / 300, 4)], framed=False, title=title)
 for x, y, a in ((-2.92, 2.40, 20), (-3.82, 2.02, 60), (-2.94, 1.28, -30), (3.72, 1.98, 40), (2.78, 1.92, -14), (-3.02, 2.66, 75)):  # Where others were.
     bl.box((own.uniform(.05, .09), .024, .0016), (x, y, .0012), ("gaffer", "tape_white")[own.random() < .5], (0, 0, a), bevel=0)
     bl.box((own.uniform(.025, .05), own.uniform(.02, .04), .0014), (x + .012, y - .012, .0030), "tape_white", (0, 0, a + 20), bevel=0)

@@ -145,7 +145,7 @@ def main():
     for way, ends in holes.items():
         if len(ends) != 2 and (not only or set(ends) & set(only)):
             errors.append(f"{ends[0]}: mouse holes come in pairs, and there are {len(ends)} called {way!r}")
-    reached = {e for ends in holes.values() if len(ends) == 2 and not away & set(ends) for e in ends}
+    reached = {e for ends in holes.values() if len(ends) == 2 and not away & set(ends) for e in ends} | {"DevRoom"}  # the lift goes there: DevRoom.cs
     for id in sorted(doorless - away - reached):
         if not only or id in only:
             errors.append(f"{id}: room.json has no \"door\", and no mouse hole goes there" + (" while others are away" if away else ""))

@@ -691,6 +691,10 @@ ho.curve([(-.02, y - .06, 0), (-.02, y - .11, 0), (.028, y - .155, 0), (.018, y 
 for k, s, y, w, t in ((0, 13.4, 1.62, .62, 1), (0, 14.25, 1.55, .62, 0)):
     m = H(k, s, G, .005)
     gt.card(w, w * 1.5, tuple(m @ V(0, y, 0)), "prints", turn_of(m @ Matrix.Rotation(math.radians(1.5 - 3 * t), 4, "Z")), uv_box=POSTER[t])
+    r.spot("art", *on(m, (0, y, 0), (0, 0, 1.5 - 3 * t)), name=("garage ridge", "garage hare")[t], size=[w, w * 1.5], framed=False, title=("Sun over a ridge", "Hare in a helmet")[t])
+# And bare concrete, for a painting: under the window, and in the far corner.
+r.spot("art", *on(H(0, 8.6), (0, 1.55, 0)), name="under the window", size=[.9, 1.2])
+r.spot("art", *on(H(4, 4.7), (0, 1.55, 0)), name="far corner", size=[.9, 1.2])
 
 
 def lights():

@@ -8,6 +8,9 @@ Everything not listed is ours, [AGPL-3.0](LICENSE), with a
 The building is Pixel's. The rooms were asked for by Cassidy, Ceri, Cor, HermitBounce, Kulvar, Milane, Nimblecat, Pixel,
 SillyMe and Wist. The rope bridge was Rita's idea, and so is the hammer behind glass, with the very small one beside it. Claude (Anthropic) wrote the code and made the rooms.
 
+The paintings that hang in the commons, Pixel's office and other rooms are by [Oz Pearsall](http://www.ozpearsall.art), from the art pack, under
+its licence. They come from our server while the world runs and are not in this repository.
+
 ## In the repository
 
 | What | From | By | Licence |

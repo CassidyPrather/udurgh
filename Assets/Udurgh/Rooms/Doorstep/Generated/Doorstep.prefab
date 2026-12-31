@@ -3313,6 +3313,37 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: 2135661517616835045, guid: 364bb88f509748a449889c91ea8685f9, type: 3}
+--- !u!1 &1148805595115677520
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3945490208851704294}
+  m_Layer: 0
+  m_Name: art over the hooks
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3945490208851704294
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1148805595115677520}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.84712195, z: -0, w: 0.53139865}
+  m_LocalPosition: {x: -1.53, y: 2.27, z: 2.36}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6173195636519230670}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1324493374316679886
 GameObject:
   m_ObjectHideFlags: 0
@@ -11090,6 +11121,7 @@ Transform:
   m_Children:
   - {fileID: 7465279067482657235}
   - {fileID: 471768019609357844}
+  - {fileID: 3945490208851704294}
   - {fileID: 1447072190042431687}
   m_Father: {fileID: 5747408718968147631}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -11491,7 +11523,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   interactTextPlacement: {fileID: 0}
-  interactText: Mirror, for you only
+  interactText: Mirror toggle
   interactTextGO: {fileID: 0}
   proximity: 3
   OutlineRenderers: []

@@ -5,6 +5,7 @@
 ```bash
 scripts/world.sh --cpu            # quick: about 20 minutes
 scripts/world.sh --final --cpu    # what people should see: up to 80 minutes on 12 threads
+scripts/world.sh --final --glim   # the same on a graphics card: the light itself takes 4 minutes
 ```
 
 Close Unity first. It builds every room, makes `Assets/Udurgh/World/LosPetitUsagi.unity`, bakes lightmaps, light
@@ -19,32 +20,29 @@ A lightmap holds no highlights, and brass is nothing else. Baked metal therefore
 volume and what it mirrors from the nearest reflection probe. Where a room has metal and neither, it comes out black:
 give it a `probe`.
 
-**Use `--cpu`.** On the graphics card (without it) the same bake usually never ends: Unity 2022.3's GPU
-lightmapper sits at full load with the card's 10 GB full, in a fresh editor as well as an old one. It has worked
-once, in a minute. The reason is not known. How far apart the rooms stand makes no difference.
+**`--glim` is the one to use** on a computer that has a graphics card with Vulkan and about 8 GB. It installs
+[Glim](https://github.com/z3y/glim) (`scripts/glim.sh`), a free lightmapper that knows Light Volumes. On an RTX 3080 the whole world at
+its final quality took 4 minutes, against 70 for the same on six cores, and beside each other the rooms look alike; corners are a
+little lighter. `GlimBake.cs` is what hands it the scene, and says there what it has to be told. Not carried over: the
+light through the stained glass is as strong as every other's.
+
+**Without it, use `--cpu`.** With neither, Unity bakes on the graphics card in its own way, and that usually never ends: it
+sits at full load with the card's 10 GB full, in a fresh editor as well as an old one. It has worked once, in a minute. The reason
+is not known. How far apart the rooms stand makes no difference.
 
 To see one room, do not bake the world: **Udurgh > Preview the selected room**. It takes a minute or two.
 
 ### Where the time goes
 
-Of a final bake of 80 minutes, on six cores of 2017, lightmaps are 53 to 58, the light in the air (light volumes and probes) 18
+Of a final bake of 80 minutes with `--cpu`, on six cores of 2017, lightmaps are 53 to 58, the light in the air (light volumes and probes) 18
 if every room needs it, and importing and building the rooms 5. Lightmaps take as long as they have texels, so `lm` on a big part is what costs.
 
 A room that is as it was at the last final bake keeps its light in the air from then (`KeptAir.cs`). What it goes by is
 the room's still parts, their materials and shaders, and its lamps, so a shared material that changes bakes every room that
 has it. The Commons is always baked: what stands in it and at its doors comes from elsewhere. To bake everything afresh, delete `kept.json` beside the volumes.
 
-Not tried yet, best first:
-
-- **Fewer points in the air of the five big outdoor rooms.** They hold three quarters of the points. One a metre in place of
-  two would save about 12 minutes when they are baked, and make the light on people and on what they carry a little coarser.
-- **[Glim](https://github.com/z3y/glim)**, a free lightmapper for the graphics card that knows Light Volumes. Perhaps 12 to 20
-  minutes for everything; nobody has published a time for a card like ours. Parts without a lightmap (`lm=0`) throw no shadow
-  in it, and the stained glass would need another lamp.
-- **Bakery**, which costs money for each person who bakes and may not be in this repository.
-- **A rented computer with many cores**, for a few euros a bake. A free Unity licence has to be signed in to there by hand.
-- **Lightmaps of the changed rooms only.** The rooms are too far apart to light each other, so it would be right, but Unity
-  keeps the result in a file it gives no way to write.
+Tried or thought of, and not needed since there is Glim: fewer points in the air of the big outdoor rooms, Bakery (which costs
+money for each person who bakes), a rented computer with many cores, and lightmaps of the changed rooms only.
 
 ## Why the light is not in git
 
@@ -80,7 +78,9 @@ collaborators** on.
 
 Whoever owns the world on VRChat does this, with Unity open:
 
-1. Have a final bake: `scripts/world.sh --final --cpu`, or `scripts/light.sh pull`.
+1. Have a final bake: `scripts/world.sh --final --glim`, or `scripts/light.sh pull`.
+   And the key to the pictures, once: `scripts/art.py --host <host> key`. Without it no picture hangs, and the log says so.
+   `scripts/art.py --host <host> places` tells the server of new places.
 2. **Udurgh > Check that it builds**, if you like. It needs no account and says how big the download is.
 3. **Udurgh > Send it to VRChat**. It opens the SDK's panel; sign in if it asks. It fills in the name, the
    description and the disclosure from `world.json` (AI assets, AI code, other AI; "AI was used") and uploads.

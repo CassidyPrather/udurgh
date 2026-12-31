@@ -98,6 +98,7 @@ are open: look through one and you see the room, walk through and you are in it.
 | No door | Inside the letterbox of 108 | Wist |
 | No door | In the walls. Look for the mouse holes: there are four | Fratal |
 | No door | The big walk: the beach in the big picture as you come in, and the bush behind it. Jump into the picture | Ceri |
+| No door | Staff only: what wants testing, what is open on GitHub, and what the world is made of. The small button in the lift | everyone |
 | L1-01, and the rest of L2 | Vacant. One of these is yours | you |
 
 The apartment that was here is a world of its own again, [Familiar September](https://vrchat.com/home/world/wrld_6d4d49e1-07ca-4cd1-9f99-a53dc61ab384).
@@ -150,7 +151,7 @@ the Creator Companion). Add the [Light Volumes listing](https://redsim.github.io
 git clone https://github.com/CassidyPrather/udurgh && cd udurgh
 scripts/setup-git.sh            # hooks and filters, once
 # open the folder in your package manager, let it resolve, open it in Unity, then close it
-scripts/world.sh --cpu          # builds every room, puts the world together, bakes its light
+scripts/world.sh --glim         # builds every room, puts the world together, bakes its light
 ```
 
 Then open `Assets/Udurgh/World/LosPetitUsagi.unity` and press Play. That scene is made by the script; it is

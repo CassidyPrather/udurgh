@@ -1232,6 +1232,99 @@
  ],
  "spots": [
   {
+   "kind": "art",
+   "name": "family 1",
+   "at": [4.71451997756958, 2.0, 1.4990425109863281],
+   "rot": [0, -92.38594403038881, 0],
+   "size": [1.5, 0.95],
+   "framed": false,
+   "title": "Family portrait in gold"
+  },
+  {
+   "kind": "art",
+   "name": "family 2",
+   "at": [-4.71451997756958, 2.0, 1.4990425109863281],
+   "rot": [0, 92.38594403038881, 0],
+   "size": [1.5, 0.95],
+   "framed": false,
+   "title": "Family portrait in pale blue"
+  },
+  {
+   "kind": "art",
+   "name": "family 3",
+   "at": [4.612436294555664, 2.059999942779541, 3.949042558670044],
+   "rot": [0, -92.38594403038881, 0],
+   "size": [1.5, 0.95],
+   "framed": false,
+   "title": "Family portrait in cream"
+  },
+  {
+   "kind": "art",
+   "name": "family 4",
+   "at": [-4.612436294555664, 2.059999942779541, 3.949042558670044],
+   "rot": [0, 92.38594403038881, 0],
+   "size": [1.5, 0.95],
+   "framed": false,
+   "title": "Family portrait in tan"
+  },
+  {
+   "kind": "art",
+   "name": "family 5",
+   "at": [4.510353088378906, 2.119999885559082, 6.39904260635376],
+   "rot": [0, -92.38594403038881, 0],
+   "size": [1.5, 0.95],
+   "framed": false,
+   "title": "Family portrait in green"
+  },
+  {
+   "kind": "art",
+   "name": "family 6",
+   "at": [-4.510353088378906, 2.119999885559082, 6.39904260635376],
+   "rot": [0, 92.38594403038881, 0],
+   "size": [1.5, 0.95],
+   "framed": false,
+   "title": "Family portrait in red"
+  },
+  {
+   "kind": "art",
+   "name": "family 7",
+   "at": [4.408269882202148, 2.180000066757202, 8.849042892456055],
+   "rot": [0, -92.38594403038881, 0],
+   "size": [1.5, 0.95],
+   "framed": false,
+   "title": "Family portrait in slate"
+  },
+  {
+   "kind": "art",
+   "name": "family 8",
+   "at": [-4.408269882202148, 2.180000066757202, 8.849042892456055],
+   "rot": [0, 92.38594403038881, 0],
+   "size": [1.5, 0.95],
+   "framed": false,
+   "title": "Family portrait in silver"
+  },
+  {
+   "kind": "art",
+   "name": "by the door",
+   "at": [2.93, 2.15, 0.03],
+   "rot": [0, 0, 0],
+   "size": [0.9, 1.2]
+  },
+  {
+   "kind": "art",
+   "name": "behind the car left",
+   "at": [-4.319175720214844, 2.1500000953674316, 11.299583435058594],
+   "rot": [0, 92.38594403038881, 0],
+   "size": [0.9, 1.2]
+  },
+  {
+   "kind": "art",
+   "name": "behind the car right",
+   "at": [4.319175720214844, 2.1500000953674316, 11.299583435058594],
+   "rot": [0, -92.38594403038881, 0],
+   "size": [0.9, 1.2]
+  },
+  {
    "kind": "flame",
    "name": "candle",
    "at": [-1.085, 1.3307, 4.96],

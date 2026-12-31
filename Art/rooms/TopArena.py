@@ -1575,6 +1575,9 @@ r.light(tuple(KEY), "#e9ecff", 4.4, 15, bulb=.7)
 f.home_mat(r, (0, .004, .80), 0, "velvet_green", "brass_dull")
 r.spot("tops", (CX, BOTTOM, CZ), name="tops", profile=[[round(a, 4), round(b, 4)] for a, b in PROFILE], wide=.30, tops=["top_a", "top_b", "top_c"], cords=["cord_a", "cord_b", "cord_c"])
 r.spawn((0, 0, 1.3))
+# Either side of the way in the plastic is smooth and has nothing on it: a place each for a picture.
+for s in (-1, 1):
+    r.spot("art", (s * 1.72, 1.55, -.01), (0, 0, 0), name="door left" if s < 0 else "door right", size=[.6, .8])
 r.spot("probe", (0, 1.7, CZ), size=[12.4, 6, 11.9], centre=[0, .3, 0], resolution=256)
 r.spot("sound", (0, 5.5, CZ), name="the bedroom", clip="TopArena/loop_arena", volume=.22, reach=26, near=6)
 r.air(ambient="#333a4a", bounds=((0, 1.9, CZ), (12.6, 6, 12.0)))

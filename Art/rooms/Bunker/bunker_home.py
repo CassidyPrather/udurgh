@@ -126,6 +126,7 @@ glow_.lathe([(.062, -.075), (.060, -.070), (.030, .0), (.018, .012), (0, .014)],
 glow_.lathe([(0, .0), (.026, .008), (.024, .03), (.012, .045)][::1], (.055, -.012, 0), "sodium", 16, stand((-.5, .85, 0)), caps=False)
 ptr = Matrix.Translation((0, 1.10, -D + .0105))
 bunk.card(.36, .54, tuple(ptr.translation), "prints", (0, 0, 1.5), uv_box=POSTER[0])
+r.spot("art", *on(BM @ ptr, (0, 0, 0), (0, 0, 1.5)), name="in the bunk", size=[.36, .54], framed=False, title="Sun over a ridge")
 for x, y in ((-.15, .24), (.15, .24), (-.16, -.24), (.15, -.25)):
     bunk.box((.05, .018, .0015), tuple(ptr @ V(x, y, .0015)), "moulded", (0, 0, 40 if x * y < 0 else -40), bevel=0, colour="#8b8f86")
 cur = r.part("bunk_curtain", *on(BM, (.96, Y1 + .15, .075)), swing=dict(sounds=["cloth_0", "cloth_2"], volume=.35, limit=9, stiffness=14, damping=1.4, push=20, size=[.5, 1.3, .16], at_local=[0, -.65, 0]), smooth_angle=70)

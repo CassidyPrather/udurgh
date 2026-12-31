@@ -1358,6 +1358,7 @@ for x, k in ((-1.86, 3), (1.95, 15)):
     bills.tube([(x, 2.80, .004), (x, 2.86, .10), (x, 2.84, .17)], .008, "brass", 6, caps=False)
     bills.tube([(x - .22, 2.83, .175), (x + .22, 2.83, .175)], .024, "brass", 10)
     r.light((x, 2.72, .42), "#ffd9a8", .5, 2.4, bulb=.12)
+    r.spot("art", (x, 2.16, .0185), (0, 0, 0), name="bill left" if x < 0 else "bill right", size=[1.0, 1.0], framed=False, title="Hare by moonlight" if x < 0 else "Sunset over red hills")
 
 
 # -- the screen, and the arch it is seen through -------------------------------------------------------------------

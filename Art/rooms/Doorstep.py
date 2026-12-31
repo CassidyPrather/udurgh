@@ -1480,6 +1480,7 @@ def remembered(p, clear=.74):
 remembered(glass)
 
 r.spawn((.02, .03, 1.15), 0)
+r.spot("art", (-1.53, 2.27, 2.36), (0, 115.8, 0), name="over the hooks", size=[.7, .5])
 # Bright enough by itself for somebody to see what they are wearing: avatars have only this to be lit by.
 r.spot("sound", tuple(wm @ Vector((0, 1.7, 0))), name="the evening", clip="loop_evening", volume=.16, reach=9, near=1.2)
 r.air(ambient="#aa9e92", bounds=((.02, 1.5, 1.6), (4.2, 3.6, 4.0)))

@@ -179,7 +179,8 @@ namespace Udurgh.Editor
             Comfort(director);
             Breakable(director, panes);
             Mapped(director, entries);
-            Pictures.Hang(Object.FindObjectsOfType<Transform>(true).Where(t => t.name.StartsWith("pictures ")));
+            Pictures.Hang(director, settings);
+            DevRoom.Hang(director, settings);
             foreach (Room room in director.rooms.Where(r => !r.alone))
             {
                 var air = RoomPreview.AddVolume(room, room == commons ? 0.8f : 2);
@@ -822,6 +823,11 @@ namespace Udurgh.Editor
                 var how = RoomPreview.Settings(final ? 14 : 6, final);
                 if (System.Environment.GetCommandLineArgs().Contains("-cpu")) how.lightmapper = LightingSettings.Lightmapper.ProgressiveCPU;
                 Lightmapping.lightingSettings = how;
+                if (System.Environment.GetCommandLineArgs().Contains("-glim"))
+                {
+                    Glim(final, done => EditorApplication.Exit(done ? 0 : 1));
+                    return;
+                }
                 KeptAir.Reuse();
                 Lightmapping.bakeCompleted -= Finish;
                 if (!Lightmapping.Bake()) throw new System.Exception("the bake did not finish");
@@ -832,6 +838,39 @@ namespace Udurgh.Editor
                 Debug.LogException(e);
                 EditorApplication.Exit(1);
             }
+        }
+
+        /// <summary>
+        /// The light from Glim, on the graphics card: minutes instead of an hour and more. scripts/glim.sh installs it, and
+        /// docs/BAKING.md says how the two compare. It is asked by name, because most copies of the project do not have it.
+        /// </summary>
+        private static void Glim(bool final, System.Action<bool> then)
+        {
+            var start = System.Type.GetType("Udurgh.Editor.GlimBake, Udurgh.Glim.Editor")?.GetMethod("Start");
+            if (start == null) throw new System.Exception("Glim is not installed; see scripts/glim.sh");
+            // It has the air of every room done before KeptAir has compared them, in a form that KeptAir does not keep.
+            foreach (var volume in Object.FindObjectsOfType<VRCLightVolumes.LightVolumeInstance>(true))
+            {
+                volume.Bake = true;
+                Udon.Apply(volume);
+            }
+            _fromGlim = true;
+            System.Action<bool> over = done =>
+            {
+                if (done) Finish(then);
+                else then?.Invoke(false);
+            };
+            start.Invoke(null, new object[] { final, final ? 4096 : 2048, over });
+        }
+
+        private static bool _fromGlim;
+
+        [MenuItem("Udurgh/Bake the world (with Glim)", priority = 23)]
+        public static void BakeGlim()
+        {
+            ShowAll(true);
+            Lightmapping.lightingSettings = RoomPreview.Settings(14, true);
+            Glim(true, null);
         }
 
         /// <summary>Starts the bake and returns. Finish() has to run once it is done, and does so by itself if the editor stays open.</summary>
@@ -952,7 +991,8 @@ namespace Udurgh.Editor
         private static void Rest()
         {
             Mend();
-            KeptAir.Remember(Lightmapping.lightingSettings.name == "final");
+            KeptAir.Remember(Lightmapping.lightingSettings.name == "final" && !_fromGlim);
+            _fromGlim = false;
             Photograph();
             StaticOcclusionCulling.Clear(); // RoomTools.Still says why
             EditorSceneManager.MarkAllScenesDirty();

@@ -1,0 +1,27 @@
+{
+    "name": "Udurgh.Glim.Editor",
+    "rootNamespace": "",
+    "references": [
+        "com.z3y.glim.editor",
+        "com.z3y.glim.runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "UDURGH_GLIM"
+    ],
+    "versionDefines": [
+        {
+            "name": "io.github.z3y.glim",
+            "expression": "0.19.0",
+            "define": "UDURGH_GLIM"
+        }
+    ],
+    "noEngineReferences": false
+}

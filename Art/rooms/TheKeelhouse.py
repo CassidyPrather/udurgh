@@ -1019,7 +1019,7 @@ for k in range(6):  # holes in the crown, for the heat
     q = shade @ V(math.sin(a) * .0230, .0145, math.cos(a) * .0230)
     pl.lathe([(.0036, 0), (0, .0004)], q, "cast", 6, aim(shade.to_3x3() @ V(math.sin(a), .03, math.cos(a))), caps=False)
 r.light(tuple(AW @ V(0, 2.16, -.86)), "#ffd9ae", 2.0, 3.4, bulb=.06)
-r.spot("pictures", tuple(AW @ V(0, 1.58, -1.185 + .0125)), (0, 88, 0), name="photo", size=[1.28, .72])
+r.spot("art", tuple(AW @ V(0, 1.58, -1.185 + .0125)), (0, 88, 0), name="photo", size=[1.28, .72])
 
 # -- under the first, a table for the crew --------------------------------------------------------------------
 TABLE = place((-1.95, 0, 5.2), (0, 6, 0))

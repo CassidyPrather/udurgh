@@ -2298,6 +2298,8 @@ r.light((-1.2, 2.6, 7.2), "#d3e8e2", 5.5, 9, bulb=.9)  # what the sky sends in a
 r.light((2.6, 2.4, 2.4), "#ffd6a8", 5.5, 8, bulb=.5)
 f.home_mat(r, (0, .005, 1.3), 0, "velvet_green", "twig_pale")
 r.spawn((0, .03, 1.3), 0)
+# The one wall with nothing won, found or grown on it yet.
+r.spot("art", (2.3625, 1.55, .6075), (0, -44.8, 0), name="bare boards", size=[.9, 1.2])
 r.spot("bits", (0, 3, 9.5), of="leaves", size=[9, 6, 7], rate=2)
 r.spot("bits", (0, 2, 5), of="motes", size=[7, 3, 8], rate=9)
 r.spot("sound", (0, 4, 9), clip="loop_leaves", volume=.35, reach=26, near=8)

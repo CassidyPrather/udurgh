@@ -2671,6 +2671,21 @@ for k in range(RIBS):
             faces.append((q[::-s], None, c[::-s]))
     skin(hm_, faces, "mustard", soft_to=100)
 r.spawn((0, .03, 1.3), 0)
+
+# Bare paper, where a painting could hang: along a wall's line, and how high its middle is. The server says whether one does.
+def hangs(name, line, s, w, h_, y=1.55, out=0.0):
+    a, b = Vector(line[0]), Vector(line[1])
+    d = (b - a).normalized()
+    q, n = a + d * s, Vector((-d.y, d.x))
+    r.spot("art", (q.x + n.x * out, y, q.y + n.y * out), (0, math.degrees(math.atan2(n.x, n.y)), 0), name=name, size=[w, h_])
+
+
+hangs("by the door", (plan[7], plan[8]), 3.75, .75, 1.0)
+hangs("by the rug", (plan[6], plan[7]), 2.35, .9, 1.2)
+hangs("round the corner", ellb, 2.60, .8, 1.05)
+hangs("by the window", pool_west, 1.45, 1.3, 1.0)
+hangs("waiting room", south_back[::-1], 1.40, .9, 1.2)
+hangs("round room", (drum[29], drum[30]), .21, .6, .8, out=.005)  # the drum has flat sides, .43 m long
 r.spot("bits", (0, 1.7, 9), of="motes", size=[13, 2.6, 16], rate=9)
 r.spot("probe", (0, 1.6, 5.4), size=[15.4, HT, 10.6], centre=[0, HT / 2 - 1.6, 0])
 r.spot("probe", (5.5, 1.9, 15.5), size=[4.6, PH, 8.8], centre=[0, PH / 2 - 1.9, 0])

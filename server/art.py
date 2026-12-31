@@ -17,7 +17,7 @@ scripts/art.py, in the repository, adds pieces from a picture file and tells thi
     ... art places                     reads the places as JSON: {"Rain/photo": {"page": "rain-1", "wide": 0.5, "high": 0.89}}
 
 Nothing here answers anybody. It writes files, and Caddy hands them out: ROOT/www/KEY/PAGE.pc.txt and .quest.txt, each with
-its .gz. A page is what one room, or one wall of a big one, fetches at once. Its first line is "art 1", and then one line for each
+its .gz, and index.txt, which has the names of the pages that have anything on them. A page is what one room, or one wall of a big one, fetches at once. Its first line is "art 1", and then one line for each
 picture, with tabs between:
 
     place, title, by, when, width, height, mipmaps, format, the picture in base64
@@ -32,6 +32,7 @@ import os
 import re
 import secrets
 import sys
+import unicodedata
 
 try:
     import fcntl
@@ -49,7 +50,8 @@ EMPTY = {"key": None, "next": 1, "places": {}, "pieces": {}, "hung": {}}
 
 def plain(text):
     """One line, without what would break a page or show as markup."""
-    text = "".join(" " if c in "\t\r\n" else c for c in str(text or ""))
+    text = unicodedata.normalize("NFC", str(text or ""))
+    text = "".join(" " if c in "\t\r\n" else c for c in text)
     return " ".join("".join(c for c in text if c.isprintable()).split())[:WORDS]
 
 
@@ -135,8 +137,12 @@ class Gallery:
         for name, places in sets.items():
             taken = set(there.values())
             of = [n for n in sorted(self.all["pieces"], key=int) if self.all["pieces"][n]["set"] == name and n not in taken]
-            for i, place in enumerate(places[:len(of)]):
-                there[place] = of[(week * len(places) + i) % len(of)]
+            # What is upright goes where there is height for it.
+            for upright in (True, False):
+                here = [p for p in places if (self.all["places"][p]["high"] > self.all["places"][p]["wide"]) == upright]
+                fit = [n for n in of if (self.all["pieces"][n]["pc"]["height"] > self.all["pieces"][n]["pc"]["width"]) == upright]
+                for i, place in enumerate(here[:len(fit)]):
+                    there[place] = fit[(week * len(here) + i) % len(fit)]
         return there
 
     @staticmethod
@@ -154,7 +160,7 @@ class Gallery:
         pages = {}
         for place in sorted(self.all["places"]):
             pages.setdefault(self.all["places"][place]["page"], []).append(place)
-        keep = set()
+        keep, full = {os.path.join(folder, "index.txt")}, []
         for page, places in pages.items():
             for kind in KINDS:
                 lines = ["art 1"]
@@ -168,11 +174,15 @@ class Gallery:
                                                 str(size["mips"]), size["format"], data]))
                 text, path = ("\n".join(lines) + "\n").encode(), os.path.join(folder, f"{page}.{kind}.txt")
                 keep |= {path, path + ".gz"}
+                if len(lines) > 1 and page not in full:
+                    full.append(page)
                 if self.same(path, text):
                     continue
                 self.write(path + ".gz", gzip.compress(text, 6, mtime=0))
                 self.write(path, text)
                 changed += 1
+        # The world asks for this first, so that nobody waits for pages with nothing on them.
+        self.write(os.path.join(folder, "index.txt"), "\n".join(["art 1", *full, ""]).encode())
         for name in os.listdir(folder):
             if os.path.join(folder, name) not in keep:
                 os.remove(os.path.join(folder, name))

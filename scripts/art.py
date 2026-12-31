@@ -88,6 +88,7 @@ def read(path):
 
 
 def main(argv):
+    sys.stdout.reconfigure(errors="replace")
     if not argv or argv[0] in ("-h", "--help", "help"):
         print(__doc__)
         return 0

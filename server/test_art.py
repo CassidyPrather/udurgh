@@ -20,7 +20,7 @@ def piece(title="Dusk", **more):
     return {"title": title, "by": "Somebody", "when": "2024", "pc": picture(), "quest": picture("ASTC_6x6"), **more}
 
 
-PLACES = {"Rain/photo": {"page": "rain", "wide": .5, "high": .89}, "Hall/a": {"page": "hall", "wide": 1, "high": 1}, "Hall/b": {"page": "hall", "wide": 1, "high": 1}}
+PLACES = {"Rain/photo": {"page": "rain", "wide": .5, "high": .89}, "Hall/a": {"page": "hall", "wide": 1, "high": 1}, "Hall/b": {"page": "hall", "wide": 1, "high": 1}, "Hall/tall": {"page": "hall", "wide": 1, "high": 2}}
 
 
 class Art(unittest.TestCase):
@@ -53,6 +53,8 @@ class Art(unittest.TestCase):
         with gzip.open(os.path.join(self.folder.name, "www", self.here.all["key"], "rain.pc.txt.gz"), "rt") as f:
             self.assertEqual(f.read(), self.page("rain"))
         self.assertEqual(self.here.turn(), 0)
+        with open(os.path.join(self.folder.name, "www", self.here.all["key"], "index.txt")) as f:
+            self.assertEqual(f.read(), "art 1\nrain\n")
 
     def test_bad(self):
         short = picture()
@@ -81,6 +83,18 @@ class Art(unittest.TestCase):
         self.here.all["hung"]["Rain/photo"] = of[0]
         self.assertTrue(all(list(self.here.hangs(w).values()).count(of[0]) == 1 for w in range(5)))
 
+    def test_upright(self):
+        for i in range(3):
+            self.here.add(piece(str(i), set="oz", pc=picture(high=16)))
+        wide = self.here.add(piece("wide", set="oz"))
+        for place in PLACES:
+            self.here.all["hung"][place] = "set:oz"
+        for week in range(4):
+            there = self.here.hangs(week)
+            self.assertEqual(there["Hall/a"], wide)
+            self.assertNotEqual(there["Hall/tall"], wide)
+            self.assertNotIn("Hall/b", there)
+
     def test_small_set(self):
         self.here.add(piece(set="oz"))
         for place in ("Hall/a", "Hall/b"):
@@ -92,7 +106,7 @@ class Art(unittest.TestCase):
         self.here.places({"Rain/photo": PLACES["Rain/photo"], "X/y": {"page": "../x", "wide": 1, "high": 1}})
         self.here.turn()
         folder = os.path.join(self.folder.name, "www", self.here.all["key"])
-        self.assertEqual(sorted(os.listdir(folder)), ["rain.pc.txt", "rain.pc.txt.gz", "rain.quest.txt", "rain.quest.txt.gz"])
+        self.assertEqual(sorted(os.listdir(folder)), ["index.txt", "rain.pc.txt", "rain.pc.txt.gz", "rain.quest.txt", "rain.quest.txt.gz"])
 
 
 class Commands(unittest.TestCase):

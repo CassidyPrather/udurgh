@@ -738,7 +738,7 @@
    "at": [22.206, 0.0, 0.0],
    "rot": [0.0, -90.0, 0.0],
    "mats": ["ink", "brass_dull", "brass", "ivory", "lamp_glass"],
-   "tris": 8435
+   "tris": 8558
   },
   {
    "name": "floor_mark",
@@ -758,7 +758,7 @@
    "at": [20.079, 11.1675, 0.0],
    "rot": [0.0, 90.0, 0.0],
    "mats": ["brass", "velvet_blue"],
-   "tris": 824,
+   "tris": 822,
    "touch": {
     "sounds": ["ding"],
     "volume": 0.3,
@@ -1042,7 +1042,7 @@
    "at": [8.25, 0.4475, 3.95],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "deco_blue_gloss", "loam", "enamel"],
-   "tris": 619,
+   "tris": 617,
    "solid": true
   },
   {
@@ -1084,7 +1084,7 @@
    "at": [-8.25, 0.4475, -3.95],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "deco_blue_gloss", "loam", "enamel"],
-   "tris": 645,
+   "tris": 647,
    "solid": true
   },
   {
@@ -1140,7 +1140,7 @@
    "at": [19.908, 0.4475, 7.45],
    "rot": [0.0, -90.0, 0.0],
    "mats": ["lacquer", "cupboard", "brass_dull", "brass", "ink", "walnut", "enamel", "tile_wall", "iron", "crt", "steel", "cream", "board", "towel"],
-   "tris": 6366,
+   "tris": 6373,
    "solid": true
   },
   {
@@ -1160,7 +1160,7 @@
    "at": [19.908, 0.4475, 7.45],
    "rot": [0.0, -90.0, 0.0],
    "mats": ["copper", "brass", "iron", "steel"],
-   "tris": 614,
+   "tris": 617,
    "touch": {
     "sounds": ["metal_0", "metal_1"],
     "volume": 0.4
@@ -1256,7 +1256,7 @@
    "at": [19.718, 1.4065, 7.1286],
    "rot": [0.0, -90.0, 0.0],
    "mats": ["copper", "brass"],
-   "tris": 844,
+   "tris": 848,
    "solid": true,
    "touch": {
     "sounds": ["plate_1"],
@@ -1307,7 +1307,7 @@
    "at": [19.908, 0.4475, 7.45],
    "rot": [0.0, -90.0, 0.0],
    "mats": ["walnut", "brass", "enamel", "oak", "steel", "glass_amber", "iron"],
-   "tris": 7172,
+   "tris": 7178,
    "touch": {
     "sounds": ["china_0", "china_1"],
     "volume": 0.35
@@ -1318,7 +1318,7 @@
    "at": [19.908, 0.4475, 7.45],
    "rot": [0.0, -90.0, 0.0],
    "mats": ["enamel"],
-   "tris": 266,
+   "tris": 262,
    "loose": true,
    "shatter": {
     "of": "china",
@@ -1331,7 +1331,7 @@
    "at": [19.908, 0.4475, 7.45],
    "rot": [0.0, -90.0, 0.0],
    "mats": ["enamel"],
-   "tris": 248,
+   "tris": 252,
    "loose": true,
    "shatter": {
     "of": "china",
@@ -1344,7 +1344,7 @@
    "at": [19.908, 0.4475, 7.45],
    "rot": [0.0, -90.0, 0.0],
    "mats": ["crockery", "lacquer"],
-   "tris": 3229,
+   "tris": 3219,
    "loose": true,
    "shatter": {
     "of": "china",
@@ -1408,7 +1408,7 @@
    "at": [9.9094, 0.474, 9.9094],
    "rot": [0.0, 225.0, 0.0],
    "mats": ["ink", "walnut", "oak", "brass", "marble_white", "brass_dull", "steel", "iron", "enamel", "soft", "paint"],
-   "tris": 3710
+   "tris": 3720
   },
   {
    "name": "espresso_machine",
@@ -1653,7 +1653,7 @@
    "at": [-19.908, 0.4475, -7.5],
    "rot": [0.0, 90.0, 0.0],
    "mats": ["marble_black", "limestone", "verdigris_gloss", "brass", "brick", "walnut", "iron", "bark", "bread", "ember"],
-   "tris": 2280,
+   "tris": 2289,
    "solid": true
   },
   {
@@ -1661,7 +1661,7 @@
    "at": [-19.508, 0.4495, -5.9],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ash_heap", "ash_scorch", "ash_char"],
-   "tris": 366,
+   "tris": 373,
    "loose": true
   },
   {
@@ -1669,7 +1669,7 @@
    "at": [-19.908, 0.4475, -7.5],
    "rot": [0.0, 90.0, 0.0],
    "mats": ["soft", "bark", "bread"],
-   "tris": 762,
+   "tris": 772,
    "loose": true,
    "burn": {
     "takes": 22,
@@ -1690,14 +1690,14 @@
    "at": [-19.368, 1.829, -6.78],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "cream", "ink"],
-   "tris": 478
+   "tris": 480
   },
   {
    "name": "mantel_candle_2",
    "at": [-19.368, 1.829, -7.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "cream", "ink"],
-   "tris": 478
+   "tris": 480
   },
   {
    "name": "mantel_candle_3",
@@ -1759,7 +1759,7 @@
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "soft", "lounge", "plush"],
-   "tris": 3614,
+   "tris": 3625,
    "lm": 0
   },
   {
@@ -1767,7 +1767,7 @@
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "soft", "lounge", "plush"],
-   "tris": 3584,
+   "tris": 3586,
    "lm": 0
   },
   {
@@ -1775,7 +1775,7 @@
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "soft", "lounge", "plush"],
-   "tris": 3670,
+   "tris": 3691,
    "lm": 0
   },
   {
@@ -1783,7 +1783,7 @@
    "at": [-17.98, 0.4805, -8.72],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ash_heap", "ash_scorch", "ash_char"],
-   "tris": 325,
+   "tris": 326,
    "loose": true
   },
   {
@@ -1791,7 +1791,7 @@
    "at": [-17.98, 0.474, -8.72],
    "rot": [0.0, -46.0, 0.0],
    "mats": ["brass", "soft"],
-   "tris": 1679,
+   "tris": 1685,
    "solid": true,
    "lm": 0,
    "burn": {
@@ -1806,7 +1806,7 @@
    "at": [-17.98, 0.4805, -6.63],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ash_heap", "ash_scorch", "ash_char"],
-   "tris": 256,
+   "tris": 262,
    "loose": true
   },
   {
@@ -1843,35 +1843,35 @@
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "brass", "oak", "bread", "lacquer", "cream"],
-   "tris": 4432
+   "tris": 4438
   },
   {
    "name": "bookcase",
    "at": [-15.5, 0.4475, 9.772],
    "rot": [0.0, 180.0, 0.0],
    "mats": ["ink", "walnut", "brass", "oak", "lacquer", "deco_blue_gloss", "crockery"],
-   "tris": 4812
+   "tris": 4810
   },
   {
    "name": "bookcase_2",
    "at": [-13.09, 0.4475, -9.772],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "walnut", "brass", "oak", "lacquer", "verdigris_gloss", "enamel", "ceri_pink", "crockery"],
-   "tris": 3235
+   "tris": 3232
   },
   {
    "name": "bookcase_3",
    "at": [-9.772, 0.4475, -18.47],
    "rot": [0.0, 90.0, 0.0],
    "mats": ["ink", "walnut", "brass", "oak", "lacquer", "crockery", "deco_blue_gloss", "enamel", "ceri_pink"],
-   "tris": 4053
+   "tris": 4054
   },
   {
    "name": "mirror_frame",
    "at": [-7.5, 0.4475, -19.908],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "brass", "deco_blue_gloss"],
-   "tris": 585
+   "tris": 576
   },
   {
    "name": "mirror_lamp",
@@ -1948,21 +1948,21 @@
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["lacquer", "ink", "steel", "neon", "brass", "arcade_print", "arcade_lit"],
-   "tris": 5152
+   "tris": 5139
   },
   {
    "name": "cabinets_2",
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["lacquer", "ink", "steel", "neon", "brass", "arcade_print", "arcade_lit"],
-   "tris": 5141
+   "tris": 5148
   },
   {
    "name": "cabinets_3",
    "at": [0.0, 0.474, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["lacquer", "ink", "steel", "neon", "brass", "arcade_print", "arcade_lit"],
-   "tris": 2579
+   "tris": 2581
   },
   {
    "name": "arcade_stools",
@@ -1976,7 +1976,7 @@
    "at": [19.42, 0.4475, -7.4],
    "rot": [0.0, -90.0, 0.0],
    "mats": ["ink", "enamel", "brass", "cream", "deco_blue_gloss", "steel", "black", "neon", "neon_pink", "neon_teal"],
-   "tris": 1821,
+   "tris": 1828,
    "solid": true
   },
   {
@@ -2150,7 +2150,7 @@
    "at": [7.5, 0.4475, -19.908],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ink", "lacquer", "brass", "marble_black", "brass_dull", "plush", "ceri_pink"],
-   "tris": 6031,
+   "tris": 6030,
    "solid": true
   },
   {
@@ -2264,7 +2264,7 @@
    "at": [-7.82, 0.474, 15.5],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["walnut", "brass", "soft", "black", "towel"],
-   "tris": 3055,
+   "tris": 3056,
    "touch": {
     "sounds": ["wood_0", "wood_1"],
     "volume": 0.4
@@ -2343,7 +2343,7 @@
    "at": [-7.5, 2.1775, 19.908],
    "rot": [0.0, 180.0, 0.0],
    "mats": ["walnut", "velvet_green", "ink", "board", "steel"],
-   "tris": 1952,
+   "tris": 1960,
    "touch": {
     "tags": ["Projectile", "Weapon", "Hand", "Finger"],
     "sounds": ["wood_1"],
@@ -2358,7 +2358,7 @@
    "at": [-8.25, 2.0775, 19.908],
    "rot": [0.0, 180.0, 0.0],
    "mats": ["walnut", "brass"],
-   "tris": 433
+   "tris": 434
   },
   {
    "name": "dart",
@@ -2448,7 +2448,7 @@
    "at": [-19.908, 0.4475, 7.5],
    "rot": [0.0, 90.0, 0.0],
    "mats": ["ink", "walnut", "brass", "velvet_blue", "brass_dull", "velvet_red", "plush", "velvet_green", "carpet_cream", "ceri_pink"],
-   "tris": 2687,
+   "tris": 2697,
    "solid": true
   },
   {
@@ -2456,7 +2456,7 @@
    "at": [9.788, 1.6175, 16.9],
    "rot": [0.0, -90.0, 1.1],
    "mats": ["lacquer", "walnut", "brass"],
-   "tris": 422,
+   "tris": 424,
    "solid": true,
    "touch": {
     "sounds": ["chalk_0", "chalk_1"],
@@ -2569,7 +2569,7 @@
    "at": [8.35, 2.1675, 19.908],
    "rot": [0.0, 180.0, 0.0],
    "mats": ["deco_blue", "brass", "deco_blue_gloss", "ink", "white"],
-   "tris": 790
+   "tris": 785
   },
   {
    "name": "board_ready",
@@ -2584,7 +2584,7 @@
    "at": [6.15, 0.4475, 19.908],
    "rot": [0.0, 180.0, 0.0],
    "mats": ["deco_blue", "brass", "deco_blue_gloss"],
-   "tris": 694
+   "tris": 700
   },
   {
    "name": "way_globe",
@@ -2612,7 +2612,7 @@
    "at": [5.47, 0.4475, 18.14],
    "rot": [0.0, 105.0, 0.0],
    "mats": ["ink", "brass", "deco_blue_gloss", "lacquer", "deco_blue", "white", "bread", "rope", "lamp_glass"],
-   "tris": 1995,
+   "tris": 1992,
    "solid": true
   },
   {
@@ -2700,7 +2700,7 @@
    "at": [0.0, 0.4475, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["ecru", "walnut", "paint_gloss", "brass_dull", "backstage_glow", "backstage", "soft", "lacquer", "iron", "ink", "brass", "linen", "bulb_warm"],
-   "tris": 4549
+   "tris": 4539
   },
   {
    "name": "runner",
@@ -2723,7 +2723,7 @@
    "at": [22.458, 1.9975, 0.0],
    "rot": [0.0, -90.0, 0.0],
    "mats": ["brass", "verdigris_gloss", "ink", "deco_blue_gloss", "enamel", "brass_dull"],
-   "tris": 5001
+   "tris": 4992
   },
   {
    "name": "hares_up",
@@ -2738,7 +2738,7 @@
    "at": [0.0, 0.4475, 0.0],
    "rot": [0.0, 180.0, 0.0],
    "mats": ["brass", "brass_dull", "ink", "enamel"],
-   "tris": 2508,
+   "tris": 2506,
    "lm": 0
   },
   {
@@ -2796,7 +2796,7 @@
    "at": [-12.2, 2.0475, 4.897],
    "rot": [0.0, 180.0, 0.0],
    "mats": ["lacquer", "brass", "deco_blue_gloss"],
-   "tris": 481,
+   "tris": 482,
    "touch": {
     "sounds": ["wood_0", "wood_2"],
     "volume": 0.4
@@ -2935,7 +2935,7 @@
    "at": [-12.59, 1.8075, -4.897],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass_dull", "enamel", "ink", "brass"],
-   "tris": 1407,
+   "tris": 1411,
    "lm": 0.5
   },
   {
@@ -3046,7 +3046,7 @@
    "at": [-19.55, 0.4475, 4.897],
    "rot": [0.0, 180.0, 0.0],
    "mats": ["lacquer", "brass_dull", "brass", "ink", "plates", "deco_blue_gloss", "walnut", "board"],
-   "tris": 2016,
+   "tris": 2010,
    "solid": true,
    "touch": {
     "sounds": ["cabinet_0", "cabinet_1"],
@@ -3058,7 +3058,7 @@
    "at": [-19.298, 1.6925, 4.837],
    "rot": [0.0, 180.0, 0.0],
    "mats": ["wee_wall", "ink", "wee_lamp", "board"],
-   "tris": 304,
+   "tris": 307,
    "lm": 0.6,
    "hole": {
     "way": "letterbox",
@@ -3074,7 +3074,7 @@
    "at": [-19.55, 0.4475, -4.897],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["walnut", "brass", "soft", "enamel", "board", "velvet_blue", "lacquer", "brass_dull", "oak", "ink", "deco_blue_gloss", "iron"],
-   "tris": 3213,
+   "tris": 3212,
    "solid": true,
    "touch": {
     "sounds": ["cloth_1", "cloth_2"],
@@ -3088,7 +3088,7 @@
    "at": [19.35, 0.4475, 4.897],
    "rot": [0.0, 180.0, 0.0],
    "mats": ["ink", "steel", "iron", "deco_blue_gloss", "enamel", "brass", "lacquer", "cream", "board", "soft", "bread"],
-   "tris": 2670,
+   "tris": 2676,
    "solid": true,
    "touch": {
     "sounds": ["chain_0", "chain_1"],
@@ -3100,7 +3100,7 @@
    "at": [20.55, 0.4475, -4.897],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["brass", "velvet_red", "ink", "brass_dull", "lacquer", "board"],
-   "tris": 1495,
+   "tris": 1498,
    "solid": true,
    "touch": {
     "sounds": ["metal_1", "metal_3"],
@@ -3177,7 +3177,7 @@
    "at": [0.0, 4.9475, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["verdigris", "brass_dull", "verdigris_gloss", "brass"],
-   "tris": 4162,
+   "tris": 4164,
    "lm": 0
   },
   {
@@ -3499,7 +3499,7 @@
    "at": [0.0, 9.4475, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["deco_blue_gloss", "brass", "brass_dull", "loam", "verdigris_gloss"],
-   "tris": 970,
+   "tris": 972,
    "lm": 0,
    "floats": true
   },
@@ -3799,7 +3799,7 @@
    "at": [0.0, 9.4475, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["iron", "velvet_blue", "brass", "deco_blue", "walnut", "brass_dull"],
-   "tris": 5838,
+   "tris": 5836,
    "solid": true,
    "floats": true
   },
@@ -3939,7 +3939,7 @@
    "at": [-22.462, 9.4475, -2.45],
    "rot": [0.0, 90.0, 0.0],
    "mats": ["lacquer", "brass", "ink", "enamel", "hammer_sign"],
-   "tris": 1282,
+   "tris": 1288,
    "touch": {
     "sounds": ["metal_0"],
     "volume": 0.25
@@ -4141,7 +4141,7 @@
    "at": [-4.9, 0.4475, 12.22],
    "rot": [0.0, 90.0, 0.0],
    "mats": ["lacquer", "brass_dull", "walnut"],
-   "tris": 2186,
+   "tris": 2182,
    "solid": true,
    "touch": {
     "sounds": ["metal_0"],
@@ -5481,32 +5481,144 @@
  ],
  "spots": [
   {
-   "kind": "pictures",
-   "name": "wall 1",
-   "at": [4.893, 2.3674999999999997, 20.05],
+   "kind": "art",
+   "name": "wall 1 a",
+   "at": [4.893, 2.4225000000000003, 18.8],
    "rot": [0, 270, 0],
-   "size": [4.0, 2.35]
+   "size": [1.15, 0.85]
   },
   {
-   "kind": "pictures",
-   "name": "wall 2",
-   "at": [-4.893, 2.3674999999999997, 20.05],
-   "rot": [0, 90, 0],
-   "size": [4.0, 2.35]
-  },
-  {
-   "kind": "pictures",
-   "name": "wall 3",
-   "at": [4.893, 2.3674999999999997, -20.05],
+   "kind": "art",
+   "name": "wall 1 b",
+   "at": [4.893, 1.5475, 19.0],
    "rot": [0, 270, 0],
-   "size": [4.0, 2.35]
+   "size": [0.75, 0.5]
   },
   {
-   "kind": "pictures",
-   "name": "wall 4",
-   "at": [-4.893, 2.3674999999999997, -20.05],
+   "kind": "art",
+   "name": "wall 1 c",
+   "at": [4.893, 2.0975, 20.05],
+   "rot": [0, 270, 0],
+   "size": [0.95, 1.3]
+  },
+  {
+   "kind": "art",
+   "name": "wall 1 d",
+   "at": [4.893, 2.6475, 21.025000000000002],
+   "rot": [0, 270, 0],
+   "size": [0.6, 0.8]
+  },
+  {
+   "kind": "art",
+   "name": "wall 1 e",
+   "at": [4.893, 1.6725, 21.225],
+   "rot": [0, 270, 0],
+   "size": [1.0, 0.75]
+  },
+  {
+   "kind": "art",
+   "name": "wall 2 a",
+   "at": [-4.893, 2.4974999999999996, 19.900000000000002],
    "rot": [0, 90, 0],
-   "size": [4.0, 2.35]
+   "size": [1.1, 0.8]
+  },
+  {
+   "kind": "art",
+   "name": "wall 2 b",
+   "at": [-4.893, 1.5975, 20.05],
+   "rot": [0, 90, 0],
+   "size": [0.8, 0.6]
+  },
+  {
+   "kind": "art",
+   "name": "wall 2 c",
+   "at": [-4.893, 2.0975, 21.05],
+   "rot": [0, 90, 0],
+   "size": [0.8, 1.1]
+  },
+  {
+   "kind": "art",
+   "name": "wall 2 d",
+   "at": [-4.893, 2.4974999999999996, 21.95],
+   "rot": [0, 90, 0],
+   "size": [0.6, 0.6]
+  },
+  {
+   "kind": "art",
+   "name": "wall 2 e",
+   "at": [-4.893, 1.5975, 21.95],
+   "rot": [0, 90, 0],
+   "size": [0.6, 0.8]
+  },
+  {
+   "kind": "art",
+   "name": "wall 3 a",
+   "at": [4.893, 2.4974999999999996, -19.900000000000002],
+   "rot": [0, 270, 0],
+   "size": [1.1, 0.8]
+  },
+  {
+   "kind": "art",
+   "name": "wall 3 b",
+   "at": [4.893, 1.5975, -20.05],
+   "rot": [0, 270, 0],
+   "size": [0.8, 0.6]
+  },
+  {
+   "kind": "art",
+   "name": "wall 3 c",
+   "at": [4.893, 2.0975, -21.05],
+   "rot": [0, 270, 0],
+   "size": [0.8, 1.1]
+  },
+  {
+   "kind": "art",
+   "name": "wall 3 d",
+   "at": [4.893, 2.4974999999999996, -21.95],
+   "rot": [0, 270, 0],
+   "size": [0.6, 0.6]
+  },
+  {
+   "kind": "art",
+   "name": "wall 3 e",
+   "at": [4.893, 1.5975, -21.95],
+   "rot": [0, 270, 0],
+   "size": [0.6, 0.8]
+  },
+  {
+   "kind": "art",
+   "name": "wall 4 a",
+   "at": [-4.893, 2.4225000000000003, -21.3],
+   "rot": [0, 90, 0],
+   "size": [1.15, 0.85]
+  },
+  {
+   "kind": "art",
+   "name": "wall 4 b",
+   "at": [-4.893, 1.5475, -21.1],
+   "rot": [0, 90, 0],
+   "size": [0.75, 0.5]
+  },
+  {
+   "kind": "art",
+   "name": "wall 4 c",
+   "at": [-4.893, 2.0975, -20.05],
+   "rot": [0, 90, 0],
+   "size": [0.95, 1.3]
+  },
+  {
+   "kind": "art",
+   "name": "wall 4 d",
+   "at": [-4.893, 2.6475, -19.075],
+   "rot": [0, 90, 0],
+   "size": [0.6, 0.8]
+  },
+  {
+   "kind": "art",
+   "name": "wall 4 e",
+   "at": [-4.893, 1.6725, -18.875],
+   "rot": [0, 90, 0],
+   "size": [1.0, 0.75]
   },
   {
    "kind": "seat",
@@ -6703,6 +6815,546 @@
    "volume": 0.55,
    "reach": 14,
    "cooldown": 0.35
+  },
+  {
+   "kind": "art",
+   "name": "print l1 01 a",
+   "at": [-5.0929999351501465, 6.607500076293945, -17.850000381469727],
+   "rot": [0, 90, 0],
+   "size": [0.74, 0.74],
+   "framed": false,
+   "title": "Hare by moonlight"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 01 b",
+   "at": [-5.0929999351501465, 6.857500076293945, -12.350000381469727],
+   "rot": [0, 90, 0],
+   "size": [0.42, 0.42],
+   "framed": false,
+   "title": "Violet hills by night"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 01 c",
+   "at": [-5.0929999351501465, 6.317500114440918, -12.350000381469727],
+   "rot": [0, 90, 0],
+   "size": [0.42, 0.42],
+   "framed": false,
+   "title": "Sun over blue hills"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 03 a",
+   "at": [-12.350000381469727, 6.607500076293945, -5.092999458312988],
+   "rot": [0, 360, 1.6],
+   "size": [0.58, 0.58],
+   "framed": false,
+   "title": "Umbrella in the rain"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 03 b",
+   "at": [-18.15999984741211, 6.627500057220459, -5.0929999351501465],
+   "rot": [0, 360, 0],
+   "size": [0.46, 0.46],
+   "framed": false,
+   "title": "Sun over the waves"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 03 c",
+   "at": [-17.540000915527344, 6.627500057220459, -5.0929999351501465],
+   "rot": [0, 360, 0],
+   "size": [0.46, 0.46],
+   "framed": false,
+   "title": "Nine hares"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 04 a",
+   "at": [17.649999618530273, 6.607500076293945, -5.092999458312988],
+   "rot": [0, 360, -2.2],
+   "size": [0.62, 0.62],
+   "framed": false,
+   "title": "Half a fan"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 04 b",
+   "at": [18.25, 6.757500171661377, -5.092999458312988],
+   "rot": [0, 360, 0],
+   "size": [0.32, 0.32],
+   "framed": false,
+   "title": "Sunset over red hills"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 04 c",
+   "at": [18.25, 6.377500057220459, -5.092999458312988],
+   "rot": [0, 360, 0],
+   "size": [0.32, 0.32],
+   "framed": false,
+   "title": "Cup of tea"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 04 d",
+   "at": [12.350000381469727, 6.607500076293945, -5.0929999351501465],
+   "rot": [0, 360, 0],
+   "size": [0.74, 0.74],
+   "framed": false,
+   "title": "Cubes"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 05 a",
+   "at": [9.776055335998535, 6.857500076293945, -5.88696813583374],
+   "rot": [0, 315, 0],
+   "size": [0.42, 0.42],
+   "framed": false,
+   "title": "Fern"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 05 b",
+   "at": [9.776055335998535, 6.317500114440918, -5.88696813583374],
+   "rot": [0, 315, 0],
+   "size": [0.42, 0.42],
+   "framed": false,
+   "title": "Green rings"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 06 a",
+   "at": [5.0929999351501465, 6.607500076293945, -17.850000381469727],
+   "rot": [0, 270, 1.6],
+   "size": [0.58, 0.58],
+   "framed": false,
+   "title": "Mountains in lines"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 07 a",
+   "at": [5.092999458312988, 6.627500057220459, 17.540000915527344],
+   "rot": [0, 270, 0],
+   "size": [0.46, 0.46],
+   "framed": false,
+   "title": "Gold triangles"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 07 b",
+   "at": [5.092999458312988, 6.627500057220459, 18.15999984741211],
+   "rot": [0, 270, 0],
+   "size": [0.46, 0.46],
+   "framed": false,
+   "title": "Crossed lines"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 07 c",
+   "at": [5.0929999351501465, 6.607500076293945, 12.15000057220459],
+   "rot": [0, 270, -2.2],
+   "size": [0.62, 0.62],
+   "framed": false,
+   "title": "Blue triangles"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 07 d",
+   "at": [5.0929999351501465, 6.757500171661377, 12.75],
+   "rot": [0, 270, 0],
+   "size": [0.32, 0.32],
+   "framed": false,
+   "title": "Hare by moonlight"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 07 e",
+   "at": [5.0929999351501465, 6.377500057220459, 12.75],
+   "rot": [0, 270, 0],
+   "size": [0.32, 0.32],
+   "framed": false,
+   "title": "Violet hills by night"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 08 a",
+   "at": [5.886967658996582, 6.607500076293945, 9.776055335998535],
+   "rot": [0, 225, 0],
+   "size": [0.74, 0.74],
+   "framed": false,
+   "title": "Sun over blue hills"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 08 b",
+   "at": [9.776054382324219, 6.857500076293945, 5.886967182159424],
+   "rot": [0, 225, 0],
+   "size": [0.42, 0.42],
+   "framed": false,
+   "title": "Umbrella in the rain"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 08 c",
+   "at": [9.776054382324219, 6.317500114440918, 5.886967182159424],
+   "rot": [0, 225, 0],
+   "size": [0.42, 0.42],
+   "framed": false,
+   "title": "Sun over the waves"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 10 a",
+   "at": [-17.850000381469727, 6.607500076293945, 5.0929999351501465],
+   "rot": [0, 180, 1.6],
+   "size": [0.58, 0.58],
+   "framed": false,
+   "title": "Nine hares"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 10 b",
+   "at": [-12.039999961853027, 6.627500057220459, 5.0929999351501465],
+   "rot": [0, 180, 0],
+   "size": [0.46, 0.46],
+   "framed": false,
+   "title": "Half a fan"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 10 c",
+   "at": [-12.660000801086426, 6.627500057220459, 5.0929999351501465],
+   "rot": [0, 180, 0],
+   "size": [0.46, 0.46],
+   "framed": false,
+   "title": "Sunset over red hills"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 11 a",
+   "at": [-9.63463306427002, 6.607500076293945, 6.028388500213623],
+   "rot": [0, 135, -2.2],
+   "size": [0.62, 0.62],
+   "framed": false,
+   "title": "Cup of tea"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 11 b",
+   "at": [-10.058897018432617, 6.757500171661377, 5.604124069213867],
+   "rot": [0, 135, 0],
+   "size": [0.32, 0.32],
+   "framed": false,
+   "title": "Cubes"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 11 c",
+   "at": [-10.058897018432617, 6.377500057220459, 5.604124069213867],
+   "rot": [0, 135, 0],
+   "size": [0.32, 0.32],
+   "framed": false,
+   "title": "Fern"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 11 d",
+   "at": [-5.886967658996582, 6.607500076293945, 9.776055335998535],
+   "rot": [0, 135, 0],
+   "size": [0.74, 0.74],
+   "framed": false,
+   "title": "Green rings"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 12 a",
+   "at": [-5.0929999351501465, 6.857500076293945, 12.350000381469727],
+   "rot": [0, 90, 0],
+   "size": [0.42, 0.42],
+   "framed": false,
+   "title": "Mountains in lines"
+  },
+  {
+   "kind": "art",
+   "name": "print l1 12 b",
+   "at": [-5.0929999351501465, 6.317500114440918, 12.350000381469727],
+   "rot": [0, 90, 0],
+   "size": [0.42, 0.42],
+   "framed": false,
+   "title": "Gold triangles"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 01 a",
+   "at": [-4.293000221252441, 11.107500076293945, -11.949999809265137],
+   "rot": [0, 90, 1.6],
+   "size": [0.58, 0.58],
+   "framed": false,
+   "title": "Crossed lines"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 02 a",
+   "at": [-5.306170463562012, 11.127500534057617, -8.756851196289062],
+   "rot": [0, 405, 0],
+   "size": [0.46, 0.46],
+   "framed": false,
+   "title": "Blue triangles"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 02 b",
+   "at": [-4.867763996124268, 11.127500534057617, -9.195257186889648],
+   "rot": [0, 405, 0],
+   "size": [0.46, 0.46],
+   "framed": false,
+   "title": "Hare by moonlight"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 02 c",
+   "at": [-9.117476463317871, 11.107500076293945, -4.945547103881836],
+   "rot": [0, 405, -2.2],
+   "size": [0.62, 0.62],
+   "framed": false,
+   "title": "Violet hills by night"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 02 d",
+   "at": [-8.693212509155273, 11.257499694824219, -5.369811058044434],
+   "rot": [0, 405, 0],
+   "size": [0.32, 0.32],
+   "framed": false,
+   "title": "Sun over blue hills"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 02 e",
+   "at": [-8.693212509155273, 10.877500534057617, -5.369811058044434],
+   "rot": [0, 405, 0],
+   "size": [0.32, 0.32],
+   "framed": false,
+   "title": "Umbrella in the rain"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 03 a",
+   "at": [-11.949999809265137, 11.107500076293945, -4.292999744415283],
+   "rot": [0, 360, 0],
+   "size": [0.74, 0.74],
+   "framed": false,
+   "title": "Sun over the waves"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 03 b",
+   "at": [-17.450000762939453, 11.357500076293945, -4.293000221252441],
+   "rot": [0, 360, 0],
+   "size": [0.42, 0.42],
+   "framed": false,
+   "title": "Nine hares"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 03 c",
+   "at": [-17.450000762939453, 10.817500114440918, -4.293000221252441],
+   "rot": [0, 360, 0],
+   "size": [0.42, 0.42],
+   "framed": false,
+   "title": "Half a fan"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 05 a",
+   "at": [8.976055145263672, 11.107500076293945, -5.086968421936035],
+   "rot": [0, 315, 1.6],
+   "size": [0.58, 0.58],
+   "framed": false,
+   "title": "Sunset over red hills"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 05 b",
+   "at": [4.867763996124268, 11.127500534057617, -9.195257186889648],
+   "rot": [0, 315, 0],
+   "size": [0.46, 0.46],
+   "framed": false,
+   "title": "Cup of tea"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 05 c",
+   "at": [5.306170463562012, 11.127500534057617, -8.756851196289062],
+   "rot": [0, 315, 0],
+   "size": [0.46, 0.46],
+   "framed": false,
+   "title": "Cubes"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 06 a",
+   "at": [4.292999744415283, 11.107500076293945, -12.149999618530273],
+   "rot": [0, 270, -2.2],
+   "size": [0.62, 0.62],
+   "framed": false,
+   "title": "Fern"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 06 b",
+   "at": [4.292999744415283, 11.257499694824219, -11.550000190734863],
+   "rot": [0, 270, 0],
+   "size": [0.32, 0.32],
+   "framed": false,
+   "title": "Green rings"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 06 c",
+   "at": [4.292999744415283, 10.877500534057617, -11.550000190734863],
+   "rot": [0, 270, 0],
+   "size": [0.32, 0.32],
+   "framed": false,
+   "title": "Mountains in lines"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 06 d",
+   "at": [4.293000221252441, 11.107500076293945, -17.450000762939453],
+   "rot": [0, 270, 0],
+   "size": [0.74, 0.74],
+   "framed": false,
+   "title": "Gold triangles"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 07 a",
+   "at": [4.292999744415283, 11.357500076293945, 17.44999885559082],
+   "rot": [0, 270, 0],
+   "size": [0.42, 0.42],
+   "framed": false,
+   "title": "Crossed lines"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 07 b",
+   "at": [4.292999744415283, 10.817500114440918, 17.44999885559082],
+   "rot": [0, 270, 0],
+   "size": [0.42, 0.42],
+   "framed": false,
+   "title": "Blue triangles"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 08 a",
+   "at": [8.976055145263672, 11.107500076293945, 5.086967468261719],
+   "rot": [0, 225, 1.6],
+   "size": [0.58, 0.58],
+   "framed": false,
+   "title": "Hare by moonlight"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 09 a",
+   "at": [12.260000228881836, 11.127500534057617, 4.293000221252441],
+   "rot": [0, 180, 0],
+   "size": [0.46, 0.46],
+   "framed": false,
+   "title": "Violet hills by night"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 09 b",
+   "at": [11.639999389648438, 11.127500534057617, 4.293000221252441],
+   "rot": [0, 180, 0],
+   "size": [0.46, 0.46],
+   "framed": false,
+   "title": "Sun over blue hills"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 09 c",
+   "at": [17.650001525878906, 11.107500076293945, 4.293000221252441],
+   "rot": [0, 180, -2.2],
+   "size": [0.62, 0.62],
+   "framed": false,
+   "title": "Umbrella in the rain"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 09 d",
+   "at": [17.05000114440918, 11.257499694824219, 4.293000221252441],
+   "rot": [0, 180, 0],
+   "size": [0.32, 0.32],
+   "framed": false,
+   "title": "Sun over the waves"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 09 e",
+   "at": [17.05000114440918, 10.877500534057617, 4.293000221252441],
+   "rot": [0, 180, 0],
+   "size": [0.32, 0.32],
+   "framed": false,
+   "title": "Nine hares"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 10 a",
+   "at": [-17.450000762939453, 11.107500076293945, 4.293000221252441],
+   "rot": [0, 180, 0],
+   "size": [0.74, 0.74],
+   "framed": false,
+   "title": "Half a fan"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 10 b",
+   "at": [-11.949999809265137, 11.357500076293945, 4.293000221252441],
+   "rot": [0, 180, 0],
+   "size": [0.42, 0.42],
+   "framed": false,
+   "title": "Sunset over red hills"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 10 c",
+   "at": [-11.949999809265137, 10.817500114440918, 4.293000221252441],
+   "rot": [0, 180, 0],
+   "size": [0.42, 0.42],
+   "framed": false,
+   "title": "Cup of tea"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 12 a",
+   "at": [-4.293000221252441, 11.107500076293945, 11.949999809265137],
+   "rot": [0, 90, 1.6],
+   "size": [0.58, 0.58],
+   "framed": false,
+   "title": "Cubes"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 12 b",
+   "at": [-4.293000221252441, 11.127500534057617, 17.760000228881836],
+   "rot": [0, 90, 0],
+   "size": [0.46, 0.46],
+   "framed": false,
+   "title": "Fern"
+  },
+  {
+   "kind": "art",
+   "name": "print l2 12 c",
+   "at": [-4.293000221252441, 11.127500534057617, 17.14000129699707],
+   "rot": [0, 90, 0],
+   "size": [0.46, 0.46],
+   "framed": false,
+   "title": "Green rings"
   }
  ],
  "air": {
@@ -8303,5 +8955,5 @@
    "size": [2.06, 2.03]
   }
  ],
- "triangles": 399745
+ "triangles": 399971
 }

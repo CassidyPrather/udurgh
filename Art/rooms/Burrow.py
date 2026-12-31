@@ -1207,7 +1207,7 @@ board = r.part("photo_board", hat(0, PH_Y, FRONT - .035), (0, hyaw, 0), touch=di
 board.box((1.06, .69, .050), (0, 0, .017), "b_oak", bevel=.010)
 for s in (-1, 1):
     ear(board, (s * .045, .325, .018), (s * .125, .470, .022), (0, 0, 1), .070, .034, "b_oak", "b_beam", n=7, seg=8, proud=.004)
-r.spot("pictures", hat(0, PH_Y, FRONT + .008), (0, hyaw, 0), name="photo", size=[.85, .48])
+r.spot("art", hat(0, PH_Y, FRONT + .008), (0, hyaw, 0), name="photo", size=[.85, .48])
 
 MQ = c0 - n0 * 1.70 + UP * 1.40 + t0 * .004
 over = r.part("moon_picture", tuple(MQ), (0, yaw_of(t0), 0), touch=dict(sounds=["wood_0"], volume=.25))

@@ -178,10 +178,12 @@ namespace Udurgh.Editor
             field.text = words;
         }
 
-        private static Button Push(RectTransform on)
+        private static Button Push(RectTransform on) => Push(on, new Color(1, 1, 1, 0));
+
+        public static Button Push(RectTransform on, Color colour)
         {
             var face = on.gameObject.AddComponent<Image>();
-            face.color = new Color(1, 1, 1, 0);
+            face.color = colour;
             var button = on.gameObject.AddComponent<Button>();
             button.transition = Selectable.Transition.None;
             button.navigation = new Navigation { mode = Navigation.Mode.None };
