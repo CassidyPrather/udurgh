@@ -33423,7 +33423,7 @@ MeshRenderer:
   - {fileID: 2100000, guid: 5c58c562a3f9818458fb9c7a3d84b744, type: 2}
   - {fileID: 2100000, guid: 62d5e40d7c788514d9a79cfd994e0fbc, type: 2}
   - {fileID: 2100000, guid: 16420a8eae6b3e645a66c0dcee86aef3, type: 2}
-  - {fileID: 2100000, guid: ac7bc1c029712a0428907af1ba2a33cc, type: 2}
+  - {fileID: 2100000, guid: 241db60f67315714a9a7626c6e96da73, type: 2}
   - {fileID: 2100000, guid: d285a8b6c63adb247a08f33322f6f23e, type: 2}
   - {fileID: 2100000, guid: 523a5c66648658f44bf3e1beb2a1995e, type: 2}
   m_StaticBatchInfo:
@@ -33463,8 +33463,8 @@ MonoBehaviour:
   shapeType: 2
   radius: 0.5
   height: 2
-  size: {x: 1.1886512, y: 0.96800303, z: 1.3864098}
-  position: {x: 0.018071413, y: 0.46899998, z: 0.0065149963}
+  size: {x: 1.1886512, y: 0.9933509, z: 1.3864098}
+  position: {x: 0.018071413, y: 0.48167393, z: 0.0065149963}
   rotation: {x: 0, y: 0, z: 0, w: 1}
   localOnly: 0
   contentTypes: -1

@@ -2609,6 +2609,42 @@ trail([(6.6, 9.4), (6.9, 7.8), (6.2, 5.6), (5.9, 3.4), (6.2, 1.6)])
 trail([(1.6, 2.0), (3.4, 1.0), (4.7, -.2), (5.2, -1.4)])
 trail([(-1.6, 1.7), (-4.8, .8), (-7.0, 1.4), (-8.3, 2.7), (-8.0, 4.4), (-8.1, 5.0)])
 
+# -- a hole in the air -------------------------------------------------------------------------------------------------------------------------
+# The other end of it is in a room behind Pixel's office. Things fall through: some of the carpet, and a chair.
+WX, WZ, OVER, BALL = 12.7, 2.6, 1.5, 1.05
+wy = on(WX, WZ)
+r.spot("wormhole", (WX, wy + OVER, WZ), (0, -16, 0), way="beach", radius=BALL, over=OVER, sound="cloth_2")
+r.light((WX, wy + 1.3, WZ), "#f2cf86", 1.1, 4, bulb=.9)
+r.mat("office_carpet", "#dccca3", tex="../../PixelsOffice/Textures/pile", tile=.5, gloss=.03, relief=.8, twosided=True)
+r.mat("office_steel", "#202322", gloss=.45)
+r.mat("office_cloth", "#e2ab4a", tex="cloth", tile=.6, gloss=.1, wrap=.7)
+fallen = r.part("carpet_tiles", solid=True, touch=dict(sounds=["cloth_1", "sand_0"], volume=.25, tags=["Foot"], size=[2.8, .2, 2.6], at_local=[WX, wy + .05, WZ]))
+for x, z, yaw, tip, roll, sunk in ((.10, .16, 8, 0, 1, .004), (.62, .08, 14, -2, 2, .002), (.02, -.40, 6, 2, -1, .008), (-.55, .42, -21, 4, 3, .010), (.95, -.62, 47, -5, 4, .012), (-.92, -.50, 71, 6, -4, .016), (.40, 1.05, 33, 7, 2, .018)):
+    x, z = WX + x, WZ + z
+    m = place((x, on(x, z) + .012 - sunk, z), (tip, yaw, roll))
+    # Limp: it lies as the sand does, and one corner has blown up.
+    fallen.sheet(lambda u, v, m=m, x=x, z=z: (lambda q: (q.x, (q.y if sunk > .009 else max(q.y, on(q.x, q.z) + .006 - sunk * .9)) + .035 * max(0, u + v - 1.55) ** 1.5, q.z))(m @ Vector(((u - .5) * .5, 0, (v - .5) * .5))), 6, 6, "office_carpet", uv_scale=(1, 1), thick=.007,
+                 colour=lambda q, sunk=sunk: mix("#ffffff", "#e3d3b0", min(1, sunk * 40 + .5 * max(0, noise.noise(q * 6)))))
+chair = r.part("office_chair", solid=True, lm=0, touch=dict(sounds=["metal_0", "sand_1"], volume=.25))
+cm = place((WX + 1.55, on(WX + 1.55, WZ + .75) - .075, WZ + .75), (-9, -118, 6))
+q_ = lambda x, y, z: tuple(cm @ Vector((x, y, z)))
+for s in (-1, 1):
+    chair.curve([q_(s * .222, .008, -.255), q_(s * .205, .40, -.185), q_(s * .200, .60, -.205), q_(s * .195, .86, -.262)], .011, "office_steel", seg=8, steps=3)
+    chair.curve([q_(s * .222, .008, .235), q_(s * .212, .36, .198), q_(s * .206, .413, .165), q_(s * .204, .420, .10), q_(s * .204, .420, -.19)], .011, "office_steel", seg=8, steps=3)
+for z in (-.12, .10):
+    chair.tube([q_(-.204, .418, z), q_(.204, .418, z)], .009, "office_steel", seg=8)
+for at_, rot, w, d in (((0, .447, .015), (0, 0, 0), .452, .422), ((0, .745, -.218), (77, 0, 0), .398, .245)):
+    pm = cm @ place(at_, rot)
+
+    def pad(u, v, k, pm=pm, w=w, d=d):
+        a, b = 2 * u - 1, 2 * v - 1
+        a, b = a * math.sqrt(1 - b * b * .10), b * math.sqrt(1 - a * a * .10)
+        fat = (1 - abs(a) ** 7) * (1 - abs(b) ** 7)
+        return pm @ Vector((a * w / 2, k * .021 * max(0, fat) ** .45, b * d / 2))
+    chair.sheet(lambda u, v: pad(u, v, 1), 10, 10, "office_cloth")
+    chair.sheet(lambda u, v: pad(1 - u, v, -1), 10, 10, "office_cloth")
+r.spot("seat", q_(0, .475, .0), (0, -118, 0), name="chair in the sand")
+
 # -- the way back -----------------------------------------------------------------------------------------------------------------------------
 # It stands where it always stood, but the rocks have closed round it. In front is flat sand, right up to the paint.
 PW, PH = 2.3, 1.5

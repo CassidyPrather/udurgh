@@ -139,6 +139,7 @@ namespace Udurgh.Editor
             Sleepers(director);
             OpenDoors(director);
             Holes(director);
+            Wormholes(director);
 
             var arrival = new GameObject("Arrival").transform;
             arrival.SetPositionAndRotation(commons.spawn.position, commons.spawn.rotation);
@@ -682,6 +683,38 @@ namespace Udurgh.Editor
             }
         }
 
+        /// <summary>
+        /// Wormholes come in pairs as well. Whoever goes in against the way that one end faces comes out the way the other does.
+        /// </summary>
+        private static void Wormholes(RoomDirector director)
+        {
+            var ears = Object.FindObjectOfType<Earshot>(true);
+            var eyes = Object.FindObjectOfType<Portal>(true);
+            foreach (var pair in Object.FindObjectsOfType<Wormhole>(true).GroupBy(w => w.way))
+            {
+                Wormhole[] ends = pair.OrderBy(w => System.Array.IndexOf(director.rooms, w.GetComponentInParent<Room>(true))).ToArray();
+                if (ends.Length == 1 && Away().Count > 0)
+                {
+                    ends[0].gameObject.SetActive(false);
+                    continue;
+                }
+                if (ends.Length != 2) throw new System.Exception($"wormholes come in pairs, and there are {ends.Length} called {pair.Key}");
+                Vector3 one = ends[0].arrive.forward, other = ends[1].arrive.forward;
+                Vector3 across = (one - other).magnitude > 0.01f ? (one - other).normalized : Vector3.Cross(one, Vector3.up).normalized;
+                for (int i = 0; i < 2; i++)
+                {
+                    ends[i].director = director;
+                    ends[i].ears = ears;
+                    ends[i].eyes = eyes;
+                    ends[i].far = ends[1 - i];
+                    ends[i].room = System.Array.IndexOf(director.rooms, ends[1 - i].GetComponentInParent<Room>(true));
+                    ends[i].from = System.Array.IndexOf(director.rooms, ends[i].GetComponentInParent<Room>(true));
+                    ends[i].mirror = across;
+                    Udon.Apply(ends[i]);
+                }
+            }
+        }
+
         /// <summary>The one real portal, which stands in whichever doorway somebody is at. See Portal.cs.</summary>
         public static void OpenDoors(RoomDirector director)
         {
@@ -789,6 +822,7 @@ namespace Udurgh.Editor
                 var how = RoomPreview.Settings(final ? 14 : 6, final);
                 if (System.Environment.GetCommandLineArgs().Contains("-cpu")) how.lightmapper = LightingSettings.Lightmapper.ProgressiveCPU;
                 Lightmapping.lightingSettings = how;
+                KeptAir.Reuse();
                 Lightmapping.bakeCompleted -= Finish;
                 if (!Lightmapping.Bake()) throw new System.Exception("the bake did not finish");
                 Finish(done => EditorApplication.Exit(done ? 0 : 1));
@@ -806,6 +840,7 @@ namespace Udurgh.Editor
             ShowAll(true);
             EditorSettings.enableCookiesInLightmapper = true;
             Lightmapping.lightingSettings = RoomPreview.Settings(texels, final);
+            KeptAir.Reuse();
             Lightmapping.bakeCompleted -= Finish;
             Lightmapping.bakeCompleted += Finish;
             if (!Lightmapping.BakeAsync()) throw new System.Exception("the bake did not start");
@@ -917,6 +952,7 @@ namespace Udurgh.Editor
         private static void Rest()
         {
             Mend();
+            KeptAir.Remember(Lightmapping.lightingSettings.name == "final");
             Photograph();
             StaticOcclusionCulling.Clear(); // RoomTools.Still says why
             EditorSceneManager.MarkAllScenesDirty();
@@ -936,6 +972,8 @@ namespace Udurgh.Editor
         {
             Directory.CreateDirectory(Windows);
             foreach (var pane in Object.FindObjectsOfType<Doorway>(true).Select(d => d.transform.Find("view").gameObject)) pane.SetActive(false);
+            Wormhole[] balls = Object.FindObjectsOfType<Wormhole>(true).Where(w => w.far != null).ToArray();
+            foreach (Wormhole ball in balls) ball.ball.enabled = false;
             var shared = AssetDatabase.LoadAssetAtPath<Material>("Assets/Udurgh/Shared/Materials/doorway.mat");
             var rooms = Object.FindObjectsOfType<Room>(true).Where(r => r.id != null && r.visual != null).ToArray();
             Room commons = rooms.First(r => r.id == "Commons");
@@ -975,11 +1013,28 @@ namespace Udurgh.Editor
                     AssetDatabase.CreateAsset(material, path);
                     door.transform.Find("view").GetComponent<MeshRenderer>().sharedMaterial = material;
                 }
+                foreach (Wormhole ball in balls)
+                {
+                    // What is seen in this one is all round the other.
+                    string name = $"{Windows}/{ball.way} from {rooms.First(r => ball.transform.IsChildOf(r.transform)).id}";
+                    Room there = rooms.First(r => ball.far.transform.IsChildOf(r.transform));
+                    there.Air();
+                    camera.transform.position = ball.far.transform.position;
+                    var material = new Material(ball.ball.sharedMaterial);
+                    material.SetTexture("_Window", Shoot(camera, Quaternion.identity, 1024, name + ".asset"));
+                    material.SetTexture("_Far", Shoot(camera, Quaternion.identity, 512, name + " far.asset", Shader.Find("Hidden/Udurgh/Distance")));
+                    material.SetFloat("_Radius", ball.radius);
+                    material.SetVector("_Mirror", ball.mirror);
+                    AssetDatabase.DeleteAsset(name + ".mat");
+                    AssetDatabase.CreateAsset(material, name + ".mat");
+                    ball.ball.sharedMaterial = material;
+                }
             }
             finally
             {
                 Object.DestroyImmediate(camera.gameObject);
                 foreach (var pane in Object.FindObjectsOfType<Doorway>(true).Select(d => d.transform.Find("view").gameObject)) pane.SetActive(true);
+                foreach (Wormhole ball in balls) ball.ball.enabled = true;
                 commons.Air();
             }
             AssetDatabase.SaveAssets();
@@ -998,11 +1053,14 @@ namespace Udurgh.Editor
             return box;
         }
 
-        /// <summary>Six photographs, turned so the cubemap's own axes are the doorway's.</summary>
-        private static Cubemap Shoot(Camera camera, Quaternion look, int size, string path)
+        /// <summary>Six photographs, turned so the cubemap's own axes are the doorway's. how: a shader to draw everything with instead.</summary>
+        private static Cubemap Shoot(Camera camera, Quaternion look, int size, string path, Shader how = null)
         {
-            var cube = new Cubemap(size, TextureFormat.RGBAHalf, true);
-            var target = new RenderTexture(size, size, 24, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear) { antiAliasing = 4 };
+            // How far off things are cannot be packed, nor averaged where one is in front of another.
+            var cube = new Cubemap(size, how == null ? TextureFormat.RGBAHalf : TextureFormat.RHalf, how == null);
+            var target = new RenderTexture(size, size, 24, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear) { antiAliasing = how == null ? 4 : 1 };
+            Color empty = camera.backgroundColor;
+            if (how != null) camera.backgroundColor = Color.white * camera.farClipPlane;
             var flat = new Texture2D(size, size, TextureFormat.RGBAHalf, false, true);
             var faces = new (CubemapFace, Vector3, Vector3)[]
             {
@@ -1016,7 +1074,8 @@ namespace Udurgh.Editor
             foreach (var (face, forward, up) in faces)
             {
                 camera.transform.rotation = look * Quaternion.LookRotation(forward, up);
-                camera.Render();
+                if (how == null) camera.Render();
+                else camera.RenderWithShader(how, "");
                 RenderTexture.active = target;
                 flat.ReadPixels(new Rect(0, 0, size, size), 0, 0);
                 RenderTexture.active = null;
@@ -1026,10 +1085,11 @@ namespace Udurgh.Editor
                 cube.SetPixels(to, face);
             }
             camera.targetTexture = null;
+            camera.backgroundColor = empty;
             Object.DestroyImmediate(target);
             Object.DestroyImmediate(flat);
-            cube.Apply(true);
-            EditorUtility.CompressCubemapTexture(cube, TextureFormat.BC6H, TextureCompressionQuality.Normal);
+            cube.Apply(how == null);
+            if (how == null) EditorUtility.CompressCubemapTexture(cube, TextureFormat.BC6H, TextureCompressionQuality.Normal);
             AssetDatabase.DeleteAsset(path);
             AssetDatabase.CreateAsset(cube, path);
             return cube;

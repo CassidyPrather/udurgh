@@ -7,6 +7,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
 import bpy
 import bmesh
+import crockery
 import furniture as f
 import numpy as np
 from kit import REPO, Room, mix, place, rgb, through as threaded
@@ -1017,6 +1018,25 @@ pool_west = ((3.3, 10.9), (2.9, 19.4))
 spur = ((-7.7, 9.7), (-3.9, 9.05))
 T_ = .24
 hatch_back, south_back, west_back, spur_back = (beside(*q, T_) for q in (hatch_run, pool_south, pool_west, spur))
+# Beyond the bend in the far wall there is a round room, that is on nobody's plan of the building.
+far_wall = (plan[4], plan[5])
+DR, DOOR, WALL = 4.1, (2.15, 3.65), .30     # how wide it is from the middle, where along the wall the way in is, and how thick that is
+
+
+def past(s, out):
+    """A place s along the far wall and that far behind it."""
+    a, b = Vector(far_wall[0]), Vector(far_wall[1])
+    d = (b - a).normalized()
+    return a + d * s + Vector((d.y, -d.x)) * out
+
+
+_half = 1.1
+DM = past(sum(DOOR) / 2, WALL + math.sqrt(DR ** 2 - _half ** 2))
+_a = past(sum(DOOR) / 2 - _half, WALL) - DM
+_start = math.atan2(_a.y, _a.x)
+_sweep = 2 * math.pi - 2 * math.asin(_half / DR)
+# The flat side of it first, against the office.
+drum = [tuple(past(sum(DOOR) / 2 + _half, WALL)), *(tuple(DM + Vector((math.cos(a), math.sin(a))) * DR) for a in (_start + _sweep * k / 56 for k in range(56)))]
 office = [plan[0], plan[1], meet(*east, *south_back), meet(*south_back, *hatch_back), hatch_back[0], hatch_run[0], hatch_run[1],
           meet(*pool_west, *north), plan[4], plan[5], meet(*west, *spur), spur[1], spur_back[1], meet(*west, *spur_back), plan[6], plan[7], plan[8]]
 pool_east = ((7.9, 11.0), (7.6, 19.2))
@@ -1061,10 +1081,11 @@ LEAK = (3.3, 9.9)   # it comes through the ceiling here, where four tiles meet
 MARKS = [((plan[7], plan[8]), 1.55, 2.17, 1.50, 1.96, "ghost"), ((plan[7], plan[8]), 2.42, 2.76, 1.42, 1.88, "ghost"), (ellb, .95, 1.75, 1.38, 1.95, "ghost"),
          (hatch_back[::-1], .40, 1.0, 2.78, HT + .02, "bare"), (pool_west, 6.55, 6.62, .95, 1.85, "lift")]
 outer = r.part("walls", solid=True)
-walls(outer, [(office, ["paper"] * len(office))], [
+walls(outer, [(office, ["paper"] * len(office)), (drum, ["paper"] * len(drum))], [
+    dict(on=[(0, 8), (1, 0)], ends=(on(far_wall, DOOR[0]), on(far_wall, DOOR[1])), y=(0, 2.55), mat="paper", skirt=True),
     dict(on=[(0, 16)], ends=((-.9, 0), (.9, 0)), y=(0, 3.2)), dict(on=[(0, 3), (0, 5)], ends=hatch_ends, y=hatch[2:], mat="paper"),
     dict(on=[(0, 2)], ends=door_ends, y=(0, 2.6), cased=.072), dict(on=[(0, 6)], ends=bay_ends, y=bay[2:])], HT + .02, SKIRT, "trim")
-box_in(outer, [*plan[:3], (7.6, 20.6), (-3.4, 21.0), *plan[5:]], -1.3, HT + .75, "void", door=8)
+box_in(outer, [*plan[:3], (7.6, 20.6), (-3.4, 21.0), (DM.x + DR + .3, DM.y + DR + .35), (DM.x - DR - .3, DM.y + DR + .3), (DM.x - DR - .35, plan[5][1] + .1), *plan[5:]], -1.3, HT + .75, "void", door=11)
 r.doorframe("trim", "carbon")
 inner = r.part("partitions", solid=True)
 walls(inner, [(one, ["paper"] * 4), (five, ["paper"] * 4), (ell, ["paper"] * 6)] + [(q, ["ecru_wall"] * 4) for q in posts], [
@@ -1072,13 +1093,16 @@ walls(inner, [(one, ["paper"] * 4), (five, ["paper"] * 4), (ell, ["paper"] * 6)]
     dict(on=[(1, 0), (1, 2)], ends=(on(five, 1.2), on(five, 2.3)), y=(0, 2.5), mat="paper", skirt=True)], HT + .02, SKIRT, "trim")
 floor = r.part("floor", solid=True)
 floor_plan = [plan[0], plan[1], (7.89, 10.478), (3.42, 10.768), (3.03, 19.45), plan[4], plan[5], plan[6], plan[7], plan[8]]
-floor.prism(floor_plan, .2, (0, -.2, 0), "void")
+ways_in = [tuple(past(s, out)) for s, out in ((DOOR[0], 0), (DOOR[0], WALL), (DOOR[1], WALL), (DOOR[1], 0))]
+for ring in (floor_plan, drum, ways_in):
+    floor.prism(ring, .2, (0, -.2, 0), "void")
 floor.bm.normal_update()
 bmesh.ops.delete(floor.bm, geom=[f_ for f_ in floor.bm.faces if f_.normal.y > .9], context="FACES_ONLY")
 
 # Carpet tiles, half a metre square, each turned a quarter from the next. People go the same few ways over them.
 SQUARE, CX0, CZ0 = .5, .12, .05
 WAYS = [([(0, 0), (.35, 3.2), (1.0, 9.4)], 1.0), ([(0, .6), (-1.4, 3.4), (-2.6, 5.3), (-4.6, 6.9), (-6.1, 7.6)], .75), ([(1.0, 9.6), (-1.5, 9.4), (-1.7, 11.2), (.4, 12.6), (1.05, 18.2)], .9),
+        ([(-1.7, 11.2), (-2.9, 16.8), tuple(past(2.9, -.4)), tuple(past(2.9, .8))], .7), ([tuple(DM + Vector((math.cos(a), math.sin(a))) * 2.0) for a in (k * math.pi / 10 for k in range(21))], .5),
         ([(1.9, 9.7), (4.6, 9.6), (5.0, 10.7)], .8), ([(6.4, 5.4), (6.5, 9.4), (5.2, 9.9)], .5), ([(-1.8, 11.4), (-4.4, 11.6), (-5.4, 11.2)], .5), ([(.6, 13.4), (-1.2, 18.4)], .4)]
 STOOD = [((1.0, 9.75), .55, .7), ((1.05, 18.1), .55, 1.0), ((-6.35, 7.5), .5, .8), ((5.0, 10.5), .6, .7), ((.0, 1.1), .8, .5)]
 RAISED = (-5, 29)    # one whose corner has come up
@@ -1097,8 +1121,9 @@ def trodden(x, z):
 
 
 b = bmesh.new()
-b.faces.new([b.verts.new((x, 0, z)) for x, z in floor_plan])
-for axis, first, line in ((0, CX0, range(-34, 34)), (2, CZ0, range(-2, 82))):
+for ring in (floor_plan, drum, ways_in):
+    b.faces.new([b.verts.new((x, 0, z)) for x, z in ring])
+for axis, first, line in ((0, CX0, range(-54, 34)), (2, CZ0, range(-2, 104))):
     for k in line:
         at = [0, 0, 0]
         at[axis] = first + k * SQUARE / 2
@@ -1787,7 +1812,8 @@ def cup(p, at, mat, drink="ink", yaw=0, h=.092, q=.041, **kw):
 
 
 # Glazed, down to a finger from the foot, where the clay shows.
-cup(dt, (.18, TOP, .16), "glaze", yaw=60, colour=lambda c: "#a98a66" if c.y < TOP + .0085 else "#c28a34" if c.y < TOP + .089 else "#8f5c22")
+crockery.crock(dt, "63", (.18, TOP, .16), (0, -30, 0))
+dt.lathe([(crockery.across("63", .074) + .0005, .074), (0, .074)], (.18, TOP, .16), "ink", 28, caps=False)
 for k in range(5):
     bar(dt, (.21, .0012, .297), (.40, TOP + .0007 + .0013 * k, .08), "key" if k % 2 else "white", (0, 6 + 4 * k, 0), 0)
 pencil = place((.40, TOP + .0112, .10), (0, 38, 0))
@@ -2650,7 +2676,8 @@ r.spot("probe", (0, 1.6, 5.4), size=[15.4, HT, 10.6], centre=[0, HT / 2 - 1.6, 0
 r.spot("probe", (5.5, 1.9, 15.5), size=[4.6, PH, 8.8], centre=[0, PH / 2 - 1.9, 0])
 r.spot("probe", (-2, 1.6, 14.8), size=[11, HT, 9], centre=[0, HT / 2 - 1.6, 0])
 # No darker or lighter than the far wall is, so that it takes the edge off the far end and glows nowhere.
-r.air(ambient="#8f8768", fog="#b3a676", density=.030, bounds=((0, 1.35, 9.9), (16.4, 4.7, 20.8)))
+r.spot("probe", (DM.x, 1.6, DM.y), size=[2 * DR + .3, 4.0, 2 * DR + .3], centre=[0, .4, 0])
+r.air(ambient="#8f8768", fog="#b3a676", density=.030, bounds=((-2.3, 1.55, 12.6), (21.0, 5.1, 26.2)))
 
 # On the landing: the water cooler, where the rumours are.
 p = r.part("porch_cooler", (-1.42, 0, -.46), (0, 180, 0), porch=True, solid=True, touch=dict(sounds=["drip_0", "drip_1", "drip_2"], volume=.6, burst="bubbles", count=6))
@@ -2697,6 +2724,91 @@ stacker(c, (0, 0, 0), 176, n=2)
 r.spot("seat", (1.40, .47, -.46), (0, 180, 0), name="porch_chair", porch=True)
 r.spot("bunny", (6.3, .02, 6.0), (0, -120, 0))
 r.spot("bunny", (-6.2, .02, 13.2), (0, 60, 0))
+
+# -- and a room with a hole in it ---------------------------------------------------------------------------------------
+# Somebody put the chairs in a ring, and turned the lights off to see it better. It leaks a little: that is beach sand.
+r.mat("plaster_dome", "#d9cfb4", tex="skim", tile=1.6, gloss=.08, relief=.5)
+r.mat("blown_sand", "#fff0d2", tex="../../BigWalk/Textures/sand_big", tile=3.2, gloss=.06, relief=.55)  # the same sand as over there
+OVER, BALL = 1.5, 1.05
+towards_ = math.atan2((past(2.9, 0) - DM).y, (past(2.9, 0) - DM).x)
+r.spot("wormhole", (DM.x, OVER, DM.y), (0, math.degrees(math.atan2(*(past(0, 0) - past(0, 1)))), 0), way="beach", radius=BALL, over=OVER, sound="cloth_2")
+r.light((DM.x, OVER + .25, DM.y), "#e6eff5", 3.0, 8, bulb=.95)
+r.light((DM.x, OVER - .55, DM.y), "#f6dfb8", .8, 5, bulb=.6)
+dome = r.part("dome")
+flat = [(DR + .12, HT - .02), (DR - .50, HT - .02), (DR - .53, HT - .005), (DR - .53, HT + .05), (DR - .56, HT + .065)]
+dome.lathe([*flat, *((( DR - .56) * math.cos(a), HT + .065 + .55 * math.sin(a)) for a in (math.pi / 2 * k / 9 for k in range(1, 10)))][::-1], (DM.x, 0, DM.y), "plaster_dome", 56, caps=False)
+
+
+def reach(a):
+    """How far the sand has got, that way."""
+    return 1.50 + .42 * noise.noise(Vector((math.cos(a) * 1.3, math.sin(a) * 1.3, 2))) + .22 * noise.noise(Vector((math.cos(a) * 3.4, math.sin(a) * 3.4, 7))) + .07 * noise.noise(Vector((math.cos(a) * 11, math.sin(a) * 11, 3)))
+
+
+def drifted(x, z):
+    """How deep the sand is that has come through."""
+    q = Vector((x - DM.x, z - DM.y))
+    k = max(0, 1 - (q.length / reach(math.atan2(q.y, q.x))) ** 2)
+    return .085 * k ** 1.5 * (1 + .35 * noise.noise(Vector((x * 1.7, z * 1.7, 4)))) + .006 * k * noise.noise(Vector((x * 7, z * 7, 1)))
+
+
+sand = r.part("drift", solid=True, touch=dict(sounds=["sand_0", "sand_1"], volume=.2, tags=["Foot"], size=[2.6, .16, 2.6], at_local=[DM.x, .05, DM.y]))
+# It ends in the pile of the carpet, not on top of it.
+sand.sheet(lambda u, v: (lambda a, k: (DM.x + math.cos(a) * k, .0035 * min(1, (1 - v) * 12) - .003 * (v == 1) + drifted(DM.x + math.cos(a) * k, DM.y + math.sin(a) * k), DM.y + math.sin(a) * k))(-u * 2 * math.pi, reach(-u * 2 * math.pi) * v ** .8), 88, 14, "blown_sand",
+           colour=lambda q: tone(.84 + .05 * drift((q.x, 0, q.z), .4) - .10 * max(0, 1 - drifted(q.x, q.z) / .012), .08 + .2 * max(0, 1 - drifted(q.x, q.z) / .012)))
+# And where shoes have taken it.
+strewn = r.part("strewn_sand", lm=0)
+for k in range(26):
+    a, d_ = fate.uniform(0, 2 * math.pi), fate.uniform(1.75, 3.6)
+    if d_ > 2.4 and abs((a - towards_ + math.pi) % (2 * math.pi) - math.pi) > 1.1:
+        continue
+    at_, big = (DM.x + math.cos(a) * d_, DM.y + math.sin(a) * d_), fate.uniform(.03, .10)
+    rim = [big * (1 + .35 * math.sin(3 * t + k) + .2 * math.sin(5 * t + 2 * k)) for t in (2 * math.pi * j / 14 for j in range(14))]
+    strewn.sheet(lambda u, v, at_=at_, rim=rim: (lambda j: (at_[0] + math.cos(-u * 2 * math.pi) * rim[j] * v, .0035 * (1 - v) - .0008 * v, at_[1] + math.sin(-u * 2 * math.pi) * rim[j] * v))(round(u * 14) % 14), 14, 2, "blown_sand", colour=lambda q: tone(.95, .12))
+ring = r.part("ring_of_chairs", solid=True, touch=dict(sounds=["cloth_0", "creak_0"], volume=.25, size=[6, .5, 6], at_local=[DM.x, .5, DM.y]))
+CHAIRS = []
+for k in range(9):
+    a = towards_ + 2 * math.pi * (k + 1) / 10 + (0, .03, -.02, .05, 0, -.04, .02, 0, -.03)[k]
+    if k == 5:
+        continue        # that one went through: see the beach
+    out = 2.92 + (0, .05, -.04, .10, .02, 0, -.06, .04, 0)[k]
+    x, z = DM.x + math.cos(a) * out, DM.y + math.sin(a) * out
+    yaw = math.degrees(math.atan2(DM.x - x, DM.y - z)) + (0, 4, -3, 9, 0, 0, 5, -14, 2)[k]
+    stacker(ring, (x, 0, z), yaw)
+    CHAIRS.append((x, z, yaw))
+    r.spot("seat", (x, .47, z), (0, yaw, 0), name="by the hole")
+# Whoever sits here has been through. The towel is dry by now.
+x, z, yaw = CHAIRS[2]
+cm = place((x, 0, z), (0, yaw, 0))
+tw = r.part("beach_towel", lm=0, touch=dict(sounds=["cloth_0", "cloth_1"], volume=.35))
+
+
+def hung_over(u, v):
+    """Over the back of the chair: a longer end behind than in front."""
+    s, wide = v * 1.02 - .46, (u - .5) * .44
+    fold = .010 * math.sin(u * 15 + 2 * s) * min(1, abs(s) * 4)
+    if abs(s) < .035:
+        y, d = .885 + .012 * math.cos(s / .035 * math.pi / 2), -.262 - s * .6
+    else:
+        y, d = .885 - (abs(s) - .035), -.262 + (-.021 if s > 0 else .021) + (-.10 if s > 0 else .13) * (abs(s) - .035) * .6 + fold
+    return tuple(cm @ Vector((wide * (1 - .03 * math.sin(u * 9 + s * 6)), y, d)))
+
+
+tw.sheet(hung_over, 12, 30, "stock", thick=.006, colour=lambda q: rgb("#efe6cf") if int(((cm.inverted() @ q).x + 1) / .055) % 2 else rgb("#2f6f8f"))
+# Thongs, kicked off, and still sandy.
+th = r.part("thongs", lm=0, touch=dict(sounds=["rubber_0"], volume=.3))
+for s, dx, dz, turn in ((-1, .30, .42, 12), (1, .47, .36, -31)):
+    m = cm @ place((dx, 0, dz), (0, turn, 0))
+    sole = [(.036 * s * .4 + math.cos(a) * (.040 + .010 * math.sin(a)), math.sin(a) * .128) for a in (2 * math.pi * k / 24 for k in range(24))]
+    th.prism(sole, .016, tuple(m.translation + Vector((0, .002, 0))), "deco_blue_gloss", (0, yaw + turn, 0), .004)
+    toe = Vector((.014 * s, .017, .078))
+    for e in (-1, 1):
+        th.curve([tuple(m @ q) for q in (toe, toe + Vector((e * .018, .028, -.030)), Vector((e * .040 + .012 * s, .034, -.004)), Vector((e * .045 + .012 * s, .008, -.045)))], .0042, "rubber_pink", seg=6, steps=4)
+# And a hat, to borrow.
+x, z, yaw = CHAIRS[5]
+hat = r.part("sun_hat", (x, .470, z), (0, yaw + 20, 0), loose=True, turned=True, grab=dict(name="Sun hat", mass=.12, home_after=180, sounds=["wicker_0", "wicker_1"], radius=.18))
+r.mat("straw", "#e4c68a", tex="cloth", tile=.12, gloss=.1, relief=1.0, twosided=True)
+hat.lathe([(.205, .004), (.200, -.003), (.150, .004), (.098, .014), (.092, .022), (.088, .070), (.076, .100), (.045, .113), (0, .116)], (0, .004, 0), "straw", 40, caps=False)
+hat.lathe([(.0935, .022), (.0925, .046), (.0905, .046)], (0, .004, 0), "carbon", 40, caps=False)
 
 # -- a mirror by the bed ----------------------------------------------------------------------------------------------
 # Long enough to see all of yourself, across from an opening. There is nobody else here. See Lurker.cs.
@@ -2819,7 +2931,7 @@ L_ = lambda line, s, out=0: (lambda q: (q[0], q[2]))(through(line, s, out))
 front = (office[16], office[0])
 # Sockets, every so often, where nobody thought to put a desk. One is on its side and one is where no plug would reach.
 for line, s, y, spin in ((ellb, 2.9, .30, 0), (ella2[::-1], 1.7, .30, 0), (east, 1.5, .30, 0), (hatch_run, 3.55, .30, 0), (pool_west, 1.1, .30, 0), (pool_west, 7.2, .30, 0),
-                         (north, 9.3, .30, 0), ((plan[4], plan[5]), 2.4, .30, 0), ((five[2], five[3]), .6, 2.62, 0), ((one[0], one[1]), .9, .30, 90), ((plan[0], plan[1]), 2.0, .30, 0)):
+                         (north, 9.3, .30, 0), ((plan[4], plan[5]), .9, .30, 0), ((five[2], five[3]), .6, 2.62, 0), ((one[0], one[1]), .9, .30, 90), ((plan[0], plan[1]), 2.0, .30, 0)):
     x, _, z = through(line, s, .0002)
     yaw = wall_at(line, (x, z))[2]
     m = place((x, y, z), (0, yaw, 0)) @ place((0, 0, 0), (0, 0, spin))

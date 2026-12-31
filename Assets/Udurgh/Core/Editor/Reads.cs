@@ -47,6 +47,7 @@ namespace Udurgh.Editor
             // Twenty corners each, and people walk through them.
             ["Udurgh/Doorway"] = m => Reads.All | Reads.Whole,
             ["Udurgh/Portal"] = m => Reads.All | Reads.Whole,
+            ["Udurgh/Wormhole"] = m => Reads.All | Reads.Whole,
             ["Udurgh/Shroud"] = m => Reads.All | Reads.Whole,
             ["Udurgh/Flame"] = m => Reads.All | Reads.Whole,
             ["Udurgh/Bits"] = m => Reads.All | Reads.Whole,

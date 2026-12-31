@@ -358,5 +358,35 @@ namespace Udurgh.Editor
             EditorUtility.SetDirty(mesh);
             return mesh;
         }
+
+        /// <summary>What a wormhole is drawn on: a ball with a radius of a metre that all fits inside. Its faces stand just clear of it.</summary>
+        public static Mesh Globe()
+        {
+            const string path = "Assets/Udurgh/Shared/Meshes/globe.asset";
+            const int round = 32, up = 16;
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh != null) return mesh;
+            float r = 1.004f / Mathf.Cos(Mathf.PI / round) / Mathf.Cos(Mathf.PI / up / 2);
+            var points = new List<Vector3>();
+            for (int j = 0; j <= up; j++)
+                for (int i = 0; i <= round; i++)
+                {
+                    float a = Mathf.PI * 2 * i / round, b = Mathf.PI * j / up;
+                    points.Add(new Vector3(Mathf.Sin(b) * Mathf.Cos(a), Mathf.Cos(b), Mathf.Sin(b) * Mathf.Sin(a)) * r);
+                }
+            var faces = new List<int>();
+            for (int j = 0; j < up; j++)
+                for (int i = 0; i < round; i++)
+                {
+                    int a = j * (round + 1) + i, b = a + round + 1;
+                    if (j > 0) faces.AddRange(new[] { a, a + 1, b + 1 });
+                    if (j < up - 1) faces.AddRange(new[] { a, b + 1, b });
+                }
+            mesh = new Mesh { name = "globe", vertices = points.ToArray(), normals = points.Select(p => p.normalized).ToArray(), triangles = faces.ToArray() };
+            mesh.RecalculateBounds();
+            Directory.CreateDirectory("Assets/Udurgh/Shared/Meshes");
+            AssetDatabase.CreateAsset(mesh, path);
+            return mesh;
+        }
     }
 }

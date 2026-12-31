@@ -1,0 +1,14 @@
+# docker compose -f containers/compose.yml up -d --build --scale agent=4      docs/CONTAINERS.md
+services:
+  agent:
+    build: .
+    environment:
+      BRANCH: ${BRANCH:-main}
+      # From `claude setup-token`, on your own machine. Never write it in a file that git sees.
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+    # Drawing a room takes all there is, unless it is told otherwise.
+    cpus: ${CPUS:-4}
+    mem_limit: ${MEMORY:-8g}
+    volumes: [/work]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]

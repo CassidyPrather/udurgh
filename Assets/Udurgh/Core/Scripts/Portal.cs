@@ -53,6 +53,8 @@ public class Portal : UdonSharpBehaviour
     private int _height;
     private RenderTexture _leftView;
     private RenderTexture _rightView;
+    [HideInInspector] public Matrix4x4 leftSees;
+    [HideInInspector] public Matrix4x4 rightSees;
     private Material _material;
     private Quaternion _about = Quaternion.Euler(0f, 180f, 0f);
 
@@ -219,23 +221,7 @@ public class Portal : UdonSharpBehaviour
         }
         Fit(screen);
 
-        Quaternion turn = _there.rotation * _about * Quaternion.Inverse(_here.rotation);
-        if (_vr)
-        {
-            both.aspect = screen.Aspect;
-            both.nearClipPlane = screen.NearClipPlane;
-            both.farClipPlane = screen.FarClipPlane;
-            both.fieldOfView = screen.FieldOfView;
-            Aim(left, turn, VRCCameraSettings.GetEyePosition(Camera.StereoscopicEye.Left), VRCCameraSettings.GetEyeRotation(Camera.StereoscopicEye.Left), screen);
-            left.projectionMatrix = both.GetStereoProjectionMatrix(Camera.StereoscopicEye.Left);
-            Aim(right, turn, VRCCameraSettings.GetEyePosition(Camera.StereoscopicEye.Right), VRCCameraSettings.GetEyeRotation(Camera.StereoscopicEye.Right), screen);
-            right.projectionMatrix = both.GetStereoProjectionMatrix(Camera.StereoscopicEye.Right);
-        }
-        else
-        {
-            Aim(left, turn, screen.Position, screen.Rotation, screen);
-            left.ResetProjectionMatrix();
-        }
+        Stands(screen, _here.position, _there.position, _there.rotation * _about * Quaternion.Inverse(_here.rotation));
 
         // Skies, fog and ambient light belong to the whole scene, so the far room's are lent for the moment.
         director.rooms[_to].Air();
@@ -245,9 +231,55 @@ public class Portal : UdonSharpBehaviour
         _material.SetFloat("_Drawn", 1f);
     }
 
-    private void Aim(Camera eye, Quaternion turn, Vector3 at, Quaternion facing, VRCCameraSettings screen)
+    /// <summary>
+    /// For a Wormhole: draws another room as it would be seen if this place were laid over that one, for the camera that is
+    /// drawing now. Says no if that is not the player's own, or there are to be no such drawings. What is drawn is in Seen.
+    /// </summary>
+    public bool Look(Vector3 here, Vector3 there, Quaternion turn, int room)
     {
-        eye.transform.SetPositionAndRotation(_there.position + turn * (at - _here.position), turn * facing);
+        if (!_draws || _door != null) return false;
+        VRCCameraSettings screen = VRCCameraSettings.ScreenCamera;
+        VRCCameraSettings.GetCurrentCamera(out VRCCameraSettings which, out Camera other);
+        if (which != screen) return false;
+        Fit(screen);
+        Stands(screen, here, there, turn);
+        director.rooms[room].Air();
+        left.Render();
+        if (_vr) right.Render();
+        director.rooms[director.here].Air();
+        leftSees = left.projectionMatrix * left.worldToCameraMatrix;
+        rightSees = _vr ? right.projectionMatrix * right.worldToCameraMatrix : leftSees;
+        return true;
+    }
+
+    public RenderTexture Seen(bool byRight)
+    {
+        return byRight && _vr ? _rightView : _leftView;
+    }
+
+    private void Stands(VRCCameraSettings screen, Vector3 here, Vector3 there, Quaternion turn)
+    {
+        if (_vr)
+        {
+            both.aspect = screen.Aspect;
+            both.nearClipPlane = screen.NearClipPlane;
+            both.farClipPlane = screen.FarClipPlane;
+            both.fieldOfView = screen.FieldOfView;
+            Aim(left, here, there, turn, VRCCameraSettings.GetEyePosition(Camera.StereoscopicEye.Left), VRCCameraSettings.GetEyeRotation(Camera.StereoscopicEye.Left), screen);
+            left.projectionMatrix = both.GetStereoProjectionMatrix(Camera.StereoscopicEye.Left);
+            Aim(right, here, there, turn, VRCCameraSettings.GetEyePosition(Camera.StereoscopicEye.Right), VRCCameraSettings.GetEyeRotation(Camera.StereoscopicEye.Right), screen);
+            right.projectionMatrix = both.GetStereoProjectionMatrix(Camera.StereoscopicEye.Right);
+        }
+        else
+        {
+            Aim(left, here, there, turn, screen.Position, screen.Rotation, screen);
+            left.ResetProjectionMatrix();
+        }
+    }
+
+    private void Aim(Camera eye, Vector3 here, Vector3 there, Quaternion turn, Vector3 at, Quaternion facing, VRCCameraSettings screen)
+    {
+        eye.transform.SetPositionAndRotation(there + turn * (at - here), turn * facing);
         eye.rect = new Rect(0f, 0f, 1f, 1f);
         eye.aspect = screen.Aspect;
         eye.nearClipPlane = screen.NearClipPlane;

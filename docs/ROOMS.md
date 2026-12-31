@@ -119,7 +119,7 @@ Then bake and upload, as after any change ([BAKING.md](BAKING.md)). While a room
 
 - Its door in the commons is shut, like a vacant one, and another room can have that door. When both are in,
   `scripts/check-rooms.py` complains.
-- Mouse holes that lead to it are only holes.
+- Mouse holes that lead to it are only holes, and a wormhole is not there.
 - People who live there arrive in the commons. Their home is kept, and is theirs again when the room is back, unless
   they choose another meanwhile.
 

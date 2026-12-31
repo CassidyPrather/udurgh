@@ -170,6 +170,25 @@
    "twosided": true,
    "colour": "#ffffff"
   },
+  "office_carpet": {
+   "tex": "../../PixelsOffice/Textures/pile",
+   "tile": 0.5,
+   "gloss": 0.03,
+   "relief": 0.8,
+   "twosided": true,
+   "colour": "#dccca3"
+  },
+  "office_cloth": {
+   "tex": "cloth",
+   "tile": 0.6,
+   "gloss": 0.1,
+   "wrap": 0.7,
+   "colour": "#e2ab4a"
+  },
+  "office_steel": {
+   "gloss": 0.45,
+   "colour": "#202322"
+  },
   "pool": {
    "shader": "Water",
    "alpha": 0.12,
@@ -1298,6 +1317,34 @@
    "lm": 0
   },
   {
+   "name": "carpet_tiles",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["office_carpet"],
+   "tris": 1344,
+   "solid": true,
+   "touch": {
+    "sounds": ["cloth_1", "sand_0"],
+    "volume": 0.25,
+    "tags": ["Foot"],
+    "size": [2.8, 0.2, 2.6],
+    "at_local": [12.7, -0.04608078002929687, 2.6]
+   }
+  },
+  {
+   "name": "office_chair",
+   "at": [0.0, 0.0, 0.0],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["office_steel", "office_cloth"],
+   "tris": 1930,
+   "solid": true,
+   "lm": 0,
+   "touch": {
+    "sounds": ["metal_0", "sand_1"],
+    "volume": 0.25
+   }
+  },
+  {
    "name": "way_back",
    "at": [0.0, 0.8594, -0.6],
    "rot": [0.0, 0.0, 0.0],
@@ -1355,6 +1402,17 @@
   }
  ],
  "lights": [
+  {
+   "at": [12.7, 1.2039192199707032, 2.6],
+   "colour": [0.8879231178819663, 0.6239603916750761, 0.238397573812271],
+   "power": 1.1,
+   "reach": 4,
+   "kind": "point",
+   "rot": [90, 0, 0],
+   "size": [1, 1],
+   "angle": 70,
+   "bulb": 0.9
+  },
   {
    "at": [-39, 53, -32],
    "colour": [1.0, 0.8713671191987972, 0.6583748172794485],
@@ -1549,6 +1607,22 @@
    "rot": [0, 200, 0]
   },
   {
+   "kind": "wormhole",
+   "name": "wormhole",
+   "at": [12.7, 1.4039192199707031, 2.6],
+   "rot": [0, -16, 0],
+   "way": "beach",
+   "radius": 1.05,
+   "over": 1.5,
+   "sound": "cloth_2"
+  },
+  {
+   "kind": "seat",
+   "name": "chair in the sand",
+   "at": [14.3385591506958, 0.29703080654144287, 3.3408541679382324],
+   "rot": [0, -118, 0]
+  },
+  {
    "kind": "lock",
    "name": "lock",
    "at": [1.563999891281128, 1.2630001306533813, -0.10600000619888306],
@@ -1686,5 +1760,5 @@
   ]
  },
  "doorless": true,
- "triangles": 225190
+ "triangles": 228464
 }

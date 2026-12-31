@@ -142,6 +142,7 @@ namespace Udurgh.Editor
                     go.transform.localScale = new Vector3((float)o["size"][0], (float)o["size"][1], 1);
                     break;
                 case "portal": Portal(go, o); break;
+                case "wormhole": Wormhole(go, o); break;
                 case "tops": Tops(go, o); break;
                 case "jam": Jam(go, o); break;
                 case "empty": break;
@@ -2360,6 +2361,36 @@ namespace Udurgh.Editor
                 Udon.Add<Hole>(go, h => h.reactor = touched);
             }
             Interactable(go, s);
+        }
+
+        /// <summary>One end of a ball that is walked into. What is on it is photographed when the world is baked.</summary>
+        private void Wormhole(GameObject go, JObject s)
+        {
+            float radius = F(s, "radius", 1);
+            go.transform.localScale = Vector3.one * radius;
+            go.AddComponent<MeshFilter>().sharedMesh = RoomTools.Globe();
+            var seen = go.AddComponent<MeshRenderer>();
+            seen.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            seen.receiveShadows = false;
+            seen.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+            seen.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+            const string path = "Assets/Udurgh/Shared/Materials/wormhole.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null) AssetDatabase.CreateAsset(material = new Material(Shader.Find("Udurgh/Wormhole")), path);
+            seen.sharedMaterial = material;
+            var arrive = new GameObject("arrive").transform;
+            arrive.SetParent(go.transform, false);
+            var voice = Voice(go, 0.35f, 6);
+            voice.clip = Clip((string)s["sound"] ?? "rustle_1");
+            Udon.Add<Wormhole>(go, w =>
+            {
+                w.way = (string)s["way"];
+                w.ball = seen;
+                w.radius = radius;
+                w.rest = F(s, "over", 1.5f);
+                w.arrive = arrive;
+                w.voice = voice;
+            });
         }
 
         private static void Interactable(GameObject go, JObject s)

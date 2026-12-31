@@ -139,9 +139,11 @@ namespace Udurgh.Editor
                 if (was == null || !was.HasProperty("_Window") || !(was.GetTexture("_Window") is Cubemap far) || far.format != TextureFormat.BC6H) continue;
                 if (!done.TryGetValue(was, out Material now))
                 {
-                    var cube = new Cubemap(far.width, TextureFormat.RGBAHalf, true) { name = far.name, filterMode = far.filterMode, wrapMode = far.wrapMode };
-                    var faces = Enumerable.Range(0, 6).Select(face => far.GetPixels((CubemapFace)face)).ToArray();
-                    if (Phones.BlankDoorways) blank += Blank(was, faces, far.width);
+                    // A wormhole's is large, for eyes that end up inside it. Half of it will do here.
+                    bool ball = was.shader.name == "Udurgh/Wormhole";
+                    var cube = new Cubemap(ball ? far.width / 2 : far.width, TextureFormat.RGBAHalf, true) { name = far.name, filterMode = far.filterMode, wrapMode = far.wrapMode };
+                    var faces = Enumerable.Range(0, 6).Select(face => far.GetPixels((CubemapFace)face, ball ? 1 : 0)).ToArray();
+                    if (Phones.BlankDoorways && !ball) blank += Blank(was, faces, far.width);
                     for (int face = 0; face < 6; face++) cube.SetPixels(faces[face], (CubemapFace)face);
                     cube.Apply(true);
                     EditorUtility.CompressCubemapTexture(cube, TextureFormat.ASTC_HDR_6x6, UnityEditor.TextureCompressionQuality.Normal);

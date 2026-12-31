@@ -128,6 +128,11 @@ namespace Udurgh.Editor
                 hole.from = System.Array.IndexOf(director.rooms, hole.GetComponentInParent<Room>(true));
                 Udon.Apply(hole);
             }
+            foreach (Wormhole ball in Object.FindObjectsOfType<Wormhole>(true))
+            {
+                ball.locks = locks;
+                Udon.Apply(ball);
+            }
             // A room without a door lies under every room with one that has a hole into it.
             var cellars = Enumerable.Repeat(-1, count).ToArray();
             foreach (var pair in Object.FindObjectsOfType<Hole>(true).GroupBy(h => h.way).Select(g => g.ToArray()).Where(g => g.Length == 2))
