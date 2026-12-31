@@ -3,7 +3,7 @@
 
 Call it after an upload:
 
-    scripts/numbers.py add --pc-version 49 --quest-version 47 --bake-minutes 79 --date 2026-12-31T19:09Z --commit 60aa41b
+    scripts/count-world.py add --pc-version 49 --quest-version 47 --bake-minutes 79 --date 2026-12-31T19:09Z --commit 60aa41b
 
 It writes one entry to docs/numbers.json, which docs/index.html draws and a screen in the world may read. The same two
 versions again replace their entry; what is not found the second time stays as it was.

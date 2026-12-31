@@ -85,7 +85,7 @@ Whoever owns the world on VRChat does this, with Unity open:
 3. **Udurgh > Send it to VRChat**. It opens the SDK's panel; sign in if it asks. It fills in the name, the
    description and the disclosure from `world.json` (AI assets, AI code, other AI; "AI was used") and uploads.
 4. The SDK asks you to confirm that you have the rights to what is in it.
-5. `scripts/numbers.py add --pc-version N --quest-version N --bake-minutes N` writes down what this version is made of, for
+5. `scripts/count-world.py add --pc-version N --quest-version N --bake-minutes N` writes down what this version is made of, for
    [the page about it](https://wirenook.net/udurgh/). Do it before Unity is started twice more, which loses the log.
 
 `world` in [`world.json`](../Assets/Udurgh/World/world.json) is the world's id on VRChat. Change it and you have
