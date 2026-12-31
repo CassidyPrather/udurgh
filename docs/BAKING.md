@@ -27,8 +27,8 @@ To see one room, do not bake the world: **Udurgh > Preview the selected room**. 
 
 ### Where the time goes
 
-Of a final bake of 81 minutes, on six cores of 2017, lightmaps were 53, the light in the air (light volumes and probes) 18, and
-importing and building the rooms 5. Lightmaps take as long as they have texels, so `lm` on a big part is what costs.
+Of a final bake of 80 minutes, on six cores of 2017, lightmaps are 53 to 58, the light in the air (light volumes and probes) 18
+if every room needs it, and importing and building the rooms 5. Lightmaps take as long as they have texels, so `lm` on a big part is what costs.
 
 A room that is as it was at the last final bake keeps its light in the air from then (`KeptAir.cs`). What it goes by is
 the room's still parts, their materials and shaders, and its lamps, so a shared material that changes bakes every room that
