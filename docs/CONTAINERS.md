@@ -3,6 +3,7 @@
 Most work on this world needs no Unity: rooms are Python that Blender runs, and so are the pictures of them, the
 checks and the tests. [`containers/`](../containers) is a machine with all of that on it. Start as many as you
 like, wherever Docker runs, and throw them away after. Each has its own copy of the repository.
+It was all written on a computer without Docker: whoever starts the first one is the first to try it.
 
 ```bash
 docker compose -f containers/compose.yml up -d --build --scale agent=4    # four of them
