@@ -1,0 +1,2 @@
+# Linux reads these, whatever computer they were checked out on. A \r would end up in the scripts inside main.tf.
+* text eol=lf
