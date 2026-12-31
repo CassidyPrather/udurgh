@@ -240,12 +240,6 @@
         "com.unity.ai.navigation": "1.1.5"
       }
     },
-    "io.github.z3y.glim": {
-      "version": "file:io.github.z3y.glim",
-      "depth": 0,
-      "source": "embedded",
-      "dependencies": {}
-    },
     "red.sim.lightvolumes": {
       "version": "file:red.sim.lightvolumes",
       "depth": 0,

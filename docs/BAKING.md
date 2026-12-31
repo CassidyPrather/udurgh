@@ -23,7 +23,8 @@ give it a `probe`.
 **`--glim` is the one to use** on a computer that has a graphics card with Vulkan and about 8 GB. It installs
 [Glim](https://github.com/z3y/glim) (`scripts/glim.sh`), a free lightmapper that knows Light Volumes. On an RTX 3080 the whole world at
 its final quality took 4 minutes, against 70 for the same on six cores, and beside each other the rooms look alike; corners are a
-little lighter. `GlimBake.cs` is what hands it the scene, and says there what it has to be told. Not carried over: the
+little lighter. `GlimBake.cs` is what hands it the scene, and says there what it has to be told. After a change to it look at the world with the
+platform on Android too: there a lightmap can be right in its file and still be drawn at a fifth of its brightness, and a PC shows nothing of it. Not carried over: the
 light through the stained glass is as strong as every other's.
 
 **Without it, use `--cpu`.** With neither, Unity bakes on the graphics card in its own way, and that usually never ends: it

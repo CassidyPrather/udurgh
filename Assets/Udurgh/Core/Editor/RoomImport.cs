@@ -93,12 +93,16 @@ namespace Udurgh.Editor
             finally { Object.DestroyImmediate(picture); }
         }
 
+        // Unity's bake names them the first way, and Glim's the second. Glim puts on one large sheet what Unity puts on four.
+        private static bool Light(string name) => name.StartsWith("Lightmap-") && (name.EndsWith("_comp_light") || name.EndsWith("_Diffuse"));
+        private static bool Way(string name) => name.StartsWith("Lightmap-") && (name.EndsWith("_comp_dir") || name.EndsWith("_Directional"));
+
         private static TextureImporterPlatformSettings PhoneBaked(string platform, string name)
         {
-            bool light = name.EndsWith("_comp_light"), way = name.EndsWith("_comp_dir");
+            bool light = Light(name), way = Way(name);
             return new TextureImporterPlatformSettings
             {
-                name = platform, overridden = true, maxTextureSize = light ? 2048 : way ? 1024 : 256, format = light || way ? Lightmap : TextureImporterFormat.Automatic,
+                name = platform, overridden = true, maxTextureSize = (light ? 2048 : way ? 1024 : 256) * (name.EndsWith("_Diffuse") || name.EndsWith("_Directional") ? 2 : 1), format = light && name.EndsWith("_Diffuse") ? TextureImporterFormat.ASTC_6x6 : light || way ? Lightmap : TextureImporterFormat.Automatic,
                 // Of what a surface reflects Unity has to choose the format, since that says how bright it is. This makes the blocks larger.
                 textureCompression = light || way ? TextureImporterCompression.Compressed : TextureImporterCompression.CompressedLQ,
             };
@@ -116,7 +120,7 @@ namespace Udurgh.Editor
                 TextureImporterPlatformSettings wanted;
                 if (path.StartsWith(Root + "World/"))
                 {
-                    if (!name.EndsWith("_comp_light") && !name.EndsWith("_comp_dir") && !name.StartsWith("ReflectionProbe")) continue;
+                    if (!Light(name) && !Way(name) && !name.StartsWith("ReflectionProbe")) continue;
                     wanted = PhoneBaked("Android", name);
                 }
                 else if (Sized(path)) wanted = Phone("Android", path, texture.maxTextureSize);
@@ -194,7 +198,7 @@ namespace Udurgh.Editor
         {
             var texture = (TextureImporter)assetImporter;
             string name = Path.GetFileNameWithoutExtension(assetPath);
-            bool light = name.EndsWith("_comp_light"), way = name.EndsWith("_comp_dir");
+            bool light = Light(name), way = Way(name);
             if (light || way)
             {
                 texture.textureType = light ? TextureImporterType.Lightmap : TextureImporterType.DirectionalLightmap;

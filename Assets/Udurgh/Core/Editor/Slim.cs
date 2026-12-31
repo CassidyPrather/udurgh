@@ -34,6 +34,33 @@ namespace Udurgh.Editor
         // A quarter of a millimetre, and never more than a two-thousandth of the thing itself.
         private const float Coarse = 1 << 12, Finest = 1 << 11;
 
+        /// <summary>
+        /// Glim keeps where each part is on the lightmap beside its mesh, in a second one. Both would be in the world, and once a
+        /// headset's copy of the mesh has fewer corners they would no longer match. So the mesh gets them, before anything else is done.
+        /// </summary>
+        public class Settled : IProcessSceneWithReport
+        {
+            public int callbackOrder => -2600;
+            public void OnProcessScene(Scene scene, BuildReport report)
+            {
+                int many = 0;
+                foreach (var r in All<MeshRenderer>(scene))
+                {
+                    Mesh beside = r.enlightenVertexStream;
+                    var filter = r.GetComponent<MeshFilter>();
+                    if (beside == null || filter == null || filter.sharedMesh == null) continue;
+                    if (beside.vertexCount != filter.sharedMesh.vertexCount) throw new System.Exception($"{r.name}: its place on the lightmap is of another mesh. Bake again.");
+                    Mesh own = Object.Instantiate(filter.sharedMesh);
+                    own.name = filter.sharedMesh.name;
+                    own.uv2 = beside.uv2;
+                    filter.sharedMesh = own;
+                    r.enlightenVertexStream = null;
+                    many++;
+                }
+                if (many > 0) Debug.Log($"[Udurgh] {many} parts know their place on the lightmap");
+            }
+        }
+
         /// <summary>Before Unity joins the still parts into large meshes.</summary>
         public class Before : IProcessSceneWithReport
         {

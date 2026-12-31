@@ -121,7 +121,7 @@ def digest(report, known):
             continue
         if path.startswith(BAKED[1]) and path.endswith(".asset"):
             sums["doorways_mb"] += size
-        elif path.startswith(BAKED[0]) and (path.endswith((".exr", ".png")) or path.endswith("/LightVolumeAtlas.asset")):
+        elif path.startswith(BAKED[0]) and (path.endswith((".exr", ".png", ".tga")) or path.endswith("/LightVolumeAtlas.asset")):
             sums["light_mb"] += size
         if path.startswith(OURS + "Rooms/"):
             id = path.split("/")[3]

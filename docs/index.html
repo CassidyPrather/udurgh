@@ -256,8 +256,8 @@ function called(file, rooms) {
   const name = file.split("/").pop(), room = rooms.find(r => file.startsWith("Rooms/" + r.id + "/"));
   if (name === "LightVolumeAtlas.asset") return "The light in the air";
   if (name === "LightingData.asset") return "Where the light goes";
-  if (/^Lightmap-.*_light/.test(name)) return "Light on the walls";
-  if (/^Lightmap-.*_dir/.test(name)) return "Which way that light falls";
+  if (/^Lightmap-.*_(light|Diffuse)/.test(name)) return "Light on the walls";
+  if (/^Lightmap-.*_(dir|Directional)/.test(name)) return "Which way that light falls";
   if (file.startsWith("World/Windows/")) return "A picture in a doorway";
   if (room && name.endsWith(".fbx")) return room.title + ": its meshes";
   if (room) return room.title + (/\.(jpe?g|png)$/.test(name) ? ": a texture" : /\.ogg$/.test(name) ? ": a sound" : "");

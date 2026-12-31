@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using Glim;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -116,6 +117,7 @@ namespace Udurgh.Editor
                 if (Bake.IsBaking) return;
                 EditorApplication.update -= Wait;
                 Back();
+                FillEmpty();
                 bool done = LightmapSettings.lightmaps.Length > 0 && LightmapSettings.lightmaps.Any(m => m.lightmapColor != null && AssetDatabase.GetAssetPath(m.lightmapColor).EndsWith("_Diffuse.exr"));
                 Report = $"over {done} {EditorApplication.timeSinceStartup - began:0} s";
                 Debug.Log("[Udurgh] Glim: " + Report);
@@ -123,6 +125,43 @@ namespace Udurgh.Editor
                 then?.Invoke(done);
             }
             EditorApplication.update += Wait;
+        }
+
+        /// <summary>
+        /// The lightmap that was thrown away leaves an empty place, and it is the first. Unity asks the first how bright its lightmaps
+        /// are meant, for all of them. To a phone that matters: it gets them at a fifth, and without an answer leaves them so.
+        /// Nothing is drawn with that place, so it can point at the real one.
+        /// </summary>
+        public static string FillEmpty()
+        {
+            LightingDataAsset kept = Lightmapping.lightingDataAsset;
+            if (kept == null) return "no light";
+            using (var data = new SerializedObject(kept))
+            {
+                // Its fields only show the way the debug inspector looks at it.
+                typeof(SerializedObject).GetProperty("inspectorMode", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(data, InspectorMode.DebugInternal);
+                SerializedProperty maps = data.FindProperty("m_Lightmaps");
+                if (maps == null) throw new Exception("the baked light has no list of lightmaps");
+                int from = -1, filled = 0;
+                for (int i = 0; i < maps.arraySize && from < 0; i++)
+                    if (maps.GetArrayElementAtIndex(i).FindPropertyRelative("m_Lightmap").objectReferenceValue != null) from = i;
+                for (int i = 0; i < maps.arraySize && from >= 0; i++)
+                    foreach (string field in new[] { "m_Lightmap", "m_DirLightmap" })
+                    {
+                        SerializedProperty to = maps.GetArrayElementAtIndex(i).FindPropertyRelative(field);
+                        if (to.objectReferenceValue != null) continue;
+                        to.objectReferenceValue = maps.GetArrayElementAtIndex(from).FindPropertyRelative(field).objectReferenceValue;
+                        filled++;
+                    }
+                if (filled == 0) return "nothing empty";
+                data.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(kept);
+            }
+            AssetDatabase.SaveAssetIfDirty(kept);
+            LightmapData[] now = LightmapSettings.lightmaps;
+            LightmapData full = now.FirstOrDefault(m => m.lightmapColor != null);
+            LightmapSettings.lightmaps = now.Select(m => m.lightmapColor != null ? m : full).ToArray();
+            return "filled";
         }
 
         // What its Bake button does.

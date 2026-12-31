@@ -24,7 +24,7 @@ case "${1:-}" in
     fi
     git rev-parse HEAD > "$world/baked-from.txt"
     # The scene points at the compiled Udon programs, which are not in git either.
-    tar -czf "$parcel" --exclude=world.json --exclude=world.json.meta "$world" Assets/SerializedUdonPrograms
+    tar -czf "$parcel" --exclude=world.json --exclude=world.json.meta --exclude=VRCLightVolumes/Temp --exclude=VRCLightVolumes/Temp.meta "$world" Assets/SerializedUdonPrograms
     if ! gh release view light >/dev/null 2>&1; then
       gh release create light --prerelease --title "Baked light" \
         --notes "The world, put together and lit. scripts/light.sh pull puts it where it goes."
