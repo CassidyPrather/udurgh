@@ -9,6 +9,7 @@ The world is always called **los petit usagi** to anybody who sees it. Udurgh is
 
 Read first: [CONTRIBUTING.md](CONTRIBUTING.md) for the rules, [docs/DESIGN.md](docs/DESIGN.md) for the taste and the
 budgets. Then whichever of [ROOMS](docs/ROOMS.md), [RIG](docs/RIG.md), [BAKING](docs/BAKING.md) you need.
+Many agents at once, or no computer with the tools: [CONTAINERS](docs/CONTAINERS.md).
 
 ## Commands
 

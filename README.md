@@ -164,6 +164,7 @@ not in git and nothing done to it by hand is kept.
 | `Assets/ARC/`, `Assets/Scenes/Carre_Commons.unity` | Pixel's building |
 | [docs/RIG.md](docs/RIG.md) | Every word that gives a thing behaviour |
 | [docs/BAKING.md](docs/BAKING.md) | Light, the bake machine, uploading |
+| [docs/CONTAINERS.md](docs/CONTAINERS.md) | Working on it in containers, one or many |
 | [docs/OTHER_PLATFORMS.md](docs/OTHER_PLATFORMS.md) | What carries over to BasisVR and what does not |
 
 ## Legal

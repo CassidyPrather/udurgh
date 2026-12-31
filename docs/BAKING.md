@@ -3,8 +3,8 @@
 ## Baking
 
 ```bash
-scripts/world.sh --cpu            # quick: about 10 minutes
-scripts/world.sh --final --cpu    # what people should see: 47 minutes on 12 threads
+scripts/world.sh --cpu            # quick: about 20 minutes
+scripts/world.sh --final --cpu    # what people should see: up to 80 minutes on 12 threads
 ```
 
 Close Unity first. It builds every room, makes `Assets/Udurgh/World/LosPetitUsagi.unity`, bakes lightmaps, light
@@ -23,7 +23,28 @@ give it a `probe`.
 lightmapper sits at full load with the card's 10 GB full, in a fresh editor as well as an old one. It has worked
 once, in a minute. The reason is not known. How far apart the rooms stand makes no difference.
 
-To see one room, do not bake the world: **Udurgh > Preview the selected room**.
+To see one room, do not bake the world: **Udurgh > Preview the selected room**. It takes a minute or two.
+
+### Where the time goes
+
+Of a final bake of 81 minutes, on six cores of 2017, lightmaps were 53, the light in the air (light volumes and probes) 18, and
+importing and building the rooms 5. Lightmaps take as long as they have texels, so `lm` on a big part is what costs.
+
+A room that is as it was at the last final bake keeps its light in the air from then (`KeptAir.cs`). What it goes by is
+the room's still parts, their materials and shaders, and its lamps, so a shared material that changes bakes every room that
+has it. The Commons is always baked: what stands in it and at its doors comes from elsewhere. To bake everything afresh, delete `kept.json` beside the volumes.
+
+Not tried yet, best first:
+
+- **Fewer points in the air of the five big outdoor rooms.** They hold three quarters of the points. One a metre in place of
+  two would save about 12 minutes when they are baked, and make the light on people and on what they carry a little coarser.
+- **[Glim](https://github.com/z3y/glim)**, a free lightmapper for the graphics card that knows Light Volumes. Perhaps 12 to 20
+  minutes for everything; nobody has published a time for a card like ours. Parts without a lightmap (`lm=0`) throw no shadow
+  in it, and the stained glass would need another lamp.
+- **Bakery**, which costs money for each person who bakes and may not be in this repository.
+- **A rented computer with many cores**, for a few euros a bake. A free Unity licence has to be signed in to there by hand.
+- **Lightmaps of the changed rooms only.** The rooms are too far apart to light each other, so it would be right, but Unity
+  keeps the result in a file it gives no way to write.
 
 ## Why the light is not in git
 

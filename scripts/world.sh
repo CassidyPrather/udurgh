@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Builds every room, puts the world together and bakes its light, with nobody at the editor.
 #
-#   scripts/world.sh --cpu           a quick bake, ten minutes: right for looking at your own room
-#   scripts/world.sh --final --cpu   the one people see: 47 minutes on twelve threads
+#   scripts/world.sh --cpu           a quick bake, twenty minutes
+#   scripts/world.sh --final --cpu   the one people see: up to 80 minutes on twelve threads
 #
 # --cpu bakes on the processor. Leave it out and Unity uses the graphics card,
 # which here usually never ends (docs/BAKING.md).
