@@ -111,7 +111,10 @@ public class Workshop : UdonSharpBehaviour
         {
             string[] cell = line.Split('\t');
             if (cell.Length < 5 || cell[0] != "t" || n >= rows.Length) continue;
-            if (!int.TryParse(cell[1], out _numbers[n])) continue;
+            // Not straight into the array: Udon leaves that as it was, and says nothing.
+            int number;
+            if (!int.TryParse(cell[1], out number)) continue;
+            _numbers[n] = number;
             works[n].text = cell[2];
             fails[n].text = cell[3];
             what[n].text = cell[4];
