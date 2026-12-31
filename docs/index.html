@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>los petit usagi: what it is made of</title>
+<meta name="description" content="What the VRChat world los petit usagi is made of, from version to version.">
+<link rel="icon" href="data:,">
+<!-- Draws numbers.json, which scripts/numbers.py writes. Nothing here is typed in by hand but the words. -->
+<style>
+:root {
+  color-scheme: light dark;
+  --ground: #f7f2e6; --ink: #1c2a24; --quiet: #586259; --line: #d9d0ba; --track: #e8e0cc;
+  --brass-text: #7a5812; --panel: #17382c; --panel-ink: #f7f2e6; --panel-quiet: #c4cdbd; --panel-brass: #d3ab58;
+  --c1: #1f7a55; --c2: #b8892b; --c3: #2f6f9f; --c4: #b5523b; --rest: #8f8c7e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #13221c; --ink: #ece5d3; --quiet: #a9b3a6; --line: #2d4037; --track: #22342c;
+    --brass-text: #d3ab58; --panel: #0c1713; --panel-ink: #ece5d3; --panel-quiet: #a9b3a6;
+    --c1: #338a63; --c2: #c19338; --c3: #4f8fc4; --c4: #cf6a50; --rest: #858a7f;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--ground); color: var(--ink); -webkit-text-size-adjust: 100%;
+  font: 1.0625rem/1.5 "Gill Sans", "Gill Sans MT", "Gill Sans Nova", Candara, Optima, "Segoe UI", sans-serif;
+  font-variant-numeric: lining-nums; font-kerning: none; /* Gill Sans pulls words together over a space */
+}
+h1, h2, h3 { font-family: Futura, "Century Gothic", "URW Gothic", "Avenir Next", "Segoe UI", sans-serif; font-weight: 400; line-height: 1.15; text-wrap: balance; }
+h1 { font-size: clamp(2.1rem, 7vw, 3.6rem); margin: 0; }
+h2 { font-size: 1.7rem; margin: 0 0 .4rem; }
+h3 { font-size: 1.2rem; margin: 0 0 .6rem; }
+p { margin: 0 0 .8rem; max-width: 62ch; }
+a { color: var(--brass-text); text-underline-offset: .18em; }
+:focus-visible { outline: 2px solid var(--brass-text); outline-offset: 3px; }
+.wide { max-width: 68rem; margin: 0 auto; padding: 0 1.25rem; }
+.quiet { color: var(--quiet); }
+.small { font-size: .9375rem; }
+
+header { background: var(--panel); color: var(--panel-ink); }
+header .wide { display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; }
+header .words { padding: 3rem 0 2.4rem; }
+header p { margin: .9rem 0 0; }
+header .quiet { color: var(--panel-quiet); }
+header svg { flex: none; width: 9.5rem; height: auto; display: block; margin-top: 1.6rem; }
+.steps { height: 9px; border-top: 1px solid var(--panel-brass); border-bottom: 3px solid var(--panel-brass); background: var(--panel); }
+
+section { padding: 2.8rem 0 0; }
+.two, .three { display: grid; gap: 2.4rem 4rem; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 1.4rem; }
+.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 2.5rem; }
+
+.size { font-size: 3rem; line-height: 1; margin: 0; }
+.size small { font-size: 1.25rem; color: var(--quiet); }
+.limit { height: 2.9rem; margin: .7rem 0 1.4rem; }
+.limit p { margin: .4rem 0 0; }
+.meter { height: 8px; background: var(--track); border-radius: 0 4px 4px 0; }
+.meter i { display: block; height: 100%; background: var(--c1); border-radius: 0 4px 4px 0; }
+.made { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 1.6rem; align-items: center; }
+.donut { width: 100%; max-width: 11rem; display: block; }
+.donut circle { fill: none; stroke-width: 24; transition: stroke-width .12s; }
+.donut circle.on { stroke-width: 30; }
+.donut text { text-anchor: middle; fill: var(--ink); }
+.donut .under { fill: var(--quiet); font-size: 12px; }
+
+table { border-collapse: collapse; width: 100%; font-variant-numeric: lining-nums tabular-nums; }
+caption { text-align: left; color: var(--quiet); font-size: .9375rem; padding-bottom: .4rem; }
+th, td { text-align: right; font-weight: 400; padding: .32rem 0 .32rem .9rem; border-top: 1px solid var(--line); vertical-align: baseline; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; padding-left: 0; white-space: normal; }
+thead th { color: var(--quiet); border-top: 0; font-size: .9375rem; }
+tr.on th, tr.on td { background: var(--track); }
+.key { display: inline-block; width: .7rem; height: .7rem; margin-right: .55rem; }
+.path { display: block; color: var(--quiet); font-size: .875rem; line-height: 1.3; overflow-wrap: anywhere; }
+
+.all { display: flex; flex-wrap: wrap; gap: 1rem 2.4rem; margin: 1.2rem 0 0; }
+.all div { display: flex; flex-direction: column-reverse; }
+.all dt { color: var(--quiet); font-size: .9375rem; }
+.all dd { margin: 0; font-size: 1.6rem; line-height: 1.2; }
+
+.rooms { list-style: none; margin: 0; padding: 0; }
+.rooms li { display: grid; grid-template-columns: 3.1rem minmax(0, 11.5rem) minmax(0, 1fr) 4rem; align-items: center; padding: .24rem 0; line-height: 1.25; }
+.rooms .door { color: var(--brass-text); font-size: .875rem; }
+.rooms .bar { height: 10px; margin-left: .8rem; }
+.rooms .bar i { display: block; height: 100%; background: var(--c1); border-radius: 0 4px 4px 0; }
+.rooms .value { text-align: right; font-variant-numeric: lining-nums tabular-nums; }
+
+details { margin-top: 1.5rem; }
+summary { cursor: pointer; color: var(--brass-text); width: fit-content; }
+.scroll { overflow-x: auto; margin-top: .8rem; }
+
+.trend svg { display: block; width: 100%; height: 190px; overflow: visible; }
+.trend text { fill: var(--quiet); font-size: 13px; }
+.trend .now { fill: var(--ink); font-size: 15px; stroke: var(--ground); stroke-width: 5; paint-order: stroke; }
+.trend .grid { stroke: var(--line); }
+.trend .most { stroke: var(--c4); }
+.trend .line { fill: none; stroke: var(--c1); stroke-width: 2; stroke-linejoin: round; }
+.trend .dot { fill: var(--c1); stroke: var(--ground); stroke-width: 2; }
+.trend .hair { stroke: var(--quiet); }
+
+#tip { position: fixed; z-index: 2; pointer-events: none; background: var(--ink); color: var(--ground); padding: .3rem .6rem; font-size: .9375rem; line-height: 1.3; max-width: 16rem; }
+#tip b { display: block; font-weight: 600; }
+footer.wide { margin-top: 3.4rem; padding-top: 1.4rem; padding-bottom: 2.6rem; border-top: 1px solid var(--line); }
+footer p { margin: 0 0 .3rem; }
+
+@media (max-width: 58rem) { .made { grid-template-columns: minmax(0, 1fr); } .two { gap: 2.4rem 2.5rem; } .rooms li { grid-template-columns: 3.1rem minmax(0, 1fr) 4rem; } .rooms .bar { grid-row: 2; grid-column: 2 / 4; margin: .15rem 0 .1rem; height: 7px; } }
+@media (max-width: 42rem) {
+  .two, .three { grid-template-columns: minmax(0, 1fr); }
+  header .wide { gap: 1rem; } header svg { width: 5rem; } header .words { padding: 2rem 0 1.8rem; }
+  .limit { height: auto; } .limit:empty { display: none; }
+  .donut { margin: 0 auto; }
+}
+@media (prefers-reduced-motion: reduce) { .donut circle { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wide">
+    <div class="words">
+      <h1>los petit usagi</h1>
+      <p>A shared home world for VRChat. Everybody starts the game in the same place, and everybody can add to it.</p>
+      <p class="quiet" id="version">What it is made of, from version to version.</p>
+    </div>
+    <svg viewBox="0 0 120 130" aria-hidden="true" fill="none" stroke="#d3ab58" stroke-width="2">
+      <path d="M4 130V52H18V34H34V18H48V6H72V18H86V34H102V52H116V130"/>
+      <path d="M18 130V62H32V44H46V30H74V44H88V62H102V130"/>
+      <path d="M34 130V72H46V56H74V72H86V130" fill="#d3ab58" stroke="none"/>
+    </svg>
+  </div>
+  <div class="steps"></div>
+</header>
+<main class="wide">
+  <noscript><p style="margin-top:2rem">This page draws <a href="numbers.json">numbers.json</a> with a script. Without one, the numbers are all in there.</p></noscript>
+  <p id="wrong" role="alert" hidden style="margin-top:2rem">The numbers did not load. They are in <a href="numbers.json">numbers.json</a>.</p>
+  <div id="page" hidden>
+    <section aria-labelledby="h-size">
+      <h2 id="h-size">The download</h2>
+      <p class="quiet">The large number is what you download. The ring is the same thing unpacked. The scene in it is where everything stands, with the parts that never move joined together.</p>
+      <div class="two" id="platforms"></div>
+    </section>
+    <section aria-labelledby="h-all">
+      <h2 id="h-all">All of it</h2>
+      <dl class="all" id="all"></dl>
+    </section>
+    <section aria-labelledby="h-rooms">
+      <h2 id="h-rooms">Room by room</h2>
+      <p class="quiet" id="shared"></p>
+      <div class="two">
+        <div><h3 id="h-tris">Triangles, in thousands</h3><ol class="rooms" id="triangles" aria-labelledby="h-tris"></ol></div>
+        <div><h3 id="h-tex">Textures, in millions of pixels</h3><ol class="rooms" id="textures" aria-labelledby="h-tex"></ol></div>
+      </div>
+      <details><summary>Everything about each room, as a table</summary><div class="scroll" tabindex="0" role="region" aria-label="Table of rooms"><table id="roomtable"></table></div></details>
+    </section>
+    <section aria-labelledby="h-files">
+      <h2 id="h-files">The biggest files</h2>
+      <p class="quiet">Unpacked, as they are in the world.</p>
+      <div class="two" id="files"></div>
+    </section>
+    <section aria-labelledby="h-time">
+      <h2 id="h-time">From version to version</h2>
+      <p class="quiet" id="history"></p>
+      <div class="three" id="trends"></div>
+      <details><summary>Every version, as a table</summary><div class="scroll" tabindex="0" role="region" aria-label="Table of versions"><table id="versiontable"></table></div></details>
+    </section>
+  </div>
+</main>
+<footer class="wide">
+  <p><a href="https://github.com/CassidyPrather/udurgh">The source</a> is on GitHub, under the AGPLv3 unless its credits say otherwise.</p>
+  <p class="quiet">The numbers on this page: <a href="numbers.json">numbers.json</a></p>
+</footer>
+<div id="tip" hidden></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const known = v => v !== null && v !== undefined;
+const whole = n => known(n) ? Math.round(n).toLocaleString("en") : "not known";
+const mb = n => !known(n) ? "not known" : n > 0 && n < .05 ? "under 0.1" : n.toLocaleString("en", {minimumFractionDigits: 1, maximumFractionDigits: 1});
+
+/** An element: its tag, attributes, and children. Text goes in as text, never as markup. */
+function el(tag, attributes = {}, ...children) {
+  const svg = ["svg", "g", "circle", "text", "line", "path", "rect"].includes(tag);
+  const e = svg ? document.createElementNS("http://www.w3.org/2000/svg", tag) : document.createElement(tag);
+  for (const [k, v] of Object.entries(attributes)) if (known(v)) e.setAttribute(k, v);
+  e.append(...children.filter(known));
+  return e;
+}
+const row = (cells, head) => el("tr", {}, ...cells.map((c, i) => el(head || !i ? "th" : "td", {scope: head ? "col" : i ? null : "row"}, c)));
+
+function tip(x, y, value, name) {
+  const t = $("tip");
+  t.hidden = value === undefined;
+  if (t.hidden) return;
+  t.replaceChildren(el("b", {}, value), name);
+  t.style.left = Math.max(8, Math.min(x + 14, innerWidth - t.offsetWidth - 8)) + "px";
+  t.style.top = Math.max(8, y - t.offsetHeight - 12) + "px";
+}
+
+const SLICES = [["Textures", "textures_mb", "--c1"], ["The scene", "levels_mb", "--c2"], ["Meshes", "meshes_mb", "--c3"], ["Sounds", "sounds_mb", "--c4"]];
+
+function platform(name, p, limit) {
+  const box = el("div", {}, el("h3", {}, name),
+    el("p", {class: "size"}, mb(p.download_mb), known(p.download_mb) ? el("small", {}, " MB") : null));
+  const under = el("div", {class: "limit"});
+  if (limit && known(p.download_mb)) {
+    const bar = el("i");
+    bar.style.width = Math.min(100, 100 * p.download_mb / limit) + "%";
+    under.append(el("div", {class: "meter", "aria-hidden": "true"}, bar),
+      el("p", {class: "quiet small"}, "of the " + limit + " MB that Quest allows" + (p.download_mb > limit ? ". Too much" : "")));
+  } else if (!limit) under.append(el("p", {class: "quiet small"}, "A PC has no limit."));
+  box.append(under);
+  const all = p.unpacked_mb;
+  if (!known(all) || SLICES.some(s => !known(p[s[1]]))) {
+    box.append(el("p", {class: "quiet"}, "What this one is made of was not written down."));
+    return box;
+  }
+  const parts = SLICES.map(([label, key, colour]) => ({label, size: p[key], colour}));
+  parts.push({label: "The rest", size: Math.max(0, all - parts.reduce((n, s) => n + s.size, 0)), colour: "--rest"});
+  const round = 2 * Math.PI * 70, share = s => { const n = 100 * s.size / all; return n > 0 && n < 1 ? "under 1%" : Math.round(n) + "%"; };
+  const ring = el("svg", {viewBox: "0 0 176 176", class: "donut", "aria-hidden": "true"});
+  const body = el("tbody");
+  let at = 0;
+  for (const s of parts) {
+    const long = round * s.size / all, seen = long > 6 ? long - 2 : long;
+    const arc = el("circle", {cx: 88, cy: 88, r: 70, stroke: `var(${s.colour})`, "stroke-dasharray": `${seen} ${round - seen}`,
+      "stroke-dashoffset": -at, transform: "rotate(-90 88 88)"});
+    const key = el("span", {class: "key", "aria-hidden": "true"});
+    key.style.background = `var(${s.colour})`;
+    const line = el("tr", {}, el("th", {scope: "row"}, key, s.label), el("td", {}, mb(s.size)), el("td", {}, share(s)));
+    const light = on => { arc.classList.toggle("on", on); line.classList.toggle("on", on); };
+    for (const e of [arc, line]) { e.addEventListener("pointerenter", () => light(true)); e.addEventListener("pointerleave", () => { light(false); tip(); }); }
+    arc.addEventListener("pointermove", e => tip(e.clientX, e.clientY, mb(s.size) + " MB", s.label + ", " + share(s)));
+    ring.append(arc);
+    body.append(line);
+    at += long;
+  }
+  ring.append(el("text", {x: 88, y: 90, "font-size": 25}, mb(all)), el("text", {x: 88, y: 108, class: "under"}, "MB unpacked"));
+  box.append(el("div", {class: "made"}, ring, el("table", {}, el("caption", {}, name + ", unpacked"),
+    el("thead", {}, row(["Part", "MB", "Share"], true)), body)));
+  if (known(p.light_mb) && known(p.doorways_mb)) box.append(el("p", {class: "quiet small", style: "margin-top:.9rem"},
+    `Of the textures, ${mb(p.light_mb)} MB is baked light, and ${mb(p.doorways_mb)} MB the pictures that doorways show from afar.`));
+  return box;
+}
+
+function bars(list, rooms, key, show) {
+  const sorted = rooms.filter(r => known(r[key])).sort((a, b) => b[key] - a[key]), most = Math.max(1, ...sorted.map(r => r[key]));
+  for (const r of sorted) {
+    const bar = el("i");
+    bar.style.width = 100 * r[key] / most + "%";
+    list.append(el("li", {}, el("span", {class: "door"}, r.door || ""), el("span", {}, r.title),
+      el("span", {class: "bar", "aria-hidden": "true"}, bar), el("span", {class: "value"}, show(r[key]))));
+  }
+}
+
+/** Plain words for a file, where there are any. */
+function called(file, rooms) {
+  const name = file.split("/").pop(), room = rooms.find(r => file.startsWith("Rooms/" + r.id + "/"));
+  if (name === "LightVolumeAtlas.asset") return "The light in the air";
+  if (name === "LightingData.asset") return "Where the light goes";
+  if (/^Lightmap-.*_light/.test(name)) return "Light on the walls";
+  if (/^Lightmap-.*_dir/.test(name)) return "Which way that light falls";
+  if (file.startsWith("World/Windows/")) return "A picture in a doorway";
+  if (room && name.endsWith(".fbx")) return room.title + ": its meshes";
+  if (room) return room.title + (/\.(jpe?g|png)$/.test(name) ? ": a texture" : /\.ogg$/.test(name) ? ": a sound" : "");
+  return /\.shader$/.test(name) ? "A shader" : file.startsWith("Shared/") ? "Shared by the rooms" : name;
+}
+
+function files(name, list, rooms) {
+  const rows = [];  // the same thing in numbered pieces is one line
+  for (const f of list) {
+    const alike = f.file.replace(/\d+(?=_comp_)/, "*"), last = rows[rows.length - 1];
+    if (last && last.alike === alike && last.mb === f.mb) last.n++;
+    else rows.push({alike, file: f.file, mb: f.mb, n: 1});
+  }
+  const body = el("tbody");
+  for (const f of rows.slice(0, 10)) body.append(el("tr", {},
+    el("th", {scope: "row"}, called(f.file, rooms) + (f.n > 1 ? ` (${f.n} files)` : ""), el("span", {class: "path"}, f.n > 1 ? f.alike : f.file)),
+    el("td", {}, mb(f.mb) + (f.n > 1 ? " each" : ""))));
+  return el("div", {}, el("h3", {}, name), rows.length
+    ? el("table", {}, el("thead", {}, row(["File", "MB"], true)), body) : el("p", {class: "quiet"}, "Not written down for this version."));
+}
+
+function trend(title, unit, points, limit) {
+  const have = points.filter(p => known(p.y)), box = el("div", {class: "trend"}, el("h3", {}, title));
+  if (!have.length) { box.append(el("p", {class: "quiet"}, "Not written down yet.")); return box; }
+  const end = have[have.length - 1], text = p => (unit === "MB" ? mb(p.y) : whole(p.y)) + " " + unit;
+  const label = have.length > 1 ? `${title}: ${text(have[0])} in version ${have[0].x}, ${text(end)} in version ${end.x}.` : `${title}: ${text(end)} in version ${end.x}.`;
+  const svg = el("svg", {role: "img", "aria-label": label, tabindex: 0});
+  box.append(svg);
+  const top = Math.max(limit || 0, ...have.map(p => p.y)) * 1.12;
+  const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000].find(s => top / s <= 4) || top;
+  let spots = [], chosen = -1, hair;
+  const draw = () => {
+    const w = svg.clientWidth || 300, left = 34, right = w - 14, floor = 160;
+    const X = i => points.length > 1 ? left + 14 + (right - left - 28) * i / (points.length - 1) : (left + right) / 2, Y = v => floor - (floor - 14) * v / top;
+    svg.replaceChildren();
+    for (let v = 0; v <= top; v += step) svg.append(el("line", {class: "grid", x1: left, x2: right, y1: Y(v), y2: Y(v)}),
+      el("text", {x: left - 7, y: Y(v) + 4, "text-anchor": "end"}, String(v)));
+    if (limit) svg.append(el("line", {class: "most", x1: left, x2: right, y1: Y(limit), y2: Y(limit)}),
+      el("text", {x: right, y: Y(limit) - 6, "text-anchor": "end"}, "the most Quest allows"));
+    hair = el("line", {class: "hair", y1: 14, y2: floor, visibility: "hidden"});
+    svg.append(hair);
+    spots = points.map((p, i) => ({...p, i, px: X(i), py: known(p.y) ? Y(p.y) : null}));
+    let d = "", up = true;
+    for (const s of spots) { if (s.py === null) up = true; else { d += (up ? "M" : "L") + s.px + " " + s.py; up = false; } }
+    if (have.length > 1) svg.append(el("path", {class: "line", d}));
+    spots = spots.filter(s => s.py !== null);
+    const last = spots[spots.length - 1];
+    for (const s of spots) if (s === last || spots.length <= 12 || !points.some((p, i) => known(p.y) && Math.abs(i - s.i) === 1)) svg.append(el("circle", {class: "dot", cx: s.px, cy: s.py, r: 5}));
+    svg.append(el("text", {class: "now", x: spots.length > 1 ? right : last.px, y: Math.min(floor - 6, 24 + Math.max(...spots.filter(s => s.px > last.px - 90).map(s => s.py))), "text-anchor": spots.length > 1 ? "end" : "middle"}, text(last)));
+    svg.append(el("text", {x: X(points.length - 1), y: floor + 20, "text-anchor": "middle"}, String(points[points.length - 1].x)));
+    if (points.length > 1) svg.append(el("text", {x: X(0), y: floor + 20, "text-anchor": "middle"}, String(points[0].x)));
+  };
+  const show = i => {
+    chosen = i;
+    hair.setAttribute("visibility", i < 0 ? "hidden" : "visible");
+    if (i < 0) return tip();
+    const s = spots[i], at = svg.getBoundingClientRect();
+    hair.setAttribute("x1", s.px); hair.setAttribute("x2", s.px);
+    tip(at.left + s.px, at.top + s.py, text(s), "Version " + s.x + ", " + day(s.date));
+  };
+  svg.addEventListener("pointermove", e => {
+    const x = e.clientX - svg.getBoundingClientRect().left;
+    show(spots.reduce((best, s, i) => Math.abs(s.px - x) < Math.abs(spots[best].px - x) ? i : best, 0));
+  });
+  svg.addEventListener("pointerleave", () => show(-1));
+  svg.addEventListener("focus", () => { if (svg.matches(":focus-visible")) show(spots.length - 1); });
+  svg.addEventListener("blur", () => show(-1));
+  svg.addEventListener("keydown", e => {
+    const by = {ArrowLeft: -1, ArrowRight: 1}[e.key];
+    if (by) { show(Math.max(0, Math.min(spots.length - 1, chosen + by))); e.preventDefault(); }
+    else if (e.key === "Escape") show(-1);
+  });
+  new ResizeObserver(draw).observe(svg);
+  return box;
+}
+
+const day = date => new Date(date).toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric", timeZone: "UTC"});
+
+function page(data) {
+  const all = data.versions, now = all[all.length - 1], rooms = data.rooms, sum = now.totals;
+  const hour = new Date(now.date).toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit", timeZone: "UTC"});
+  $("version").textContent = `Version ${now.pc_version} for PC and ${now.quest_version} for Quest, uploaded on ${day(now.date)} at ${hour} UTC.`;
+  $("platforms").append(platform("PC", now.pc), platform("Quest", now.quest, data.quest_limit_mb));
+
+  for (const [name, n] of [["rooms", sum.rooms], ["triangles", sum.triangles], ["meshes", sum.meshes], ["materials", sum.materials],
+    ["textures", sum.textures], ["sounds", sum.sounds], ["lights", sum.lights], ["scripts", sum.scripts]])
+    $("all").append(el("div", {}, el("dt", {}, name), el("dd", {}, whole(n))));
+
+  $("shared").textContent = `A number is a door. All rooms also share ${whole(data.shared.textures)} textures and ${whole(data.shared.sounds)} sounds, which are not counted here.`;
+  bars($("triangles"), rooms, "triangles", n => whole(n / 1000));
+  bars($("textures"), rooms, "megapixels", n => n.toLocaleString("en", {minimumFractionDigits: 1}));
+  $("roomtable").append(el("caption", {}, "Meshes are separate parts. MB is the room's own files, unpacked."),
+    el("thead", {}, row(["Room", "Door", "Triangles", "Meshes", "Materials", "Textures", "Million pixels", "Sounds", "Lights", "MB on PC", "MB on Quest"], true)),
+    el("tbody", {}, ...rooms.map(r => row([r.title, r.door || "none", whole(r.triangles), whole(r.meshes), whole(r.materials), whole(r.textures),
+      r.megapixels.toLocaleString("en", {minimumFractionDigits: 1}), whole(r.sounds), whole(r.lights), mb(r.pc_mb), r.quest ? mb(r.quest_mb) : "not there"]))));
+
+  $("files").append(files("PC", data.biggest_pc, rooms), files("Quest", data.biggest_quest, rooms));
+
+  $("history").textContent = all.length > 1 ? `${all.length} versions are written down here. The light of the last one took ${known(now.bake_minutes) ? whole(now.bake_minutes) + " minutes" : "a time nobody noted"} to bake.`
+    : "This is the first version that was written down. The next ones will stand beside it." + (known(now.bake_minutes) ? ` Its light took ${whole(now.bake_minutes)} minutes to bake.` : "");
+  const line = (x, y) => all.map(v => ({x: v[x], y: y(v), date: v.date}));
+  $("trends").append(trend("PC download", "MB", line("pc_version", v => v.pc.download_mb)),
+    trend("Quest download", "MB", line("quest_version", v => v.quest.download_mb), data.quest_limit_mb),
+    trend("Baking the light", "minutes", line("pc_version", v => v.bake_minutes)));
+  $("versiontable").append(el("thead", {}, row(["Uploaded", "PC version", "Quest version", "PC, MB", "Quest, MB", "Bake, minutes", "Rooms", "Triangles", "Textures"], true)),
+    el("tbody", {}, ...all.slice().reverse().map(v => row([day(v.date), v.pc_version, v.quest_version, mb(v.pc.download_mb), mb(v.quest.download_mb),
+      whole(v.bake_minutes), whole(v.totals.rooms), whole(v.totals.triangles), whole(v.totals.textures)].map(String)))));
+  $("page").hidden = false;
+}
+
+fetch("numbers.json", {cache: "no-cache"}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(page)
+  .catch(e => { console.error(e); $("page").hidden = true; $("wrong").hidden = false; });
+</script>
+</body>
+</html>
