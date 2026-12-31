@@ -6,6 +6,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
 sys.path.append(str(pathlib.Path(__file__).resolve().parent / "Rain"))
+import crockery
 import flora
 import furniture as f
 import horizon
@@ -994,10 +995,6 @@ def ball_of_wool(p, at, rad, colour, seed=0):
             p.tube([tuple(Vector(at) + way @ Vector((math.cos(a) * out, y, math.sin(a) * out))) for a in (math.tau * i / 8 for i in range(9))], rad * .15, "quilt", seg=3, colour=colour)
 
 
-def vase(p, at, prof, mat, seg=20, **k):
-    p.lathe(prof, at, mat, seg, caps=False, **k)
-
-
 def jam_jar(p, at, k=1, fill=0, inside="glass_clear"):
     """Glass, with a thread for a lid that is long gone."""
     p.lathe([(0, .0045), (.027 * k, .004), (.0325 * k, 0), (.0372 * k, .003), (.0385 * k, .008), (.0385 * k, .076 * k), (.0372 * k, .083 * k), (.0335 * k, .0895 * k), (.0318 * k, .0930 * k), (.0334 * k, .0960 * k),
@@ -1021,9 +1018,9 @@ for y0, s_, stack in ((SHELVES[1], .02, ((.036, .24, .18, "#6b4a6e", 6), (.028, 
         book(In(b, (s_, y, F_ - .12), (0, q, 0)), (a / 2, t / 2, 0), (0, 0, 90), t, a, d_, c)
         y += t
 # Pots that somebody made, a shell, a jar of feathers, and a fern that likes it up here.
-vase(b, (.10, SHELVES[3], .20), [(0, .004), (.045, 0), (.075, .05), (.085, .10), (.060, .16), (.032, .19), (.036, .21), (.030, .212), (.026, .19), (0, .17)], "glaze", 24)
-vase(b, (-.03, SHELVES[3], .27), [(0, .004), (.034, 0), (.044, .03), (.040, .075), (.047, .085), (.041, .086), (0, .06)], "deco_blue_gloss", 20)
-vase(b, (L(2) + .04, SHELVES[2], .22), [(0, .004), (.055, 0), (.095, .045), (.100, .085), (.088, .088), (.05, .03), (0, .02)], "glaze", 24)
+crockery.crock(b, "07", (.10, SHELVES[3], .20))
+crockery.crock(b, "45", (-.03, SHELVES[3], .27), (0, 200, 0))
+crockery.crock(b, "15", (L(2) + .012, SHELVES[2], .262))
 jam_jar(b, (L(2) - .13, SHELVES[2], .24), 1.15)
 for i in range(4):
     q = i * 1.7
@@ -2486,6 +2483,14 @@ with aside():
         for x in (-.188, .188):
             cr.lathe([(.0036, 0), (0, .0032)], (x + sawn.uniform(-.006, .006), .4125, z + sawn.uniform(-.02, .02)), "iron", 6, caps=False)
 book(In(cr, (-.08, .413, .03), (0, 24, 0)), (.10, .014, 0), (0, 0, 90), .028, .20, .14, "#4f6f4a")
+at = place((6.50, floor_y(6.5) + .002, 4.42), (0, 14, 0)) @ Vector((-.138, .4145, -.122))
+full = r.part("tea", at, edible=dict(drink=True, hot=True, stages=["tea_dry_3"], returns=25, name="Tea"))
+drunk = r.part("tea_dry", at, loose=True)
+for mug_ in (full, drunk):
+    crockery.crock(mug_, "54", (0, 0, 0), (0, 150, 0))
+full.lathe([(crockery.across("54", .088) + .0006, .0885), (.034, .0880), (0, .0880)], (0, 0, 0), "tea", 32, caps=False)
+dregs = crockery.lies("54", 0, 0)
+drunk.lathe([(.0165, dregs + .0004), (.0140, dregs + .0012), (0, dregs + .0012)], (.002, 0, .001), "tea", 14, caps=False, wobble=.2)
 
 # The gutter is full, and what it cannot hold goes over the edge.
 high_, deep_ = gy(2.6) - GR - .01, WY

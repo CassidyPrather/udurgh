@@ -1270,8 +1270,8 @@
    "name": "larder",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["c_enamel", "c_check", "paint", "ink", "c_wool", "brass_dull", "soil", "c_log", "steel", "c_grey", "c_tartan", "c_wicker", "c_rag", "c_iron", "glass_amber", "brass", "linen", "c_firs"],
-   "tris": 19206,
+   "mats": ["c_enamel", "c_check", "paint", "ink", "c_wool", "brass_dull", "soil", "c_log", "steel", "c_grey", "c_tartan", "c_wicker", "c_rag", "crockery", "c_iron", "glass_amber", "brass", "linen", "c_firs"],
+   "tris": 21532,
    "loose": true,
    "lm": 0,
    "touch": {
@@ -2853,5 +2853,5 @@
    [28, 10, 31]
   ]
  },
- "triangles": 220018
+ "triangles": 222344
 }

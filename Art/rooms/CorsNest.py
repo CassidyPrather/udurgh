@@ -7,6 +7,7 @@ import sys
 import bmesh
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
+import crockery
 import flora
 import furniture as f
 import horizon
@@ -1758,10 +1759,10 @@ on = In(dr, (.06, top_, .04), rot=(0, 24, 0))
 on.lathe([(0, 0), (.066, 0), (.072, .004), (.072, .011), (.067, .014), (.063, .0105), (.063, .008), (0, .008)], (0, 0, 0), "twig_pale", 36)
 on.sheet(lambda u, v: (.0625 * v * math.cos(-2 * math.pi * u), .0115, .0625 * v * math.sin(-2 * math.pi * u)), 32, 1, "mirror")
 loft(on, [oval((0, .007, z), (w_, 0, 0), (0, .0065, 0), 14) for z, w_ in ((.066, .012), (.085, .009), (.12, .011), (.165, .014), (.185, .010), (.190, .004))], "twig_pale")
-dr.lathe([(.028, 0), (.030, .004), (.052, .020), (.055, .022), (.053, .024), (.045, .018), (.026, .007), (0, .006)], (.38, top_, -.04), "brass_dull", 24)
+crockery.crock(dr, "18", (.38, top_, -.04))
 for k in range(7):
-    q = k * 2.4
-    dr.ball(.006, (.38 + .017 * math.cos(q) * (k % 3 + .6) / 1.6, top_ + .012 + .002 * (k % 3), -.04 + .017 * math.sin(q) * (k % 3 + .6) / 1.6), ("cherry", "brass", "amber_gem")[k % 3], seg=10)
+    x, z = .0074 * math.sqrt(k + .3) * math.cos(k * 2.4), .0074 * math.sqrt(k + .3) * math.sin(k * 2.4)
+    dr.ball(.006, (.38 + x, top_ + crockery.lies("18", x, z, .006), -.04 + z), ("cherry", "brass", "amber_gem")[k % 3], seg=10)
 
 lm = r.part("dresser_lamp", tuple(dm @ Vector((-.36, top_, .0))), lamp=dict(bulb="amber_lamp", light=dict(colour="#ffb657", power=5, reach=5.5, at=[0, .2, 0])), smooth_angle=60)
 lm.lathe([(0, 0), (.066, 0), (.073, .006)] + [(q.x, q.y) for q in flow([(.071, .015, 0), (.050, .024, 0), (.026, .034, 0), (.026, .052, 0), (.034, .070, 0), (.025, .090, 0), (.014, .110, 0), (.017, .130, 0)], 2)], (0, 0, 0), "twig_pale", 28)

@@ -672,7 +672,7 @@
    "at": [-3.8742, 0.0, 8.241],
    "rot": [-0.0, 103.707, 0.0],
    "mats": ["enamel", "bare_metal", "hide", "wool", "soft", "paint", "paint_gloss", "leaf", "prints", "moulded"],
-   "tris": 4180,
+   "tris": 4183,
    "lm": 1.6
   },
   {
@@ -1488,8 +1488,8 @@
    "name": "noodle_shelf",
    "at": [-3.6282, 1.42, 5.7926],
    "rot": [-0.0, 55.5816, 0.0],
-   "mats": ["enamel", "bare_metal", "paint_gloss", "jar_glass", "moulded", "oak", "carton", "prints", "wool"],
-   "tris": 5946,
+   "mats": ["enamel", "bare_metal", "paint_gloss", "crockery", "jar_glass", "moulded", "oak", "carton", "prints", "wool"],
+   "tris": 8758,
    "lm": 1.5,
    "touch": {
     "sounds": ["china_0", "tink_1"],
@@ -1776,8 +1776,8 @@
    "name": "sill_mug",
    "at": [1.5968, 0.541, 10.6853],
    "rot": [-0.0, 23.9559, 0.0],
-   "mats": ["paint_gloss"],
-   "tris": 739,
+   "mats": ["crockery", "paint_gloss"],
+   "tris": 2579,
    "turned": true,
    "loose": true,
    "grab": {
@@ -2907,5 +2907,5 @@
    [21, 15, 42]
   ]
  },
- "triangles": 226854
+ "triangles": 231509
 }

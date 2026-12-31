@@ -678,8 +678,8 @@
    "name": "shelf_things",
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
-   "mats": ["book", "paper", "brass_dull", "glaze", "deco_blue_gloss", "glass_clear", "leaf_dark", "clay", "soil", "foliage", "copper", "hide", "gum", "quilt", "rope"],
-   "tris": 9728,
+   "mats": ["book", "paper", "brass_dull", "crockery", "glass_clear", "leaf_dark", "clay", "soil", "foliage", "copper", "hide", "gum", "quilt", "rope"],
+   "tris": 19016,
    "lm": 0.5
   },
   {
@@ -1047,7 +1047,7 @@
    "at": [0.0, 0.0, 0.0],
    "rot": [0.0, 0.0, 0.0],
    "mats": ["book", "paper", "paint_gloss", "rubber", "cut_wood", "deco_blue_gloss", "umbrella", "ink", "swing_paint", "turned", "glass_clear", "rainwater"],
-   "tris": 1456,
+   "tris": 1830,
    "lm": 0.6,
    "touch": {
     "sounds": ["page_0"],
@@ -1456,6 +1456,28 @@
     "sounds": ["wood_2", "wood_3"],
     "volume": 0.4
    }
+  },
+  {
+   "name": "tea_3",
+   "at": [6.3366, 0.3549, 4.335],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["crockery", "tea"],
+   "tris": 3176,
+   "edible": {
+    "drink": true,
+    "hot": true,
+    "stages": ["tea_dry_3"],
+    "returns": 25,
+    "name": "Tea"
+   }
+  },
+  {
+   "name": "tea_dry_3",
+   "at": [6.3366, 0.3549, 4.335],
+   "rot": [0.0, 0.0, 0.0],
+   "mats": ["crockery", "tea"],
+   "tris": 3134,
+   "loose": true
   },
   {
    "name": "garden",
@@ -2325,5 +2347,5 @@
    [17.9, 8, 11]
   ]
  },
- "triangles": 215969
+ "triangles": 231941
 }

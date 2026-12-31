@@ -259,7 +259,7 @@ def bowl(p, at, rad=.075, tone=CREAM, full=0, plain=False):
     x, y, z = at
     k = rad / .075
     if plain:
-        p.lathe([(.036 * k, .0), (.036 * k, .010 * k), (.058 * k, .028 * k), (.075 * k, .070 * k), (.069 * k, .066 * k), (.050 * k, .028 * k), (0, .014 * k)], at, "paint_gloss", 24, caps=False, colour=tone)
+        p.lathe([(.036 * k, .0), (.036 * k, .010 * k), (.058 * k, .028 * k), (.075 * k, .070 * k), (.069 * k, .066 * k), (.050 * k, .028 * k), (0, .014 * k)], at, "paint_gloss", 40, caps=False, colour=tone)
         return
     p.lathe([(0, .005), (.031 * k, .0), (.0355 * k, .0006), (.0350 * k, .0105 * k), (.052 * k, .0205 * k), (.067 * k, .041 * k), (.0735 * k, .0597 * k), (.075 * k, .0690 * k), (.0735 * k, .0710 * k), (.071 * k, .0660 * k), (.062 * k, .039 * k), (.046 * k, .022 * k), (0, .012 * k)], at, "paint_gloss", 30, caps=False,
             colour=lambda q: rgb(ORANGE) if q[1] > y + .0600 * k and math.hypot(q[0] - x, q[2] - z) > .0715 * k else rgb(tone))

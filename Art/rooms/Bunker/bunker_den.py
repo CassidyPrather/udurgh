@@ -4,6 +4,7 @@ from bunker_base import *
 from bunker_shell import HOME, TUNNEL, SHAFT, SHAFT_R, RING, home_h, tunnel_h, WIN, win_m, LOWY, BASE
 from bunker_home import W, IRON_, wood, woodd, drab, darkp, bowl, can, sticks, pad, up_pad, leaf_, CAN
 from shell import along
+import crockery
 import furniture as f
 from random import Random
 
@@ -381,10 +382,11 @@ for y in (0, .36):
     for x in (-.40, .40):
         plate(sh, [(x, y - .014, .02), (x, y - .014, .20), (x, y - .034, .19), (x, y - .13, .02)], .012, "enamel", .002, colour=INK, out=(1, 0, 0))
         sh.box((.012, .06, .008), (x, y + .03, .208), "bare_metal", bevel=.002)
-for i in range(4):
-    bowl(sh, (-.36, .015 + i * .024, .115), .075, ("#33413e", CREAM, "#c4632a", "#33413e")[i], 0, True)
-for i in range(3):
-    bowl(sh, (-.18, .015 + i * .022, .11), .062, ("#e4ddca", "#5f8f82", "#e4ddca")[i], 0, True)
+with finely(sh, .0115):
+    for i in range(3):
+        bowl(sh, (-.36, .015 + i * .024, .115), .075, ("#33413e", CREAM, "#c4632a")[i], 0, True)
+        bowl(sh, (-.18, .015 + i * .022, .11), .062, ("#e4ddca", "#5f8f82", "#e4ddca")[i], 0, True)
+crockery.crock(sh, "01", (-.36, .0835, .115), (0, 200, 0))     # one that somebody threw, and it does not quite nest
 with finely(sh, .017):
     for x, h, c in ((-.02, .15, "#e2b862"), (.09, .13, "#7a3a22"), (.20, .16, "#e9e2cc")):   # rice, chilli, salt
         glass_jar(sh, (x, .014, .11), h, .043, 16, walls=False)
@@ -691,9 +693,9 @@ with finely(bn, .0118):
     ring = lambda z, k: [((.0128 - (.0008 if i % 2 else 0)) * k * cos(TAU * i / 24), .0065 + (.0128 - (.0008 if i % 2 else 0)) * k * sin(TAU * i / 24), z) for i in range(24)]
     bn.loft([ring(-.0240, .95), ring(-.0225, 1), ring(-.0045, 1), ring(-.0030, .95)], "moulded", soft=False, colour=ORANGE)       # the wheel that makes it sharp
 sm2 = r.part("sill_mug", *on(inside, (.98, 0, .17), (0, 30, 0)), smooth_angle=50, turned=True, loose=True, grab=dict(name="Mug", mass=.3, sounds=["mug_0", "china_1"], volume=.35))
+crockery.crock(sm2, "34", (0, 0, 0), (0, 28, 0))
 with finely(sm2):
-    cup(sm2, (0, 0, 0), .09, .040, 118, None, "#dcd6c4", rim=glaze("#8a5a34"))
-    sm2.lathe([(.0268, .0066), (0, .0071)], (0, 0, 0), "paint_gloss", 20, caps=False, colour="#6a4a30")      # cold, and nearly all drunk
+    sm2.lathe([(crockery.across("34", .0130) + .0006, .0130), (0, .0132)], (0, 0, 0), "paint_gloss", 28, caps=False, colour="#6a4a30")      # cold, and nearly all drunk
 
 # -- the tunnel ----------------------------------------------------------------------------------------------------------------------------------------------
 def TL(s, side=0):

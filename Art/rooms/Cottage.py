@@ -12,6 +12,7 @@ sys.path[:0] = [str(HERE.parent / "lib"), str(HERE / "Cottage")]
 import random
 
 import bmesh
+import crockery
 import furniture as f
 import kit
 from kit import Room, mix, place, rotation, through
@@ -1512,8 +1513,7 @@ into(pots, L2M, lambda p: (
       p.lathe([(.046 + .003 * (s * 100 % 2), .088), (.035, .099), (.034, .112), (0, .114)], (s, 1.541, .235), "c_check" if t_ == "#c23a34" else "c_wool", 16, caps=False, colour="#ffffff" if t_ == "#c23a34" else t_, wobble=.05),
       label(p, s, 1.566, .235, .040, .040)) for s, c_, t_ in JAR],
     f.books(p, (1.42, 1.541, .225), .50, "c_wool", rng, 0, .22, .15),
-    p.lathe([(.054, 0), (.095, .016), (.098, .0185), (.095, .0215), (.066, .009), (0, .007)], (2.05, 1.574, .225), "c_enamel", 26), [p.lathe([(.080, .011), (.098, .0185), (.090, .0215)], (2.05, 1.541 + .011 * j, .225), "c_enamel", 26, caps=False) for j in range(3)],
-    p.lathe([(.055, 0), (.075, .004), (.080, .05), (.076, .056), (.070, .05), (.052, .012), (0, .010)], (2.05, 1.5815, .225), "c_enamel", 24, colour="#a92c2a"),
+    p.lathe([(.054, 0), (.095, .016), (.098, .0185), (.095, .0215), (.066, .009), (0, .007)], (2.05, 1.574, .225), "c_enamel", 48), [p.lathe([(.080, .011), (.098, .0185), (.090, .0215)], (2.05, 1.541 + .011 * j, .225), "c_enamel", 48, caps=False) for j in range(3)],
     # A cocoa tin, a pan, a loaf that somebody has begun.
     p.box((.105, .150, .075), (.66, yy + .075, .27), "c_enamel", (0, 14, 0), bevel=.008, colour="#5a2f24"), p.box((.088, .012, .058), (.66, yy + .156, .27), "brass_dull", (0, 14, 0), bevel=.004),
     into(p, place((.66, yy, .27), (0, 14, 0)), lambda q: (q.box((.074, .070, .002), (0, .080, .0395), "paint", bevel=0, colour="#e6d2a2"), q.box((.058, .012, .002), (0, .098, .0425), "c_enamel", bevel=0, colour="#a2302c"),
@@ -1529,6 +1529,10 @@ into(pots, L2M, lambda p: (
     [p.box((.44, .062, .30), (2.10, .172 + .066 * j, .34), m_, (0, 3 * j - 3, 0), bevel=.024, segments=2, colour=c_) for j, (m_, c_) in enumerate((("c_wool", "#8f2f33"), ("c_wool", "#d9c7a2"), ("c_tartan", "#ffffff"), ("c_wool", "#3f6b5c")))],
     [p.ball(.062 - .006 * j, (1.44 + .13 * j, .486 + .058 - .006 * j, .36 - .03 * (j % 2)), "c_wool", seg=14, rough=.03, colour=c_) for j, c_ in enumerate(("#a8433c", "#e6d3ae", "#3f6b5c"))],
     p.lathe([(.085, 0), (.10, .008), (.115, .11), (.12, .17), (.110, .172), (.10, .02), (0, .015)], (2.18, .486, .34), "c_wicker", 24), rim_of(p, V((2.18, .486, .34)), .115, .115, .172, .0095, 20)))
+
+
+# On the plates, the bowl with the red flowers.
+crockery.crock(pots, "62", tuple(L2M @ V((2.05, 1.5821, .225))), (0, 40, 0))
 
 
 # The loaf, risen and slashed, and what has been cut off it.

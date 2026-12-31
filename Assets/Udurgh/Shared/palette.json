@@ -29,6 +29,7 @@
   "soft": {"colour":"#ffffff","tex":"cloth","tile":0.6,"gloss":0.1,"wrap":0.7},
   "neon": {"colour":"#3a3a3a","glow":"#ffffff","power":0.95},
   "glass_gallery": {"shader":"Glass","colour":"#5f9fc4","alpha":0.13,"gloss":0.96},
+  "crockery": {"colour":"#ffffff","tex":"crockery_big_x","gloss":0.72,"relief":false},
   "steel": {"colour":"#b9bdc2","metal":1,"gloss":0.6},
   "iron": {"colour":"#3a3d42","metal":0.8,"gloss":0.4},
   "copper": {"colour":"#c9774e","metal":1,"gloss":0.65},

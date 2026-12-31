@@ -13,6 +13,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
 import bmesh
 import bpy
+import crockery
 import flora
 import furniture as f
 from kit import Room, mix, place, through
@@ -1144,9 +1145,9 @@ for s in (-1, 1):             # rivets along both hoops
         hood.lathe([(.007, 0), (0, .004)], (x0 - .682 + .124 * i, 2.13 + .058 * s, .620), "brass", 6, (90, 0, 0), caps=False)
 for i in range(13):
     hood.box((.020, .006, .42), (x0 - .54 + .09 * i, 2.040, .31), "steel", bevel=0)
-hood.sheet(lambda u, v: (x0 - (u - .5) * (1.40 - 1.0 * v ** .8), 2.21 + 1.36 * v, .60 - .32 * v ** .8), 6, 8, "copper")
+hood.sheet(lambda u, v: (x0 - (u - .5) * (1.40 - 1.0 * v ** .8), 2.21 + 1.36 * v, .60 - .32 * v ** .8), 1, 8, "copper")
 for s in (-1, 1):
-    hood.sheet(lambda u, v, s=s: (x0 + s * (.70 - .50 * v ** .8), 2.21 + 1.36 * v, (.60 - .32 * v ** .8) * (1 - u if s < 0 else u)), 4, 8, "copper")
+    hood.sheet(lambda u, v, s=s: (x0 + s * (.70 - .50 * v ** .8), 2.21 + 1.36 * v, (.60 - .32 * v ** .8) * (1 - u if s < 0 else u)), 1, 8, "copper")
 hood.box((.41, .65, .285), (x0, 3.870, .1425), "copper", bevel=0)
 hood.box((.44, .026, .30), (x0, 3.572, .150), "brass", bevel=.005)
 hood.box((.46, .030, .31), (x0, 4.192, .155), "brass", bevel=.005)
@@ -1259,9 +1260,9 @@ kw_.lathe([(.013, .24), (.015, .255), (.012, .27), (0, .272)], (.70, TOP, .11), 
 kw_.lathe([(.030, 0), (.032, .02), (.022, .06), (.028, .11), (.020, .15), (.026, .17), (.018, .195), (0, .20)], (.82, TOP, .13), "walnut", 14, caps=False)
 # the good bowl, which is china
 ch_ = r.part("china_bowl", (kx, G, 7.45), (0, -90, 0), loose=True, smooth_angle=45, shatter=dict(of="china", count=30, mends=600))
-ch_.lathe([(.055, 0), (.050, .012), (.115, .060), (.125, .075), (.119, .075), (.05, .022), (0, .018)], (-1.16, TOP, .19), "enamel", 24, caps=False, colour="#1f5f86")
-for i, (dx, dy, dz) in enumerate(((-.045, .052, 0), (.04, .052, .035), (.03, .052, -.045), (0, .10, 0))):
-    ch_.lathe([(0, -.0465), (.0060, -.0455), (.0100, -.0400), (.0235, -.0300), (.0340, -.0120), (.0350, .0070), (.0265, .0265), (.0120, .0390), (.0055, .0430), (0, .0415)], (-1.16 + dx, TOP + dy, .19 + dz), "lacquer", 14, (0, 50 * i, 105), caps=False, wobble=.05,
+crockery.crock(ch_, "04", (-1.16, TOP, .19))
+for at, turn in (((.0287, .0436, .0089), (0, 60, 90)), ((-.0308, .0489, .0285), (0, 315, 80)), ((-.0093, .0489, -.0410), (0, 195, 80)), ((0, .0955, 0), (0, 60, 96))):     # as they come to rest in it
+    ch_.lathe([(0, -.0400), (.0052, -.0391), (.0086, -.0344), (.0202, -.0258), (.0292, -.0103), (.0301, .0060), (.0228, .0228), (.0103, .0335), (.0047, .0370), (0, .0357)], (-1.16 + at[0], TOP + at[1], .19 + at[2]), "lacquer", 14, turn, caps=False, wobble=.05,
               colour=lambda c: mix("#e2ae22", "#f4d04a", .5 + 1.2 * noise.noise(c * 45)))
 # knives on a rail of iron
 kw_.box((.42, .040, .012), (-1.55, 1.43, .018), "iron", bevel=.004)
@@ -1655,7 +1656,7 @@ for at_, wall in (((15.5, 8.955), "x"), ((8.955, 15.5), "z"), ((10.80, 10.80), "
 rg = r.part("hearth_rug", (-17.72, RUG + .0015, -7.66), (0, 6, 0), smooth_angle=60)
 oval = lambda u, v, k, y: (math.cos(2 * math.pi * u) * .88 * k * (1 + .02 * math.sin(14 * math.pi * u)), y, math.sin(2 * math.pi * u) * .50 * k * (1 + .02 * math.cos(10 * math.pi * u)))
 rg.sheet(lambda u, v: oval(u, v, 1 - .10 * v, .004 + .016 * min(1, v * 2)), 56, 2, "velvet_green")
-rg.sheet(lambda u, v: oval(u, v, .91 * (1 - v), .018 + .010 * min(1, v * 3)), 56, 3, "carpet_cream")
+rg.sheet(lambda u, v: oval(u, v, .91 * (1, 2 / 3, 0)[round(v * 2)], (.018, .028, .028)[round(v * 2)]), 56, 2, "carpet_cream")
 seats("lounge_stools", SW, both([(17.0, 6.96), (14.0, 6.96)]), both([(15.5, 7.36)]), "oak")
 
 
@@ -1786,7 +1787,7 @@ def bookcase(p, w, rows, kinds):
 
 def ornament(p, kind, x, y, z):
     if kind == "vase":
-        p.lathe([(.035, 0), (.075, .05), (.080, .10), (.035, .18), (.030, .21), (.042, .225), (0, .20)], (x, y, z), "enamel", 16, caps=False, colour="#2f7d63")
+        crockery.crock(p, "60", (x, y, z), scale=1.2)
     elif kind == "globe":
         p.lathe([(.06, 0), (.055, .012), (.010, .022), (.010, .055)], (x, y, z), "brass", 14, caps=False)
         p.ball(.082, (x, y + .14, z), "deco_blue_gloss", seg=16)
@@ -1797,7 +1798,7 @@ def ornament(p, kind, x, y, z):
         p.box((.20, .10, .13), (x, y + .05, z), "verdigris_gloss", (0, 9, 0), bevel=.006)
         p.box((.21, .022, .14), (x, y + .108, z), "brass", (0, 9, 0), bevel=.005)
     elif kind == "bowl":
-        p.lathe([(.04, 0), (.05, .012), (.11, .07), (.115, .08), (.10, .072), (0, .02)], (x, y, z), "enamel", 18, caps=False, colour=CORAL)
+        crockery.crock(p, "19", (x, y, z), scale=1.2)
 
 
 def usa(p, at, yaw, s, body, inner="ceri_pink", mat="plush", seg=9, arms=False, tilt=0):
@@ -5170,10 +5171,12 @@ SHUT = {"wall_dress", "soffit", "radiator", "round_settee", "hares_up", "hares_d
         "cafe_stools", "arcade_stools", "games_stools", "lounge_stools", "lounge_wall", "lounge_rug", "rope_bridge", "catwalk", "cat_shelves", "washing", "window_bars", "departures_rods"}
 lined = r._line
 # These stand against something, or are stood close together, and a sixth of them faces where nobody can put an eye.
-BACKED = {"hammer_box", "wall_dress", "soffit", "radiator", "lift", "prize_wall", "crockery", "peacock", "kitchen", "hood", "hearth", "fireside", "cafe_counter", "cabinets", "bookcase", "pool_table", "coat_pegs", "dartboard", "nook", "claw_machine",
+BACKED = {"hammer_box", "wall_dress", "soffit", "radiator", "lift", "prize_wall", "crockery", "peacock", "kitchen", "hood", "hearth", "fireside", "cafe_counter", "cabinets", "bookcase", "lounge_wall", "pool_table", "coat_pegs", "dartboard", "nook", "claw_machine",
           "espresso_machine", "sofa", "armchair", "letterboxes", "hop_desk", "september", "hall_end", "medallion", "way_frame", "luggage_trolley", "mirror_frame", "homeworld_board", "hares_up",
           "hares_down", "flower_boxes", "stair_rail", "window_bars", "bowl", "sconce", "directory", "intercom", "licence_plaque", "plates", "collector", "mantel_candle", "backstage", "chandelier", "pendants", "planter", "big_tub", "topiary_tub", "neon_usagi",
-          "neon_leek", "group_art", "dart_rack", "mirror_lamp", "mouse_hole", "cafe_stools", "arcade_stools", "games_stools", "lounge_stools", "game_tables", "cue_rack", "bread_board", "stock_pot", "notice_board", "departures_board", "prints", "comforts", "floor_mark", "bicycle", "coffee_tables", "cafe_tables", "chalkboard", "round_settee", "cat_shelves", "catwalk"}
+          "neon_leek", "group_art", "dart_rack", "mirror_lamp", "mouse_hole", "cafe_stools", "arcade_stools", "games_stools", "lounge_stools", "game_tables", "cue_rack", "bread_board", "stock_pot", "notice_board", "departures_board", "prints", "comforts", "floor_mark", "bicycle", "coffee_tables", "cafe_tables", "chalkboard", "round_settee", "cat_shelves", "catwalk", "rope_bridge", "bridge_landings", "cake_stand", "letterbox"}
+# And these move, or break, or burn, but never leave where they stand.
+STAYS = {p.name for p in r.parts if re.fullmatch(r"(china_bowl|china_plates|ficus|ash|log_basket|home_mat_lit)(_\d+)?", p.name)}
 
 
 def overlooked():
@@ -5185,35 +5188,46 @@ def overlooked():
             x, z = (i + own.random()) * .4, (k + own.random()) * .4
             if max(abs(x), abs(z)) < 19.86 or min(abs(x), abs(z)) < 4.85 and max(abs(x), abs(z)) < 22.42:
                 eyes.append(Vector((x, floor + own.uniform(low, high), z)))
+    hall = len(eyes)
     eyes += [Vector((own.uniform(-2.25, 2.25), own.uniform(G + .2, L2 + 2.7), s * own.uniform(22.45, 28.8))) for s in (-1, 1) for _ in range(5000)]       # the stairs
     eyes += [Vector((own.uniform(X0 + .04, X1 - .04), G + own.uniform(.1, 2.6), own.uniform(-28.8, Z0 - .12))) for _ in range(900)]
-    near = KDTree(len(eyes))
-    for i, e in enumerate(eyes):
-        near.insert(e, i)
-    near.balance()
-    points, asked = [], []
+    points, asked, trees = [], [], {}
     for p in r.parts:
-        if any(p.rig.get(k) for k in ("loose", "grab", "swing", "edible")):     # these can be taken away
+        # What can be taken away hides nothing but itself.
+        if any(p.rig.get(k) for k in ("loose", "grab", "swing", "edible")) and p.name not in STAYS:
             continue
+        mine = []
         to = Matrix.Translation(p.at) @ place((0, 0, 0), p.rot)
         p.bm.normal_update()
-        backed, last = re.sub(r"_\d+$", "", p.name) in BACKED, None
+        backed, last = re.sub(r"_\d+$", "", p.name) in BACKED or p.name in STAYS, None
         for three in p.bm.calc_loop_triangles():        # a bent face hides behind itself, unless it is asked about as it is cut
             f_ = three[0].face
             spec = r._spec(p.slots[f_.material_index])
             if spec.get("shader") not in (None, "Surface") or any(spec.get(k) for k in ("alpha", "cutout", "sway")):
                 continue
             at = [to @ q.vert.co for q in three]
-            points.extend(at)
+            mine.extend(at)
             if backed and not spec.get("twosided"):
                 if f_ is not last:
                     asked.append((p, f_, []))
                 asked[-1][2].append(at)
                 last = f_
-    tree = BVHTree.FromPolygons(points, [(i, i + 1, i + 2) for i in range(0, len(points), 3)])
+        if p.name in STAYS:
+            trees[p] = mine
+        else:
+            points.extend(mine)
+    trees = {p: BVHTree.FromPolygons(q, [(i, i + 1, i + 2) for i in range(0, len(q), 3)]) for p, q in ((None, points), *((p, points + mine) for p, mine in trees.items()))}
+    # Nobody has a head in a cupboard, or in a sofa: whoever looks can look at least four feet some way or other, and still be in the hall.
+    ways = [Vector((math.cos(k * 2.4), h, math.sin(k * 2.4))).normalized() * 1.2 for k, h in enumerate((0, .1, .2, .3, .5, .8, 0, .1, .2, .3, .5, .8, 1.5, 3, 0, .1, .2, .3, .5, .8, 0, .1, .2, .3))]
+    free = lambda e: any((max(abs(q.x), abs(q.z)) < 19.86 or min(abs(q.x), abs(q.z)) < 4.85) and trees[None].ray_cast(e, way, 1.2)[0] is None for way in ways for q in (e + way,))
+    shut_in = {i for i, e in enumerate(eyes[:hall]) if not free(e)}
+    near = KDTree(len(eyes))
+    for i, e in enumerate(eyes):
+        near.insert(e, i)
+    near.balance()
     around, gone, tris = {}, {}, 0
 
-    def seen(at):
+    def seen(at, tree, slits):
         mid = sum(at, Vector()) / 3
         n = (at[1] - at[0]).cross(at[2] - at[0])
         if n.length < 1e-9:
@@ -5231,22 +5245,57 @@ def overlooked():
         if cell not in around:
             around[cell] = [i for _, i, _ in near.find_n(Vector(cell) * 1.5, 1400)]
         tried = 0
-        for i in itertools.chain((own.choice(around[cell]) for _ in range(max(900, 24 * len(spots)))), (own.randrange(len(eyes)) for _ in range(400))):
+        for i in itertools.chain((own.choice(around[cell]) for _ in range(max(1200, 32 * len(spots)))), (own.randrange(len(eyes)) for _ in range(400))):
             q = spots[tried % len(spots)] + n * .0008
             way = eyes[i] - q
-            if way.dot(n) <= 0:
+            if way.dot(n) <= 0 or i in shut_in and not slits:
                 continue
             tried += 1
             if tree.ray_cast(q, way.normalized(), way.length)[0] is None:
                 return True
         return False
     for p, f_, cut in asked:
-        if not any(seen(at) for at in cut):
+        # An arcade cabinet has slits, and what shuts them is inside.
+        if not any(seen(at, trees.get(p, trees[None]), p.name.startswith("cabinets")) for at in cut):
             gone.setdefault(p, []).append(f_)
             tris += len(cut)
     for p, faces in gone.items():
         bmesh.ops.delete(p.bm, geom=faces, context="FACES")
     print(f"[kit] Commons: {tris} triangles that nobody could see left out")
+
+
+def whole(p):
+    """Makes one face of flat ones that lie side by side, where the picture and the colour go on over the edge as if it were not there."""
+    bm = p.bm
+    bm.normal_update()
+    uvs, cols = bm.loops.layers.uv.values(), bm.loops.layers.float_color.values()
+    worn = lambda l: [v for q in uvs for v in l[q].uv] + [v for q in cols for v in l[q]]
+    gone = []
+    for e in bm.edges:
+        if len(e.link_faces) != 2:
+            continue
+        a, b = e.link_faces
+        if a.material_index != b.material_index or a.normal.length < .5 or a.normal.dot(b.normal) < .999999:
+            continue
+        o = a.loops[0]
+        lx = max(a.loops, key=lambda l: (l.vert.co - o.vert.co).length)
+        x = lx.vert.co - o.vert.co
+        ly = max(a.loops, key=lambda l: x.cross(l.vert.co - o.vert.co).length)
+        y = ly.vert.co - o.vert.co
+        n = x.cross(y)
+        k = n.length_squared
+        if k < 1e-14:
+            continue
+
+        def runs_on(l, w0=worn(o), wx=worn(lx), wy=worn(ly)):
+            d = l.vert.co - o.vert.co
+            s, t = d.cross(y).dot(n) / k, x.cross(d).dot(n) / k
+            return abs(d.dot(n)) < 2e-5 * math.sqrt(k) and all(abs(q0 + s * (qx - q0) + t * (qy - q0) - q) < .004 for q0, qx, qy, q in zip(w0, wx, wy, worn(l)))
+        if all(runs_on(l) for l in (*a.loops, *b.loops)):
+            gone.append(e)
+    bmesh.ops.dissolve_edges(bm, edges=gone, use_verts=False)
+    ends = lambda v: [(e.other_vert(v).co - v.co).normalized() for e in v.link_edges]
+    bmesh.ops.dissolve_verts(bm, verts=[v for v in bm.verts if len(v.link_edges) == 2 and ends(v)[0].dot(ends(v)[1]) < -.9999999])
 
 
 def line_():
@@ -5274,6 +5323,9 @@ def line_():
         count += len(gone)
         bmesh.ops.delete(p.bm, geom=gone, context="FACES")
     print(f"[kit] Commons: {count} faces against floors and walls left out")
+    for p in r.parts:
+        if re.fullmatch(r"(nook|topiary|radiator|sponge|pane_jag|rope_bridge|cafe_tables)(_\d+)?", p.name):
+            whole(p)
     overlooked()
 
 
