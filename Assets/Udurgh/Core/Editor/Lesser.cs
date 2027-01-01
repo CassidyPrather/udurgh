@@ -24,6 +24,9 @@ namespace Udurgh.Editor
         public static HashSet<string> Rooms() =>
             new HashSet<string>(JObject.Parse(File.ReadAllText(WorldTools.Settings))["away_on_quest"]?.Select(a => (string)a) ?? Enumerable.Empty<string>());
 
+        /// <summary>Bytes of light volumes that are in the scene and in no file.</summary>
+        public static long Air { get; private set; }
+
         // The light volumes cannot be compressed as pictures are, and the last digits of them are noise, which does not pack.
         // Without half of each number's digits, 3% at most, they take half the room. A PC keeps them to within half a hundredth.
         private static void Round(Scene scene)
@@ -48,6 +51,7 @@ namespace Udurgh.Editor
             }
             for (int i = 0; i < numbers.Length; i++) numbers[i] = steps[numbers[i]];
             Phones.Tell("light volumes", 1, size, size, before, Phones.Packed(numbers));
+            Air = size;
             round.Apply(false, true);
             manager.LightVolumeAtlasBase = round;
             manager.LightVolumeAtlas = round;
@@ -336,6 +340,7 @@ namespace Udurgh.Editor
         public void OnProcessScene(Scene scene, BuildReport report) => Must.Do("what is rounded and left out", () =>
         {
             Phones.Begin();
+            Air = 0;
             // Not for playing in the editor.
             if (!Phones.Here && report == null) return;
             Round(scene);

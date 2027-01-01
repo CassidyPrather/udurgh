@@ -128,12 +128,11 @@ namespace Udurgh.Editor
             long Room(Texture t) => t == null ? 0 : Enumerable.Range(0, t.mipmapCount).Sum(i => (long)UnityEngine.Experimental.Rendering.GraphicsFormatUtility.ComputeMipmapSize(
                 Mathf.Max(1, t.width >> i), Mathf.Max(1, t.height >> i), t is Texture3D deep ? Mathf.Max(1, deep.depth >> i) : 1, t.graphicsFormat)) * (t is Cubemap ? 6 : 1);
             var meshes = new HashSet<Mesh>(All<MeshFilter>(scene).Select(f => f.sharedMesh).Concat(All<MeshCollider>(scene).Select(c => c.sharedMesh)).Where(Own));
-            var light = new HashSet<Texture>(LightmapSettings.lightmaps.SelectMany(l => new Texture[] { l.lightmapColor, l.lightmapDir, l.shadowMask })
-                .Concat(All<VRCLightVolumes.LightVolumeManager>(scene).Select(m => m.LightVolumeAtlas)).Where(Own));
+            var light = new HashSet<Texture>(LightmapSettings.lightmaps.SelectMany(l => new Texture[] { l.lightmapColor, l.lightmapDir, l.shadowMask }).Where(Own));
             var doors = new HashSet<Texture>(All<Renderer>(scene).SelectMany(r => r.sharedMaterials).Where(m => m != null).Distinct()
                 .SelectMany(m => m.GetTexturePropertyNameIDs().Select(m.GetTexture)).Where(t => t is Cubemap && Own(t)));
             string Of(long bytes) => (bytes / 1048576f).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
-            return $"[Udurgh] in the scene itself: meshes {Of(meshes.Sum(Bytes))} MB, light {Of(light.Sum(Room))} MB, doorways {Of(doors.Sum(Room))} MB";
+            return $"[Udurgh] in the scene itself: meshes {Of(meshes.Sum(Bytes))} MB, light {Of(light.Sum(Room) + Lesser.Air)} MB, doorways {Of(doors.Sum(Room))} MB";
         }
 
         private static IEnumerable<T> All<T>(Scene scene) where T : Component =>

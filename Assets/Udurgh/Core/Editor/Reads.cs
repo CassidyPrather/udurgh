@@ -36,7 +36,7 @@ namespace Udurgh.Editor
             ["Udurgh/Glass"] = m => Reads.Normal | Reads.Uv,
             ["Udurgh/Beam"] = m => Reads.Normal | Reads.Uv,
             ["Udurgh/RainGlass"] = m => Reads.Normal | Reads.Tangent,
-            ["Udurgh/Water"] = m => Reads.Normal | (m.GetFloat("_Thin") > 0 ? Reads.Colour : 0),
+            ["Udurgh/Water"] = m => m.GetFloat("_Thin") > 0 ? Reads.Colour : 0,
             ["Udurgh/Sky"] = m => Reads.Nothing,
             ["Udurgh/Screen"] = m => Reads.Uv,
             ["Udurgh/Arcade"] = m => Reads.Uv,

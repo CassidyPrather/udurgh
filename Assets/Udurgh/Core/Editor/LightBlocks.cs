@@ -111,7 +111,6 @@ namespace Udurgh.Editor
             return all > 0 ? (float)(off / all) : 0;
         }
 
-
         public struct ulong2 { public ulong a, b; }
 
         [BurstCompile]

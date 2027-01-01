@@ -225,7 +225,12 @@ namespace Udurgh.Editor
             texture.maxTextureSize = size;
             // What looks the same at half its size comes in at that.
             int soft = Small(assetPath);
-            texture.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Standalone", overridden = soft > 0, maxTextureSize = soft > 0 ? soft : size, format = TextureImporterFormat.Automatic, textureCompression = texture.textureCompression });
+            // Crunched, it takes half the room in a download and as much as ever in memory. It takes Unity a few seconds, once.
+            texture.SetPlatformTextureSettings(new TextureImporterPlatformSettings
+            {
+                name = "Standalone", overridden = true, maxTextureSize = soft > 0 ? soft : size, format = TextureImporterFormat.Automatic,
+                textureCompression = texture.textureCompression, crunchedCompression = true, compressionQuality = 100
+            });
             // Those can download 100 MB of world and no more, so that everybody's room fits these are a little soft.
             var phone = Phone("Android", assetPath, size);
             texture.SetPlatformTextureSettings(phone);

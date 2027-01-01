@@ -193,39 +193,30 @@ namespace Udurgh.Editor
             }
             Kind(VertexAttribute.Position, VertexAttributeFormat.Float32, 3);
             Stream((w, i) => { w.Write(at[i].x); w.Write(at[i].y); w.Write(at[i].z); });
-            if (normals != null || tangents != null)
+
+            // All the rest in one. Unity drops what the finished shader does not read, and where that empties a stream
+            // between two others the mesh is not drawn.
+            // Halves get coarse towards 1 and beyond. Sixteen whole bits from 0 to 1 are finer than a texel everywhere.
+            VertexAttributeFormat laid = !Fine ? VertexAttributeFormat.Float16 : uv != null && Inside(uv) ? VertexAttributeFormat.UNorm16 : VertexAttributeFormat.Float32;
+            VertexAttributeFormat lit = light != null && Inside(light) ? VertexAttributeFormat.UNorm16 : Fine ? VertexAttributeFormat.Float32 : VertexAttributeFormat.Float16;
+            if (normals != null) Kind(VertexAttribute.Normal, Fine ? VertexAttributeFormat.SNorm16 : VertexAttributeFormat.SNorm8, 4);
+            if (tangents != null) Kind(VertexAttribute.Tangent, VertexAttributeFormat.SNorm8, 4);
+            if (colours != null) Kind(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4);
+            if (uv != null) Kind(VertexAttribute.TexCoord0, laid, 2);
+            if (light != null) Kind(VertexAttribute.TexCoord1, lit, 2);
+            void One(System.IO.BinaryWriter w, VertexAttributeFormat as_, float x)
             {
-                if (normals != null) Kind(VertexAttribute.Normal, Fine ? VertexAttributeFormat.SNorm16 : VertexAttributeFormat.SNorm8, 4);
-                if (tangents != null) Kind(VertexAttribute.Tangent, VertexAttributeFormat.SNorm8, 4);
-                Stream((w, i) =>
-                {
-                    if (normals != null && Fine) { w.Write((short)(Fair(normals[i].x) * 32)); w.Write((short)(Fair(normals[i].y) * 32)); w.Write((short)(Fair(normals[i].z) * 32)); w.Write((short)32767); }
-                    else if (normals != null) { w.Write(Small(normals[i].x)); w.Write(Small(normals[i].y)); w.Write(Small(normals[i].z)); w.Write((sbyte)127); }
-                    if (tangents != null) { w.Write(Small(tangents[i].x)); w.Write(Small(tangents[i].y)); w.Write(Small(tangents[i].z)); w.Write((sbyte)(tangents[i].w < 0 ? -127 : 127)); }
-                });
+                if (as_ == VertexAttributeFormat.Float32) w.Write(x); else w.Write(as_ == VertexAttributeFormat.UNorm16 ? Unit(x) : Mathf.FloatToHalf(x));
             }
-            if (colours != null)
+            if (kinds.Count > 1) Stream((w, i) =>
             {
-                Kind(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4);
-                Stream((w, i) => { w.Write(colours[i].r); w.Write(colours[i].g); w.Write(colours[i].b); w.Write(colours[i].a); });
-            }
-            if (uv != null || light != null)
-            {
-                // Halves get coarse towards 1 and beyond. Sixteen whole bits from 0 to 1 are finer than a texel everywhere.
-                VertexAttributeFormat laid = !Fine ? VertexAttributeFormat.Float16 : uv != null && Inside(uv) ? VertexAttributeFormat.UNorm16 : VertexAttributeFormat.Float32;
-                VertexAttributeFormat lit = light != null && Inside(light) ? VertexAttributeFormat.UNorm16 : Fine ? VertexAttributeFormat.Float32 : VertexAttributeFormat.Float16;
-                if (uv != null) Kind(VertexAttribute.TexCoord0, laid, 2);
-                if (light != null) Kind(VertexAttribute.TexCoord1, lit, 2);
-                void One(System.IO.BinaryWriter w, VertexAttributeFormat as_, float x)
-                {
-                    if (as_ == VertexAttributeFormat.Float32) w.Write(x); else w.Write(as_ == VertexAttributeFormat.UNorm16 ? Unit(x) : Mathf.FloatToHalf(x));
-                }
-                Stream((w, i) =>
-                {
-                    if (uv != null) { One(w, laid, uv[i].x); One(w, laid, uv[i].y); }
-                    if (light != null) { One(w, lit, light[i].x); One(w, lit, light[i].y); }
-                });
-            }
+                if (normals != null && Fine) { w.Write((short)(Fair(normals[i].x) * 32)); w.Write((short)(Fair(normals[i].y) * 32)); w.Write((short)(Fair(normals[i].z) * 32)); w.Write((short)32767); }
+                else if (normals != null) { w.Write(Small(normals[i].x)); w.Write(Small(normals[i].y)); w.Write(Small(normals[i].z)); w.Write((sbyte)127); }
+                if (tangents != null) { w.Write(Small(tangents[i].x)); w.Write(Small(tangents[i].y)); w.Write(Small(tangents[i].z)); w.Write((sbyte)(tangents[i].w < 0 ? -127 : 127)); }
+                if (colours != null) { w.Write(colours[i].r); w.Write(colours[i].g); w.Write(colours[i].b); w.Write(colours[i].a); }
+                if (uv != null) { One(w, laid, uv[i].x); One(w, laid, uv[i].y); }
+                if (light != null) { One(w, lit, light[i].x); One(w, lit, light[i].y); }
+            });
             layout = kinds.ToArray();
             return all;
         }
