@@ -82,7 +82,7 @@ The other sounds are made by [`Art/sound/synth.py`](Art/sound/synth.py) and [`Ar
 | --- | --- | --- |
 | `com.vrchat.base`, `com.vrchat.worlds` 3.10.7 | VRChat | VRChat's |
 | `red.sim.lightvolumes` 3.0.1, [VRC Light Volumes](https://github.com/REDSIM/VRCLightVolumes) | REDSIM | MIT |
-| `com.coplaydev.unity-mcp`, [MCP for Unity](https://github.com/CoplayDev/unity-mcp): lets an agent work in the editor | Coplay | MIT |
+| `jp.shiranui-isuzu.unity-mcp` 4.6.0, [UnityMCP](https://github.com/isuzu-shiranui/UnityMCP): lets an agent work in the editor | Shiranui_Isuzu | MIT |
 
 ## After somebody else's idea
 

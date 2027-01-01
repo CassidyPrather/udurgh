@@ -55,7 +55,7 @@ Photographs, and paintings by others, never go in the repository. They hang on t
 
 ## Unity
 
-- MCP for Unity is in the project (**Window > MCP for Unity**). Prefer it to guessing.
+- [UnityMCP](https://github.com/isuzu-shiranui/UnityMCP) is in the project: `isuzu-unity-cli tools --search <words>` finds a tool, `isuzu-unity-cli call <tool>` runs it. Prefer it to guessing.
 - After changing C#, check that it compiled. Menu commands otherwise run the old code and say nothing.
 - UdonSharp: set a behaviour's fields through `Udon.Add` or call `Udon.Apply` after. The world runs on the copy
   in the UdonBehaviour.
