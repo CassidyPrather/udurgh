@@ -1,14 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace Udurgh.Editor
 {
     /// <summary>
-    /// A mesh as lists, to be written out again with what is needed and in few bytes. Phones.cs says when.
+    /// A mesh as lists, to be written out again with what is needed and in few bytes. Slim.cs says when.
     /// What Unity compresses itself comes out as bits that nothing can pack any further; plain numbers that are rounded,
     /// each corner once and in the order they are used, take less than half of that in a download, and in memory too.
     /// </summary>
@@ -19,6 +18,9 @@ namespace Udurgh.Editor
         public Color32[] colours;
         public Vector2[] uv, light;
         public int[][] parts;               // the corners of the triangles, a list for each material
+
+        /// <summary>A PC gets finer numbers: what is left off is too small to see there either.</summary>
+        public static bool Fine => !Phones.Here;
 
         public int Triangles => parts.Sum(p => p.Length) / 3;
 
@@ -73,10 +75,11 @@ namespace Udurgh.Editor
 
         private struct Corner : IEquatable<Corner>
         {
-            public int x, y, z, normal, tangent, colour, u, v, light;
+            public int x, y, z, tangent, colour, u, v, light;
+            public long normal;
             public bool Equals(Corner o) => x == o.x && y == o.y && z == o.z && normal == o.normal && tangent == o.tangent && colour == o.colour && u == o.u && v == o.v && light == o.light;
             public override bool Equals(object o) => o is Corner c && Equals(c);
-            public override int GetHashCode() { unchecked { return (((((((x * 397 ^ y) * 397 ^ z) * 397 ^ normal) * 397 ^ tangent) * 397 ^ colour) * 397 ^ u) * 397 ^ v) * 397 ^ light; } }
+            public override int GetHashCode() { unchecked { return (((((((x * 397 ^ y) * 397 ^ z) * 397 ^ normal.GetHashCode()) * 397 ^ tangent) * 397 ^ colour) * 397 ^ u) * 397 ^ v) * 397 ^ light; } }
         }
 
         private static int Whole(float x, float grain) => float.IsNaN(x) ? 0 : (int)Math.Round((double)x * grain);
@@ -84,23 +87,28 @@ namespace Udurgh.Editor
         private static ushort Unit(float x) => (ushort)Math.Round(Math.Min(1, Math.Max(0, x)) * 65535);
         private static int Bytes(int a, int b, int c, int d) => (a & 255) | (b & 255) << 8 | (c & 255) << 16 | (d & 255) << 24;
 
-        // An eighth of a texel of a headset's textures.
-        public const float UvGrain = 4096;
+        // A thousandth each way: a direction to a twentieth of a degree.
+        private static int Fair(float x) => (int)Math.Round(Math.Min(1, Math.Max(-1, x)) * 1023);
+        private static long Way(Vector3 v) => Fine ? (Fair(v.x) + 2048L) << 24 | (Fair(v.y) + 2048L) << 12 | (Fair(v.z) + 2048L) : (uint)Bytes(Small(v.x), Small(v.y), Small(v.z), 0);
+
+        // An eighth of a texel of the largest textures, which are 2048 wide on a PC and 512 on a headset.
+        public static float UvGrain => Fine ? 16384 : 4096;
 
         /// <summary>Rounds, makes one corner of those that are then the same, and puts triangles beside their neighbours.</summary>
         /// <param name="grain">How many steps there are in one unit of the mesh.</param>
         public void Tidy(float grain)
         {
             bool inside = light == null || light.All(l => l.x >= 0 && l.y >= 0 && l.x <= 1 && l.y <= 1);
+            float turn = Fine ? 64 : 32;
             var known = new Dictionary<Corner, int>(at.Length);
             var now = new int[at.Length];
             var first = new List<int>(at.Length);
             for (int i = 0; i < at.Length; i++)
             {
                 var c = new Corner { x = Whole(at[i].x, grain), y = Whole(at[i].y, grain), z = Whole(at[i].z, grain) };
-                if (normals != null) c.normal = Bytes(Small(normals[i].x), Small(normals[i].y), Small(normals[i].z), 0);
+                if (normals != null) c.normal = Way(normals[i]);
                 // Which way the bumps lie needs less.
-                if (tangents != null) c.tangent = Bytes((int)Math.Round(tangents[i].x * 32), (int)Math.Round(tangents[i].y * 32), (int)Math.Round(tangents[i].z * 32), tangents[i].w < 0 ? -1 : 1);
+                if (tangents != null) c.tangent = Bytes((int)Math.Round(tangents[i].x * turn), (int)Math.Round(tangents[i].y * turn), (int)Math.Round(tangents[i].z * turn), tangents[i].w < 0 ? -1 : 1);
                 if (colours != null) c.colour = Bytes(colours[i].r, colours[i].g, colours[i].b, colours[i].a);
                 if (uv != null) { c.u = Whole(uv[i].x, UvGrain); c.v = Whole(uv[i].y, UvGrain); }
                 if (light != null) c.light = inside ? Unit(light[i].x) | Unit(light[i].y) << 16 : Whole(light[i].x, 16384) * 397 ^ Whole(light[i].y, 16384);
@@ -169,15 +177,57 @@ namespace Udurgh.Editor
             return result;
         }
 
-        private struct Four
-        {
-            public sbyte x, y, z, w;
-            public Four(Vector3 v, float w) { x = Small(v.x); y = Small(v.y); z = Small(v.z); this.w = (sbyte)(w < 0 ? -127 : 127); }
-        }
+        private static bool Inside(Vector2[] all) => all.All(v => v.x >= 0 && v.y >= 0 && v.x <= 1 && v.y <= 1);
 
-        private struct Two
+        // What is written, stream by stream. Unity wants the kinds in this order, and there are four streams at most.
+        private List<byte[]> Streams(out VertexAttributeDescriptor[] layout)
         {
-            public ushort x, y;
+            var all = new List<byte[]>();
+            var kinds = new List<VertexAttributeDescriptor>();
+            void Kind(VertexAttribute what, VertexAttributeFormat format, int many) => kinds.Add(new VertexAttributeDescriptor(what, format, many, all.Count));
+            void Stream(Action<System.IO.BinaryWriter, int> corner)
+            {
+                var to = new System.IO.MemoryStream();
+                using (var w = new System.IO.BinaryWriter(to)) for (int i = 0; i < at.Length; i++) corner(w, i);
+                all.Add(to.ToArray());
+            }
+            Kind(VertexAttribute.Position, VertexAttributeFormat.Float32, 3);
+            Stream((w, i) => { w.Write(at[i].x); w.Write(at[i].y); w.Write(at[i].z); });
+            if (normals != null || tangents != null)
+            {
+                if (normals != null) Kind(VertexAttribute.Normal, Fine ? VertexAttributeFormat.SNorm16 : VertexAttributeFormat.SNorm8, 4);
+                if (tangents != null) Kind(VertexAttribute.Tangent, VertexAttributeFormat.SNorm8, 4);
+                Stream((w, i) =>
+                {
+                    if (normals != null && Fine) { w.Write((short)(Fair(normals[i].x) * 32)); w.Write((short)(Fair(normals[i].y) * 32)); w.Write((short)(Fair(normals[i].z) * 32)); w.Write((short)32767); }
+                    else if (normals != null) { w.Write(Small(normals[i].x)); w.Write(Small(normals[i].y)); w.Write(Small(normals[i].z)); w.Write((sbyte)127); }
+                    if (tangents != null) { w.Write(Small(tangents[i].x)); w.Write(Small(tangents[i].y)); w.Write(Small(tangents[i].z)); w.Write((sbyte)(tangents[i].w < 0 ? -127 : 127)); }
+                });
+            }
+            if (colours != null)
+            {
+                Kind(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4);
+                Stream((w, i) => { w.Write(colours[i].r); w.Write(colours[i].g); w.Write(colours[i].b); w.Write(colours[i].a); });
+            }
+            if (uv != null || light != null)
+            {
+                // Halves get coarse towards 1 and beyond. Sixteen whole bits from 0 to 1 are finer than a texel everywhere.
+                VertexAttributeFormat laid = !Fine ? VertexAttributeFormat.Float16 : uv != null && Inside(uv) ? VertexAttributeFormat.UNorm16 : VertexAttributeFormat.Float32;
+                VertexAttributeFormat lit = light != null && Inside(light) ? VertexAttributeFormat.UNorm16 : Fine ? VertexAttributeFormat.Float32 : VertexAttributeFormat.Float16;
+                if (uv != null) Kind(VertexAttribute.TexCoord0, laid, 2);
+                if (light != null) Kind(VertexAttribute.TexCoord1, lit, 2);
+                void One(System.IO.BinaryWriter w, VertexAttributeFormat as_, float x)
+                {
+                    if (as_ == VertexAttributeFormat.Float32) w.Write(x); else w.Write(as_ == VertexAttributeFormat.UNorm16 ? Unit(x) : Mathf.FloatToHalf(x));
+                }
+                Stream((w, i) =>
+                {
+                    if (uv != null) { One(w, laid, uv[i].x); One(w, laid, uv[i].y); }
+                    if (light != null) { One(w, lit, light[i].x); One(w, lit, light[i].y); }
+                });
+            }
+            layout = kinds.ToArray();
+            return all;
         }
 
         /// <summary>What it takes in memory and, about, in a download. As it is written here, or as a model or a joined mesh was before.</summary>
@@ -194,24 +244,23 @@ namespace Udurgh.Editor
             }
             var all = new System.IO.MemoryStream();
             void Add(int number, int size) { for (int i = 0; i < size; i++) all.WriteByte((byte)(number >> (8 * i))); }
-            bool plain = how == As.Plain;
+            foreach (int[] part in parts) foreach (int i in part) Add(i, wide);
+            if (how == As.Plain)
+            {
+                foreach (byte[] stream in Streams(out _)) all.Write(stream, 0, stream.Length);
+                return (all.Length, Phones.Packed(all.ToArray()));
+            }
             void Direction(Vector3 v, float w)
             {
-                foreach (float f in new[] { v.x, v.y, v.z, w }) Add(plain ? Small(f) : (int)Math.Round(f * 4095) * 8, plain ? 1 : 2);
+                foreach (float f in new[] { v.x, v.y, v.z, w }) Add((int)Math.Round(f * 4095) * 8, 2);
             }
-            var word = new byte[4];
-            foreach (int[] part in parts) foreach (int i in part) Add(i, wide);
-            var place = new float[3];
             foreach (Vector3 p in at)
-            {
-                place[0] = p.x; place[1] = p.y; place[2] = p.z;
-                foreach (float f in place) { float r = plain ? f : (float)Math.Round(f * 16384) / 16384; word = BitConverter.GetBytes(r); all.Write(word, 0, 4); }
-            }
+                foreach (float f in new[] { p.x, p.y, p.z }) all.Write(BitConverter.GetBytes((float)Math.Round(f * 16384) / 16384), 0, 4);
             for (int i = 0; i < n; i++) { if (normals != null) Direction(normals[i], 1); if (tangents != null) Direction(tangents[i], tangents[i].w); }
             if (colours != null) foreach (Color32 c in colours) Add(Bytes(c.r, c.g, c.b, c.a), 4);
             for (int i = 0; i < n; i++)
             {
-                if (uv != null) { Add(Mathf.FloatToHalf(uv[i].x), 2); Add(Mathf.FloatToHalf(uv[i].y), 2); }
+                if (uv != null) { all.Write(BitConverter.GetBytes((float)Math.Round(uv[i].x * 16384) / 16384), 0, 4); all.Write(BitConverter.GetBytes((float)Math.Round(uv[i].y * 16384) / 16384), 0, 4); }
                 if (light != null) { Add(Unit(light[i].x), 2); Add(Unit(light[i].y), 2); }
             }
             return (all.Length, Phones.Packed(all.ToArray()));
@@ -220,39 +269,18 @@ namespace Udurgh.Editor
         /// <summary>Puts this in the place of whatever was in a mesh.</summary>
         public void Write(Mesh mesh)
         {
+            if (!mesh.isReadable) throw new InvalidOperationException($"{mesh.name} cannot be written to");
             // All around the old: a headset culls by it, and a tree in the wind keeps its room.
             Bounds bounds = mesh.vertexCount > 0 ? mesh.bounds : new Bounds();
-            int n = at.Length, next = 1;
-            var layout = new List<VertexAttributeDescriptor> { new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3, 0) };
-            // Unity wants them in this order, and there are four streams.
-            int ways = normals != null || tangents != null ? next++ : 0, paint = colours != null ? next++ : 0, places = next;
-            bool inside = light != null && light.All(l => l.x >= 0 && l.y >= 0 && l.x <= 1 && l.y <= 1);
-            if (normals != null) layout.Add(new VertexAttributeDescriptor(VertexAttribute.Normal, VertexAttributeFormat.SNorm8, 4, ways));
-            if (tangents != null) layout.Add(new VertexAttributeDescriptor(VertexAttribute.Tangent, VertexAttributeFormat.SNorm8, 4, ways));
-            if (colours != null) layout.Add(new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4, paint));
-            if (uv != null) layout.Add(new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float16, 2, places));
-            if (light != null) layout.Add(new VertexAttributeDescriptor(VertexAttribute.TexCoord1, inside ? VertexAttributeFormat.UNorm16 : VertexAttributeFormat.Float16, 2, places));
+            int n = at.Length;
+            List<byte[]> streams = Streams(out VertexAttributeDescriptor[] layout);
             mesh.Clear(false);
-            mesh.SetVertexBufferParams(n, layout.ToArray());
-            Put(mesh, at, 0);
-            if (normals != null && tangents != null) Put(mesh, normals.Zip(tangents, (a, t) => (new Four(a, 1), new Four(t, t.w))).ToArray(), ways);
-            else if (normals != null) Put(mesh, normals.Select(a => new Four(a, 1)).ToArray(), ways);
-            else if (tangents != null) Put(mesh, tangents.Select(t => new Four(t, t.w)).ToArray(), ways);
-            if (colours != null) Put(mesh, colours, paint);
-            Two Half(Vector2 v) => new Two { x = Mathf.FloatToHalf(v.x), y = Mathf.FloatToHalf(v.y) };
-            Two Lit(Vector2 v) => inside ? new Two { x = Unit(v.x), y = Unit(v.y) } : Half(v);
-            if (uv != null && light != null) Put(mesh, uv.Zip(light, (a, l) => (Half(a), Lit(l))).ToArray(), places);
-            else if (uv != null) Put(mesh, uv.Select(Half).ToArray(), places);
-            else if (light != null) Put(mesh, light.Select(Lit).ToArray(), places);
+            mesh.SetVertexBufferParams(n, layout);
+            for (int i = 0; i < streams.Count; i++) mesh.SetVertexBufferData(streams[i], 0, 0, streams[i].Length, i, MeshUpdateFlags.DontRecalculateBounds);
             mesh.indexFormat = n > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16;
             mesh.subMeshCount = parts.Length;
             for (int i = 0; i < parts.Length; i++) mesh.SetTriangles(parts[i], i, true);
             if (bounds.size != Vector3.zero) mesh.bounds = bounds;
-        }
-
-        private static void Put<T>(Mesh mesh, T[] data, int stream) where T : struct
-        {
-            using (var all = new NativeArray<T>(data, Allocator.Temp)) mesh.SetVertexBufferData(all, 0, 0, data.Length, stream, MeshUpdateFlags.DontRecalculateBounds);
         }
     }
 }

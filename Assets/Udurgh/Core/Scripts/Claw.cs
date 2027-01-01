@@ -323,7 +323,7 @@ public class Claw : UdonSharpBehaviour
             {
                 _at += Vector2.ClampMagnitude(way, 1f) * 0.30f * Time.deltaTime;
                 _at = new Vector2(Mathf.Clamp(_at.x, -ClawRules.WideX, ClawRules.WideX), Mathf.Clamp(_at.y, -ClawRules.WideZ, ClawRules.WideZ));
-                if (Time.time > _next && VRCPlayerApi.GetPlayerCount() > 1)
+                if (Time.time > _next && VRCPlayerApi.GetPlayerCount() > 1 && !Networking.IsClogged)
                 {
                     _next = Time.time + 0.25f;
                     _sent = _at;

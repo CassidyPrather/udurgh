@@ -148,7 +148,8 @@ public class Arcade : UdonSharpBehaviour
         // Only the moon slides by.
         _scroll = kind == ArcadeRules.MoonHop ? _s[ArcadeRules.A] : 0f;
         Draw();
-        if (Time.time < _next || VRCPlayerApi.GetPlayerCount() < 2) return;
+        // On a connection that cannot keep up, what moves waits for its turn. What was decided is sent in any case.
+        if (Time.time < _next || VRCPlayerApi.GetPlayerCount() < 2 || Networking.IsClogged) return;
         _next = Time.time + 0.2f;
         Send();
     }

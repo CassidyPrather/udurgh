@@ -25,7 +25,7 @@ namespace Udurgh.Editor
             new HashSet<string>(JObject.Parse(File.ReadAllText(WorldTools.Settings))["away_on_quest"]?.Select(a => (string)a) ?? Enumerable.Empty<string>());
 
         // The light volumes cannot be compressed as pictures are, and the last digits of them are noise, which does not pack.
-        // Without half of each number's digits, 3% at most, they take half the room.
+        // Without half of each number's digits, 3% at most, they take half the room. A PC keeps them to within half a hundredth.
         private static void Round(Scene scene)
         {
             var manager = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<VRCLightVolumes.LightVolumeManager>(true)).FirstOrDefault();
@@ -36,7 +36,7 @@ namespace Udurgh.Editor
             long before = Phones.Packed(numbers), size = numbers.Length * 2L;
             // And no steps finer than a thousandth: in the dark those digits are noise too.
             var steps = new ushort[65536];
-            const int digits = 5;
+            int digits = Phones.Here ? 5 : 3;
             for (int i = 0; i < steps.Length; i++)
             {
                 int was = i;
@@ -54,7 +54,7 @@ namespace Udurgh.Editor
             Udon.Apply(manager);
         }
 
-        private const float Steps = 1024;
+        private static float Steps => Phones.Here ? 1024 : 4096;
 
         // The light probes, in the same steps.
         private static void Probes()
@@ -76,7 +76,7 @@ namespace Udurgh.Editor
 
         // Whoever looks through a doorway looks into the room, and what the picture has behind the threshold is never seen.
         // One colour there takes no room. What the shader does is written in Doorway.shader: here it is the other way round.
-        private static float Blank(Material door, Color[][] faces, int size)
+        private static System.Func<int, float, float, bool> Looks(Material door)
         {
             Vector3 low = door.GetVector("_BoxMin"), high = door.GetVector("_BoxMax"), eye = door.GetVector("_Eye");
             bool Seen(int face, float u, float v)
@@ -89,6 +89,12 @@ namespace Udurgh.Editor
                 // From outside the box it cannot be told.
                 return x <= 0 || y <= 0 || z <= 0 || Mathf.Min(x, y) < z;
             }
+            return Seen;
+        }
+
+        private static float Blank(Material door, Color[][] faces, int size)
+        {
+            var Seen = Looks(door);
             // The smaller copies of the picture mix neighbours, so the edge is this many points further out.
             const int margin = 6;
             var seen = new bool[6][];
@@ -125,6 +131,56 @@ namespace Udurgh.Editor
                 case CubemapFace.PositiveZ: return new Vector3(u, -v, 1);
                 default: return new Vector3(-u, -v, -1);
             }
+        }
+
+        // The same for a PC, which reads the picture as it is: every block that anybody sees keeps its bytes.
+        private static void Hide(Scene scene)
+        {
+            var done = new Dictionary<Material, Material>();
+            long size = 0, before = 0, after = 0, blocks = 0, hidden = 0;
+            foreach (var pane in scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<MeshRenderer>(true)))
+            {
+                Material was = pane.sharedMaterial;
+                if (was == null || was.shader.name == "Udurgh/Wormhole" || !was.HasProperty("_Window") || !(was.GetTexture("_Window") is Cubemap far) || far.format != TextureFormat.BC6H || !far.isReadable) continue;
+                if (!done.TryGetValue(was, out Material now))
+                {
+                    var seen = Looks(was);
+                    var cube = Object.Instantiate(far);
+                    cube.name = far.name;
+                    for (int mip = 0; mip < cube.mipmapCount; mip++)
+                        for (int face = 0; face < 6; face++)
+                        {
+                            var all = cube.GetPixelData<Unity.Mathematics.uint4>(mip, (CubemapFace)face);
+                            int wide = Mathf.Max(1, far.width >> mip), many = Mathf.Max(1, wide / 4);
+                            before += Phones.Packed(all);
+                            size += all.Length * 16;
+                            blocks += all.Length;
+                            // Two points of this copy beyond the block, since copies and neighbours are mixed.
+                            float margin = Mathf.Max(6f / far.width, 2f / wide), step = 4f / wide;
+                            int last = -1;
+                            for (int i = 0; i < all.Length && wide >= 8; i++)
+                            {
+                                float u = i % many * step, v = i / many * step;
+                                bool any = false;
+                                for (int k = 0; k < 49 && !any; k++) any = seen(face, u - margin + k % 7 * (step + 2 * margin) / 6, v - margin + k / 7 * (step + 2 * margin) / 6);
+                                if (any) { last = i; continue; }
+                                // As the one beside it, which takes no room.
+                                if (last >= 0) all[i] = all[last];
+                                hidden++;
+                            }
+                            after += Phones.Packed(all);
+                        }
+                    var own = new SerializedObject(cube);
+                    own.FindProperty("m_IsReadable").boolValue = false;
+                    own.ApplyModifiedPropertiesWithoutUndo();
+                    now = new Material(was) { name = was.name };
+                    now.SetTexture("_Window", cube);
+                    done[was] = now;
+                }
+                pane.sharedMaterial = now;
+            }
+            Swap(scene, new Renderer[0], done);
+            if (done.Count > 0) Phones.Tell("views through doorways", done.Count, size, size, before, after, $"{hidden * 100 / blocks}% is behind the threshold");
         }
 
         // What is seen through the doorways is kept as a PC reads it. These cannot, and would unpack it to four times the size.
@@ -279,10 +335,16 @@ namespace Udurgh.Editor
 
         public void OnProcessScene(Scene scene, BuildReport report)
         {
-            if (!Phones.Here) return;
             Phones.Begin();
+            // Not for playing in the editor.
+            if (!Phones.Here && report == null) return;
             Round(scene);
             if (Phones.RoundProbes) Probes();
+            if (!Phones.Here)
+            {
+                if (Phones.BlankDoorways) Hide(scene);
+                return;
+            }
             Repack(scene);
             if (Phones.FlatRelief) Reliefs(scene);
             Pictures(scene);

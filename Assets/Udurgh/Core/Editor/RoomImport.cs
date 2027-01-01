@@ -1,4 +1,7 @@
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using Newtonsoft.Json;
 using UnityEditor;
 using UnityEngine;
 
@@ -27,6 +30,40 @@ namespace Udurgh.Editor
         private const float PhoneLoop = 0.2f, PhoneSound = 0.4f;
         private const uint PhoneRate = 22050;
         private const long Short = 8000;
+
+        private static Dictionary<string, string> _soft;
+
+        /// <summary>The size that scripts/soft-textures.py found will do. 0 if all of it is needed, or if the file has changed since.</summary>
+        private static int Small(string path)
+        {
+            if (_soft == null)
+            {
+                const string list = Root + "Core/Editor/soft.json";
+                _soft = File.Exists(list) ? JsonConvert.DeserializeObject<Dictionary<string, string>>(File.ReadAllText(list)) : new Dictionary<string, string>();
+            }
+            if (!_soft.TryGetValue(path.Substring(Root.Length), out string was)) return 0;
+            using (var md5 = System.Security.Cryptography.MD5.Create()) return System.BitConverter.ToString(md5.ComputeHash(File.ReadAllBytes(path))).Replace("-", "").ToLowerInvariant() == was.Split(' ')[1] ? int.Parse(was.Split(' ')[0]) : 0;
+        }
+
+        /// <summary>Import again each texture that is not at the size the list says, after scripts/soft-textures.py.</summary>
+        [MenuItem("Udurgh/Advanced/Import again what is soft")]
+        public static string Soften()
+        {
+            _soft = null;
+            int many = 0;
+            foreach (string path in AssetDatabase.FindAssets("t:Texture", new[] { Root.TrimEnd('/') }).Select(AssetDatabase.GUIDToAssetPath).Distinct())
+            {
+                if (!Sized(path)) continue;
+                var texture = (TextureImporter)AssetImporter.GetAtPath(path);
+                int small = Small(path);
+                if (texture.GetPlatformTextureSettings("Standalone").maxTextureSize == (small > 0 ? small : texture.maxTextureSize)) continue;
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+                many++;
+            }
+            string said = $"{many} textures came in again, {_soft.Count} are at half their size";
+            Debug.Log("[Udurgh] " + said);
+            return said;
+        }
 
         /// <summary>Whether it is this script that says how large a texture is.</summary>
         public static bool Sized(string path) =>
@@ -186,6 +223,9 @@ namespace Udurgh.Editor
             }
             int size = (name.EndsWith("_big") || name.EndsWith("_big_x")) ? 2048 : 1024;
             texture.maxTextureSize = size;
+            // What looks the same at half its size comes in at that.
+            int soft = Small(assetPath);
+            texture.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Standalone", overridden = soft > 0, maxTextureSize = soft > 0 ? soft : size, format = TextureImporterFormat.Automatic, textureCompression = texture.textureCompression });
             // Those can download 100 MB of world and no more, so that everybody's room fits these are a little soft.
             var phone = Phone("Android", assetPath, size);
             texture.SetPlatformTextureSettings(phone);

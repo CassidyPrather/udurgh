@@ -36,6 +36,8 @@ public class Portal : UdonSharpBehaviour
     // The opening, from the threshold's middle.
     private const float Half = 0.8f;
     private const float Tall = 3.14f;
+    // Seconds after the last drawing until its memory is given back.
+    private const float Keeps = 20f;
 
     private VRCPlayerApi _me;
     private bool _vr;
@@ -53,6 +55,9 @@ public class Portal : UdonSharpBehaviour
     private int _height;
     private RenderTexture _leftView;
     private RenderTexture _rightView;
+    private RenderTexture _canvas;
+    private bool _holds;
+    private float _drew;
     [HideInInspector] public Matrix4x4 leftSees;
     [HideInInspector] public Matrix4x4 rightSees;
     private Material _material;
@@ -91,6 +96,7 @@ public class Portal : UdonSharpBehaviour
         {
             _next = Time.time + 0.15f;
             Choose(head);
+            if (_holds && Time.time > _drew + Keeps) LetGo();
         }
         if (_door == null) return;
 
@@ -225,8 +231,12 @@ public class Portal : UdonSharpBehaviour
 
         // Skies, fog and ambient light belong to the whole scene, so the far room's are lent for the moment.
         director.rooms[_to].Air();
-        Draw(left);
-        if (_vr) Draw(right);
+        bool drawn = Draw(left);
+        if (_vr)
+        {
+            if (drawn) VRCGraphics.Blit(_canvas, _leftView);
+            if (Draw(right)) VRCGraphics.Blit(_canvas, _rightView);
+        }
         director.rooms[director.here].Air();
         _material.SetFloat("_Drawn", 1f);
     }
@@ -245,7 +255,12 @@ public class Portal : UdonSharpBehaviour
         Stands(screen, here, there, turn);
         director.rooms[room].Air();
         left.Render();
-        if (_vr) right.Render();
+        if (_vr)
+        {
+            VRCGraphics.Blit(_canvas, _leftView);
+            right.Render();
+            VRCGraphics.Blit(_canvas, _rightView);
+        }
         director.rooms[director.here].Air();
         leftSees = left.projectionMatrix * left.worldToCameraMatrix;
         rightSees = _vr ? right.projectionMatrix * right.worldToCameraMatrix : leftSees;
@@ -287,8 +302,8 @@ public class Portal : UdonSharpBehaviour
         eye.fieldOfView = screen.FieldOfView;
     }
 
-    /// <summary>Draws no more of the screen than the opening covers, and nothing on this side of it.</summary>
-    private void Draw(Camera eye)
+    /// <summary>Draws no more of the screen than the opening covers, and nothing on this side of it. Says whether any of it shows.</summary>
+    private bool Draw(Camera eye)
     {
         Matrix4x4 view = eye.worldToCameraMatrix;
         Matrix4x4 lens = eye.projectionMatrix;
@@ -328,7 +343,7 @@ public class Portal : UdonSharpBehaviour
                 float py1 = Mathf.Min(_height, Mathf.Ceil((y1 * 0.5f + 0.5f) * _height) + 1f);
                 float w = (px1 - px0) / _width;
                 float h = (py1 - py0) / _height;
-                if (w <= 0f || h <= 0f) return;
+                if (w <= 0f || h <= 0f) return false;
                 float cx = (px0 + px1) / _width - 1f;
                 float cy = (py0 + py1) / _height - 1f;
                 eye.rect = new Rect(px0 / _width, py0 / _height, w, h);
@@ -340,34 +355,63 @@ public class Portal : UdonSharpBehaviour
             eye.projectionMatrix = eye.CalculateObliqueMatrix(new Vector4(normal.x, normal.y, normal.z, -Vector3.Dot(point, normal)));
         }
         eye.Render();
+        return true;
     }
 
     private void Fit(VRCCameraSettings screen)
     {
+        _drew = Time.time;
+        // What was let go of comes back by itself when it is drawn to.
+        _holds = true;
         int width = Mathf.Max(16, (int)(screen.PixelWidth * quality));
         int height = Mathf.Max(16, (int)(screen.PixelHeight * quality));
         if (width == _width && height == _height && _leftView != null) return;
         _width = width;
         _height = height;
-        _leftView = View(_leftView, left, "_Left");
-        if (_vr) _rightView = View(_rightView, right, "_Right");
+        left.targetTexture = null;
+        right.targetTexture = null;
+        if (_leftView != _canvas) Drop(_leftView);
+        Drop(_rightView);
+        Drop(_canvas);
+        // What smooths the edges takes ten times as much memory as the picture that comes of it, 300 MB in a headset.
+        // So both eyes are drawn on one canvas, one after the other, and only the two pictures are kept.
+        _canvas = View(32, Mathf.Clamp(VRCQualitySettings.AntiAliasing, 1, 4));
+        left.targetTexture = _canvas;
+        _leftView = _canvas;
+        if (_vr)
+        {
+            right.targetTexture = _canvas;
+            _leftView = View(0, 1);
+            _rightView = View(0, 1);
+            _material.SetTexture("_Right", _rightView);
+        }
+        _material.SetTexture("_Left", _leftView);
     }
 
-    private RenderTexture View(RenderTexture old, Camera eye, string slot)
+    // As bright as the screen, at half of what a mirror takes. The threshold is the near plane and stands askew, which leaves
+    // little depth for what is far off: with 24 bits, trees a field away flicker.
+    private RenderTexture View(int depth, int smooth)
     {
-        eye.targetTexture = null;
-        if (old != null)
-        {
-            old.Release();
-            Destroy(old);
-        }
-        // As bright as the screen, at half of what a mirror takes. The threshold is the near plane and stands askew, which leaves
-        // little depth for what is far off: with 24 bits, trees a field away flicker.
-        RenderTexture view = new RenderTexture(_width, _height, 32, RenderTextureFormat.RGB111110Float);
-        view.antiAliasing = Mathf.Clamp(VRCQualitySettings.AntiAliasing, 1, 4);
-        eye.targetTexture = view;
-        _material.SetTexture(slot, view);
+        RenderTexture view = new RenderTexture(_width, _height, depth, RenderTextureFormat.RGB111110Float);
+        view.antiAliasing = smooth;
         return view;
+    }
+
+    private void Drop(RenderTexture old)
+    {
+        if (old == null) return;
+        old.Release();
+        Destroy(old);
+    }
+
+    /// <summary>Nobody has looked through a door for a while. The memory is worth more to the rooms and to people's avatars.</summary>
+    private void LetGo()
+    {
+        _holds = false;
+        _canvas.Release();
+        if (!_vr) return;
+        _leftView.Release();
+        _rightView.Release();
     }
 
     /// <summary>VRChat stops scripts a moment before it fades a leaving player out. A frozen view then is sickening.</summary>

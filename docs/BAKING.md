@@ -92,10 +92,31 @@ Whoever owns the world on VRChat does this, with Unity open:
 `world` in [`world.json`](../Assets/Udurgh/World/world.json) is the world's id on VRChat. Change it and you have
 another world, and everybody's launch line stops working.
 
-The most for Quest is 100 MB; a PC has no limit. A build leaves out what nothing reads (`Slim.cs`), which is about a sixth,
-and one for Quest packs its light and its doorways smaller (`Lesser.cs`). If it is still too large, [Quest goes without](ROOMS.md#what-quest-goes-without) a room or two; a PC has them all.
+The most for Quest is 100 MB; a PC has no limit. [What a build makes smaller](#what-a-build-makes-smaller) is below. If it is still too large, [Quest goes without](ROOMS.md#what-quest-goes-without) a room or two; a PC has them all.
 
 Uploading does not publish. The world stays private to invitations and the group until its owner puts it in
 Community Labs, which this never does.
 
 People already inside keep the old version until everybody has left.
+
+## What a build makes smaller
+
+It works on the copy that is being built: no room, model or bake changes. On a PC nothing may look different, so each step
+either loses nothing or less than the compression does. Quest [goes further](OTHER_PLATFORMS.md#what-a-build-for-them-has-smaller).
+
+| What, on a PC | How | Where |
+| --- | --- | --- |
+| Baked light | Each patch moves by whole texels to blocks of its own, and can then be compressed (BC6H) without stains from its neighbour. A quarter of the size, and a sheet for each room | `Sheets.cs` |
+| Meshes | What no shader reads goes. The rest in few bytes and rounded to 0.06 mm, each corner once, neighbours together | `Slim.cs`, `Shape.cs` |
+| What is solid | Fewer triangles: 1 mm where feet go, 2 mm elsewhere | `Slim.cs` |
+| Light volumes, light probes | Without the last digits, half a hundredth at most | `Lesser.cs` |
+| Pictures in doorways | One colour in the blocks that show only what is behind you | `Lesser.cs` |
+| Textures, when they are imported | Blocks that repeat earlier ones where that looks the same, which packs smaller. In memory they are as large as ever | `Blocks.cs` |
+| Textures that lose nothing at half the size | At half the size. `scripts/soft-textures.py` finds them and writes `soft.json`; then **Udurgh > Advanced > Import again what is soft** | `RoomImport.cs` |
+
+- The log has a table: search for `smaller, in MB`.
+- In Unity's report "Levels", the scene, is large since it has the joined meshes, the rebuilt ones and the light in it. That is
+  geometry and light, not objects.
+- Nothing streams: in a VRChat world every texture is in video memory from beginning to end, whatever its settings say. Only
+  a smaller texture saves any.
+- Doorways are drawn at the size of the screen. `Portal.cs` gives that memory back 20 seconds after the last one was looked through.

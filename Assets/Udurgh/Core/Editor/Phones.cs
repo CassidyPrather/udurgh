@@ -10,8 +10,8 @@ using UnityEngine;
 namespace Udurgh.Editor
 {
     /// <summary>
-    /// What a build for headsets and phones does that one for a PC does not. Each has a switch: write false, and that build
-    /// has it as a PC does. Lesser.cs and Slim.cs do the work, on the copy of the scene that is being built.
+    /// What a build for headsets and phones does that one for a PC does not, or does with finer numbers. Each has a switch: write
+    /// false, and no build does it. Lesser.cs and Slim.cs do the work, on the copy of the scene that is being built.
     /// Textures and sounds are smaller there too, which is up to RoomImport.cs.
     /// </summary>
     public static class Phones
@@ -32,7 +32,12 @@ namespace Udurgh.Editor
         /// <summary>No normal map where the bumps are too slight to be seen.</summary>
         public static bool FlatRelief = true;
 
-        public static bool Here => EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android || EditorUserBuildSettings.activeBuildTarget == BuildTarget.iOS;
+        /// <summary>Whether the project is set to build for one. Any thread may ask.</summary>
+        public static bool Here { get; private set; }
+
+        // Another platform loads the scripts again. A build asks once more, to be sure.
+        [InitializeOnLoadMethod]
+        public static void Look() => Here = EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android || EditorUserBuildSettings.activeBuildTarget == BuildTarget.iOS;
 
         private static readonly List<string> Rows = new List<string>();
 
@@ -50,7 +55,7 @@ namespace Udurgh.Editor
         public static void End()
         {
             if (Rows.Count == 0) return;
-            Debug.Log($"[Udurgh] smaller for headsets and phones, in MB\n{"",-30}{"many",6}  {"in memory",-17}  {"to download, about",-17}\n" + string.Join("\n", Rows.Concat(Lines)));
+            Debug.Log($"[Udurgh] smaller, in MB\n{"",-30}{"many",6}  {"in memory",-17}  {"to download, about",-17}\n" + string.Join("\n", Rows.Concat(Lines)));
             Rows.Clear();
             Lines.Clear();
         }

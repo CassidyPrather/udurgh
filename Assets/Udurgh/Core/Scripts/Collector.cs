@@ -122,7 +122,7 @@ public class Collector : UdonSharpBehaviour
             Face(feet);
         }
         Hum(!watched);
-        if (Time.time >= _next && body.position != _sent)
+        if (Time.time >= _next && body.position != _sent && !Networking.IsClogged)
         {
             _next = Time.time + 0.2f;
             _sent = body.position;

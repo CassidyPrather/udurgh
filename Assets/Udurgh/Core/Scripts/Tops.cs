@@ -259,7 +259,7 @@ public class Tops : UdonSharpBehaviour
         }
         for (int i = 0; i < tops.Length; i++)
             if (_going[i] != 0) Show(i);
-        if (mine && Time.time > _tell) Tell();
+        if (mine && Time.time > _tell && !Networking.IsClogged) Tell();
         SendCustomEventDelayedFrames(nameof(_Step), 1);
     }
 

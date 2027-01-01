@@ -30,9 +30,12 @@ namespace Udurgh.Editor
         // What scripts and particles hold stays as it is.
         private static HashSet<Object> Alone = new HashSet<Object>();
         // How far what is solid may move, in metres: where feet go, and elsewhere.
-        private const float Walked = 0.005f, Bumped = 0.01f;
+        private static float Walked => Phones.Here ? 0.005f : 0.001f;
+        private static float Bumped => Phones.Here ? 0.01f : 0.002f;
         // A quarter of a millimetre, and never more than a two-thousandth of the thing itself.
-        private const float Coarse = 1 << 12, Finest = 1 << 11;
+        // On a PC a sixteenth of one, as its joined meshes have always had.
+        private static float Coarse => Phones.Here ? 1 << 12 : 1 << 14;
+        private static float Finest => Phones.Here ? 1 << 11 : 1 << 14;
 
         /// <summary>
         /// Glim keeps where each part is on the lightmap beside its mesh, in a second one. Both would be in the world, and once a
@@ -43,14 +46,18 @@ namespace Udurgh.Editor
             public int callbackOrder => -2600;
             public void OnProcessScene(Scene scene, BuildReport report)
             {
+                Phones.Look();
                 int many = 0;
                 foreach (var r in All<MeshRenderer>(scene))
                 {
                     Mesh beside = r.enlightenVertexStream;
                     var filter = r.GetComponent<MeshFilter>();
                     if (beside == null || filter == null || filter.sharedMesh == null) continue;
-                    if (beside.vertexCount != filter.sharedMesh.vertexCount) throw new System.Exception($"{r.name}: its place on the lightmap is of another mesh. Bake again.");
-                    Mesh own = Object.Instantiate(filter.sharedMesh);
+                    // Unity does not always split a model's corners the same way when it imports it again. What was baked is the whole
+                    // mesh, so if it is the same shape that one will do.
+                    bool split = beside.vertexCount != filter.sharedMesh.vertexCount;
+                    if (split && !Same(beside, filter.sharedMesh)) throw new System.Exception($"{r.name}: its place on the lightmap is of another mesh. Bake again.");
+                    Mesh own = Object.Instantiate(split ? beside : filter.sharedMesh);
                     own.name = filter.sharedMesh.name;
                     own.uv2 = beside.uv2;
                     filter.sharedMesh = own;
@@ -59,6 +66,10 @@ namespace Udurgh.Editor
                 }
                 if (many > 0) Debug.Log($"[Udurgh] {many} parts know their place on the lightmap");
             }
+
+            private static bool Same(Mesh a, Mesh b) => a.subMeshCount == b.subMeshCount && Enumerable.Range(0, a.subMeshCount).All(i => a.GetIndexCount(i) == b.GetIndexCount(i))
+                && (a.bounds.min - b.bounds.min).magnitude < 0.001f && (a.bounds.max - b.bounds.max).magnitude < 0.001f
+                && a.GetVertexAttributes().Select(v => v.attribute).SequenceEqual(b.GetVertexAttributes().Select(v => v.attribute));
         }
 
         /// <summary>Before Unity joins the still parts into large meshes.</summary>
@@ -69,7 +80,8 @@ namespace Udurgh.Editor
             {
                 Copies.Clear();
                 Fewer.Clear();
-                if (Phones.Here && (Phones.FewerTriangles || Phones.PlainMeshes)) Alone = Needs.Held(scene);
+                if (Playing(report)) return;
+                if (Phones.FewerTriangles || Phones.PlainMeshes) Alone = Needs.Held(scene);
                 Colliders(scene);
                 if (Phones.Here && Phones.FewerTriangles) Triangles(scene);
                 Parts(scene);
@@ -82,6 +94,7 @@ namespace Udurgh.Editor
             public int callbackOrder => 100000;
             public void OnProcessScene(Scene scene, BuildReport report)
             {
+                if (Playing(report)) return;
                 var joined = new HashSet<Mesh>();
                 foreach (var filter in All<MeshFilter>(scene))
                 {
@@ -91,15 +104,19 @@ namespace Udurgh.Editor
                     // Not joined after all. The model's own is stored smaller than a copy.
                     else if (Copies.TryGetValue(filter.sharedMesh, out Mesh own)) filter.sharedMesh = own;
                 }
-                int packed = Phones.Here && Phones.PlainJoined ? Joined(scene, joined) : joined.Count(Pack);
-                if (Phones.Here) Apart(scene);
+                int packed = Phones.PlainJoined ? Joined(scene, joined) : joined.Count(Pack);
+                Apart(scene);
                 Copies.Clear();
                 Fewer.Clear();
                 Alone.Clear();
                 if (joined.Count > 0) Debug.Log($"[Udurgh] packed {packed} of {joined.Count} joined meshes");
-                if (Phones.Here) Phones.End();
+                Phones.End();
             }
         }
+
+        // Unity does all this for playing in the editor too, where nobody downloads anything. It would also do it to a world that is
+        // built already, when one is opened to be looked at, and that has no meshes that can be written to.
+        private static bool Playing(BuildReport report) => report == null && !Phones.Here;
 
         private static IEnumerable<T> All<T>(Scene scene) where T : Component =>
             scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<T>(true));
@@ -115,7 +132,7 @@ namespace Udurgh.Editor
                 if (!bare.TryGetValue(from, out Mesh to)) bare[from] = to = Bare(from);
                 collider.sharedMesh = to;
             }
-            if (Phones.Here && Phones.FewerSolid) Solid(scene);
+            if (Phones.FewerSolid) Solid(scene);
         }
 
         /// <summary>Fewer triangles in what is solid. Open edges stay where they are, so that no gap comes between two floors.</summary>

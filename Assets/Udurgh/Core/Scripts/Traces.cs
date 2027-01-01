@@ -193,7 +193,7 @@ public class Traces : UdonSharpBehaviour
         Mark(_penLast, at, 0.013f);
         _penLast = at;
         Add(at);
-        if (_batched > _batch.Length - 2 || Time.time > _nextSend) Send();
+        if (_batched > _batch.Length - 2 || Time.time > _nextSend && !Networking.IsClogged) Send();
     }
 
     private void Add(Vector2 at)

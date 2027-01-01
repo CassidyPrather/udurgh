@@ -1061,8 +1061,16 @@ namespace Udurgh.Editor
                     there.Air();
                     camera.transform.position = ball.far.transform.position;
                     var material = new Material(ball.ball.sharedMaterial);
-                    material.SetTexture("_Window", Shoot(camera, Quaternion.identity, 1024, name + ".asset"));
-                    material.SetTexture("_Far", Shoot(camera, Quaternion.identity, 512, name + " far.asset", Shader.Find("Hidden/Udurgh/Distance")));
+                    Cubemap window = Shoot(camera, Quaternion.identity, 1024, name + ".asset"), far = Shoot(camera, Quaternion.identity, 512, name + " far.asset", Shader.Find("Hidden/Udurgh/Distance"));
+                    // Nobody reads these but the graphics card, and there they are. A second one in memory is 23 MB for both balls.
+                    foreach (Cubemap cube in new[] { window, far })
+                    {
+                        var own = new SerializedObject(cube);
+                        own.FindProperty("m_IsReadable").boolValue = false;
+                        own.ApplyModifiedPropertiesWithoutUndo();
+                    }
+                    material.SetTexture("_Window", window);
+                    material.SetTexture("_Far", far);
                     material.SetFloat("_Radius", ball.radius);
                     material.SetVector("_Mirror", ball.mirror);
                     AssetDatabase.DeleteAsset(name + ".mat");

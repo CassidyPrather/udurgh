@@ -35,8 +35,8 @@ switch, and **Udurgh > Send it to VRChat**. Both go to the same world. Not done:
 
 ### What a build for them has smaller
 
-All of it happens to the copy that is being built, or in what is imported for that platform. The PC's build does not
-change. The log has a table of it: search for `smaller for headsets`. The switches are in
+All of it happens to the copy that is being built, or in what is imported for that platform. The PC's build has
+[some of it](BAKING.md#what-a-build-makes-smaller), with finer numbers. The log has a table: search for `smaller, in MB`. The switches are in
 [`Phones.cs`](../Assets/Udurgh/Core/Editor/Phones.cs): write `false`, and build again.
 
 | What | How | Switch |
