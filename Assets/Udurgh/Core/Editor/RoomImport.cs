@@ -208,6 +208,10 @@ namespace Udurgh.Editor
                 texture.wrapMode = TextureWrapMode.Clamp;
                 texture.filterMode = FilterMode.Bilinear;
                 texture.maxTextureSize = 4096;
+                // Glim lays parts so close that many a compressed block has two in it, and one stains the other: pink on
+                // the lobby's floor, and green on a white wall. So a PC gets the colours as they are, for 64 MB more.
+                if (name.EndsWith("_Diffuse"))
+                    texture.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Standalone", overridden = true, maxTextureSize = 4096, format = TextureImporterFormat.RGB9E5 });
             }
             else if (!name.StartsWith("ReflectionProbe")) return;
             foreach (string platform in new[] { "Android", "iPhone" })
