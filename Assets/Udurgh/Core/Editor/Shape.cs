@@ -269,7 +269,6 @@ namespace Udurgh.Editor
         /// <summary>Puts this in the place of whatever was in a mesh.</summary>
         public void Write(Mesh mesh)
         {
-            if (!mesh.isReadable) throw new InvalidOperationException($"{mesh.name} cannot be written to");
             // All around the old: a headset culls by it, and a tree in the wind keeps its room.
             Bounds bounds = mesh.vertexCount > 0 ? mesh.bounds : new Bounds();
             int n = at.Length;
@@ -281,6 +280,8 @@ namespace Udurgh.Editor
             mesh.subMeshCount = parts.Length;
             for (int i = 0; i < parts.Length; i++) mesh.SetTriangles(parts[i], i, true);
             if (bounds.size != Vector3.zero) mesh.bounds = bounds;
+            // One whose numbers Unity has thrown away takes none, and is then empty.
+            if (mesh.vertexCount != n || mesh.subMeshCount != parts.Length || parts.Where((p, i) => mesh.GetIndexCount(i) != p.Length).Any()) throw new InvalidOperationException($"{mesh.name} does not have what was written to it");
         }
     }
 }

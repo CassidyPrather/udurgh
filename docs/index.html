@@ -135,7 +135,7 @@ footer p { margin: 0 0 .3rem; }
   <div id="page" hidden>
     <section aria-labelledby="h-size">
       <h2 id="h-size">The download</h2>
-      <p class="quiet">The large number is what you download. The ring is the same thing unpacked. The scene in it is where everything stands, with the parts that never move joined together.</p>
+      <p class="quiet">The large number is what you download. The ring is the same thing unpacked. The scene in it is where everything stands.</p>
       <div class="two" id="platforms"></div>
     </section>
     <section aria-labelledby="h-all">
@@ -213,7 +213,10 @@ function platform(name, p, limit) {
     box.append(el("p", {class: "quiet"}, "What this one is made of was not written down."));
     return box;
   }
-  const parts = SLICES.map(([label, key, colour]) => ({label, size: p[key], colour}));
+  // What a build makes itself is in no file, and Unity counts it as the scene.
+  const made = known(p.scene_meshes_mb) && known(p.scene_textures_mb)
+    ? {textures_mb: p.scene_textures_mb, meshes_mb: p.scene_meshes_mb, levels_mb: -p.scene_textures_mb - p.scene_meshes_mb} : {};
+  const parts = SLICES.map(([label, key, colour]) => ({label, size: Math.max(0, p[key] + (made[key] || 0)), colour}));
   parts.push({label: "The rest", size: Math.max(0, all - parts.reduce((n, s) => n + s.size, 0)), colour: "--rest"});
   const round = 2 * Math.PI * 70, share = s => { const n = 100 * s.size / all; return n > 0 && n < 1 ? "under 1%" : Math.round(n) + "%"; };
   const ring = el("svg", {viewBox: "0 0 176 176", class: "donut", "aria-hidden": "true"});

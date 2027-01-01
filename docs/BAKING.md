@@ -117,6 +117,9 @@ either loses nothing or less than the compression does. Quest [goes further](OTH
 - The log has a table: search for `smaller, in MB`.
 - In Unity's report "Levels", the scene, is large since it has the joined meshes, the rebuilt ones and the light in it. That is
   geometry and light, not objects.
+  The line `in the scene itself` in the log says how much of each, and `scripts/count-world.py` tells the page.
+- Unity builds on when one of these steps fails. So **Check that it builds** then says so, and **Send it to VRChat** stops before it
+  sends anything. The SDK's own panel knows nothing of that.
 - Changed something about the light? Look at plain walls, and compare colours over areas. An average over the picture does not show stains.
 - None of it happens when you press Play, so that does not show what a build does.
 - Nothing streams: in a VRChat world every texture is in video memory from beginning to end, whatever its settings say. Only

@@ -28,7 +28,9 @@ docs/numbers.json. An MB is 1024 * 1024 bytes, as Unity counts:
       unpacked_mb  all of it, and the parts that add up to it: textures_mb, meshes_mb, animations_mb, sounds_mb,
                    shaders_mb, other_assets_mb, levels_mb (the scene, with the still parts joined in it), scripts_mb,
                    dlls_mb, headers_mb
-      light_mb, doorways_mb       of the textures, the baked light, and the pictures that doorways show from afar
+      scene_meshes_mb, scene_textures_mb   what of levels_mb is meshes and textures that the build made itself, so that they
+                                  are in no file: still parts joined, baked light moved together
+      light_mb, doorways_mb       of all textures, the baked light, and the pictures that doorways show from afar
       private_pictures_mb         the photographs, which are not published
       elsewhere_mb                files from outside Assets/Udurgh, and any that are in neither git nor the bake
     totals         rooms, triangles, meshes, materials, textures, megapixels, sounds, lights, scripts
@@ -60,6 +62,7 @@ PARTS = {  # Unity's words
     "Shaders": "shaders_mb", "Other Assets": "other_assets_mb", "Levels": "levels_mb", "Scripts": "scripts_mb",
     "Included DLLs": "dlls_mb", "File headers": "headers_mb", "Total User Assets": "unpacked_mb"}
 SUMS = ("light_mb", "doorways_mb", "private_pictures_mb", "elsewhere_mb")
+MADE = re.compile(r"\[Udurgh\] in the scene itself: meshes ([\d.]+) MB, light ([\d.]+) MB, doorways ([\d.]+) MB")  # Slim.cs says it
 SIZE = r"([\d.]+) (b|bytes|kb|mb|gb)"
 UNIT = {"b": 1 / 1048576, "bytes": 1 / 1048576, "kb": 1 / 1024, "mb": 1, "gb": 1024}
 IMAGES, SOUNDS = (".png", ".jpg", ".jpeg"), (".ogg", ".wav", ".mp3")
@@ -81,14 +84,17 @@ def short(size):
 
 def reports(path, world):
     """Every finished build of this world in a log: platform, and what its report says."""
-    found, now, listing = [], None, False
+    found, now, listing, made = [], None, False, None
     with open(path, encoding="utf-8", errors="replace") as log:
         for line in log:
             line = line.rstrip()
-            if m := re.match(r"Bundle Name: (.*)", line):
+            if m := MADE.match(line):
+                made = [float(n) for n in m.groups()]
+            elif m := re.match(r"Bundle Name: (.*)", line):
                 name = re.match(rf"scene-(\w+)-{re.escape(world)}-[0-9a-f-]+\.vrcw$", m[1])
+                # Said before the report, and only about the next one.
                 platform = next((p for p, word in PLATFORMS.items() if name and name[1] == word), None)
-                now, listing = {"platform": platform, "parts": {}, "files": []} if platform else None, False
+                now, listing = {"platform": platform, "parts": {}, "files": [], "made": made} if platform else None, False
             elif now is None:
                 continue
             elif m := re.match(rf"Compressed Size:\s*{SIZE}$", line):
@@ -103,6 +109,7 @@ def reports(path, world):
             elif line.startswith("-----"):
                 if "download_mb" in now and "unpacked_mb" in now["parts"] and now["files"]:
                     found.append(now)
+                    made = None
                 now = None
     return found
 
@@ -127,6 +134,10 @@ def digest(report, known):
             id = path.split("/")[3]
             rooms[id] = rooms.get(id, 0) + size
         named.append({"file": path[len(OURS):], "mb": short(size)})
+    meshes, light, doorways = report["made"] or (None, 0, 0)
+    sums["light_mb"] += light
+    sums["doorways_mb"] += doorways
+    out.update(scene_meshes_mb=meshes, scene_textures_mb=None if meshes is None else short(light + doorways))
     out.update({key: short(size) for key, size in sums.items()})
     return out, rooms, sorted(named, key=lambda f: -f["mb"])[:BIGGEST]
 

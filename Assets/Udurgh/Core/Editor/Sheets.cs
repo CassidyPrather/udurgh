@@ -32,12 +32,12 @@ namespace Udurgh.Editor
         {
             // After Settled, which gives each mesh its place on the light, and before anything changes its corners.
             public int callbackOrder => -2500;
-            public void OnProcessScene(Scene scene, BuildReport report)
+            public void OnProcessScene(Scene scene, BuildReport report) => Must.Do("light sheets", () =>
             {
                 // Playing in the editor is not worth the wait.
                 if (report == null || !Apart || Phones.Here) return;
                 Debug.Log("[Udurgh] " + Run(scene));
-            }
+            });
         }
 
         private class Chart

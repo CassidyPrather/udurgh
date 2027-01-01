@@ -51,7 +51,10 @@ def made_of(numbers):
             continue
         whole = of.get("unpacked_mb") or 0
         lines.append(f"d\t{kind}\t{of['download_mb']}\t{whole}")
-        parts = [(of.get(key) or 0, name) for key, name in PARTS]
+        # What a build makes itself is in no file, and Unity counts it as the scene.
+        meshes, textures = of.get("scene_meshes_mb") or 0, of.get("scene_textures_mb") or 0
+        made = {"textures_mb": textures, "meshes_mb": meshes, "levels_mb": -textures - meshes}
+        parts = [(max(0, (of.get(key) or 0) + made.get(key, 0)), name) for key, name in PARTS]
         parts.append((max(0, whole - sum(p[0] for p in parts)), "The rest"))
         lines += [f"p\t{kind}\t{name}\t{size:.1f}" for size, name in parts if size > 0]
     lines += [f"m\t{name}\t{now['totals'][name]}" for name in MANY if now.get("totals", {}).get(name)]

@@ -44,7 +44,7 @@ namespace Udurgh.Editor
         public class Settled : IProcessSceneWithReport
         {
             public int callbackOrder => -2600;
-            public void OnProcessScene(Scene scene, BuildReport report)
+            public void OnProcessScene(Scene scene, BuildReport report) => Must.Do("places on the lightmap", () =>
             {
                 Phones.Look();
                 int many = 0;
@@ -65,7 +65,7 @@ namespace Udurgh.Editor
                     many++;
                 }
                 if (many > 0) Debug.Log($"[Udurgh] {many} parts know their place on the lightmap");
-            }
+            });
 
             private static bool Same(Mesh a, Mesh b) => a.subMeshCount == b.subMeshCount && Enumerable.Range(0, a.subMeshCount).All(i => a.GetIndexCount(i) == b.GetIndexCount(i))
                 && (a.bounds.min - b.bounds.min).magnitude < 0.001f && (a.bounds.max - b.bounds.max).magnitude < 0.001f
@@ -76,7 +76,7 @@ namespace Udurgh.Editor
         public class Before : IProcessSceneWithReport
         {
             public int callbackOrder => -1000;
-            public void OnProcessScene(Scene scene, BuildReport report)
+            public void OnProcessScene(Scene scene, BuildReport report) => Must.Do("meshes before they are joined", () =>
             {
                 Copies.Clear();
                 Fewer.Clear();
@@ -85,14 +85,14 @@ namespace Udurgh.Editor
                 Colliders(scene);
                 if (Phones.Here && Phones.FewerTriangles) Triangles(scene);
                 Parts(scene);
-            }
+            });
         }
 
         /// <summary>And after.</summary>
         public class After : IProcessSceneWithReport
         {
             public int callbackOrder => 100000;
-            public void OnProcessScene(Scene scene, BuildReport report)
+            public void OnProcessScene(Scene scene, BuildReport report) => Must.Do("joined meshes", () =>
             {
                 if (Playing(report)) return;
                 var joined = new HashSet<Mesh>();
@@ -111,12 +111,30 @@ namespace Udurgh.Editor
                 Alone.Clear();
                 if (joined.Count > 0) Debug.Log($"[Udurgh] packed {packed} of {joined.Count} joined meshes");
                 Phones.End();
-            }
+                if (report != null) Debug.Log(Made(scene));
+            });
         }
 
         // Unity does all this for playing in the editor too, where nobody downloads anything. It would also do it to a world that is
         // built already, when one is opened to be looked at, and that has no meshes that can be written to.
         private static bool Playing(BuildReport report) => report == null && !Phones.Here;
+
+        // Whatever is in no file goes into the scene, and Unity's report calls all of it "Levels". scripts/count-world.py reads this line.
+        private static string Made(Scene scene)
+        {
+            bool Own(Object o) => o != null && !AssetDatabase.Contains(o);
+            long Bytes(Mesh m) => Enumerable.Range(0, m.vertexBufferCount).Sum(i => (long)m.GetVertexBufferStride(i)) * m.vertexCount
+                + Enumerable.Range(0, m.subMeshCount).Sum(i => (long)m.GetIndexCount(i)) * (m.indexFormat == UnityEngine.Rendering.IndexFormat.UInt16 ? 2 : 4);
+            long Room(Texture t) => t == null ? 0 : Enumerable.Range(0, t.mipmapCount).Sum(i => (long)UnityEngine.Experimental.Rendering.GraphicsFormatUtility.ComputeMipmapSize(
+                Mathf.Max(1, t.width >> i), Mathf.Max(1, t.height >> i), t is Texture3D deep ? Mathf.Max(1, deep.depth >> i) : 1, t.graphicsFormat)) * (t is Cubemap ? 6 : 1);
+            var meshes = new HashSet<Mesh>(All<MeshFilter>(scene).Select(f => f.sharedMesh).Concat(All<MeshCollider>(scene).Select(c => c.sharedMesh)).Where(Own));
+            var light = new HashSet<Texture>(LightmapSettings.lightmaps.SelectMany(l => new Texture[] { l.lightmapColor, l.lightmapDir, l.shadowMask })
+                .Concat(All<VRCLightVolumes.LightVolumeManager>(scene).Select(m => m.LightVolumeAtlas)).Where(Own));
+            var doors = new HashSet<Texture>(All<Renderer>(scene).SelectMany(r => r.sharedMaterials).Where(m => m != null).Distinct()
+                .SelectMany(m => m.GetTexturePropertyNameIDs().Select(m.GetTexture)).Where(t => t is Cubemap && Own(t)));
+            string Of(long bytes) => (bytes / 1048576f).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+            return $"[Udurgh] in the scene itself: meshes {Of(meshes.Sum(Bytes))} MB, light {Of(light.Sum(Room))} MB, doorways {Of(doors.Sum(Room))} MB";
+        }
 
         private static IEnumerable<T> All<T>(Scene scene) where T : Component =>
             scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<T>(true));

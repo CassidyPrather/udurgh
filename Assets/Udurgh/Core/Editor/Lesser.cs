@@ -333,7 +333,7 @@ namespace Udurgh.Editor
                 .Where(m => m != null && m.HasProperty("_BumpMap")).Select(m => m.GetTexture("_BumpMap")).Where(t => t != null && RoomImport.Sized(AssetDatabase.GetAssetPath(t))), 10, 1);
         }
 
-        public void OnProcessScene(Scene scene, BuildReport report)
+        public void OnProcessScene(Scene scene, BuildReport report) => Must.Do("what is rounded and left out", () =>
         {
             Phones.Begin();
             // Not for playing in the editor.
@@ -376,6 +376,6 @@ namespace Udurgh.Editor
             }
             LightmapSettings.lightmaps = sheets;
             Debug.Log($"[Udurgh] this build goes without {string.Join(", ", gone.Select(r => r.id))}, and {dark} of {sheets.Length} lightmaps");
-        }
+        });
     }
 }

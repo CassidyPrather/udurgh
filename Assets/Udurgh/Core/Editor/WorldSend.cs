@@ -52,6 +52,7 @@ namespace Udurgh.Editor
             System.Reflection.MethodInfo Sdk(string name) => typeof(VRC.SDKBase.Editor.VRC_SdkBuilder).GetMethods(inside).First(m => m.Name == name);
             string bundle = null, wrong = null;
             Fogged();
+            Must.Begin();
             if (!VRC.SDKBase.Editor.BuildPipeline.VRCBuildPipelineCallbacks.OnVRCSDKBuildRequested(VRC.SDKBase.Editor.BuildPipeline.VRCSDKRequestedBuildType.Scene))
                 throw new InvalidOperationException("The SDK refused to build; the console says why.");
             var kind = AppDomain.CurrentDomain.GetAssemblies().Where(a => a.GetName().Name.StartsWith("VRC")).SelectMany(a => a.GetTypes()).First(t => t.Name == "ISDKWorldBuilder");
@@ -63,6 +64,7 @@ namespace Udurgh.Editor
             bool done = VRC.SDKBase.Editor.VRC_SdkBuilder.RunExportSceneResource();
             Sdk("ClearCallbacks").Invoke(null, null);
             if (!done || bundle == null) throw new InvalidOperationException("It does not build: " + (wrong ?? "the console says why."));
+            Must.End();
             return $"It builds: {new FileInfo(bundle).Length / 1048576f:0.0} MB to download on {EditorUserBuildSettings.activeBuildTarget}. {bundle}";
         }
 
@@ -131,7 +133,14 @@ namespace Udurgh.Editor
             // What the page says goes first: a new build does not carry it.
             if (there) await VRCApi.UpdateWorldInfo(id, world);
             else world.ID = null;
-            await builder.BuildAndUpload(world, thumbnailPath: there ? null : Path.GetFullPath(Picture));
+            using (var halt = new System.Threading.CancellationTokenSource())
+            {
+                Must.Begin(halt.Cancel);
+                try { await builder.BuildAndUpload(world, null, there ? null : Path.GetFullPath(Picture), halt.Token); }
+                // What failed says more than that it was stopped.
+                catch when (halt.IsCancellationRequested) { }
+                Must.End();
+            }
             world = await VRCApi.GetWorld(id, true);
             return $"{(there ? "Updated" : "Made")} {world.Name}, version {world.Version}, {world.ReleaseStatus}: https://vrchat.com/home/world/{id}";
         }
