@@ -46,6 +46,7 @@ namespace Udurgh.Editor
             public int x, y, w, h;      // what it reads of the old sheet, in texels
             public ulong[] reads;       // a bit for each texel of that, row by row
             public int stride;          // words in a row
+            public float[] shows;       // how much of each texel is seen
             public int phaseX, phaseY;  // how far into a block it starts
             public int bw, bh, blocks;
             public ulong[] takes;       // a bit for each block
@@ -65,10 +66,20 @@ namespace Udurgh.Editor
             public int from, room;
         }
 
+        /// <summary>What they are compressed to. RGBAHalf and RGBA32 are not at all, to see what is the compression's doing.</summary>
+        public static TextureFormat Light = TextureFormat.BC6H, Way = TextureFormat.BC7;
+
+        /// <summary>A room keeps its light as it was baked if more of it than this would have another colour.</summary>
+        public static float Stained = 0.05f;
+
+        /// <summary>What became of each room's.</summary>
+        public static readonly List<string> Told = new List<string>();
+
         /// <returns>What it did, in words.</returns>
         public static string Run(Scene scene)
         {
             var clock = System.Diagnostics.Stopwatch.StartNew();
+            Told.Clear();
             LightmapData[] old = LightmapSettings.lightmaps;
             Room[] rooms = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Room>(true)).ToArray();
             var parts = new List<Part>();
@@ -116,8 +127,8 @@ namespace Udurgh.Editor
                     var ways = way.Count > 0 ? new Color[w * h] : null;
                     Parallel.ForEach(sheet.charts, c => Move(c, parts[c.part].from, wide[parts[c.part].from], high[parts[c.part].from], light, way, colours, ways, w));
                     var like = old[room.First().from];
-                    var made = new LightmapData { lightmapColor = Finish(name + " light", colours, w, h, like.lightmapColor, TextureFormat.RGBAHalf, TextureFormat.BC6H) };
-                    if (ways != null) made.lightmapDir = Finish(name + " way", ways, w, h, like.lightmapDir, TextureFormat.RGBA32, TextureFormat.BC7);
+                    var made = new LightmapData { lightmapColor = Finish(name + " light", colours, w, h, like.lightmapColor, TextureFormat.RGBAHalf, Light) };
+                    if (ways != null) made.lightmapDir = Finish(name + " way", ways, w, h, like.lightmapDir, TextureFormat.RGBA32, Way);
                     after += Size(made.lightmapColor) + Size(made.lightmapDir);
                     foreach (Chart c in sheet.charts) c.part = ~c.part; // laid, on the sheet that is now[now.Count]
                     foreach (Part p in room.Where(p => p.charts.Count > 0 && p.charts.All(c => c.part < 0) && p.chart != null)) Write(p, now.Count, w, h);
@@ -126,7 +137,7 @@ namespace Udurgh.Editor
             }
             if (parts.Any(p => p.chart != null)) throw new Exception("some of the light was not laid out");
             LightmapSettings.lightmaps = now.ToArray();
-            return $"the light of {parts.Count} parts in {parts.Sum(p => (long)p.charts.Count)} patches is on {now.Count} sheets, each patch in blocks of its own: {before / 1e6:0.0} -> {after / 1e6:0.0} MB, {taken * 100.0 / texels:0}% full, {clock.Elapsed.TotalSeconds:0} s";
+            return $"the light of {parts.Count} parts in {parts.Sum(p => (long)p.charts.Count)} patches is on {now.Count} sheets, each patch in blocks of its own: {before / 1e6:0.0} -> {after / 1e6:0.0} MB, {taken * 100.0 / texels:0}% full, {clock.Elapsed.TotalSeconds:0} s\n" + string.Join("\n", Told);
         }
 
         private static double Size(Texture t) => t == null ? 0 : t is Texture2D flat ? Enumerable.Range(0, flat.mipmapCount).Sum(m => (double)UnityEngine.Experimental.Rendering.GraphicsFormatUtility.ComputeMipmapSize(Math.Max(1, flat.width >> m), Math.Max(1, flat.height >> m), flat.graphicsFormat)) : 0;
@@ -155,7 +166,7 @@ namespace Udurgh.Editor
                 int x = Mathf.FloorToInt(low[c].x + Edge), y = Mathf.FloorToInt(low[c].y + Edge);
                 int w = Mathf.Max(1, Mathf.CeilToInt(high[c].x - Edge) - x + 1), h = Mathf.Max(1, Mathf.CeilToInt(high[c].y - Edge) - y + 1);
                 int stride = (w + 63) >> 6;
-                part.charts.Add(new Chart { part = index, x = x, y = y, w = w, h = h, stride = stride, reads = new ulong[stride * h] });
+                part.charts.Add(new Chart { part = index, x = x, y = y, w = w, h = h, stride = stride, reads = new ulong[stride * h], shows = new float[w * h] });
             }
             const float reach = 1 - Edge;
             for (int i = 0; i < t.Length; i += 3)
@@ -175,7 +186,34 @@ namespace Udurgh.Editor
                     for (int x = x0; x <= Mathf.Max(x0, x1); x++)
                         if (y < c.h && x < c.w && !Clear(p0, p1, x, y) && !Clear(p1, p2, x, y) && !Clear(p2, p0, x, y)) c.reads[y * c.stride + (x >> 6)] |= 1ul << (x & 63);
             }
+            for (int i = 0; i < t.Length; i += 3) Show(part.charts[part.chart[t[i]]], uv[t[i]], uv[t[i + 1]], uv[t[i + 2]]);
             foreach (Chart c in part.charts) Phase(c);
+        }
+
+        // Sixteen points to a texel, and each of them shows something of four.
+        private static void Show(Chart c, Vector2 p0, Vector2 p1, Vector2 p2)
+        {
+            const float step = 0.25f;
+            var o = new Vector2(c.x, c.y);
+            p0 -= o; p1 -= o; p2 -= o;
+            float area = (p1.x - p0.x) * (p2.y - p0.y) - (p2.x - p0.x) * (p1.y - p0.y);
+            if (Mathf.Abs(area) < 1e-9f) return;
+            int x0 = Mathf.CeilToInt(Mathf.Min(p0.x, p1.x, p2.x) / step - 0.5f), x1 = Mathf.FloorToInt(Mathf.Max(p0.x, p1.x, p2.x) / step - 0.5f);
+            int y0 = Mathf.CeilToInt(Mathf.Min(p0.y, p1.y, p2.y) / step - 0.5f), y1 = Mathf.FloorToInt(Mathf.Max(p0.y, p1.y, p2.y) / step - 0.5f);
+            for (int j = y0; j <= y1; j++)
+                for (int i = x0; i <= x1; i++)
+                {
+                    float x = (i + 0.5f) * step, y = (j + 0.5f) * step;
+                    float a = ((p1.x - x) * (p2.y - y) - (p2.x - x) * (p1.y - y)) / area, b = ((p2.x - x) * (p0.y - y) - (p0.x - x) * (p2.y - y)) / area;
+                    if (a < 0 || b < 0 || a + b > 1) continue;
+                    int fx = Mathf.FloorToInt(x), fy = Mathf.FloorToInt(y);
+                    for (int k = 0; k < 4; k++)
+                    {
+                        int tx = fx + k % 2, ty = fy + k / 2;
+                        if (tx < 0 || ty < 0 || tx >= c.w || ty >= c.h) continue;
+                        c.shows[ty * c.w + tx] += (1 - Mathf.Abs(x - tx)) * (1 - Mathf.Abs(y - ty)) * step * step;
+                    }
+                }
         }
 
         // It may start anywhere in a block. Wherever it takes the fewest.
@@ -260,7 +298,8 @@ namespace Udurgh.Editor
             return -1;
         }
 
-        // Alpha says whether a texel is anybody's.
+        // The light's alpha says how much of a texel is seen: a little of whatever is read at all, and nearly nothing of the rest.
+        private const float Hardly = 0.001f;
         private static void Move(Chart c, int from, int wide, int high, Dictionary<int, Color[]> light, Dictionary<int, Color32[]> way, Color[] colours, Color[] ways, int w)
         {
             Color[] all = light[from];
@@ -272,7 +311,7 @@ namespace Udurgh.Editor
                     if (!c.Reads(x, y)) continue;
                     int was = Mathf.Clamp(c.y + y, 0, high - 1) * wide + Mathf.Clamp(c.x + x, 0, wide - 1), now = (low + c.phaseY + y) * w + left + c.phaseX + x;
                     Color l = all[was];
-                    l.a = 1;
+                    l.a = Mathf.Clamp(c.shows[y * c.w + x], 0.02f, 1);
                     colours[now] = l;
                     if (ways != null && turned != null) ways[now] = turned[was];
                 }
@@ -286,15 +325,15 @@ namespace Udurgh.Editor
                     for (int k = 0; k < Block * Block; k++)
                     {
                         int at = (low + j * Block + k / Block) * w + left + i * Block + k % Block;
-                        if (colours[at].a == 0) continue;
+                        if (colours[at].a <= Hardly) continue;
                         sum += colours[at]; n++;
                         if (ways != null) way_ += ways[at];
                     }
                     for (int k = 0; k < Block * Block; k++)
                     {
                         int at = (low + j * Block + k / Block) * w + left + i * Block + k % Block;
-                        if (colours[at].a != 0) continue;
-                        colours[at] = sum / n;
+                        if (colours[at].a > Hardly) continue;
+                        colours[at] = new Color(sum.r / n, sum.g / n, sum.b / n, Hardly);
                         if (ways != null) ways[at] = way_ / n;
                     }
                 }
@@ -346,6 +385,8 @@ namespace Udurgh.Editor
                 });
                 levels.Add((to, w, h));
             }
+            // What nobody reads must not cost what is beside it anything.
+            var counts = packed == TextureFormat.BC6H ? levels.Select(l => Array.ConvertAll(l.c, c => c.a > Hardly * 2 ? Mathf.Min(1, c.a) : 0)).ToArray() : null;
             // And what is still empty is as the next smaller copy has it.
             for (int m = levels.Count - 2; m >= 0; m--)
             {
@@ -356,8 +397,21 @@ namespace Udurgh.Editor
             var picture = new Texture2D(top.Length == 0 ? 4 : levels[0].w, levels[0].h, plain, true, true) { name = name };
             for (int m = 0; m < levels.Count && m < picture.mipmapCount; m++) picture.SetPixels(levels[m].c, m);
             picture.Apply(false);
-            EditorUtility.CompressTexture(picture, packed, UnityEditor.TextureCompressionQuality.Best);
+            if (packed != plain) EditorUtility.CompressTexture(picture, packed, UnityEditor.TextureCompressionQuality.Best);
             if (picture.format != packed) throw new Exception($"{name} did not compress");
+            if (packed == TextureFormat.BC6H)
+            {
+                float off = 0;
+                for (int m = 0; m < levels.Count && m < picture.mipmapCount; m++) { float here = LightBlocks.Better(picture, m, levels[m].c, counts[m]); if (m == 0) off = here; }
+                bool whole = off > Stained;
+                if (whole)
+                {
+                    Object.DestroyImmediate(picture);
+                    picture = LightBlocks.Whole(name, levels[0].w, levels[0].h, levels);
+                }
+                Told.Add($"{name}: the colour is off on {off:0.00%}{(whole ? ", so it stays as it is" : "")}");
+                picture.Apply(false);
+            }
             picture.filterMode = like.filterMode;
             picture.wrapMode = TextureWrapMode.Clamp;
             picture.anisoLevel = like.anisoLevel;

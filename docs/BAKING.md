@@ -106,7 +106,7 @@ either loses nothing or less than the compression does. Quest [goes further](OTH
 
 | What, on a PC | How | Where |
 | --- | --- | --- |
-| Baked light | Each patch moves by whole texels to blocks of its own, and can then be compressed (BC6H) without stains from its neighbour. A quarter of the size, and a sheet for each room | `Sheets.cs` |
+| Baked light | Each patch moves by whole texels to blocks of its own, a sheet for each room, and is compressed (BC6H) to a quarter. Unity's encoder leaves green and pink patches on plain walls, so most blocks are written again | `Sheets.cs`, `LightBlocks.cs` |
 | Meshes | What no shader reads goes. The rest in few bytes and rounded to 0.06 mm, each corner once, neighbours together | `Slim.cs`, `Shape.cs` |
 | What is solid | Fewer triangles: 1 mm where feet go, 2 mm elsewhere | `Slim.cs` |
 | Light volumes, light probes | Without the last digits, half a hundredth at most | `Lesser.cs` |
@@ -117,6 +117,8 @@ either loses nothing or less than the compression does. Quest [goes further](OTH
 - The log has a table: search for `smaller, in MB`.
 - In Unity's report "Levels", the scene, is large since it has the joined meshes, the rebuilt ones and the light in it. That is
   geometry and light, not objects.
+- Changed something about the light? Look at plain walls, and compare colours over areas. An average over the picture does not show stains.
+- None of it happens when you press Play, so that does not show what a build does.
 - Nothing streams: in a VRChat world every texture is in video memory from beginning to end, whatever its settings say. Only
   a smaller texture saves any.
 - Doorways are drawn at the size of the screen. `Portal.cs` gives that memory back 20 seconds after the last one was looked through.
