@@ -111,7 +111,7 @@ either loses nothing or less than the compression does. Quest [goes further](OTH
 | What is solid | Fewer triangles: 1 mm where feet go, 2 mm elsewhere | `Slim.cs` |
 | Light volumes, light probes | Without the last digits, half a hundredth at most | `Lesser.cs` |
 | Pictures in doorways | One colour in the blocks that show only what is behind you | `Lesser.cs` |
-| Textures, when they are imported | Crunched, which is half the size. In memory they are as large as ever. The first import takes a quarter of an hour; switching platforms afterwards does not | `RoomImport.cs` |
+| Textures, when they are imported | Crunched, which is half the size. In memory they are as large as ever. The first import takes a quarter of an hour; switching platforms afterwards does not. Unity counts them crunched in its reports, so `textures_mb` in the numbers is less than they take in memory | `RoomImport.cs` |
 | Textures that lose nothing at half the size | At half the size. `scripts/soft-textures.py` finds them and writes `soft.json`; then **Udurgh > Advanced > Import again what is soft** | `RoomImport.cs` |
 
 - The log has a table: search for `smaller, in MB`.
